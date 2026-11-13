@@ -14,7 +14,7 @@ platform'un `platform-config.ts` dosyasının karşılığıdır; derleme zaman�
 
 ```ts
 export default defineStore({
-  builtInApps: [iyzico(), resend(), parasut(), loyaltyApp()],
+  builtInApps: [stripe(), resend(), loyaltyApp()],
   strategies: {
     orderNumber: sequentialPerYear(),
     stockLocation: nearestLocation(),

@@ -7,7 +7,7 @@ Birincil örnek **platform**'dur: kanal, strateji, yapılandırılabilir operasy
 ## 1. Katmanlar
 
 ```
- storefront (Astro SSR)   admin (SvelteKit SPA)   mobile (Expo)   uygulamalar (dış servis)
+ storefront (Astro SSR)   admin (React SPA)   mobile (Expo)   uygulamalar (dış servis)
           │                        │                     │                  │
           └──────────── oRPC istemcisi (packages/contract) ─────────────────┘
                                    │

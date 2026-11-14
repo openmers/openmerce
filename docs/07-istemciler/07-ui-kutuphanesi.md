@@ -12,7 +12,7 @@ Kaynak: platform UI (`docs.platform.com/ui`). Okunan sayfalar: genel bakış, ba
 | Figma "platform-ui" | Bileşen, ikon, jeton | v1'de yok; jetonlar JSON, bileşen başvurusu Storybook benzeri `apps/ui-docs` (isteğe bağlı) |
 | Admin'de hazır gelir (`admin-sdk`) | Ek kurulum yok | `@openmers/admin-sdk` `@openmers/ui`'yi yeniden dışa aktarır; admin eklentisi ayrıca kurmaz |
 
-platform UI "Radix'in stilli, görüş sahibi hâli, shadcn'den esinli"; bizde admin zeminini **Radix primitives + React bileşenleri** oluşturur, vitrin teması ayrıdır. Fark: shadcn bileşenleri **kopyalanır** (kullanıcı düzenler); platform'nınki **paket** olarak gelir. Biz ikisini ayırırız:
+platform UI "Radix'in stilli, görüş sahibi hâli, shadcn'den esinli"; bizde admin zeminini **shadcn/ui (Radix primitives üzerine React bileşenleri)** oluşturur, vitrin teması ayrıdır. Fark: shadcn bileşenleri **kopyalanır** (kullanıcı düzenler); platform'nınki **paket** olarak gelir. Biz ikisini ayırırız:
 
 - **`@openmers/ui` paketi (yeni, bu belge):** admin ve admin eklentileri için **sürümlü, düzenlenmeyen** ortak bileşen kümesi. Eklenti yazarı aynı görünümü paketten alır; admin yükseltilince eklentiler birlikte güncellenir.
 - **Vitrin teması `ui/` klasörü** ([04-tema-sistemi.md](04-tema-sistemi.md)): shadcn-svelte bileşenleri temaya **kopyalanır**, tema serbestçe düzenler. Bu pakete bağlı değildir. Admin görünümü ve vitrin görünümü karıştırılmaz.

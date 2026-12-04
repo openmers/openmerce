@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { api } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { AuthCard } from "./AuthCard"
+import { StoreFields } from "./StoreFields"
 
 const fields = [
   { name: "name", label: "Name", type: "text", autoComplete: "name" },
@@ -10,7 +11,7 @@ const fields = [
   { name: "password", label: "Password", type: "password", autoComplete: "new-password" },
 ]
 
-/** First run: creates the first admin; the API closes this endpoint once setup is done. */
+/** First run: creates the first admin and sets the store basics; the API closes this endpoint once setup is done. */
 export function SetupForm() {
   const navigate = useNavigate()
   const setup = useMutation({
@@ -19,6 +20,11 @@ export function SetupForm() {
         name: values.name ?? "",
         email: values.email ?? "",
         password: values.password ?? "",
+        store: {
+          currency: values.currency ?? "USD",
+          lang: values.lang ?? "en",
+          timezone: values.timezone ?? "UTC",
+        },
       }),
     onSuccess: () => navigate({ to: "/login" }),
   })
@@ -32,6 +38,8 @@ export function SetupForm() {
       pending={setup.isPending}
       error={error?.code === "SETUP_DONE" ? `${error.message} Sign in instead.` : error?.message}
       onSubmit={(values) => setup.mutate(values)}
-    />
+    >
+      <StoreFields />
+    </AuthCard>
   )
 }

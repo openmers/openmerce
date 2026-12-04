@@ -26,6 +26,8 @@ export type ApiInitialContext = {
   platform: Platform
   /** In-memory channel table; no query on the anonymous path. */
   snapshot: ChannelSnapshot
+  /** Drops the cached channel table after a channel write so the next request reloads it. */
+  invalidateChannels: () => void
   api: ApiSurface
   host: string | null
   channelHeader: string | null

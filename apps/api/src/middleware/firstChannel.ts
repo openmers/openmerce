@@ -11,7 +11,7 @@ import {
  * Fresh install: with no channel at all every request would 404 before the setup wizard can run.
  * The first admin call creates the default channel bound to its Host (setup step 2), so the setup
  * gate can answer. Whoever reaches setup first owns the store anyway; the domain can be changed later.
- * shortcut: store name, currency and language are not asked yet (USD, en); move into the setup wizard step 2 form.
+ * Currency, language and timezone start as USD, en, UTC; `admin.setup.create` sets the chosen ones.
  */
 export function firstChannel(
   platform: Platform,

@@ -7,8 +7,25 @@ export const adminEmailSchema = z.email().max(254)
 
 const okOutput = z.object({ ok: z.literal(true) })
 
+function isTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Setup step 2: default channel currency (ISO 4217), language (BCP 47 short) and timezone (IANA). */
+const setupStoreSchema = z.object({
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  lang: z.string().regex(/^[a-z]{2,3}(-[A-Z]{2})?$/),
+  timezone: z.string().max(64).refine(isTimeZone, "unknown timezone"),
+})
+
 /**
  * `admin.setup.create`: first admin (`SuperAdmin`) + setup lock; only open before setup is done.
+ * `store` sets the default channel's currency, language and timezone (defaults USD, en, UTC).
  * The returned id is a `public_id` with the `adm_` prefix.
  */
 export const adminSetupCreate = adminProcedure("public")
@@ -17,6 +34,7 @@ export const adminSetupCreate = adminProcedure("public")
       name: z.string().trim().min(1).max(100),
       email: adminEmailSchema,
       password: adminPasswordSchema,
+      store: setupStoreSchema.optional(),
     }),
   )
   .output(z.object({ ok: z.literal(true), adminId: z.string() }))

@@ -117,3 +117,10 @@ Ajan ticareti kararları (ödeme bağlantısı 30 dk + 5 dk tolerans, çekirdek 
   - Şirket içi çapraz platform UI çerçevesi yazmak.
   - Admin için Expo: yoğun masaüstü aracı, müşteri mobil uygulamasıyla paylaşılacak kod yok.
   - Vitrin için Expo statik/sunucu render: derleme zamanı statik çıktı değişen fiyat/stokla uyuşmuyor; istek başına sunucu kipi JavaScript'siz vaadini kaybediyor ve paket ağırlığı ekliyor; Cloudflare uyumu doğrulanmadı.
+
+## Klasik/Builder kip ayrımı kaldırıldı (2026-12-04)
+
+- **Karar:** admin "ilk agentic e-ticaret builder'ı" olarak sohbet öncelikli tek girişlidir; açık kaynakta ve bulutta aynı. Kip anahtarı ve tek başına klasik panel girişi yoktur; admin açılınca her zaman sohbet konağı gelir (sol sohbet, sağda Mağaza / Admin / Kod sekmeleri, üst çubukta GitHub eşitleme ve Yayınla).
+- Mevcut React yönetim ekranları Admin sekmesinde aynı kökenden iframe ile gömülü kipte açılır; konak ↔ admin iletişimi tipli `postMessage`, iki yönde köken denetimi. Ayrıntı: [07-istemciler/05-agentic-builder.md](07-istemciler/05-agentic-builder.md) bölüm 3.
+- `admin_users.ui_mode` sütunu kaldırıldı. Self-host'ta LLM anahtarı BYOK; anahtar yoksa sohbet kurulum notu gösterir, Mağaza ve Admin sekmeleri çalışır.
+- Doğrulanmadı: gömülü iframe'de TanStack Router geçmişi ile konak rota çubuğunun eşlenmesi, iç içe iframe'de (Admin sekmesi içinde uygulama iframe'i) `app-bridge` köken denetimi.

@@ -1,13 +1,11 @@
-# Agentic builder (yapay zekâ ile yönetim) ve klasik panel
+# Agentic builder: sohbet öncelikli yönetim
 
-OpenMers'in yönetim arayüzünün **iki kipi** vardır:
+OpenMers kendini **ilk agentic e-ticaret builder'ı** olarak konumlar. Yönetim arayüzünün tek girişi **sohbet ekranıdır**: admin açılınca her zaman sohbet konağı gelir. Ayrı bir "klasik panel" girişi ya da kip anahtarı yoktur; açık kaynakta ve bulutta aynıdır (karar 2026-12-04, [../ATLANANLAR.md](../ATLANANLAR.md)).
 
-| Kip | Ne | Kime |
-|---|---|---|
-| **Builder** (varsayılan) | Sohbet + çalışma alanı. Mağaza sahibi ne istediğini yazar; ajan ürün, kampanya, sayfa, tema kodu üretir; sonuç canlı önizlemede görünür. platform Bloom ve Vulpy'deki düzen. | Yeni kuran, tek kişilik, "yap" demek isteyen mağaza |
-| **Klasik** | platform tarzı pano: menü, tablolar, formlar ([02-admin.md](02-admin.md)). | Günlük operasyon, toplu iş, ekip |
+- **Sol:** sohbet (oturumlar, mesajlar, düşünce özeti ve araç kartları, ajanın soruları, ekler, Build düğmesi).
+- **Sağ:** çalışma alanı, üç sekme: **Mağaza** (vitrin önizlemesi), **Admin** (mevcut React yönetim ekranları, gömülü kipte, [02-admin.md](02-admin.md)), **Kod** (tema deposu). Üst çubukta GitHub eşitleme ve **Yayınla**.
 
-İkisi **aynı uygulamadır** (`apps/admin`), aynı Admin API'yi, aynı izinleri ve aynı denetim kaydını kullanır. Kip bir görünümdür; ayrı bir arka uç yoktur. Kullanıcı üst çubuktaki anahtarla her an geçer.
+Hepsi **aynı uygulamadır** (`apps/admin`), aynı Admin API'yi, aynı izinleri ve aynı denetim kaydını kullanır; ayrı bir arka uç yoktur. Tablo, toplu düzenleme, sipariş operasyonu gibi günlük işler Admin sekmesinde yapılır; ajan bunları yeniden yazmaz.
 
 > **Doğrulama durumu.** DeepSeek (model, fiyat, düşünme, araç, önbellek) ve Gemini görsel (model, parametre, fiyat) bilgileri 2026-11-12'de resmî belgelerden okundu ✅. 9router README'si okundu; araç çağrısı ve `reasoning_content` aktarımı **doğrulanmadı** ⚠️. GitHub'a yazma uçları ve Cloudflare Workers'ta uzun akış davranışı da doğrulanmadı ⚠️.
 
@@ -21,39 +19,57 @@ Ajan yeni bir yetki katmanı değildir; kullanıcının yapabildiklerini onun ad
 4. **Her değişiklik denetim kaydına** `actor = agent:<oturum>`, `on_behalf_of = <kullanıcı>` ile düşer; geri alma (checkpoint) bu kayıttan çalışır.
 5. **Ajan vitrin yolunda yoktur.** Vitrin hiçbir istekte LLM çağırmaz; ajan yalnızca veri ve kod üretir, vitrin her zamanki gibi okuma modelinden okur ([../02-genel-mimari/03-performans.md](../02-genel-mimari/03-performans.md)).
 
-## 2. Builder ekranı
+## 2. Ekran
 
 ```
-┌──────────────── üst çubuk: mağaza · kanal · [Builder | Klasik] · Yayınla ───────────────┐
-│ Oturumlar  │ Sohbet                         │ Çalışma alanı                             │
-│ ─ Yeni     │  kullanıcı mesajı              │ [Önizleme] [Kod] [Çıktılar] [GitHub]      │
-│ ─ Görevler │  ▸ düşünce özeti (katlanır)    │                                           │
-│ ─ Geçmiş   │  ▸ araç kartı: products.create │  Önizleme: vitrin iframe'i                │
-│            │      ✓ 12 ürün taslak          │   [Mağaza | Admin] · mobil/masaüstü       │
-│            │  ● checkpoint #3  [Geri al]    │   sayfa seçici · taslak göstergesi        │
-│            │  ⚠ onay kartı: 3 ürün silinecek│                                           │
-│            │     [Onayla] [Reddet]          │  Kod: dosya ağacı + düzenleyici + fark     │
-│            │  ───────────────────────────── │  Çıktılar: üretilen kayıtlar, görseller   │
-│            │  [mesaj · ek · @ürün @sayfa]   │  GitHub: depo, dal, commit'ler, durum     │
-└────────────┴────────────────────────────────┴───────────────────────────────────────────┘
+┌──────────── üst çubuk: mağaza · kanal · GitHub eşitleme · Yayınla ─────────────────────┐
+│ Sohbet                                  │ Çalışma alanı                               │
+│ ─ Oturumlar: Yeni · Görevler · Geçmiş   │ [Mağaza] [Admin] [Kod]                      │
+│  kullanıcı mesajı                       │                                             │
+│  ▸ düşünce özeti (katlanır)             │  Mağaza: vitrin iframe'i                    │
+│  ▸ araç kartı: products.create          │   rota çubuğu · mobil/masaüstü              │
+│      ✓ 12 ürün taslak                   │   öğe seçme kipi · taslak göstergesi        │
+│  ? ajan sorusu: [seçenek] [seçenek]     │                                             │
+│  ● checkpoint #3  [Geri al]             │  Admin: yönetim ekranları iframe'i          │
+│  ⚠ onay kartı: 3 ürün silinecek         │   (gömülü kip, kendi menüsüyle)             │
+│     [Onayla] [Reddet]                   │                                             │
+│  ────────────────────────────────────── │  Kod: dosya ağacı + düzenleyici + fark      │
+│  [mesaj · ek · @ürün @sayfa]  [Build]   │                                             │
+└─────────────────────────────────────────┴─────────────────────────────────────────────┘
 ```
 
-- **Sohbet:** kullanıcı mesajı; ajanın düşünce **özeti** (ham düşünce zinciri API'den gelmez, bkz. bölüm 8); her araç çağrısı bir kart (ad, özet girdi, sonuç, ilgili kayda bağlantı); checkpoint satırları; onay kartları. `@` ile kayıt eklenir (`@ürün`, `@koleksiyon`, `@sayfa`, `@dosya`); ek olarak görsel ve CSV yüklenebilir.
-- **Önizleme:** kanalın vitrini, **taslak belirteciyle** ([04-tema-sistemi.md](04-tema-sistemi.md) taslak önizleme) açılır; ajanın taslak verisi ve tema dalı birlikte görünür. "Admin" anahtarı aynı alanı klasik panelin ilgili ekranına çevirir (Bloom'daki Store/Admin). Araç kartına tıklamak önizlemeyi ilgili sayfaya götürür.
-- **Kod:** bağlı tema deposunun ajan dalındaki dosya ağacı, salt okunur düzenleyici + fark görünümü. Kullanıcı elle de düzenleyebilir; bu da ajan dalına commit olur.
-- **Çıktılar** (Vulpy "Artifacts"): oturumda üretilen her şeyin listesi — ürün taslakları, promosyonlar, sayfalar, görseller, raporlar, CSV'ler. Toplu "hepsini yayınla / at".
-- **GitHub:** bağlantı, dal, commit listesi, derleme durumu.
-- **Yayınla:** oturumun bekleyen değişikliklerini (veri taslakları + tema dalı) tek ekranda listeler; kullanıcı seçer, onaylar (bölüm 6).
+- **Sohbet:** kullanıcı mesajı; ajanın düşünce **özeti** (ham düşünce zinciri API'den gelmez, bkz. bölüm 8); her araç çağrısı bir kart (ad, özet girdi, sonuç, ilgili kayda bağlantı); ajanın seçenekli soruları; checkpoint satırları; onay kartları. `@` ile kayıt eklenir (`@ürün`, `@koleksiyon`, `@sayfa`, `@dosya`); ek olarak görsel ve CSV yüklenebilir. **Build** düğmesi ajanın önerdiği planı uygulamaya başlatır.
+- **Oturum paneli:** oturumlar, görevler (bölüm 7) ve oturumun **çıktıları** (Vulpy "Artifacts"): ürün taslakları, promosyonlar, sayfalar, görseller, raporlar, CSV'ler; toplu "hepsini yayınla / at".
+- **Mağaza sekmesi:** kanalın vitrini, **taslak belirteciyle** ([04-tema-sistemi.md](04-tema-sistemi.md) taslak önizleme) açılır; ajanın taslak verisi ve tema dalı birlikte görünür. Rota çubuğu vitrin içinde gezinir; **öğe seçme kipinde** tıklanan bölüm/blok sohbete bağlam olarak eklenir (görsel düzenleme: "bunu büyüt"). Araç kartına tıklamak önizlemeyi ilgili sayfaya götürür.
+- **Admin sekmesi:** mevcut yönetim ekranları (ürünler, siparişler, kanallar…) gömülü kipte iframe içinde (bölüm 3). Araç kartı ve çıktılar Admin sekmesinde ilgili kaydı açar.
+- **Kod sekmesi:** bağlı tema deposunun ajan dalındaki dosya ağacı, salt okunur düzenleyici + fark görünümü. Kullanıcı elle de düzenleyebilir; bu da ajan dalına commit olur.
+- **Üst çubuk:** GitHub eşitleme (bağlantı, dal, commit listesi, derleme durumu bir açılır pencerede) ve **Yayınla**: oturumun bekleyen değişikliklerini (veri taslakları + tema dalı) tek ekranda listeler; kullanıcı seçer, onaylar (bölüm 6).
 
-Mobil uygulama v1'de yalnızca klasik ekranları ve "ajana sor" sohbetini (çalışma alanı olmadan) içerir.
+Mobil uygulama v1'de yerel yönetim ekranlarını ve "ajana sor" sohbetini (çalışma alanı olmadan) içerir.
 
-## 3. Kip geçişi
+## 3. Admin sekmesi: gömülü admin ve `postMessage`
 
-- Tercih kullanıcı başınadır (`admin_users.ui_mode`); mağaza sahibi builder'ı kapatabilir (ayar). LLM sağlayıcısı yapılandırılmamışsa builder görünmez, klasik açılır.
-- **Klasikten builder'a:** her kayıt sayfasında "Ajana sor" düğmesi; builder'ı o kayıt ekli olarak açar (`@ürün:prd_…`).
-- **Builder'dan klasiğe:** her araç kartı ve çıktı, klasik paneldeki kaydına bağlantıdır. Toplu düzenleme, tablolar, sipariş operasyonu klasikte yapılır; builder bunları yeniden yazmaz.
-- **Tasarım sistemi:** ajanın ürettiği her admin arayüzü yalnızca `@openmers/ui` bileşenleri ve jetonlarıyla yazılır ([07-ui-kutuphanesi.md](07-ui-kutuphanesi.md) 1.1); klasik admin ile aynı görünüm garanti edilir.
-- Rota alanı ortaktır: `/admin/...` klasik ekranlar, `/admin/builder/<oturum>` builder. Klasik ekranlar builder'ın Önizleme → Admin sekmesinde de aynı bileşenlerle açılır; ikinci bir admin yazılmaz.
+Admin sekmesi ikinci bir admin yazmaz; mevcut React ekranlarını iframe'e yükler.
+
+- **Rotalar:** konak `admin.basePath` altında köktedir (`/` ve `/s/<oturum>`). Yönetim ekranları kendi rotalarını korur (`/products`, `/orders`, …) ve iframe'e `?embedded=1` ile açılır. Gömülü parametre olmadan bir yönetim rotasına gelen kullanıcı, o rota Admin sekmesinde açık olarak konağa yönlendirilir; tek başına panel girişi yoktur.
+- **Gömülü kip:** ekran, konağın zaten verdiği dış kabuğu ve üst çubuğu (mağaza, kanal seçici, kullanıcı menüsü) gizler; kendi yan menüsünü ve sayfa içi araç çubuklarını korur. Kanal ve dil konaktan gelir.
+- **Aynı köken, aynı oturum:** iframe aynı kökendendir, oturum çerezini paylaşır; izin ve kanal kapsamı yine API'de uygulanır. Gömülü kip yalnızca görünümdür, yetki vermez.
+- **Mesaj protokolü:** konak ↔ admin iletişimi küçük, tipli bir `postMessage` protokolüyle yapılır (şema `apps/admin` içinde, Zod ile doğrulanır; bilinmeyen tür yok sayılır):
+
+| Yön | Tür | Ne |
+|---|---|---|
+| konak → admin | `navigate` | Admin sekmesini bir rotaya götürür (araç kartı, `@ürün` bağlantısı) |
+| konak → admin | `invalidate` | Ajan veriyi değiştirdi; ilgili sorgu anahtarları yeniden çekilir (TanStack Query) |
+| konak → admin | `context` | Etkin kanal, dil, tema |
+| admin → konak | `ready` / `route` | Ekran yüklendi; güncel rota (konağın rota çubuğu ve geçmişi için) |
+| admin → konak | `askAgent` | Seçili kayıt(lar) veya ekran bağlamı sohbete eklenir ("Ajana sor", `@ürün:prd_…`) |
+
+- **Köken denetimi iki yönde:** alıcı `event.origin`'i kendi kökeniyle, `event.source`'u beklenen pencereyle (konakta iframe'in `contentWindow`'u, adminde `window.parent`) karşılaştırır; gönderici hedef kökeni `*` değil açık köken olarak verir. Uymayan mesaj sessizce atılır.
+- **Tasarım sistemi:** ajanın ürettiği her admin arayüzü yalnızca `@openmers/ui` bileşenleri ve jetonlarıyla yazılır ([07-ui-kutuphanesi.md](07-ui-kutuphanesi.md) 1.1); konak ve Admin sekmesi aynı görünümdedir.
+
+### 3.1 LLM anahtarı yoksa (self-host)
+
+Self-host'ta LLM anahtarı kullanıcınındır (BYOK; sağlayıcı ayarı bölüm 8.2). Anahtar yapılandırılmamışsa sohbet alanı kurulum notu gösterir (anahtar nereye girilir, hangi sağlayıcılar desteklenir); **Mağaza ve Admin sekmeleri çalışmaya devam eder**. Hiçbir mağaza LLM yapılandırması yüzünden kendi paneline erişimini kaybetmez. Kota aşımı (bölüm 9) da yalnızca sohbeti salt okunur yapar.
 
 ## 4. Araçlar
 
@@ -133,7 +149,7 @@ Tema sistemi zaten GitHub'a dayalıdır ([04-tema-sistemi.md](04-tema-sistemi.md
 1. **Depo yoksa:** builder "Temayı özelleştir" der → kullanıcı varsayılan temanın GitHub şablon deposundan kendi deposunu oluşturur (GitHub'ın "Use this template" sayfası; OpenMers depo oluşturma izni istemez) → GitHub App'i o depoya kurar. Depo bağlanana kadar ajan **kod yazmaz**, yalnızca veri, bölüm ve tema ayarı (`theme.json` ayar şeması üzerinden) değiştirir. Çoğu görsel istek ("ana sayfaya kampanya bandı koy", "renkleri koyulaştır") bu düzeyde biter.
 2. **Ajan dalı:** her oturum `openmers/agent/<oturum>` dalında çalışır. Bir turdaki dosya değişiklikleri **tek commit** olur (commit mesajı = tur özeti). ⚠️ Çok dosyalı tek commit için Git Data API (blob → tree → commit → ref güncelleme) kullanılması planlanıyor; uçlar doğrulanmadı.
 3. **Derleme:** push, mevcut derleme hattını tetikler (statik denetim, `--ignore-scripts`, tip denetimi, duman testi). Derleme hatası ajana **araç sonucu** olarak döner; ajan düzeltir. Statik denetimin izin listesi dışındaki bağımlılık eklemesi derlemeyi düşürür; ajan bunu aşamaz.
-4. **Önizleme:** ajan dalının derlemesi taslak tema olarak açılır (Cloudflare'de Worker sürümü önizleme adresi, self-host'ta `apps/storefront/src/themes/<build>/`); Önizleme sekmesi onu gösterir.
+4. **Önizleme:** ajan dalının derlemesi taslak tema olarak açılır (Cloudflare'de Worker sürümü önizleme adresi, self-host'ta `apps/storefront/src/themes/<build>/`); Mağaza sekmesi onu gösterir.
 5. **Yayınla:** kullanıcı onaylayınca bağlı dal ajan dalının başına ileri sarılır (fast-forward; değilse birleştirme gerekir ve kullanıcıya "dal ayrıştı" denir) → normal push → derleme → mevcut "Güncelle/Yayınla" akışı. ⚠️ Dal güncelleme ucu doğrulanmadı.
 
 **GitHub App izin değişikliği:** kod yazma için App'e **Contents: write** eklenir; tema belgesindeki "kod yazma yok" kuralı builder için gevşer. Kurulum token'ı yine işlem başına üretilir ve `permissions` ile daraltılır: derleme `contents: read`, ajan commit'i `contents: write`. Ajan yalnızca `openmers/agent/*` dallarına yazar; bağlı dal yalnızca "Yayınla" ile güncellenir (bu kural sunucu kodundadır, model değiştiremez).
@@ -158,9 +174,9 @@ Kurulum sihirbazından ([../08-isletme/07-kurulum-ve-tohum-veri.md](../08-isletm
 | 10 | Büyük açılış | Kanal yayında, ilk sipariş alındı |
 | Sonra | İlk kampanya, SEO kontrolü, Pixel, e-fatura | İlgili ayar/kayıt mevcut |
 
-Ödeme ve alan adı gibi sır/anahtar isteyen adımlarda ajan formu **açar**, değeri kendisi girmez ve görmez; kullanıcı klasik formu doldurur.
+Ödeme ve alan adı gibi sır/anahtar isteyen adımlarda ajan formu Admin sekmesinde **açar**, değeri kendisi girmez ve görmez; kullanıcı formu doldurur.
 
-Görev durumu `agent_missions` tablosundadır ve mağaza başınadır; klasik panodaki "kurulumu tamamla" listesiyle aynı veriyi gösterir.
+Görev durumu `agent_missions` tablosundadır ve mağaza başınadır; Admin sekmesindeki "kurulumu tamamla" listesiyle aynı veriyi gösterir.
 
 ## 8. Ajan çalışma zamanı
 
@@ -242,7 +258,7 @@ Ajanın okuduğu verinin bir kısmı dışarıdan gelir: ürün açıklamaları 
 - Ajan dış ağa yalnızca `media.fromUrl` ile çıkar: yalnızca `https`, herkese açık adres, boyut/tür sınırı (SSRF koruması, taşımadaki kuralla aynı).
 - Ajan kodu derleme hattının statik denetiminden geçer; vitrine yabancı betik, izin listesi dışı bağımlılık, `fetch` ile bilinmeyen alan adı giremez ([04-tema-sistemi.md](04-tema-sistemi.md) bölüm 10).
 - Oturumlar kullanıcıya aittir; başka yönetici yalnızca `agent:read_all` izniyle görür. Silinen yöneticinin oturumları denetim için saklanır.
-- Hız sınırı: kullanıcı başına eşzamanlı 1 döngü, dakikada N mesaj; kota aşımında builder salt okunur kipe geçer.
+- Hız sınırı: kullanıcı başına eşzamanlı 1 döngü, dakikada N mesaj; kota aşımında sohbet salt okunur olur (Mağaza ve Admin sekmeleri etkilenmez).
 
 ## 10. Veri modeli
 
@@ -270,10 +286,11 @@ apps/api/src/features/agent/
   providers/gemini-image.ts
   prompt/          sabit sistem istemi parçaları
 apps/admin/src/features/builder/
-  Chat.tsx · Workspace.tsx · Preview.tsx · CodeView.tsx · Artifacts.tsx · Missions.tsx
+  HostShell.tsx · Chat.tsx · Workspace.tsx · StoreTab.tsx · AdminTab.tsx · CodeView.tsx · Artifacts.tsx · Missions.tsx
+  bridge.ts       konak ↔ gömülü admin postMessage protokolü (Zod şeması, köken denetimi)
 ```
 
-Builder bileşenleri shadcn/ui (Radix) tabanlı `@openmers/ui` ve mevcut admin çekirdeğini kullanır; ajanın ürettiği ekranlar React bileşenleridir ve yalnızca `@openmers/ui` içe aktarır. Kod düzenleyici salt okunur görüntüleyici + fark ile başlar (tam IDE değil).
+Konak bileşenleri shadcn/ui (Radix) tabanlı `@openmers/ui` ve mevcut admin çekirdeğini kullanır; ajanın ürettiği ekranlar React bileşenleridir ve yalnızca `@openmers/ui` içe aktarır. Kod düzenleyici salt okunur görüntüleyici + fark ile başlar (tam IDE değil).
 
 ## 12. Performans ve maliyet
 
@@ -284,8 +301,9 @@ Builder bileşenleri shadcn/ui (Radix) tabanlı `@openmers/ui` ve mevcut admin �
 
 ## 13. Sıralama
 
+0. Sohbet konağı kabuğu (iki sütun, sekmeler), Admin sekmesi (gömülü kip + `postMessage` köprüsü), Mağaza sekmesi (önizleme iframe'i, rota çubuğu); anahtar yoksa kurulum notu. Ajan olmadan da çalışır.
 1. Sağlayıcı portu + döngü + `read` araçları + sohbet arayüzü (salt okuma: "en çok satanlar ne?").
-2. `write` araçları, taslak önce, checkpoint/geri alma; Önizleme sekmesi.
+2. `write` araçları, taslak önce, checkpoint/geri alma; Mağaza sekmesinde taslak önizleme ve öğe seçme kipi.
 3. Onay kartları; `destructive` ve `money` araçlar.
 3a. Görsel üretimi (`ImageProvider` + `media.generate/edit`).
 3b. Uygulama ajan araçları (`agentTools`, onay kartı, `toolResult` geri çağrısı).
@@ -310,7 +328,7 @@ Builder bileşenleri shadcn/ui (Radix) tabanlı `@openmers/ui` ve mevcut admin �
 
 ## 15. Açık sorular
 
-Karara bağlananlar: builder **varsayılan kiptir**; `money` araçları ajana **açıktır** (onay kartıyla); **görsel üretimi kapsamdadır** (bölüm 4.1); **uygulamalar ajana araç ekleyebilir** (bölüm 4); **metin modeli 9router üzerinden DeepSeek, görsel üretimi Gemini** (bölüm 8.2, 4.1); SaaS kotası sonraya bırakıldı.
+Karara bağlananlar: admin **sohbet öncelikli tek girişlidir**, kip anahtarı yoktur (2026-12-04); `money` araçları ajana **açıktır** (onay kartıyla); **görsel üretimi kapsamdadır** (bölüm 4.1); **uygulamalar ajana araç ekleyebilir** (bölüm 4); **metin modeli 9router üzerinden DeepSeek, görsel üretimi Gemini** (bölüm 8.2, 4.1); SaaS kotası sonraya bırakıldı.
 
 1. Cloudflare'de döngü: istek içi akış mı, kuyruk tüketicisi mi, Durable Object mi? Sınırlar doğrulanınca karar verilir.
 2. SaaS ücretsiz kota ve aşım faturalaması (sonraya bırakıldı).

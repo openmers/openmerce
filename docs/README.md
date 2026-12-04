@@ -60,13 +60,13 @@ Açık kaynak, self-host edilebilir B2C + B2B ticaret altyapısı. Okuma sıras�
 
 ## 07 — İstemciler
 - [01-storefront.md](07-istemciler/01-storefront.md)
-- [02-admin.md](07-istemciler/02-admin.md) — klasik kip
+- [02-admin.md](07-istemciler/02-admin.md) — Admin sekmesindeki yönetim ekranları, gömülü kip
 - [03-mobil.md](07-istemciler/03-mobil.md)
 - [04-tema-sistemi.md](07-istemciler/04-tema-sistemi.md) — tema paketi, GitHub içe aktarma, derleme, yayın
 - [06-admin-genisletme.md](07-istemciler/06-admin-genisletme.md) — admin'e eklenti yazma modeli (dashboard modelinden uyarlandı, React)
 - [07-ui-kutuphanesi.md](07-istemciler/07-ui-kutuphanesi.md) — `@openmers/ui` (platform UI karşılığı): bileşenler, tema CSS'i, ikonlar, kurulum
 - [08-ajan-ticareti.md](07-istemciler/08-ajan-ticareti.md) — `llms.txt`, ajan ödeme akışı, MCP (varsayılan kapalı)
-- [05-agentic-builder.md](07-istemciler/05-agentic-builder.md) — sohbetle yönetim (Bloom/Vulpy tarzı), klasik kiple geçiş
+- [05-agentic-builder.md](07-istemciler/05-agentic-builder.md) — sohbet öncelikli admin: sohbet + Mağaza / Admin / Kod sekmeleri, gömülü admin ve `postMessage`
 
 ## 08 — İşletme
 - [01-self-host.md](08-isletme/01-self-host.md) — Node VPS + Litestream

@@ -453,7 +453,7 @@
 
 # E. Agentic builder
 
-Sahip: `apps/api/src/features/agent/` (belge §11); şema `packages/db/src/schema/agent.ts`. Kaynak: `07-istemciler/05-agentic-builder.md` §3, §4.1, §5, §7, §8, §10. Mağaza boyutu: veritabanı = mağaza (tek kiracılı D1; SaaS'ta kiracı başına ayrı veritabanı, `01` `tenants`), bu yüzden hiçbir tabloda `store_id` yok (karar: §7, §10 "mağaza başına" bununla karşılanır).
+Sahip: `apps/api/src/features/agent/` (belge §11); şema `packages/db/src/schema/agent.ts`. Kaynak: `07-istemciler/05-agentic-builder.md` §4.1, §5, §7, §8, §10. Mağaza boyutu: veritabanı = mağaza (tek kiracılı D1; SaaS'ta kiracı başına ayrı veritabanı, `01` `tenants`), bu yüzden hiçbir tabloda `store_id` yok (karar: §7, §10 "mağaza başına" bununla karşılanır).
 
 ### `agent_sessions`
 - **Sütunlar:** `id integer PK`; `public_id text` `ags_`; `admin_user_id integer FK → admin_users.id`; `channel_id integer FK → channels.id`; `title text`; `status text` (`idle · running · awaiting_approval · error`); `model text`; `branch text?` (`openmers/agent/<oturum>`); `lock_token text?`; `locked_until integer?` (karar: süreç ölürse kilit 5 dakikada geri alınır, outbox `sending` deseni); `tool_list_hash text` (karar: araç listesi oturum başında sabitlenir); `total_tokens integer`; `total_cost_micros integer` (karar: sağlayıcı fiyatı USD; token başı maliyet sentin altında olduğundan milyonda bir USD tamsayı, para birimi sabit `USD`); `archived_at integer?` (karar: 90 gün arşiv işi işaretler); `created_at`, `updated_at`.
@@ -489,12 +489,12 @@ Sahip: `apps/api/src/features/agent/` (belge §11); şema `packages/db/src/schem
 - **Kaynak:** §7 ("görev durumu `agent_missions` tablosundadır ve mağaza başınadır").
 - **Sütunlar:** `mission_key text` PK (karar: görevler kodda sabit liste, `notification_types` deseni); `status text` (`todo · done · dismissed`; karar: "sonra" seçeneği `dismissed`); `completed_at integer?`; `checked_at integer?` (son veri denetimi); `updated_at integer`.
 - **Anahtar ve indeksler:** PK `mission_key`.
-- **Kurallar:** tamamlanma verinin kendisinden denetlenir; modelin "bitti" demesi sayılmaz. Klasik panodaki "kurulumu tamamla" ile aynı veri.
+- **Kurallar:** tamamlanma verinin kendisinden denetlenir; modelin "bitti" demesi sayılmaz. Admin sekmesindeki "kurulumu tamamla" ile aynı veri.
 
 ### `agent_usage`
 - **Sütunlar:** `day integer` (UTC gün başı unix ms); `model text`; `prompt_tokens integer`; `cache_hit_tokens integer`; `cache_miss_tokens integer`; `completion_tokens integer`; `images integer`; `cost_micros integer` (karar: `agent_sessions.total_cost_micros` ile aynı birim); `updated_at integer`.
 - **Anahtar ve indeksler:** PK `(day, model)`.
-- **Kurallar:** günlük kota sunucuda sayılır; aşımda builder salt okunur. Sayaç `INSERT ... ON CONFLICT DO UPDATE`. Kullanıcı başına sınır tablo değil, hız sınırı binding'idir (karar: `01` "hız sınırı tablo değildir").
+- **Kurallar:** günlük kota sunucuda sayılır; aşımda sohbet salt okunur (Mağaza ve Admin sekmeleri etkilenmez). Sayaç `INSERT ... ON CONFLICT DO UPDATE`. Kullanıcı başına sınır tablo değil, hız sınırı binding'idir (karar: `01` "hız sınırı tablo değildir").
 
 ---
 
@@ -514,7 +514,7 @@ Sahip: `apps/api/src/features/agent/` (belge §11); şema `packages/db/src/schem
 - **Kaynak:** `06-admin-genisletme.md` §2.3 (`useWidgetConfig()`); `07-ui-kutuphanesi.md` §2.1 (DataTable kayıtlı görünümleri).
 - **Sütunlar:** `admin_user_id integer FK → admin_users.id`; `key text` (`widget:<id>` · `table:<id>`; karar: DataTable kayıtlı görünümleri de burada, ayrı tablo açılmaz); `value text JSON` (anahtar başına 16 KB üst sınır; karar: metadata sınırıyla aynı); `updated_at integer`.
 - **Anahtar ve indeksler:** PK `(admin_user_id, key)`.
-- **Kurallar:** `admin_users.ui_mode` yerinde kalır (karar: oturum paketinde her istekte okunan tek alan; tercih tablosu yalnız ilgili sayfada yüklenir).
+- **Kurallar:** tercih tablosu yalnız ilgili sayfada yüklenir. `admin_users.ui_mode` sütunu yoktur: kip ayrımı kaldırıldı, admin hep sohbet konağıyla açılır (`07-istemciler/05-agentic-builder.md`, 2026-12-04).
 
 ---
 
@@ -968,7 +968,6 @@ Başka gruplarda tanımlı tablolar; bu belgeler sütun ekliyor ya da varlığı
 | `orders` | kargoya verme son tarihi, pazaryeri komisyon alanı | `03-pazaryeri-entegrasyonu.md` §6 | adlar belgede yok (açık 7) |
 | `order_adjustments` | temsilci elle satır indirimi | `02-sirket-hesaplari.md` §5 | tavan oranı izinle |
 | `product_variants` | `base_variant_id`, `unit_factor`, en az adet, paket katı, en fazla adet, tedarik süresi, `allow_backorder`, barkod | `03-b2b-katalog-fiyat-siparis.md` §2, §3, §6; `03-pazaryeri-entegrasyonu.md` §8 | |
-| `admin_users` | `ui_mode` (`builder · classic`) | `05-agentic-builder.md` §3 | |
 | `checkout_reservations` | tıklama kimlikleri (`fbc`, `fbp`, `gclid` …), IP, kullanıcı aracısı, onay durumu | `10-tak-calistir-apps/01-pixel.md` §4.4, §4.5 | sipariş silinince/anonimleşince birlikte silinir |
 | `stock_movements` | `hold` türü, süreli (teklif için elle rezerv) | `04-teklif-ve-onay.md` §2 | |
 | `promotions` | `source = dunning · retention`, aboneliğe bağlı tek kullanım | `02-abonelik.md` §6.1, §7 | |

@@ -4,7 +4,9 @@
 
 **SPA kipi:** statik derleme tek HTML kabuğu üretir; sunucu tarafı kod yoktur (SSR, sunucu `load`, form action, API rotası yok). Rotalar TanStack Router'ın dosya tabanlı ağacından çıkar; her rota dosyası incedir, veri istemcide TanStack Query ile oRPC istemcisi üzerinden yüklenir. Neden Vite + React: dosya tabanlı yönlendirme, iç içe düzenler, tipli arama parametreleri ve istemci veri yükleme; Astro adası bunların hiçbirini vermiyordu ve tek sayfa uygulamasında ada mantığı gereksizdi. Neden sunucu yok: ikinci bir sunucu yüzeyi (çerez, CORS, gizli anahtar) eklememek; tüm yetki ve veri Admin API'dedir.
 
-Bu belge **klasik kipi** (platform tarzı pano) anlatır. Aynı uygulamanın ikinci kipi, sohbet + önizleme + kod çalışma alanı olan **builder**dır: [05-agentic-builder.md](05-agentic-builder.md). İki kip aynı API'yi, izinleri ve denetim kaydını paylaşır; üst çubuktan geçilir.
+Bu belge, sohbet konağının **Admin sekmesinde** açılan yönetim ekranlarını (ürünler, siparişler, kanallar, ayarlar…) anlatır. Admin açılınca her zaman sohbet konağı gelir (sol sohbet, sağda Mağaza / Admin / Kod sekmeleri); ayrı bir panel girişi ya da kip anahtarı yoktur: [05-agentic-builder.md](05-agentic-builder.md). Konak ve ekranlar aynı uygulamadır (`apps/admin`), aynı API'yi, izinleri ve denetim kaydını paylaşır.
+
+**Gömülü kip:** ekranlar Admin sekmesinde aynı kökenden iframe ile `?embedded=1` parametresiyle açılır. Bu kipte konağın verdiği dış kabuk ve üst çubuk (mağaza, kanal seçici, kullanıcı menüsü) gizlenir; ekranın kendi yan menüsü kalır. Oturum ve izinler yine API'de uygulanır. Konakla iletişim tipli `postMessage` protokolüyle, iki yönde köken denetimiyle yapılır ([05-agentic-builder.md](05-agentic-builder.md) bölüm 3). Gömülü parametre olmadan bir ekran rotasına gelen kullanıcı, o rota Admin sekmesinde açık olarak konağa yönlendirilir.
 
 ## 1. Yapı
 

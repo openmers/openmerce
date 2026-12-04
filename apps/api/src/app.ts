@@ -18,6 +18,7 @@ import { apiError } from "./http/errors"
 import { isHttps, type SecureOptions, secureResponse } from "./http/secure"
 import { mountLocalStorage } from "./http/storageRoute"
 import { csrfOrigin } from "./middleware/csrfOrigin"
+import { firstChannel } from "./middleware/firstChannel"
 import { rateLimit } from "./middleware/rateLimit"
 import type { ApiInitialContext } from "./orpc/base"
 import { openApiDocument, openApiHandler, rpcHandler } from "./orpc/handlers"
@@ -26,7 +27,7 @@ import type { LocalStorage } from "./platform/node/localStorage"
 export type AppOptions = SecureOptions & {
   platform: Platform
   /** In-memory channel table (`createChannelRegistry`): no query per request. */
-  channels: Pick<ChannelRegistry, "get">
+  channels: Pick<ChannelRegistry, "get"> & Partial<Pick<ChannelRegistry, "invalidate">>
   now?: () => number
   requestId?: () => string
   /** Session signing secret (Better Auth `secret`), at least 32 characters; the customer key is derived from it. */
@@ -84,6 +85,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
     opts.commerce ??
     createCommerceConfig({ platform: opts.platform, handlers: opts.paymentHandlers })
   const cartSigner = createCartSigner(opts.authSecret)
+  const ensureFirstChannel = firstChannel(opts.platform, opts.channels)
 
   // 1) Outermost middleware: request id + security headers (including errors/404).
   app.use("*", async (c, next) => {
@@ -103,10 +105,14 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
   // 3) Channel: `x-openmers-channel` takes precedence over Host; unknown domain/key 404.
   app.use("*", async (c, next) => {
     const now = opts.now?.() ?? Date.now()
-    const snapshot: ChannelSnapshot = await opts.channels.get(now)
+    let snapshot: ChannelSnapshot = await opts.channels.get(now)
     const host = hostOf(c)
     const channelHeader = c.req.header(CHANNEL_HEADER) ?? null
-    const resolved = resolveOrNull({ snapshot, host, channelHeader })
+    let resolved = resolveOrNull({ snapshot, host, channelHeader })
+    if (!resolved && snapshot.channels.length === 0 && c.req.path.startsWith("/rpc/admin/")) {
+      snapshot = await ensureFirstChannel(host, now)
+      resolved = resolveOrNull({ snapshot, host, channelHeader })
+    }
     if (!resolved) return apiError(c, 404, "CHANNEL_UNKNOWN")
     if (resolved.kind === "redirect") {
       return c.redirect(redirectUrl(c.req.url, resolved.to, isHttps(c, opts.https)), 301)

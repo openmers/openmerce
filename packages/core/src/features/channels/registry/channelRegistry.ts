@@ -6,6 +6,8 @@ export type ChannelSnapshot = { channels: Channel[]; byDomain: DomainIndex; vers
 export type ChannelRegistry = {
   /** In-memory table; reads the version once `checkEveryMs` has elapsed and reloads if it changed. */
   get(now: number): Promise<ChannelSnapshot>
+  /** Drops the cached table so the next `get` reloads (e.g. after the first channel is created). */
+  invalidate(): void
 }
 
 /**
@@ -41,6 +43,10 @@ export function createChannelRegistry(opts: {
         pending = undefined
       })
       return pending
+    },
+    invalidate() {
+      snapshot = undefined
+      checkedAt = 0
     },
   }
 }

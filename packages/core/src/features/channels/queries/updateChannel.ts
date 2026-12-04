@@ -1,6 +1,6 @@
 import { channels } from "@openmers/db"
 import { and, eq, sql } from "drizzle-orm"
-import type { Platform } from "../../../platform"
+import type { AtomicStatement, Platform } from "../../../platform"
 import { assertChannelLists } from "./insertChannel"
 
 /** Changeable fields; id, default flag and counter are excluded. */
@@ -21,6 +21,7 @@ export async function updateChannel(
   patch: ChannelPatch,
   now: number,
   expectedVersion?: number,
+  extraStatements: readonly AtomicStatement[] = [],
 ): Promise<number> {
   const { defaultCurrency, currencies, defaultLang, langs } = patch
   if (defaultCurrency && currencies && defaultLang && langs) {
@@ -36,6 +37,7 @@ export async function updateChannel(
       ),
     )
     .toSQL()
-  const [n = 0] = await p.atomic([stmt])
+  // Extra statements (e.g. the setup tax preset) share the same transaction.
+  const [n = 0] = await p.atomic([...extraStatements, stmt])
   return n
 }

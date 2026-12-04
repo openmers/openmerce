@@ -108,7 +108,7 @@ describe("admin price and stock endpoints", () => {
     const cookie = await owner(h)
     h.sqlite.write
       .prepare(
-        "INSERT INTO tax_categories (code, name, created_at, updated_at) VALUES ('standard','S',?,?)",
+        "INSERT OR IGNORE INTO tax_categories (code, name, created_at, updated_at) VALUES ('standard','S',?,?)",
       )
       .run(NOW, NOW)
     const product = (await json(

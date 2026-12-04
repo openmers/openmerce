@@ -75,6 +75,7 @@ describe("agent loop", () => {
       "products_update",
       "products_variants_create",
       "products_variants_update",
+      "tax_categories_list",
     ])
     expect(tools.filter((t) => t.risk === "write")).toHaveLength(4)
     expect(tools.filter((t) => t.risk === "destructive").map((t) => t.name)).toEqual([

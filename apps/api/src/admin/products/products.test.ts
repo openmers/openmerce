@@ -58,7 +58,7 @@ async function harness() {
   const setup = () =>
     sqlite.write
       .prepare(
-        "INSERT INTO tax_categories (code, name, created_at, updated_at) VALUES ('standard','Standard',?,?)",
+        "INSERT OR IGNORE INTO tax_categories (code, name, created_at, updated_at) VALUES ('standard','Standard',?,?)",
       )
       .run(NOW, NOW)
   return { app, platform, sqlite, call, setup }

@@ -6,6 +6,7 @@ import { adminOrders, adminPayments } from "./orders"
 import { adminPriceLists, adminPrices } from "./pricing"
 import { adminProducts } from "./products"
 import { adminStock } from "./stock"
+import { adminTax } from "./tax"
 
 // Admin API contract: every endpoint starts with `adminProcedure(access)` (permission meta is required).
 // Setup procedures live under `setup.` (`setupGate` checks this prefix).
@@ -18,6 +19,7 @@ export const admin = {
   priceLists: adminPriceLists,
   prices: adminPrices,
   stock: adminStock,
+  tax: adminTax,
   orders: adminOrders,
   payments: adminPayments,
   media: adminMedia,
@@ -93,3 +95,4 @@ export {
   adminStockLocationsCreate,
   adminStockLocationsList,
 } from "./stock"
+export { adminTax, adminTaxCategoriesList } from "./tax"

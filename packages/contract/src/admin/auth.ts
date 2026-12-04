@@ -21,6 +21,12 @@ const setupStoreSchema = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/),
   lang: z.string().regex(/^[a-z]{2,3}(-[A-Z]{2})?$/),
   timezone: z.string().max(64).refine(isTimeZone, "unknown timezone"),
+  /** Setup step 3 tax preset country (ISO 3166-1 alpha-2). */
+  country: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .optional(),
+  pricesIncludeTax: z.boolean().optional(),
 })
 
 /**

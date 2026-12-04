@@ -72,6 +72,7 @@ export const errorStatusMap: Record<string, number> = {
   COUPON_EXHAUSTED: 409,
   INVALID_TRANSITION: 409,
   REFUND_EXCEEDS: 409,
+  DOMAIN_LOCKED: 409,
   RATE_LIMITED: 429,
   INTERNAL: 500,
 }

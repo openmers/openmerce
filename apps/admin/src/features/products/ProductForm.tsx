@@ -52,6 +52,31 @@ function StatusSelect({
   )
 }
 
+function TaxCategorySelect({
+  value,
+  onChange,
+  categories,
+}: {
+  value: string
+  onChange: (value: string) => void
+  categories: { code: string; name: string }[]
+}) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger id="taxCategoryCode" aria-labelledby="taxCategoryCode-label">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {categories.map((category) => (
+          <SelectItem key={category.code} value={category.code}>
+            {category.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
 export const productFields: FieldDef[] = [
   { name: "lang", label: "Language", createOnly: true },
   { name: "name", label: "Title" },
@@ -75,6 +100,7 @@ export function ProductForm({
   onChange,
   onSubmit,
   children,
+  taxCategories = [],
 }: {
   mode: "create" | "edit"
   values: ProductFormValues
@@ -84,6 +110,8 @@ export function ProductForm({
   onChange: (values: ProductFormValues) => void
   onSubmit: () => void
   children?: ReactNode
+  /** Codes from `admin.tax.categories.list`; empty until the query resolves. */
+  taxCategories?: { code: string; name: string }[]
 }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -116,6 +144,12 @@ export function ProductForm({
                     <StatusSelect
                       value={values.status}
                       onChange={(status) => onChange({ ...values, status })}
+                    />
+                  ) : field.name === "taxCategoryCode" ? (
+                    <TaxCategorySelect
+                      value={values.taxCategoryCode}
+                      categories={taxCategories}
+                      onChange={(taxCategoryCode) => onChange({ ...values, taxCategoryCode })}
                     />
                   ) : field.multiline ? (
                     <Textarea {...props} />

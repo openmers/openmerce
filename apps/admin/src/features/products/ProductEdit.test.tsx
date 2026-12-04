@@ -181,6 +181,12 @@ describe("ProductCreate", () => {
         return { ok: true, publicId: "prod_1", version: 0 }
       },
       "admin.products.get": () => product(0, "Mug"),
+      "admin.tax.categories.list": () => ({
+        items: [
+          { code: "standard", name: "Standard", rates: [] },
+          { code: "reduced", name: "Reduced", rates: [] },
+        ],
+      }),
     })
     const user = userEvent.setup()
     const { router } = renderApp("/products/new?embedded=1")
@@ -188,6 +194,8 @@ describe("ProductCreate", () => {
     await user.type(await screen.findByLabelText("Title"), "Mug")
     await user.type(screen.getByLabelText("Handle"), "mug")
     await user.type(screen.getByLabelText("SKU"), "MUG-1")
+    await user.click(screen.getByRole("combobox", { name: "Tax category" }))
+    await user.click(await screen.findByRole("option", { name: "Reduced" }))
     await user.click(screen.getByRole("button", { name: "Create" }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/products/prod_1"))
@@ -196,7 +204,7 @@ describe("ProductCreate", () => {
     expect(created).toBe(true)
     expect(api.callsTo("admin.products.create")[0]?.input).toMatchObject({
       translations: [{ lang: "en", name: "Mug", slug: "mug" }],
-      variants: [{ sku: "MUG-1", taxCategoryCode: "standard" }],
+      variants: [{ sku: "MUG-1", taxCategoryCode: "reduced" }],
     })
   })
 })

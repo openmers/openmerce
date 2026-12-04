@@ -71,6 +71,9 @@ describe("admin auth flow", () => {
     await user.click(await screen.findByRole("option", { name: "TRY" }))
     await user.click(screen.getByRole("combobox", { name: "Language" }))
     await user.click(await screen.findByRole("option", { name: "Türkçe" }))
+    await user.click(screen.getByRole("combobox", { name: "Country" }))
+    await user.click(await screen.findByRole("option", { name: "Türkiye" }))
+    expect(screen.getByRole("switch", { name: "Prices include tax" })).toBeChecked()
     await user.click(screen.getByRole("button", { name: "Create admin" }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"))
@@ -82,6 +85,8 @@ describe("admin auth flow", () => {
         currency: "TRY",
         lang: "tr",
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        country: "TR",
+        pricesIncludeTax: true,
       },
     })
   })

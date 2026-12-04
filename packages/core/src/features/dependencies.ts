@@ -30,7 +30,7 @@ export const featureDependencies: Record<string, readonly string[]> = {
   settings: ["audit"],
   shipping: ["channels", "tax"],
   stock: ["audit", "catalog", "ids"],
-  tax: ["channels"],
+  tax: ["channels", "ids"],
 }
 
 // shortcut: checkout, orders and payments import each other today (settlement, refunds, webhooks);

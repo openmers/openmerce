@@ -1,8 +1,8 @@
 import { Container, Heading, toast } from "@openmers/ui"
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api } from "../../lib/api"
+import { api, orpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { ProductForm } from "./ProductForm"
@@ -20,6 +20,7 @@ export function ProductCreate() {
   const { can } = usePermissions()
   const [values, setValues] = useState(emptyProduct)
   const [errors, setErrors] = useState<FieldErrors>({})
+  const categories = useQuery(orpc.admin.tax.categories.list.queryOptions({ input: {} }))
 
   const create = useMutation({
     mutationFn: (input: CreateInput) => api.admin.products.create(input),
@@ -50,6 +51,7 @@ export function ProductCreate() {
         pending={create.isPending}
         onChange={setValues}
         onSubmit={submit}
+        taxCategories={categories.data?.items ?? []}
       />
     </div>
   )

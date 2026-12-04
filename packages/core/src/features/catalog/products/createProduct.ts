@@ -55,6 +55,7 @@ export async function createProduct(
         .insert(products)
         .values({
           publicId: productPublicId,
+          status: input.status ?? "draft",
           robots: input.robots ?? null,
           personalization: input.personalization ?? null,
           withdrawalExemptKind: input.withdrawalExemptKind ?? null,

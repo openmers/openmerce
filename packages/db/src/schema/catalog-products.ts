@@ -24,6 +24,10 @@ export const products = sqliteTable(
   {
     id: integer("id").primaryKey(),
     publicId: publicId(),
+    // CHECK lives in migration 0019 only: a drizzle check() here would make drizzle-kit recreate the table
+    status: text("status", { enum: ["draft", "active", "archived"] })
+      .notNull()
+      .default("active"),
     // closed schema, at most 10 fields (validated in code)
     personalization: text("personalization", { mode: "json" }).$type<Json>(),
     // empty = no exception; value comes from the selected legal_policy list

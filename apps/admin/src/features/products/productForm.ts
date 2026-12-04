@@ -9,6 +9,14 @@ type Client = ContractRouterClient<typeof contract>
 export type ProductDetail = Awaited<ReturnType<Client["admin"]["products"]["get"]>>
 export type CreateInput = Parameters<Client["admin"]["products"]["create"]>[0]
 export type UpdateInput = Parameters<Client["admin"]["products"]["update"]>[0]
+export type ProductStatus = ProductDetail["status"]
+
+export const statusLabel: Record<ProductStatus, string> = {
+  draft: "Draft",
+  active: "Active",
+  archived: "Archived",
+}
+export const statusColor = { draft: "grey", active: "green", archived: "orange" } as const
 
 export type ProductFormValues = {
   lang: string
@@ -18,6 +26,7 @@ export type ProductFormValues = {
   seoTitle: string
   seoDescription: string
   robots: string
+  status: ProductStatus
   /** Create only: the first variant (a product needs at least one). */
   sku: string
   taxCategoryCode: string
@@ -33,6 +42,7 @@ export const emptyProduct: ProductFormValues = {
   seoTitle: "",
   seoDescription: "",
   robots: "",
+  status: "draft",
   sku: "",
   taxCategoryCode: "standard",
 }
@@ -49,6 +59,7 @@ export function toValues(product: ProductDetail): ProductFormValues {
     seoTitle: t?.seoTitle ?? "",
     seoDescription: t?.seoDescription ?? "",
     robots: product.robots ?? "",
+    status: product.status,
   }
 }
 
@@ -70,7 +81,7 @@ export function toUpdateInput(base: ProductDetail, values: ProductFormValues): U
     publicId: base.publicId,
     version: base.version,
     translations: [translation(values), ...base.translations.slice(1)],
-    patch: { robots: orNull(values.robots) },
+    patch: { robots: orNull(values.robots), status: values.status },
   }
 }
 
@@ -79,6 +90,7 @@ export function toCreateInput(values: ProductFormValues): CreateInput {
     translations: [translation(values)],
     variants: [{ sku: values.sku, taxCategoryCode: values.taxCategoryCode }],
     robots: orNull(values.robots),
+    status: values.status,
   }
 }
 

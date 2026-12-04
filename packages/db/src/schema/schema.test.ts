@@ -101,6 +101,7 @@ describe("sqlite_master", () => {
       "0016_fulfillment.sql",
       "0017_commerce-links.sql",
       "0018_read-model.sql",
+      "0019_product-status.sql",
     ])
   })
 })

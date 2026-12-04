@@ -11,6 +11,7 @@ export async function seedStock(conn: Database.Database) {
   seedTaxCategory(conn)
   const ctx = catalogCtx(p, channel)
   const product = await createProduct(ctx, {
+    status: "active",
     translations: [{ lang: "en", name: "Kalem", slug: "kalem" }],
     variants: [
       { sku: "K-1", taxCategoryCode: "standard" },

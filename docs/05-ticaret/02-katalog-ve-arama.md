@@ -17,6 +17,8 @@
 
 Her ürünün en az bir varyantı vardır; fiyat ve stok her zaman varyanttadır. "Kategori" ayrı bir kavram değildir; koleksiyondur.
 
+**Ürün durumu.** `products.status`: `draft` · `active` · `archived` (NOT NULL, CHECK; 0019'dan önceki ürünler `active`). Admin'den oluşturulan ürün belirtilmezse `draft` doğar; durum güncellemeyle değişir ve admin listesi duruma göre süzülebilir. Okuma modeline yalnızca `active` ürünler yazılır: taslak ve arşivlenmiş ürünler vitrinde listede, aramada ve ürün sayfasında görünmez, varyantları sepete eklenemez (bilinmeyen varyant gibi `NOT_FOUND`). Arşiv silme değildir; ürün geçmiş siparişler için yerinde kalır.
+
 ## 2. Okuma modeli
 
 Vitrin yalnızca bu iki tablodan okur. Vendure'un `SearchIndexItem` tablosunun karşılığıdır.

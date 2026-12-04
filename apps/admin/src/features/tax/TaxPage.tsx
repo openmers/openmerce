@@ -58,8 +58,11 @@ export function TaxPage() {
     onError: (failure) => toast.error(toApiError(failure).message),
   })
 
-  const items = presets.data?.items ?? []
-  const active = country || items[0]?.country || ""
+  const items = (presets.data?.items ?? [])
+    .map((item) => ({ ...item, label: regionNames.of(item.country) ?? item.country }))
+    .sort((x, y) => x.label.localeCompare(y.label))
+  // No default: a stray click must not apply an unintended country's rates.
+  const active = country
   const selected = items.find((item) => item.country === active)
   const rows = categories.data?.items ?? []
   const zones = [...new Set(rows.flatMap((category) => category.rates.map((rate) => rate.zone)))]
@@ -131,7 +134,7 @@ export function TaxPage() {
                 <SelectContent>
                   {items.map((item) => (
                     <SelectItem key={item.country} value={item.country}>
-                      {regionNames.of(item.country) ?? item.country}
+                      {item.label}
                     </SelectItem>
                   ))}
                 </SelectContent>

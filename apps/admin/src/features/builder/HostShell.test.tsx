@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { me, mockApi } from "../../test/http"
 import { renderApp } from "../../test/renderApp"
+import { noteAgentChange } from "./agentChanges"
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -19,6 +20,26 @@ describe("chat host", () => {
         .map((tab) => tab.textContent),
     ).toEqual(["Store", "Admin", "Code"])
     expect(screen.getByTitle("Store preview")).toBeInTheDocument()
+  })
+
+  it("asks the embedded admin to refetch after an agent change", async () => {
+    mockApi({ "admin.me": me([]) })
+    renderApp("/s/ses_1?tab=admin")
+
+    await screen.findByRole("tab", { name: "Admin", selected: true })
+    const target = adminFrame().contentWindow as Window
+    const post = vi.spyOn(target, "postMessage")
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: { type: "ready" },
+          origin: window.location.origin,
+          source: target,
+        }),
+      )
+    })
+    act(() => noteAgentChange())
+    expect(post).toHaveBeenCalledWith({ type: "dataChanged", keys: [[]] }, window.location.origin)
   })
 
   it("loads admin screens embedded and follows the frame's reported route", async () => {

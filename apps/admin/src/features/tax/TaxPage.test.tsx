@@ -69,6 +69,7 @@ describe("Tax settings", () => {
     expect((await screen.findAllByRole("cell", { name: "20%" })).length).toBeGreaterThan(0)
     expect(screen.getByText(/Preset rates reviewed 2026-12/)).toBeInTheDocument()
 
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled()
     await user.click(await screen.findByRole("combobox", { name: "Country preset" }))
     await user.click(await screen.findByRole("option", { name: "France" }))
     expect(screen.getByText(/Reduced low 5.5%/)).toBeInTheDocument()

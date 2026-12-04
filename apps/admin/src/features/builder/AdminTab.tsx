@@ -2,6 +2,7 @@ import { useStore } from "@nanostores/react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { $channel } from "../../lib/channel"
 import { type AdminMessage, listenBridge, sendBridge, withEmbedded } from "../../lib/hostBridge"
+import { $agentChanges } from "./agentChanges"
 import { FrameToolbar } from "./FrameToolbar"
 
 const ADMIN_TYPES = ["ready", "routeChanged"] as const
@@ -16,6 +17,8 @@ export function AdminTab({ initialPath }: { initialPath: string }) {
   const [load, setLoad] = useState({ src: initialPath, key: 0 })
   const channel = useStore($channel)
   const loadedChannel = useRef(channel)
+  const agentChanges = useStore($agentChanges)
+  const seenChanges = useRef(agentChanges)
 
   const track = useCallback((next: string) => {
     current.current = next
@@ -47,6 +50,13 @@ export function AdminTab({ initialPath }: { initialPath: string }) {
     loadedChannel.current = channel
     reload()
   }, [channel, reload])
+
+  // Agent writes land outside this frame; refetch its data in place so unsaved form input survives.
+  useEffect(() => {
+    if (seenChanges.current === agentChanges) return
+    seenChanges.current = agentChanges
+    if (ready.current) sendBridge(frame.current?.contentWindow, { type: "dataChanged", keys: [[]] })
+  }, [agentChanges])
 
   function go(next: string) {
     track(next)

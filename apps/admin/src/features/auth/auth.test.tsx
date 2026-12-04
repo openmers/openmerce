@@ -16,7 +16,7 @@ describe("admin auth flow", () => {
     expect(router.state.location.search).toEqual({ redirect: "/orders" })
   })
 
-  it("signs in, reloads the session and lands on the dashboard", async () => {
+  it("signs in, reloads the session and lands on the chat host", async () => {
     let signedIn = false
     const api = mockApi({
       "admin.me": () => (signedIn ? me([])() : unauthenticated()),
@@ -32,7 +32,7 @@ describe("admin auth flow", () => {
     await user.type(screen.getByLabelText("Password"), "correct-horse")
     await user.click(screen.getByRole("button", { name: "Sign in" }))
 
-    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument()
+    expect(await screen.findByRole("tab", { name: "Store" })).toBeInTheDocument()
     await waitFor(() => expect(router.state.location.pathname).toBe("/"))
     expect(api.callsTo("admin.auth.login")[0]).toMatchObject({
       input: { email: "ada@example.com", password: "correct-horse" },

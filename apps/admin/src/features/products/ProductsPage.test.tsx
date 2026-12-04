@@ -27,7 +27,7 @@ describe("ProductsPage", () => {
   it("renders rows and requests the next page with the returned cursor", async () => {
     const api = mockApi({ "admin.me": me(["products:read"]), "admin.products.list": list })
     const user = userEvent.setup()
-    renderApp("/products")
+    renderApp("/products?embedded=1")
 
     expect(await screen.findByRole("cell", { name: "Product 1" })).toBeInTheDocument()
     expect(api.callsTo("admin.products.list")[0]?.input).toEqual({ limit: PRODUCTS_PAGE_SIZE })
@@ -47,7 +47,7 @@ describe("ProductsPage", () => {
       "admin.me": me(["products:read"]),
       "admin.products.list": () => ({ items: full, nextCursor: null }),
     })
-    renderApp("/products")
+    renderApp("/products?embedded=1")
 
     expect(await screen.findByRole("cell", { name: "Product 1" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled()
@@ -60,7 +60,7 @@ describe("ProductsPage", () => {
         throw new ApiFail("FORBIDDEN", 403)
       },
     })
-    renderApp("/products")
+    renderApp("/products?embedded=1")
 
     await waitFor(() =>
       expect(screen.getByText("You do not have permission for this action.")).toBeInTheDocument(),

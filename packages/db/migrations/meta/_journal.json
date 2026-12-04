@@ -141,6 +141,13 @@
       "when": 1796375563435,
       "tag": "0019_product-status",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796388871203,
+      "tag": "0020_agent",
+      "breakpoints": true
     }
   ]
 }

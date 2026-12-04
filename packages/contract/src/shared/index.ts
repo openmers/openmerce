@@ -1,4 +1,5 @@
 export { type AdminAccess, adminProcedure, getAdminAccess } from "./adminProcedure"
+export { type AgentToolMeta, agentTool, getAgentTool } from "./agentTool"
 export { BULK_MAX_RECORDS, bulkInput, bulkResult, bulkResults } from "./bulk"
 export {
   type ErrorCode,

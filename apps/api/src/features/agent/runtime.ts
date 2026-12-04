@@ -38,6 +38,18 @@ export function sessionView(s: AgentSession) {
   }
 }
 
+/** Parsed tool input for the approval card; only what the call already stored. */
+function pendingInput(input: string): Record<string, unknown> | null {
+  try {
+    const value = JSON.parse(input) as unknown
+    return value !== null && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null
+  } catch {
+    return null
+  }
+}
+
 /** User and assistant turns for the chat; tool messages are shown through the tool call rows. */
 export function transcriptView(messages: AgentMessage[], toolCalls: AgentToolCall[]) {
   // A checkpoint is undoable while at least one write of that turn (or a later one) is reversable.
@@ -81,6 +93,9 @@ export function transcriptView(messages: AgentMessage[], toolCalls: AgentToolCal
       },
     ]
   })
-  const calls = toolCalls.map(({ risk: _risk, undo: _undo, undoneAt: _undoneAt, ...rest }) => rest)
+  const calls = toolCalls.map(({ risk, undo: _undo, undoneAt: _undoneAt, ...rest }) => {
+    if (rest.status !== "pending_approval") return rest
+    return { ...rest, risk, parsedInput: pendingInput(rest.input) }
+  })
   return { messages: turns, toolCalls: calls }
 }

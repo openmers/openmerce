@@ -30,6 +30,8 @@ export type LoopDeps = {
 
 export type Held = { sessionId: number; token: string }
 
+export type LoopEnd = "idle" | "error" | "awaiting_approval"
+
 const limitReached: ToolResult = {
   ok: false,
   content: JSON.stringify({
@@ -41,13 +43,14 @@ const limitReached: ToolResult = {
 /**
  * One turn of the agent (§8.1), run after the caller won the session lock and stored the user message.
  * Every model reply and tool result is persisted before the next step; the LLM call is never inside
- * `atomic()`. Always releases the lock and ends with a `done` event.
+ * `atomic()`. Destructive, money and external calls are parked for an approval card and are not run.
+ * Always releases the lock and ends with a `done` event.
  */
-export async function runLoop(deps: LoopDeps, held: Held): Promise<"idle" | "error"> {
+export async function runLoop(deps: LoopDeps, held: Held): Promise<LoopEnd> {
   const p = deps.platform
   const emit = (event: AgentEvent) => (deps.publish ?? busPublish)(held.sessionId, event)
   const maxToolCalls = deps.maxToolCalls ?? MAX_TOOL_CALLS
-  let status: "idle" | "error" = "idle"
+  let status: LoopEnd = "idle"
   let calls = 0
   try {
     for (let step = 0; step < (deps.maxSteps ?? MAX_STEPS) && calls <= maxToolCalls; step += 1) {
@@ -75,17 +78,31 @@ export async function runLoop(deps: LoopDeps, held: Held): Promise<"idle" | "err
       emit({ type: "step" })
       if (!message.tool_calls?.length) break
 
+      let pending = false
       for (const call of message.tool_calls) {
         calls += 1
         const { name, arguments: args } = call.function
         const risk = deps.tools.find((t) => t.name === name)?.risk ?? "read"
+        const needsApproval = risk === "destructive" || risk === "money" || risk === "external"
         await recordAgentToolCall(
           p,
           held,
-          { messageSeq: seq, callId: call.id, name, input: args, risk },
+          {
+            messageSeq: seq,
+            callId: call.id,
+            name,
+            input: args,
+            risk,
+            status: needsApproval ? "pending_approval" : "running",
+          },
           deps.now(),
         )
         emit({ type: "step" })
+        // No invoke and no tool message yet: the approve route finishes this call with the card's user.
+        if (needsApproval) {
+          pending = true
+          continue
+        }
         // Every call gets a result, even over the cap: the next request needs one per tool call id.
         const result =
           calls > maxToolCalls ? limitReached : await runTool(deps.tools, deps.invoke, name, args)
@@ -101,6 +118,10 @@ export async function runLoop(deps: LoopDeps, held: Held): Promise<"idle" | "err
         const content = { role: "tool", tool_call_id: call.id, content: result.content }
         await appendAgentMessage(p, held, { role: "tool", content }, deps.now())
         emit({ type: "step" })
+      }
+      if (pending) {
+        status = "awaiting_approval"
+        break
       }
     }
   } catch (error) {

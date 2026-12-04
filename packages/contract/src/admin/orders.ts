@@ -31,15 +31,18 @@ export const adminOrdersTransition = adminProcedure("orders:write")
   .output(z.object({ ok }))
 
 export const adminOrdersCancel = adminProcedure("orders:write")
+  .meta(agentTool({ risk: "money", summary: "Cancel an order, release stock and refund." }))
   .input(z.object({ id, reason: z.string().trim().max(500).optional() }))
   .output(z.object({ ok, refunds: z.array(z.object({ id: z.string(), state: z.string() })) }))
 
 export const adminPaymentsCapture = adminProcedure("orders:write")
+  .meta(agentTool({ risk: "money", summary: "Capture an authorized payment." }))
   .input(z.object({ id, amount: z.number().int().min(1).optional() }))
   .output(z.object({ ok, state: z.string() }))
 
 /** Same `idempotencyKey` = same refund (double click); also passed to the provider. */
 export const adminPaymentsRefund = adminProcedure("orders:write")
+  .meta(agentTool({ risk: "money", summary: "Refund a payment, fully or in part." }))
   .input(
     z.object({
       id,

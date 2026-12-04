@@ -25,6 +25,8 @@ const messageSchema = z.object({
   undoable: z.boolean(),
 })
 
+const toolRiskSchema = z.enum(["read", "write", "destructive", "money", "external"])
+
 const toolCallSchema = z.object({
   messageSeq: z.number().int(),
   callId: z.string(),
@@ -32,6 +34,10 @@ const toolCallSchema = z.object({
   input: z.string(),
   status: z.string(),
   resultSummary: z.string().nullable(),
+  /** Set only while the call waits for an approval card; never a secret, just the tool input. */
+  risk: toolRiskSchema.optional(),
+  /** Parsed form of `input`, set only for pending calls so the card can render the fields. */
+  parsedInput: z.record(z.string(), z.unknown()).nullable().optional(),
 })
 
 export const agentEventSchema = z.discriminatedUnion("type", [
@@ -39,7 +45,10 @@ export const agentEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("reasoning"), delta: z.string() }),
   // Something was persisted (message or tool call): reload `sessions.get`.
   z.object({ type: z.literal("step") }),
-  z.object({ type: z.literal("done"), status: z.enum(["idle", "error"]) }),
+  z.object({
+    type: z.literal("done"),
+    status: z.enum(["idle", "error", "awaiting_approval"]),
+  }),
 ])
 
 /** Whether an LLM endpoint is configured; any admin session may ask (the chat shows a notice). */
@@ -88,6 +97,20 @@ export const adminAgentEvents = adminProcedure("agent:use")
   .input(z.object({ sessionId: id }))
   .output(eventIterator(agentEventSchema))
 
+/**
+ * Approves or rejects one parked risky call. The server runs an approved call with the approver's own
+ * context; a double click cannot run it twice (the status flips conditionally).
+ */
+export const adminAgentApprove = adminProcedure("agent:use")
+  .input(
+    z.object({
+      sessionId: id,
+      callId: z.string().min(1).max(200),
+      decision: z.enum(["approve", "reject"]),
+    }),
+  )
+  .output(z.object({ ok: z.literal(true) }))
+
 export const adminAgent = {
   status: adminAgentStatus,
   sessions: {
@@ -98,4 +121,5 @@ export const adminAgent = {
   send: adminAgentSend,
   events: adminAgentEvents,
   undo: adminAgentUndo,
+  approve: adminAgentApprove,
 }

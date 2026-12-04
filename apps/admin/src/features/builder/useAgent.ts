@@ -60,7 +60,12 @@ export function useAgent(sessionId?: string) {
       api.admin.agent.undo({ sessionId: sessionId ?? "", messageSeq }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.admin.agent.key() }),
   })
+  const approve = useMutation({
+    mutationFn: (input: { callId: string; decision: "approve" | "reject" }) =>
+      api.admin.agent.approve({ sessionId: sessionId ?? "", ...input }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.admin.agent.key() }),
+  })
   const create = useMutation({ mutationFn: () => api.admin.agent.sessions.create({}) })
 
-  return { status, configured, sessions, transcript, live, running, send, create, undo }
+  return { status, configured, sessions, transcript, live, running, send, create, undo, approve }
 }

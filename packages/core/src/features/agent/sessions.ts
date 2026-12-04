@@ -99,7 +99,7 @@ export async function lockAgentSession(
 /** Releases the lock (only by its holder) and records how the loop ended. */
 export async function releaseAgentSession(
   p: P,
-  input: { id: number; token: string; status: "idle" | "error" },
+  input: { id: number; token: string; status: "idle" | "error" | "awaiting_approval" },
   now: number,
 ): Promise<void> {
   await p.atomic([

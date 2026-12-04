@@ -21,6 +21,8 @@ import { Route as AppProductsIndexRouteImport } from './routes/_app/products/ind
 import { Route as AppProductsProductIdRouteImport } from './routes/_app/products/$productId'
 import { Route as AppProductsNewRouteImport } from './routes/_app/products/new'
 import { Route as HostSSessionIdRouteImport } from './routes/_host/s/$sessionId'
+import { Route as AppSettingsChannelsIndexRouteImport } from './routes/_app/settings/channels/index'
+import { Route as AppSettingsChannelsChannelIdRouteImport } from './routes/_app/settings/channels/$channelId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -80,6 +82,18 @@ const HostSSessionIdRoute = HostSSessionIdRouteImport.update({
   path: '/s/$sessionId',
   getParentRoute: () => HostRoute,
 } as any)
+const AppSettingsChannelsIndexRoute =
+  AppSettingsChannelsIndexRouteImport.update({
+    id: '/settings/channels/',
+    path: '/settings/channels/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSettingsChannelsChannelIdRoute =
+  AppSettingsChannelsChannelIdRouteImport.update({
+    id: '/settings/channels/$channelId',
+    path: '/settings/channels/$channelId',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof HostIndexRoute
@@ -92,6 +106,8 @@ export interface FileRoutesByFullPath {
   '/s/$sessionId': typeof HostSSessionIdRoute
   '/orders/': typeof AppOrdersIndexRoute
   '/products/': typeof AppProductsIndexRoute
+  '/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
+  '/settings/channels/': typeof AppSettingsChannelsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof HostIndexRoute
@@ -104,6 +120,8 @@ export interface FileRoutesByTo {
   '/s/$sessionId': typeof HostSSessionIdRoute
   '/orders': typeof AppOrdersIndexRoute
   '/products': typeof AppProductsIndexRoute
+  '/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
+  '/settings/channels': typeof AppSettingsChannelsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -119,6 +137,8 @@ export interface FileRoutesById {
   '/_host/s/$sessionId': typeof HostSSessionIdRoute
   '/_app/orders/': typeof AppOrdersIndexRoute
   '/_app/products/': typeof AppProductsIndexRoute
+  '/_app/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
+  '/_app/settings/channels/': typeof AppSettingsChannelsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -133,6 +153,8 @@ export interface FileRouteTypes {
     | '/s/$sessionId'
     | '/orders/'
     | '/products/'
+    | '/settings/channels/$channelId'
+    | '/settings/channels/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -145,6 +167,8 @@ export interface FileRouteTypes {
     | '/s/$sessionId'
     | '/orders'
     | '/products'
+    | '/settings/channels/$channelId'
+    | '/settings/channels'
   id:
     | '__root__'
     | '/_app'
@@ -159,6 +183,8 @@ export interface FileRouteTypes {
     | '/_host/s/$sessionId'
     | '/_app/orders/'
     | '/_app/products/'
+    | '/_app/settings/channels/$channelId'
+    | '/_app/settings/channels/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -254,6 +280,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HostSSessionIdRouteImport
       parentRoute: typeof HostRoute
     }
+    '/_app/settings/channels/': {
+      id: '/_app/settings/channels/'
+      path: '/settings/channels'
+      fullPath: '/settings/channels/'
+      preLoaderRoute: typeof AppSettingsChannelsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/channels/$channelId': {
+      id: '/_app/settings/channels/$channelId'
+      path: '/settings/channels/$channelId'
+      fullPath: '/settings/channels/$channelId'
+      preLoaderRoute: typeof AppSettingsChannelsChannelIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -264,6 +304,8 @@ interface AppRouteChildren {
   AppProductsNewRoute: typeof AppProductsNewRoute
   AppOrdersIndexRoute: typeof AppOrdersIndexRoute
   AppProductsIndexRoute: typeof AppProductsIndexRoute
+  AppSettingsChannelsChannelIdRoute: typeof AppSettingsChannelsChannelIdRoute
+  AppSettingsChannelsIndexRoute: typeof AppSettingsChannelsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -273,6 +315,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppProductsNewRoute: AppProductsNewRoute,
   AppOrdersIndexRoute: AppOrdersIndexRoute,
   AppProductsIndexRoute: AppProductsIndexRoute,
+  AppSettingsChannelsChannelIdRoute: AppSettingsChannelsChannelIdRoute,
+  AppSettingsChannelsIndexRoute: AppSettingsChannelsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

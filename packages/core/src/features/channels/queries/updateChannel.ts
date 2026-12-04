@@ -1,6 +1,7 @@
 import { channels } from "@openmers/db"
-import { eq, sql } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 import type { Platform } from "../../../platform"
+import { assertChannelLists } from "./insertChannel"
 
 /** Changeable fields; id, default flag and counter are excluded. */
 export type ChannelPatch = Partial<
@@ -10,17 +11,30 @@ export type ChannelPatch = Partial<
   >
 >
 
-/** Updates fields; `settings_version + 1` and `updated_at` in the same statement. Affected rows (0 = none). */
+/**
+ * Updates fields; `settings_version + 1` and `updated_at` in the same statement. Affected rows (0 = none,
+ * or `expectedVersion` given and no longer current). Lists are validated when the patch carries all four.
+ */
 export async function updateChannel(
   p: Pick<Platform, "db" | "atomic">,
   id: number,
   patch: ChannelPatch,
   now: number,
+  expectedVersion?: number,
 ): Promise<number> {
+  const { defaultCurrency, currencies, defaultLang, langs } = patch
+  if (defaultCurrency && currencies && defaultLang && langs) {
+    assertChannelLists({ defaultCurrency, currencies, defaultLang, langs })
+  }
   const stmt = p.db
     .update(channels)
     .set({ ...patch, settingsVersion: sql`${channels.settingsVersion} + 1`, updatedAt: now })
-    .where(eq(channels.id, id))
+    .where(
+      and(
+        eq(channels.id, id),
+        expectedVersion === undefined ? undefined : eq(channels.settingsVersion, expectedVersion),
+      ),
+    )
     .toSQL()
   const [n = 0] = await p.atomic([stmt])
   return n

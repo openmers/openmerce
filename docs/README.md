@@ -21,6 +21,7 @@ Açık kaynak, self-host edilebilir B2C + B2B ticaret altyapısı. Okuma sıras�
 - [06-guvenlik-ve-yetki.md](03-cekirdek/06-guvenlik-ve-yetki.md)
 - [07-yapilandirma.md](03-cekirdek/07-yapilandirma.md)
 - [08-kimlik-dogrulama.md](03-cekirdek/08-kimlik-dogrulama.md) — müşteri/yönetici ayrımı, B2B, mobil
+- [09-degismezler.md](03-cekirdek/09-degismezler.md) — ticaret değişmezleri ve koruyan testler
 
 ## 04 — Genişletme
 - [01-stratejiler-ve-operasyonlar.md](04-genisletme/01-stratejiler-ve-operasyonlar.md)

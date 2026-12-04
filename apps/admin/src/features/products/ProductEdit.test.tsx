@@ -62,7 +62,7 @@ async function openEditor(
     "admin.products.get": () => product(3),
     ...handlers,
   })
-  renderApp("/products/prod_1")
+  renderApp("/products/prod_1?embedded=1")
   const title = await screen.findByLabelText("Title")
   return { api, title, user: userEvent.setup() }
 }
@@ -168,7 +168,7 @@ describe("ProductCreate", () => {
       "admin.products.get": () => product(0, "Mug"),
     })
     const user = userEvent.setup()
-    const { router } = renderApp("/products/new")
+    const { router } = renderApp("/products/new?embedded=1")
 
     await user.type(await screen.findByLabelText("Title"), "Mug")
     await user.type(screen.getByLabelText("Handle"), "mug")
@@ -176,6 +176,8 @@ describe("ProductCreate", () => {
     await user.click(screen.getByRole("button", { name: "Create" }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/products/prod_1"))
+    // In-app navigation keeps the embedded flag, so the screen stays inside the host's Admin tab.
+    expect(router.state.location.search).toEqual({ embedded: 1 })
     expect(created).toBe(true)
     expect(api.callsTo("admin.products.create")[0]?.input).toMatchObject({
       translations: [{ lang: "en", name: "Mug", slug: "mug" }],

@@ -23,6 +23,13 @@ export async function loadSession(queryClient: QueryClient) {
   }
 }
 
+/** Route guard: the session, or a redirect to login that returns to `href` afterwards. */
+export async function requireSession(queryClient: QueryClient, href: string) {
+  const session = await loadSession(queryClient)
+  if (!session) throw redirect({ to: "/login", search: { redirect: href } })
+  return session
+}
+
 /** Only same-app paths are followed after login (no open redirect). */
 export function safeRedirect(target: string | undefined): string {
   return target?.startsWith("/") && !target.startsWith("//") ? target : "/"

@@ -16,19 +16,18 @@ const channels = () => [
 ]
 
 describe("ChannelSelector", () => {
-  it("switches the channel, persists it and refetches lists with the new header", async () => {
+  it("switches the channel in the host bar, persists it and refetches with the new header", async () => {
     const api = mockApi({
       "admin.me": me(["products:read", "channels:read"]),
       "admin.channels.list": channels,
-      "admin.products.list": () => ({ items: [], nextCursor: null }),
     })
     const fetchMock = vi.mocked(globalThis.fetch)
     const listHeaders = () =>
       fetchMock.mock.calls
-        .filter(([url]) => String(url).includes("products/list"))
+        .filter(([url]) => String(url).includes("channels/list"))
         .map(([, init]) => new Headers(init?.headers).get("x-openmers-channel"))
     const user = userEvent.setup()
-    renderApp("/products")
+    renderApp("/")
 
     const trigger = await screen.findByRole("combobox", { name: "Channel" })
     await waitFor(() => expect(trigger).toBeEnabled())
@@ -39,7 +38,7 @@ describe("ChannelSelector", () => {
     expect(localStorage.getItem(CHANNEL_STORAGE_KEY)).toBe("eu")
     await waitFor(() => expect(listHeaders().at(-1)).toBe("eu"))
     expect(listHeaders()[0]).toBeNull()
-    expect(api.callsTo("admin.products.list").length).toBeGreaterThan(1)
+    expect(api.callsTo("admin.channels.list").length).toBeGreaterThan(1)
   })
 
   it("stays disabled without channels:read and does not call the list", async () => {

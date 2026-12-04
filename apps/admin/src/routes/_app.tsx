@@ -1,12 +1,16 @@
-import { createFileRoute, redirect } from "@tanstack/react-router"
+import { createFileRoute, redirect, retainSearchParams } from "@tanstack/react-router"
 import { AppShell } from "../features/shell/AppShell"
-import { loadSession } from "../lib/session"
+import { requireSession } from "../lib/session"
 
-// Every signed-in page lives under this pathless layout; signed-out visits go to login.
+// Admin screens only render embedded in the host's Admin tab (`?embedded=1`); signed-out visits go to
+// login, and a top-level visit opens the host with that screen in the Admin tab.
 export const Route = createFileRoute("/_app")({
-  beforeLoad: async ({ context, location }) => {
-    const session = await loadSession(context.queryClient)
-    if (!session) throw redirect({ to: "/login", search: { redirect: location.href } })
+  validateSearch: (search: Record<string, unknown>): { embedded?: 1 } =>
+    search.embedded === 1 || search.embedded === "1" ? { embedded: 1 } : {},
+  search: { middlewares: [retainSearchParams(["embedded"])] },
+  beforeLoad: async ({ context, location, search }) => {
+    const session = await requireSession(context.queryClient, location.href)
+    if (!search.embedded) throw redirect({ to: "/", search: { tab: "admin", path: location.href } })
     return { session }
   },
   component: AppShell,

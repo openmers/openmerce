@@ -37,7 +37,7 @@ const order = {
 describe("OrderDetail", () => {
   it("renders lines and totals for the requested order", async () => {
     const api = mockApi({ "admin.me": me(["orders:read"]), "admin.orders.get": () => ({ order }) })
-    renderApp("/orders/ord_1")
+    renderApp("/orders/ord_1?embedded=1")
 
     expect(await screen.findByRole("heading", { name: "Order 1001" })).toBeInTheDocument()
     expect(screen.getByRole("cell", { name: "Sneaker" })).toBeInTheDocument()

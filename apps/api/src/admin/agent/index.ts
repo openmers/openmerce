@@ -1,6 +1,7 @@
 import { contract } from "@openmers/contract"
 import {
   appendAgentMessage,
+  appendAgentNote,
   createAgentSession,
   findAgentSession,
   listAgentMessages,
@@ -13,6 +14,7 @@ import { subscribe } from "../../features/agent/bus"
 import { runLoop } from "../../features/agent/loop"
 import { sessionView, transcriptView } from "../../features/agent/runtime"
 import { agentTools, type Invoke } from "../../features/agent/tools/registry"
+import { undoCheckpoint, undoLine } from "../../features/agent/undo"
 import { type ApiContext, base } from "../../orpc/base"
 import { router } from "../../router"
 
@@ -127,9 +129,33 @@ const events = base.admin.agent.events.handler(async function* ({ input, context
   yield* live.events
 })
 
+const undo = base.admin.agent.undo.handler(async ({ input, context }) => {
+  const session = await ownSession(context, input.sessionId)
+  if (session.status === "running") {
+    throw new ORPCError("CONFLICT", { message: "the agent is working in this session" })
+  }
+  const now = Date.now()
+  const result = await undoCheckpoint(
+    context.platform,
+    invokerFor(context),
+    { sessionId: session.id, messageSeq: input.messageSeq },
+    now,
+  )
+  if (result.undone + result.skipped.length > 0) {
+    await appendAgentNote(
+      context.platform,
+      session.id,
+      { content: { role: "assistant", content: undoLine(result) } },
+      now,
+    )
+  }
+  return result
+})
+
 export const agentRouter = {
   status,
   sessions: { list, create, get },
   send,
   events,
+  undo,
 }

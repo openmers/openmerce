@@ -40,20 +40,47 @@ export function sessionView(s: AgentSession) {
 
 /** User and assistant turns for the chat; tool messages are shown through the tool call rows. */
 export function transcriptView(messages: AgentMessage[], toolCalls: AgentToolCall[]) {
+  // A checkpoint is undoable while at least one write of that turn (or a later one) is reversable.
+  const undoableFrom = (seq: number) =>
+    toolCalls.some(
+      (c) =>
+        c.risk === "write" &&
+        c.status === "done" &&
+        c.undo !== null &&
+        c.undoneAt === null &&
+        c.messageSeq >= seq,
+    )
   type Turn = {
     seq: number
     role: "user" | "assistant"
     text: string | null
     reasoning: string | null
+    undoable: boolean
   }
   const turns = messages.flatMap((m): Turn[] => {
     const c = m.content as ChatMessage
-    if (c.role === "user") return [{ seq: m.seq, role: "user", text: c.content, reasoning: null }]
+    if (c.role === "user") {
+      return [
+        {
+          seq: m.seq,
+          role: "user",
+          text: c.content,
+          reasoning: null,
+          undoable: undoableFrom(m.seq),
+        },
+      ]
+    }
     if (c.role !== "assistant") return []
     return [
-      { seq: m.seq, role: "assistant", text: c.content, reasoning: c.reasoning_content ?? null },
+      {
+        seq: m.seq,
+        role: "assistant",
+        text: c.content,
+        reasoning: c.reasoning_content ?? null,
+        undoable: false,
+      },
     ]
   })
-  const calls = toolCalls.map(({ risk: _risk, ...rest }) => rest)
+  const calls = toolCalls.map(({ risk: _risk, undo: _undo, undoneAt: _undoneAt, ...rest }) => rest)
   return { messages: turns, toolCalls: calls }
 }

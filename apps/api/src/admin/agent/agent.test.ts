@@ -1,59 +1,8 @@
-import { createChannelRegistry, createDefaultChannel, loadChannels } from "@openmers/core"
-import { openTestDb } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
-import { createApp } from "../../app"
 import { fakeProvider } from "../../features/agent/__testing__/fakeProvider"
-import type { AgentRuntime } from "../../features/agent/runtime"
-import { createNodePlatform } from "../../platform/node"
-import { openNodeSqlite } from "../../platform/node/sqlite"
+import { addAdmin, closeAll, harness, type Json, settle } from "./__testing__/harness"
 
-// biome-ignore lint/suspicious/noExplicitAny: loose JSON bodies keep the assertions short
-type Json = any
-
-const NOW = 1_700_000_000_000
-const HOST = "shop.test"
-const SECRET = "test-auth-secret-0123456789abcdef0123"
-const OWNER = { name: "Owner", email: "owner@example.com", password: "right-password-123" }
-
-const closers: (() => void)[] = []
-afterEach(() => {
-  for (const close of closers.splice(0)) close()
-})
-
-async function harness(agent?: AgentRuntime) {
-  const file = openTestDb({ file: true })
-  const sqlite = openNodeSqlite(file.path)
-  const platform = createNodePlatform({ sqlite, now: () => NOW, kek: "test-kek" })
-  closers.push(() => {
-    platform.close()
-    file.close()
-  })
-  await createDefaultChannel(platform, { publicId: "chn_main", code: "main", domain: HOST }, NOW)
-  const channels = createChannelRegistry({
-    load: () => loadChannels(platform),
-    version: async () => 1,
-  })
-  const app = createApp({ platform, channels, now: () => NOW, authSecret: SECRET, agent })
-  let cookie = ""
-  const call = async (path: string, input?: unknown) => {
-    const res = await app.request(`http://${HOST}/rpc/admin/${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/json", cookie },
-      body: JSON.stringify(input === undefined ? {} : { json: input }),
-    })
-    const set = res.headers.getSetCookie().find((c) => c.startsWith("om_a="))
-    if (set) cookie = set.split(";")[0] ?? ""
-    return {
-      status: res.status,
-      body: res.status === 200 ? ((await res.json()) as { json: Json }).json : null,
-    }
-  }
-  expect((await call("setup/create", OWNER)).status).toBe(200)
-  expect((await call("auth/login", { email: OWNER.email, password: OWNER.password })).status).toBe(
-    200,
-  )
-  return { call }
-}
+afterEach(closeAll)
 
 describe("admin agent endpoints", () => {
   it("reports not configured without an LLM endpoint and refuses to send", async () => {
@@ -85,12 +34,7 @@ describe("admin agent endpoints", () => {
     expect((await call("agent/send", { sessionId: id, text: "again" })).status).toBe(409)
 
     open()
-    let view: Json
-    for (let i = 0; i < 50; i += 1) {
-      view = (await call("agent/sessions/get", { id })).body
-      if (view.session.status !== "running") break
-      await new Promise((r) => setTimeout(r, 20))
-    }
+    const view = await settle(call, id)
     expect(view.session.status).toBe("idle")
     expect(view.messages.map((m: Json) => [m.role, m.text, m.reasoning])).toEqual([
       ["user", "what sells?", null],
@@ -102,5 +46,45 @@ describe("admin agent endpoints", () => {
     ])
     expect((await call("agent/sessions/list")).body.items).toHaveLength(1)
     expect((await call("agent/sessions/get", { id: "ags_missing" })).status).toBe(404)
+  })
+
+  it("a user without products:write gets a FORBIDDEN tool result and no product row", async () => {
+    const { provider } = fakeProvider([
+      {
+        calls: [
+          [
+            "products_create",
+            JSON.stringify({
+              translations: [{ lang: "en", name: "Injected", slug: "injected" }],
+              variants: [{ sku: "I-1", taxCategoryCode: "standard" }],
+            }),
+          ],
+        ],
+      },
+      { text: "You lack permission." },
+    ])
+    const h = await harness({ provider, effort: "high" })
+    await addAdmin(h.sqlite, {
+      code: "limited",
+      email: "limited@example.com",
+      password: "limited-1",
+      permissions: ["agent:use"],
+    })
+    expect(
+      (await h.call("auth/login", { email: "limited@example.com", password: "limited-1" })).status,
+    ).toBe(200)
+    const { body: created } = await h.call("agent/sessions/create", {})
+    expect(
+      (await h.call("agent/send", { sessionId: created.id, text: "add a product" })).status,
+    ).toBe(200)
+
+    const view = await settle(h.call, created.id)
+    expect(view.toolCalls).toMatchObject([
+      { name: "products_create", status: "failed", resultSummary: "error: FORBIDDEN" },
+    ])
+    const count = h.sqlite.write.prepare("SELECT COUNT(*) AS n FROM products").get() as {
+      n: number
+    }
+    expect(count.n).toBe(0)
   })
 })

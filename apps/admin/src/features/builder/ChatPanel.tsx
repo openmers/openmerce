@@ -90,7 +90,14 @@ export function ChatPanel({ sessionId }: { sessionId?: string }) {
             Start a new session to ask about your store.
           </Text>
         )}
-        {agent.transcript.data && <Transcript view={agent.transcript.data} live={agent.live} />}
+        {agent.transcript.data && (
+          <Transcript
+            view={agent.transcript.data}
+            live={agent.live}
+            onUndo={(messageSeq) => agent.undo.mutate(messageSeq)}
+            undoPending={agent.undo.isPending}
+          />
+        )}
         {agent.transcript.data?.session.status === "error" && (
           <Alert variant="error">
             <Text size="small">The agent stopped with an error. Send a message to try again.</Text>

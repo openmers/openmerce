@@ -15,8 +15,11 @@ export {
   type AgentRole,
   type AgentToolCall,
   appendAgentMessage,
+  appendAgentNote,
   finishAgentToolCall,
   listAgentMessages,
   listAgentToolCalls,
   recordAgentToolCall,
+  setAgentToolUndo,
+  setAgentToolUndone,
 } from "./transcript"

@@ -1,4 +1,5 @@
 import { Button, buttonVariants, Input } from "@openmers/ui"
+import { ArrowLeft, ExternalLink, RotateCw } from "lucide-react"
 import { type FormEvent, type ReactNode, useEffect, useState } from "react"
 
 type Props = {
@@ -29,10 +30,12 @@ export function FrameToolbar({ label, path, onGo, onReload, onBack, openHref, ch
     <div className="flex items-center gap-2 border-b px-3 py-2">
       {onBack && (
         <Button type="button" size="small" variant="transparent" onClick={onBack}>
+          <ArrowLeft aria-hidden className="size-4" />
           Back
         </Button>
       )}
       <Button type="button" size="small" variant="transparent" onClick={onReload}>
+        <RotateCw aria-hidden className="size-4" />
         Reload
       </Button>
       <form onSubmit={submit} className="min-w-0 flex-1">
@@ -50,6 +53,7 @@ export function FrameToolbar({ label, path, onGo, onReload, onBack, openHref, ch
         rel="noopener noreferrer"
         className={buttonVariants({ size: "small", variant: "transparent" })}
       >
+        <ExternalLink aria-hidden className="size-4" />
         Open in new tab
       </a>
     </div>

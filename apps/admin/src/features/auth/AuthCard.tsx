@@ -10,6 +10,7 @@ export function AuthCard({
   submitLabel,
   error,
   pending,
+  children,
   onSubmit,
 }: {
   title: string
@@ -17,12 +18,14 @@ export function AuthCard({
   submitLabel: string
   error?: ReactNode
   pending: boolean
+  /** Extra controls posted with the form (e.g. named selects); their values join the result. */
+  children?: ReactNode
   onSubmit: (values: Record<string, string>) => void
 }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    onSubmit(Object.fromEntries(fields.map((f) => [f.name, String(data.get(f.name) ?? "")])))
+    onSubmit(Object.fromEntries([...data].map(([name, value]) => [name, String(value)])))
   }
 
   return (
@@ -43,6 +46,7 @@ export function AuthCard({
               />
             </div>
           ))}
+          {children}
           <Button type="submit" isLoading={pending} className="w-full">
             {submitLabel}
           </Button>

@@ -51,6 +51,7 @@ const server = workerOnly
           channels,
           commerce,
           authSecret: env.OPENMERS_AUTH_SECRET,
+          publicUrl: env.OPENMERS_PUBLIC_URL,
           localStorage: local,
         }).fetch,
         port: env.PORT,

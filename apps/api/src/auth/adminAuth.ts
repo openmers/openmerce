@@ -12,6 +12,8 @@ export type AdminAuthOptions = {
   db: Platform["db"]
   /** Cookie signing secret; at least 32 characters. */
   secret: string
+  /** Public origin (`OPENMERS_PUBLIC_URL`); unset keeps Better Auth's per-request inference. */
+  baseURL?: string
 }
 
 /**
@@ -26,6 +28,7 @@ export function createAdminAuth(opts: AdminAuthOptions) {
   return betterAuth({
     appName: "openmers-admin",
     secret: opts.secret,
+    baseURL: opts.baseURL,
     database: (options: BetterAuthOptions) =>
       withHashedSessionTokens(drizzleAdapter(db, { provider: "sqlite", schema })(options)),
     emailAndPassword: { enabled: true, disableSignUp: true },

@@ -12,6 +12,8 @@ export const envSchema = z.object({
   OPENMERS_AUTH_SECRET: z
     .string()
     .min(32, "OPENMERS_AUTH_SECRET en az 32 karakter olmalı (ör. `openssl rand -base64 32`)"),
+  /** Public origin of the API (e.g. `https://shop.example.com`), Better Auth `baseURL`; unset = inferred per request. */
+  OPENMERS_PUBLIC_URL: z.string().url().optional(),
   OPENMERS_KEK: z
     .string()
     .min(32, "OPENMERS_KEK en az 32 karakter olmalı (ör. `openssl rand -base64 32`)")

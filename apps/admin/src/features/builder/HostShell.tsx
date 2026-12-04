@@ -1,5 +1,6 @@
 import { ResizableSplit, Tabs, TabsContent, TabsList, TabsTrigger, Text } from "@openmers/ui"
 import { useNavigate, useSearch } from "@tanstack/react-router"
+import { Code, LayoutDashboard, type LucideIcon, Store } from "lucide-react"
 import { AdminTab } from "./AdminTab"
 import { ChatPanel } from "./ChatPanel"
 import { HostTopBar } from "./HostTopBar"
@@ -7,6 +8,11 @@ import { DEFAULT_ADMIN_PATH, WORKSPACE_TABS, type WorkspaceTab } from "./hostSea
 import { StoreTab } from "./StoreTab"
 
 const tabLabels: Record<WorkspaceTab, string> = { store: "Store", admin: "Admin", code: "Code" }
+const tabIcons: Record<WorkspaceTab, LucideIcon> = {
+  store: Store,
+  admin: LayoutDashboard,
+  code: Code,
+}
 
 // Inactive tabs stay mounted (hidden) so switching tabs keeps each iframe's page and state.
 const panelClass = "flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden"
@@ -25,11 +31,15 @@ export function HostShell({ sessionId }: { sessionId?: string }) {
   const workspace = (
     <Tabs value={tab} onValueChange={selectTab} className="flex min-h-0 flex-1 flex-col">
       <TabsList aria-label="Workspace" className="border-b px-3 py-2">
-        {WORKSPACE_TABS.map((item) => (
-          <TabsTrigger key={item} value={item}>
-            {tabLabels[item]}
-          </TabsTrigger>
-        ))}
+        {WORKSPACE_TABS.map((item) => {
+          const Icon = tabIcons[item]
+          return (
+            <TabsTrigger key={item} value={item} className="gap-1.5">
+              <Icon aria-hidden className="size-4" />
+              {tabLabels[item]}
+            </TabsTrigger>
+          )
+        })}
       </TabsList>
       <TabsContent value="store" forceMount className={panelClass}>
         <StoreTab />

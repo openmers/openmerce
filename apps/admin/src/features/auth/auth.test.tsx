@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { me, mockApi, unauthenticated } from "../../test/http"
+import { ApiFail, me, mockApi, unauthenticated } from "../../test/http"
 import { renderApp } from "../../test/renderApp"
 
 afterEach(() => vi.unstubAllGlobals())
@@ -52,5 +52,37 @@ describe("admin auth flow", () => {
     expect(
       await screen.findByText("Your session has ended or the credentials are wrong."),
     ).toBeInTheDocument()
+  })
+
+  it("first-run setup posts the admin and the store's currency, language and timezone", async () => {
+    const api = mockApi({
+      "admin.me": () => {
+        throw new ApiFail("SETUP_REQUIRED", 403)
+      },
+      "admin.setup.create": () => ({ ok: true, adminId: "adm_1" }),
+    })
+    const user = userEvent.setup()
+    const { router } = renderApp("/")
+
+    await user.type(await screen.findByLabelText("Name"), "Ada")
+    await user.type(screen.getByLabelText("Email"), "ada@example.com")
+    await user.type(screen.getByLabelText("Password"), "correct-horse")
+    await user.click(screen.getByRole("combobox", { name: "Currency" }))
+    await user.click(await screen.findByRole("option", { name: "TRY" }))
+    await user.click(screen.getByRole("combobox", { name: "Language" }))
+    await user.click(await screen.findByRole("option", { name: "Türkçe" }))
+    await user.click(screen.getByRole("button", { name: "Create admin" }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"))
+    expect(api.callsTo("admin.setup.create")[0]?.input).toEqual({
+      name: "Ada",
+      email: "ada@example.com",
+      password: "correct-horse",
+      store: {
+        currency: "TRY",
+        lang: "tr",
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      },
+    })
   })
 })

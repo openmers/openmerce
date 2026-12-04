@@ -32,6 +32,8 @@ export type AppOptions = SecureOptions & {
   requestId?: () => string
   /** Session signing secret (Better Auth `secret`), at least 32 characters; the customer key is derived from it. */
   authSecret: string
+  /** Public origin for Better Auth `baseURL` (`OPENMERS_PUBLIC_URL`); optional. */
+  publicUrl?: string
   /** Rate limiter and webhook error log; defaults to `console.error`. */
   log?: (message: string, error: unknown) => void
   /** Payment handlers by `handler_code`, added to the built-in manual ones. */
@@ -75,10 +77,15 @@ function resolveOrNull(input: {
 export function createApp(opts: AppOptions): Hono<AppEnv> {
   const app = new Hono<AppEnv>()
   const secure = (c: Context<AppEnv>, res: Response) => secureResponse(c, res, opts)
-  const adminAuth = createAdminAuth({ db: opts.platform.db, secret: opts.authSecret })
+  const adminAuth = createAdminAuth({
+    db: opts.platform.db,
+    secret: opts.authSecret,
+    baseURL: opts.publicUrl,
+  })
   const customerAuth = createCustomerAuth({
     platform: opts.platform,
     secret: opts.authSecret,
+    baseURL: opts.publicUrl,
     now: opts.now,
   })
   const commerce =
@@ -120,6 +127,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
     const context: ApiInitialContext = {
       platform: opts.platform,
       snapshot,
+      invalidateChannels: () => opts.channels.invalidate?.(),
       api: "shop",
       host,
       channelHeader,

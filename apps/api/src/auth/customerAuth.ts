@@ -20,6 +20,8 @@ export type CustomerAuthOptions = {
   platform: Platform
   /** Shared app secret; the customer instance signs with its own derived key. */
   secret: string
+  /** Public origin (`OPENMERS_PUBLIC_URL`); unset keeps Better Auth's per-request inference. */
+  baseURL?: string
   now?: () => number
 }
 
@@ -46,6 +48,7 @@ export function createCustomerAuth(opts: CustomerAuthOptions) {
   return betterAuth({
     appName: "openmers-shop",
     secret: customerSecret(opts.secret),
+    baseURL: opts.baseURL,
     database: (options: BetterAuthOptions) =>
       withHashedSessionTokens(drizzleAdapter(db, { provider: "sqlite", schema })(options)),
     emailAndPassword: { enabled: true, requireEmailVerification: true },

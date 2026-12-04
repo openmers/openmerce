@@ -11,16 +11,26 @@ import { createCommerceConfig } from "./commerce/config"
 import { agentRuntimeFromEnv } from "./features/agent/runtime"
 import { readEnv } from "./platform/env"
 import { createNodePlatform } from "./platform/node"
+import { applyPendingMigrations } from "./platform/node/migrate"
 import { openNodeSqlite } from "./platform/node/sqlite"
 import { storageFromEnv } from "./platform/node/storage"
 import { createPoller } from "./worker/poller"
 
 // Node entry point (`01-platform-arayuzu` §11): env → Platform → app.
 // Modes (same document): `--worker` is only the job consumer; without flags, API + an in-process consumer.
-// Migrations are assumed to be applied (item 6.10 runner; deploy/docker/entrypoint.sh).
+// When OPENMERS_MIGRATIONS_DIR is set, pending migrations are applied before the platform is created
+// (§6.10); the Docker image runs `node dist/server.js` directly, without a separate migration step.
 const env = readEnv()
 const workerOnly = process.argv.includes("--worker")
 const sqlite = openNodeSqlite(env.OPENMERS_DB)
+if (env.OPENMERS_MIGRATIONS_DIR) {
+  const applied = applyPendingMigrations(sqlite, env.OPENMERS_MIGRATIONS_DIR)
+  console.log(
+    applied.length > 0
+      ? `migration'lar uygulandı: ${applied.join(", ")}`
+      : "uygulanacak migration yok",
+  )
+}
 const { storage, local } = storageFromEnv(env)
 const platform = createNodePlatform({ sqlite, kek: env.OPENMERS_KEK, storage })
 

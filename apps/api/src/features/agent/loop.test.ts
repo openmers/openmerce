@@ -78,6 +78,7 @@ describe("agent loop", () => {
       "tax_categories_list",
       "tax_presets_list",
       "tax_presets_use",
+      "tax_rates_set",
     ])
     expect(tools.filter((t) => t.risk === "write")).toHaveLength(4)
     expect(tools.filter((t) => t.risk === "destructive").map((t) => t.name)).toEqual([
@@ -88,6 +89,7 @@ describe("agent loop", () => {
       "payments_capture",
       "payments_refund",
       "tax_presets_use",
+      "tax_rates_set",
     ])
     const params = JSON.stringify(tools.map((t) => t.def.function.parameters))
     expect(params).not.toMatch(/minLength|maxLength|minItems|maxItems/)

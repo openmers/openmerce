@@ -107,4 +107,5 @@ export {
   adminTaxCategoriesList,
   adminTaxPresetsApply,
   adminTaxPresetsList,
+  adminTaxRatesSet,
 } from "./tax"

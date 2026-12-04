@@ -1,5 +1,5 @@
 /** Expected tax errors are typed errors carrying a `code` (same pattern as pricing). */
-export type TaxErrorCode = "INVALID_INPUT"
+export type TaxErrorCode = "INVALID_INPUT" | "NOT_FOUND"
 
 export class TaxError extends Error {
   constructor(

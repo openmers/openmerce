@@ -118,10 +118,10 @@ Yapı kuralları (`.claude/skills/*/openmers-*`): dosya ≤150 satır hedef, 250
 - **Bağımlılık:** 8 (Shop API + `contract`), 10 (önbellek/segment), 15 (`catalogIndex`), 16 (fiyat), 21 (sepet/checkout), 22 (ödeme sağlayıcı sayfası); tema paketi (34) ile birlikte ilerler.
 - **Yapılacaklar:**
   1. `±` E2E duman: `e2e/smoke.e2e.ts` ve `e2e.config.ts` (port 4321) var; `apps/storefront/package.json`'a `dev`, `build`, `preview`, `check` script'leri ve `astro`, `@astrojs/svelte`, `@astrojs/node`, `@astrojs/cloudflare`, `nanostores`, `@nanostores/persistent` bağımlılıkları eklenip duman testi koşar hale gelir.
-  2. `-` `apps/storefront/astro.config.ts`: SSR, adaptör çalışma zamanı seçimi (Node / Cloudflare), Svelte entegrasyonu, Tailwind 4 Vite eklentisi.
-  3. `-` `apps/storefront/src/lib/shopApi.ts`: tek Shop API istemcisi (Cloudflare'de servis bağlaması, self-host'ta yerel HTTP); veritabanı veya `core` importu yok.
-  4. `-` `apps/storefront/src/presenters/`: satır → sunum modeli saf dönüştürücüler, dosya başına bir: `presentProduct.ts`, `presentPrice.ts` (biçimli metin; para hesabı API'de), `presentImage.ts` (`srcset`), `presentStock.ts` (kova). Tipler `@openmers/theme-kit`'ten.
-  5. `-` `apps/storefront/src/pages/`: kabuk rotaları (`index`, `products/[slug]`, `collections/[slug]`, `search`, `cart`, `account/*`, `checkout/*`, `404`) ince; veri yükler, sunum modelini temanın sabit şablonuna `props` olarak verir.
+  2. `±` `apps/storefront/astro.config.ts`: SSR, adaptör çalışma zamanı seçimi (Node / Cloudflare), Svelte entegrasyonu, Tailwind 4 Vite eklentisi.
+  3. `±` `apps/storefront/src/lib/shopApi.ts`: tek Shop API istemcisi (Cloudflare'de servis bağlaması, self-host'ta yerel HTTP); veritabanı veya `core` importu yok.
+  4. `±` `apps/storefront/src/presenters/`: satır → sunum modeli saf dönüştürücüler, dosya başına bir: `presentProduct.ts`, `presentPrice.ts` (biçimli metin; para hesabı API'de), `presentImage.ts` (`srcset`), `presentStock.ts` (kova). Tipler `@openmers/theme-kit`'ten.
+  5. `±` `apps/storefront/src/pages/`: kabuk rotaları (`index`, `products/[slug]`, `collections/[slug]`, `search`, `cart`, `account/*`, `checkout/*`, `404`) ince; veri yükler, sunum modelini temanın sabit şablonuna `props` olarak verir.
   6. `-` `apps/storefront/src/lib/cache.ts`: önbellek başlıkları ve etiketleri; saf `cachePolicy.ts` (katalog: segment anahtarlı; hesap/sepet/B2B: `no-store`).
   7. `-` `apps/storefront/src/lib/cartForm.ts` + POST ucu: JS'siz sepete ekle (POST + yönlendirme); ada için `theme-kit` `cart` store'u ile aynı ucu kullanır.
   8. `-` B2B sayfaları (`account/company-apply`, `account/company-switch`, `quick-order`, `lists`, `approvals`, `quotes`, `credit`): kanal türü `b2b`/`hybrid` değilse 404; hepsi `no-store`. İçerik 38-41 gelince.
@@ -156,7 +156,7 @@ Yapı kuralları (`.claude/skills/*/openmers-*`): dosya ≤150 satır hedef, 250
   1. `-` `packages/theme-kit/src/types/`: şablon başına `props` tipi (`ProductPageProps`, `CollectionPageProps`, ...) ve sunum modelleri, dosya başına bir sayfa; `index.ts` yalnız yüzey. Zorunlu şablon listesi veri dosyası `requiredTemplates.ts`.
   2. `-` `packages/theme-kit/src/stores/`: `cart.ts`, `session.ts`, `segment.ts` (nanostores; mobille paylaşılan kısım çerçeveden bağımsız).
   3. `-` `packages/theme-kit/src/components/`: `Image.astro`, `Section.astro`/`Sections.astro`, `CartForm.astro` (JS'siz), `ShellHead.astro`, `ShellBody.astro`; yardımcılar `formatPrice.ts`, `t.ts`.
-  4. `-` `apps/storefront/src/themes/default/`: `theme.json`, `src/templates/*` (B2C + B2B tam küme), `src/sections/<ad>/{Section.astro,schema.ts}`, `src/styles/theme.css` (`@theme`, değerler `packages/tokens`'tan). Şablonlar ≤80 satır, yalnız bölüm yerleştirir.
+  4. `±` `apps/storefront/src/themes/default/`: `theme.json`, `src/templates/*` (B2C + B2B tam küme), `src/sections/<ad>/{Section.astro,schema.ts}`, `src/styles/theme.css` (`@theme`, değerler `packages/tokens`'tan). Şablonlar ≤80 satır, yalnız bölüm yerleştirir.
   5. `-` Tema ayarı CSS değişkenleri: `packages/core/src/features/settings/theme/` (ya da `pages`; sahiplik kararı) `themeSettingsToCss.ts` saf; kabuk `<head>`'e `<style>` basar.
   6. `-` `packages/db/src/schema/themes.ts`: `themes`, `theme_builds`, `theme_settings`, `channel_themes`.
   7. `-` `packages/core/src/features/themes/` (yeni özellik): `publish/publishBuild.ts` (`channel_themes` tek koşullu güncelleme + `shell` temizliği), `rollback.ts`, `buildState.ts` (saf durum geçiş tablosu), `queries/listThemes.ts`.
@@ -232,14 +232,14 @@ Yapı kuralları (`.claude/skills/*/openmers-*`): dosya ≤150 satır hedef, 250
 - **Bağımlılık:** 31 (admin), 8 (contract `meta`), 11 (izinler + denetim kaydı + `secrets`), 9 (iş kuyruğu, kalıcı adım), 34 (tema dalı, önizleme), 25 (medya, görsel üretimi). Belge §13 sırası izlenir.
 - **Yapılacaklar:**
   1. `-` Kabul testi önce: `integration-tests/contract/__tests__/llm-provider.acceptance.test.ts` (9router üzerinden akışlı araç çağrısı, `reasoning_content` geri gönderimi, `prompt_cache_hit_tokens`, strict araç); haftalık elle/zamanlı.
-  2. `-` `packages/contract`: prosedür `meta({ agent: { risk, summary, draftOnly } })` tipi; `packages/contract/src/agent/riskLevels.ts` veri.
-  3. `-` `packages/db/src/schema/agent.ts` (yedi tablo; `agent_messages` büyükse ayrı `agent-messages.ts`).
-  4. `-` Saf parçalar `packages/core/src/features/agent/` (yeni özellik): `tools/toolsFromContract.ts` (sözleşmeden araç listesi, deterministik sıralı), `tools/stripForStrict.ts` (Zod → JSON şema, desteklenmeyen kısıtları ayıklar), `approvals/needsApproval.ts` (risk → davranış tablosu), `pii/maskCustomer.ts`, `secrets/redactSecrets.ts`.
-  5. `-` Sağlayıcılar (I/O) `apps/api/src/features/agent/providers/openai-compatible.ts`, `gemini-image.ts`; temel adres ve anahtar yapılandırmadan/kasadan, `env` yalnız uygulama katmanında.
-  6. `-` Döngü `apps/api/src/features/agent/loop.ts`: adım kalıcılığı, oturum kilidi (`lock_token` koşullu güncelleme), araç çağrısı kimliğiyle idempotent çalıştırma; bütçe sayacı (`agent_usage`).
-  7. `-` `approvals.ts` (onay kartı bekletme, kullanıcı izni + 2FA eşiği), `checkpoints.ts` (denetim kaydından ters işlem, başkası değiştirdiyse atla ve raporla).
-  8. `-` SSE ucu `apps/api/src/admin/agent/stream.ts` (ince handler).
-  9. `-` Admin arayüzü `apps/admin/src/features/builder/`: `Chat.tsx`, `ToolCard.tsx`, `ApprovalCard.tsx`, `Workspace.tsx`, `StoreTab.tsx` (taslak önizleme, öğe seçme kipi), `Artifacts.tsx`, `Missions.tsx`, `CodeView.tsx` (salt okunur + fark); konak, Admin sekmesi ve köprü 31 K1-K3'te kurulur. Kip tercihi yoktur (`admin_users.ui_mode` kaldırıldı).
+  2. `±` `packages/contract`: prosedür `meta({ agent: { risk, summary, draftOnly } })` tipi; `packages/contract/src/agent/riskLevels.ts` veri.
+  3. `±` `packages/db/src/schema/agent.ts` (yedi tablo; `agent_messages` büyükse ayrı `agent-messages.ts`).
+  4. `±` Saf parçalar `packages/core/src/features/agent/` (yeni özellik): `tools/toolsFromContract.ts` (sözleşmeden araç listesi, deterministik sıralı), `tools/stripForStrict.ts` (Zod → JSON şema, desteklenmeyen kısıtları ayıklar), `approvals/needsApproval.ts` (risk → davranış tablosu), `pii/maskCustomer.ts`, `secrets/redactSecrets.ts`.
+  5. `±` Sağlayıcılar (I/O) `apps/api/src/features/agent/providers/openai-compatible.ts`, `gemini-image.ts`; temel adres ve anahtar yapılandırmadan/kasadan, `env` yalnız uygulama katmanında.
+  6. `±` Döngü `apps/api/src/features/agent/loop.ts`: adım kalıcılığı, oturum kilidi (`lock_token` koşullu güncelleme), araç çağrısı kimliğiyle idempotent çalıştırma; bütçe sayacı (`agent_usage`).
+  7. `±` `approvals.ts` (onay kartı bekletme, kullanıcı izni + 2FA eşiği), `checkpoints.ts` (denetim kaydından ters işlem, başkası değiştirdiyse atla ve raporla).
+  8. `+` SSE ucu `apps/api/src/admin/agent/stream.ts` (ince handler).
+  9. `±` Admin arayüzü `apps/admin/src/features/builder/`: `Chat.tsx`, `ToolCard.tsx`, `ApprovalCard.tsx`, `Workspace.tsx`, `StoreTab.tsx` (taslak önizleme, öğe seçme kipi), `Artifacts.tsx`, `Missions.tsx`, `CodeView.tsx` (salt okunur + fark); konak, Admin sekmesi ve köprü 31 K1-K3'te kurulur. Kip tercihi yoktur (`admin_users.ui_mode` kaldırıldı).
   10. `-` Bileşik araçlar `apps/api/src/features/agent/tools/`: `theme.files.*` (yalnız `openmers/agent/*` dalı; bağlı dal yazımı sunucuda reddedilir), `preview.open/screenshot`, `media.fromUrl` (yalnız https, herkese açık adres, boyut/tür sınırı), `catalog.importCsv`, `vision.inspect`.
   11. `-` Görevler: `packages/core/src/features/agent/missions/missionChecks.ts` (veri tablosu: görev → veriden denetlenen koşul).
   12. `-` Arşiv işi: 90 günden eski `agent_messages` içeriğini R2'ye taşıyan iş (`apps/api/src/worker/jobs/archiveAgentMessages.ts`).
@@ -274,11 +274,11 @@ Yapı kuralları (`.claude/skills/*/openmers-*`): dosya ≤150 satır hedef, 250
   - Büyük B2B sepeti iki tur: satırlar + `IN` listeli tek fiyat sorgusu. Sıra: fiyat listeleri → şirket + `b2b` erişim → hızlı sipariş → vadeli + kredi → onay → teklif.
 - **Bağımlılık:** 14 (kanal türü ve `access`), 16 (fiyat listeleri, müşteri grupları), 10 (segment önbellek anahtarı), 21 (sepet hesaplama), 43 (strateji noktaları: `stockDisplay`, `orderPlaced`, `approvalPolicy`).
 - **Yapılacaklar:**
-  1. `-` `packages/core/src/features/channels/`: kanal türü `b2c · b2b · hybrid` ve `access` alanı; saf `channelAccess.ts` (anonim isteğin hangi sayfaları görebildiği, fiyatsız katalog ayarı).
-  2. `-` `packages/core/src/features/pricing/segment.ts` (saf): segment anahtarı = kanal + dil + para birimi + sıralı fiyat listesi kümesi (+ 39'daki görünürlük kümesi); şirket kimliği yok.
+  1. `±` `packages/core/src/features/channels/`: kanal türü `b2c · b2b · hybrid` ve `access` alanı; saf `channelAccess.ts` (anonim isteğin hangi sayfaları görebildiği, fiyatsız katalog ayarı).
+  2. `+` `packages/core/src/features/pricing/segment.ts` (saf): segment anahtarı = kanal + dil + para birimi + sıralı fiyat listesi kümesi (+ 39'daki görünürlük kümesi); şirket kimliği yok.
   3. `-` `ctx.company` taşıyan oturum alanları (12 ile): etkin şirket, rol, `spend_limit`, fiyat listeleri; değişince segment yeniden hesaplanır.
   4. `-` Strateji arayüzleri `packages/core/src/features/<x>/strategies/`: `stockDisplay` (stock), `orderPlaced` (checkout), `approvalPolicy` (cart veya yeni `approvals`), varsayılan uygulamalarıyla; B2C varsayılanı davranış değiştirmez.
-  5. `-` `prices_include_tax` kanal ayarı ve sepet özetinde net + vergi + toplam gösterimi (`features/tax` + `features/cart/summary/buildSummary.ts` saf).
+  5. `±` `prices_include_tax` kanal ayarı ve sepet özetinde net + vergi + toplam gösterimi (`features/tax` + `features/cart/summary/buildSummary.ts` saf).
   6. `-` Büyük sepet tur bütçesi: sepet hesaplamasının satırlar + tek `IN` fiyat sorgusu yaptığını ölçen sayaç kullanımı.
   7. `-` Satış temsilcisi bağlamı: yönetici `Ctx`'inden müşteri/şirket bağlamına geçiş fonksiyonu `features/auth/actOnBehalf.ts` (izin + denetim kaydı); 38 §5 ile.
 - **Testler:**
@@ -343,13 +343,13 @@ Yapı kuralları (`.claude/skills/*/openmers-*`): dosya ≤150 satır hedef, 250
   - Stok gösterimi `stock.availability(variantIds[])` `no-store`, tek sorgu, hız sınırlı.
 - **Bağımlılık:** 37, 38, 15 (`catalog_index_collections`), 16 (fiyat listeleri, `min_qty`), 17 (paket varyantı stok), 21 (sepet), 23 (sipariş alanları).
 - **Yapılacaklar:**
-  1. `-` `packages/core/src/features/pricing/`: `contract` liste türü ve geçerlilik; saf `resolvePrice.ts` genişlemesi (sözleşme → alttaki liste geri düşüşü, `min_qty` kademe seçimi); `tierTable.ts` vitrin için kademe tablosu sunum modeli.
+  1. `±` `packages/core/src/features/pricing/`: `contract` liste türü ve geçerlilik; saf `resolvePrice.ts` genişlemesi (sözleşme → alttaki liste geri düşüşü, `min_qty` kademe seçimi); `tierTable.ts` vitrin için kademe tablosu sunum modeli.
   2. `-` Görünürlük: `packages/db/src/schema/company-catalogs.ts` (şirket → katalog koleksiyonu); `features/catalogIndex/queries/` okuma sorgusuna görünürlük kümesi süzgeci; segment anahtarına kümenin eklenmesi (37/2).
   3. `-` `packages/core/src/features/cart/rules/`: `minOrderTotal.ts`, `qtyRules.ts` (en az, kat, en fazla), `rulesTable.ts`; hepsi saf, sepet hesabı (uyarı) ve rezervasyon (ret) aynı fonksiyonu çağırır.
   4. `-` `features/cart/addMany/`: `resolveSkus.ts` (tek `IN` sorgusu, `queries/` altında), `buildAddManyResult.ts` (saf, kayıt başına `not_found · not_in_channel · multiple_error`), `addMany.ts` (koşullu satır yazımı); CSV ayrıştırma saf `parseQuickOrderCsv.ts`.
   5. `-` `features/cart/reorder/reorder.ts`: eski sipariş satırları güncel fiyat/stokla yeni sepete.
   6. `-` Adlandırılmış sepetler: `carts` tablosuna ad + alıcı başına çoklu açık sepet; kayıtlı listeler `packages/db/src/schema/saved-lists.ts` + `features/cart/lists/` (şirket içinde paylaşım).
-  7. `-` Sipariş alanları: `orders` şemasına `po_number`, `requested_delivery_date`, `note`, teslimat şubesi; `po_number` benzersizlik ayarı (kısmi benzersiz indeks veya ayara bağlı denetim).
+  7. `±` Sipariş alanları: `orders` şemasına `po_number`, `requested_delivery_date`, `note`, teslimat şubesi; `po_number` benzersizlik ayarı (kısmi benzersiz indeks veya ayara bağlı denetim).
   8. `-` `features/stock/availability/availability.ts` + `stockDisplay` varsayılan B2B uygulaması (kesin adet, "50+", depo dağılımı); Shop API ucu hız sınırlı, `no-store`.
   9. `-` Vitrin: `quick-order`, `lists` sayfaları ve kademe tablosu bileşeni (varsayılan tema), fiyatsız anonim segment ("giriş yapın").
   10. `-` Admin: fiyat listesi düzenleme (`apps/admin/src/features/price-lists/`), şirket katalog ataması.
@@ -456,7 +456,7 @@ Yapı kuralları (`.claude/skills/*/openmers-*`): dosya ≤150 satır hedef, 250
 - **Yapılacaklar:**
   1. `-` `packages/core/src/features/apps/scope/`: kurulumda kanal kapsamı (`app_installations` kanal listesi), saf `inScope.ts`; uygulama token'ıyla yapılan her sorguya kanal süzgeci.
   2. `-` `packages/core/src/features/apps/subscriptions/subscriptionTable.ts`: bellekte `(olay, kanal) → uygulamalar`; `shouldWriteOutbox.ts` saf (abonesi yoksa satır yok). Kurulum/kaldırmada tablo yenilenir.
-  3. `-` İzin sözlüğüne B2B izinleri (`features/auth/permissions.ts` veri dosyası); kurulum ekranında "ticari sır" vurgusu (admin `features/apps/InstallConsent.tsx`).
+  3. `±` İzin sözlüğüne B2B izinleri (`features/auth/permissions.ts` veri dosyası); kurulum ekranında "ticari sır" vurgusu (admin `features/apps/InstallConsent.tsx`).
   4. `-` Olay yüklerine `channel` alanı (tüm `events.ts` dosyaları); `order.placed` yüküne şirket `public_id` ve `po_number`.
   5. `-` Senkron kanca bağlamı: kargo/ödeme/vergi kanca isteğine B2B bağlamını ekleyen saf `buildHookContext.ts` (`features/apps/hooks/`).
   6. `-` Toplu uçlar: `prices.setMany` (`price_lists:write`), `credit.set` (`credit:write`); `price_list.updated` olayı.

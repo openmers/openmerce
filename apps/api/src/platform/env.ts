@@ -2,14 +2,11 @@ import { z } from "zod"
 
 /**
  * Environment variables are read **only** here (`03-cekirdek/07-yapilandirma` §11): `core` and `db`
- * never see the global `env`. `OPENMERS_DB` is the SQLite file path; when `OPENMERS_MIGRATIONS_DIR`
- * is set, startup applies pending migrations from it (§6.10). Without a KEK the vault is dormant
- * (item 11); startup does not fail.
+ * never see the global `env`. `OPENMERS_DB` is the SQLite file path; migrations are assumed to be
+ * applied before startup (item 6.10 runner). Without a KEK the vault is dormant (item 11); startup does not fail.
  */
 export const envSchema = z.object({
   OPENMERS_DB: z.string().min(1),
-  /** Directory of `NNNN_*.sql` migration files; unset = migrations are expected to be applied already. */
-  OPENMERS_MIGRATIONS_DIR: z.string().min(1).optional(),
   PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   // Signing secret of the admin session cookie (Better Auth `secret`); startup fails without it.
   OPENMERS_AUTH_SECRET: z

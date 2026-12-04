@@ -1,0 +1,106 @@
+import { z } from "zod"
+import type { ShopClient } from "./api"
+
+type Card = Awaited<ReturnType<ShopClient["catalog"]["list"]>>["items"][number]
+
+// Presentation models: everything a theme template sees is already resolved (01-storefront).
+
+export type ImageModel = { src: string; srcset: string | null; alt: string }
+export type CardModel = { href: string; name: string; priceText: string; image: ImageModel | null }
+export type VariantModel = { sku: string; label: string; priceText: string; inStock: boolean }
+export type ProductModel = {
+  title: string
+  priceText: string
+  description: string | null
+  images: ImageModel[]
+  variants: VariantModel[]
+}
+
+// shortcut: fixed en-US formatting, switch to the channel's language once the API exposes it.
+const LOCALE = "en-US"
+const NO_PRICE = "Price on request"
+
+/** Amounts are integers in the currency's minor unit. */
+export function formatPrice(minor: number, currency: string): string {
+  const format = new Intl.NumberFormat(LOCALE, { style: "currency", currency })
+  const digits = format.resolvedOptions().maximumFractionDigits ?? 2
+  return format.format(minor / 10 ** digits)
+}
+
+/** "€10.00", "From €10.00" for a range, a fixed text when there is no price. */
+export function priceText(min: number | null, max: number | null, currency: string): string {
+  if (min === null) return NO_PRICE
+  const text = formatPrice(min, currency)
+  return max !== null && max > min ? `From ${text}` : text
+}
+
+function image(img: Card["thumb"], alt: string): ImageModel | null {
+  return img ? { src: img.url, srcset: img.srcset, alt } : null
+}
+
+export function toCard(card: Card): CardModel {
+  return {
+    href: `/products/${encodeURIComponent(card.slug)}`,
+    name: card.name,
+    priceText: priceText(card.priceMin, card.priceMax, card.currency),
+    image: image(card.thumb, card.name),
+  }
+}
+
+const imageSchema = z.object({ url: z.string(), srcset: z.string().nullable().catch(null) })
+// Only the fields the default theme renders; the rest of the read model is ignored.
+const productViewSchema = z.object({
+  name: z.string(),
+  description: z.string().nullable().catch(null),
+  images: z.array(imageSchema).catch([]),
+  options: z
+    .array(
+      z.object({
+        code: z.string(),
+        values: z.array(z.object({ code: z.string(), name: z.string() })),
+      }),
+    )
+    .catch([]),
+  price: z.object({
+    min: z.number().nullable(),
+    max: z.number().nullable(),
+    currency: z.string(),
+  }),
+  variants: z
+    .array(
+      z.object({
+        sku: z.string(),
+        options: z.record(z.string(), z.string()).catch({}),
+        prices: z.array(z.object({ amount: z.number() })).catch([]),
+        stock: z.string(),
+      }),
+    )
+    .catch([]),
+})
+
+/** `shop.catalog.product` data → product page model; throws if the read model lacks core fields. */
+export function toProduct(data: Record<string, unknown>): ProductModel {
+  const view = productViewSchema.parse(data)
+  const { currency } = view.price
+  // Variant options are codes; show the translated value names.
+  const valueName = (option: string, value: string) =>
+    view.options.find((o) => o.code === option)?.values.find((v) => v.code === value)?.name ?? value
+  return {
+    title: view.name,
+    priceText: priceText(view.price.min, view.price.max, currency),
+    description: view.description,
+    images: view.images.map((img) => ({ src: img.url, srcset: img.srcset, alt: view.name })),
+    variants: view.variants.map((v) => {
+      const amount = v.prices[0]?.amount ?? null
+      return {
+        sku: v.sku,
+        label:
+          Object.entries(v.options)
+            .map(([option, value]) => valueName(option, value))
+            .join(" / ") || v.sku,
+        priceText: amount === null ? NO_PRICE : formatPrice(amount, currency),
+        inStock: v.stock !== "out",
+      }
+    }),
+  }
+}

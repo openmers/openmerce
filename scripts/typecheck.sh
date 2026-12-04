@@ -1,9 +1,10 @@
 #!/bin/sh
 # Type check: every workspace package that has a tsconfig.json.
-# shortcut: Astro/Expo apps (storefront, mobile) are skipped until they have sources to check.
+# shortcut: the Expo app (mobile) is skipped until it has sources to check; storefront .astro files are
+# not type-checked (astro check needs TypeScript 5/6), only its .ts sources.
 set -e
 fail=0
-for cfg in packages/*/tsconfig.json packages/modules/*/tsconfig.json apps/api/tsconfig.json apps/admin/tsconfig.json integration-tests/*/tsconfig.json; do
+for cfg in packages/*/tsconfig.json packages/modules/*/tsconfig.json apps/api/tsconfig.json apps/admin/tsconfig.json apps/storefront/tsconfig.json integration-tests/*/tsconfig.json; do
   [ -f "$cfg" ] || continue
   dir=$(dirname "$cfg")
   # Empty skeleton package: tsc reports a "no inputs" error.

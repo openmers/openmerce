@@ -1,0 +1,68 @@
+---
+import type { ProductModel } from "../../../lib/present"
+import Layout from "../Layout.astro"
+
+type Props = { product: ProductModel }
+const { product } = Astro.props
+const [cover, ...rest] = product.images
+---
+
+<Layout title={product.title}>
+  <div class="grid gap-8 md:grid-cols-2">
+    <div class="flex flex-col gap-4">
+      {
+        cover ? (
+          <img
+            src={cover.src}
+            srcset={cover.srcset ?? undefined}
+            alt={cover.alt}
+            class="w-full rounded-lg bg-muted object-cover"
+          />
+        ) : (
+          <div class="flex aspect-square items-center justify-center rounded-lg bg-muted text-sm text-muted-foreground">
+            No image
+          </div>
+        )
+      }
+      {
+        rest.length > 0 && (
+          <div class="grid grid-cols-4 gap-2">
+            {rest.map((img) => (
+              <img
+                src={img.src}
+                srcset={img.srcset ?? undefined}
+                alt={img.alt}
+                loading="lazy"
+                class="aspect-square rounded-md object-cover"
+              />
+            ))}
+          </div>
+        )
+      }
+    </div>
+    <div class="flex flex-col gap-4">
+      <h1 class="h2-webs">{product.title}</h1>
+      <p class="txt-compact-xlarge">{product.priceText}</p>
+      {
+        product.description && (
+          <p class="whitespace-pre-line text-muted-foreground">{product.description}</p>
+        )
+      }
+      {
+        product.variants.length > 0 && (
+          <ul class="divide-y divide-border rounded-lg border border-border">
+            {product.variants.map((v) => (
+              <li class="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+                <span>{v.label}</span>
+                <span class="flex items-center gap-3">
+                  {!v.inStock && <span class="text-fg-error">Out of stock</span>}
+                  <span>{v.priceText}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+  </div>
+</Layout>

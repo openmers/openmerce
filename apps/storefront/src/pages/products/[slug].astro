@@ -1,0 +1,19 @@
+---
+import { ORPCError } from "@orpc/client"
+import { shopApi } from "../../lib/api"
+import { toProduct } from "../../lib/present"
+import NotFound from "../../themes/default/templates/404.astro"
+import Product from "../../themes/default/templates/product.astro"
+
+const slug = Astro.params.slug ?? ""
+const product = await shopApi.catalog.product({ slug }).then(
+  (res) => toProduct(res.product),
+  (error: unknown) => {
+    if (error instanceof ORPCError && error.code === "NOT_FOUND") return null
+    throw error
+  },
+)
+if (!product) Astro.response.status = 404
+---
+
+{product ? <Product product={product} /> : <NotFound />}

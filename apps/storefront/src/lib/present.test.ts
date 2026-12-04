@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest"
+import { priceText, toCard, toProduct } from "./present"
+
+const card = {
+  product: "p_1",
+  slug: "red shirt",
+  name: "Red shirt",
+  sku: "RS",
+  thumb: null,
+  priceMin: 1999,
+  priceMax: 1999,
+  currency: "USD",
+  stockBucket: "in_stock" as const,
+  leadTimeDays: null,
+}
+
+describe("priceText", () => {
+  it("formats minor units with the currency's digits", () => {
+    expect(priceText(1999, 1999, "USD")).toBe("$19.99")
+    expect(priceText(500, null, "JPY")).toBe("¥500")
+  })
+
+  it("prefixes a range with From and falls back when there is no price", () => {
+    expect(priceText(1000, 2500, "USD")).toBe("From $10.00")
+    expect(priceText(null, null, "USD")).toBe("Price on request")
+  })
+})
+
+describe("toCard", () => {
+  it("builds an encoded product link and no image when the thumb is missing", () => {
+    const model = toCard(card)
+    expect(model.href).toBe("/products/red%20shirt")
+    expect(model.image).toBeNull()
+    expect(model.priceText).toBe("$19.99")
+  })
+
+  it("passes the ready image src and srcset through", () => {
+    const thumb = { url: "/i/a.jpg", width: 10, height: 10, srcset: "/i/a-1.jpg 1x" }
+    expect(toCard({ ...card, thumb }).image).toEqual({
+      src: "/i/a.jpg",
+      srcset: "/i/a-1.jpg 1x",
+      alt: "Red shirt",
+    })
+  })
+})
+
+describe("toProduct", () => {
+  it("maps the read model to a page model with option value names", () => {
+    const model = toProduct({
+      name: "Shirt",
+      slug: "shirt",
+      description: "Soft",
+      price: { min: 1000, max: 1200, currency: "USD" },
+      options: [{ code: "size", values: [{ code: "m", name: "Medium" }] }],
+      variants: [
+        { sku: "S-M", options: { size: "m" }, prices: [{ amount: 1200 }], stock: "out" },
+        { sku: "S-X", options: {}, prices: [], stock: "in_stock" },
+      ],
+    })
+    expect(model.priceText).toBe("From $10.00")
+    expect(model.images).toEqual([])
+    expect(model.variants).toEqual([
+      { sku: "S-M", label: "Medium", priceText: "$12.00", inStock: false },
+      { sku: "S-X", label: "S-X", priceText: "Price on request", inStock: true },
+    ])
+  })
+
+  it("falls back to no images when the read model has none or bad ones", () => {
+    const base = { name: "A", price: { min: null, max: null, currency: "USD" } }
+    expect(toProduct(base).images).toEqual([])
+    expect(toProduct({ ...base, images: "broken" }).images).toEqual([])
+  })
+})

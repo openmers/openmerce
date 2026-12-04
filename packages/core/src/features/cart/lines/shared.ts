@@ -20,7 +20,7 @@ type VariantState = { id: number; product: unknown; variant: unknown }
 const json = (raw: unknown): unknown => (typeof raw === "string" ? JSON.parse(raw) : null)
 
 /**
- * One read round before writing: cart (`active`), variant (not deleted) and optionally the line.
+ * One read round before writing: cart (`active`), variant (not deleted, product `active`) and optionally the line.
  * A given `version` must equal the one read (the cart the caller saw); otherwise the read one is
  * used.
  */
@@ -35,7 +35,7 @@ export async function loadForWrite(
     sqlStatement(sql`SELECT v."id", v."personalization" AS vp, p."personalization" AS pp
       FROM "product_variants" v JOIN "products" p ON p."id" = v."product_id"
       WHERE v."public_id" = ${input.variantPublicId} AND v."deleted_at" IS NULL
-        AND p."deleted_at" IS NULL`),
+        AND p."deleted_at" IS NULL AND p."status" = 'active'`),
     sqlStatement(sql`SELECT l."id", l."quantity" FROM "cart_lines" l
       JOIN "carts" c ON c."id" = l."cart_id" JOIN "product_variants" v ON v."id" = l."variant_id"
       WHERE c."public_id" = ${input.cartPublicId} AND v."public_id" = ${input.variantPublicId}

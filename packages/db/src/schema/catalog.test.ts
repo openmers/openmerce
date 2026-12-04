@@ -62,6 +62,18 @@ describe("sqlite_master", () => {
   })
 })
 
+describe("products.status (0019)", () => {
+  it("existing rows default to active; only draft, active, archived allowed", () => {
+    const p = s.product()
+    expect(db.prepare("SELECT status FROM products WHERE id = ?").pluck().get(p)).toBe("active")
+    s.run("UPDATE products SET status = 'archived' WHERE id = ?", p)
+    expect(() => s.run("UPDATE products SET status = 'hidden' WHERE id = ?", p)).toThrow(
+      /products_status_ck/,
+    )
+    expect(() => s.run("UPDATE products SET status = NULL WHERE id = ?", p)).toThrow(/NOT NULL/)
+  })
+})
+
 describe("product_variants", () => {
   it("SKU is unique only among non-deleted variants", () => {
     const p = s.product()

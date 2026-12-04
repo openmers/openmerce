@@ -75,7 +75,7 @@ async function loadAvailable(db: Db, variantIds: number[]): Promise<Record<numbe
 }
 
 /**
- * Reads the write model of one product for the builders. `null` when the product is missing or deleted:
+ * Reads the write model of one product for the builders. `null` source when the product is deleted or not active:
  * the job then only removes its read-model rows. Several reads, not one round trip (job path).
  */
 export async function loadProductSource(
@@ -86,7 +86,9 @@ export async function loadProductSource(
     await db.select().from(products).where(eq(products.publicId, productPublicId)).limit(1)
   )[0]
   if (!product) return null
-  if (product.deletedAt !== null) return { id: product.id, source: null }
+  // draft and archived products have no read-model rows, so the shop never sees them
+  if (product.deletedAt !== null || product.status !== "active")
+    return { id: product.id, source: null }
 
   const variants = await db
     .select()

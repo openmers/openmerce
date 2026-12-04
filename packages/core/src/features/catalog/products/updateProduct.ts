@@ -14,6 +14,7 @@ import {
 import { auditActorOf, type CatalogCtx, type UpdateProductInput } from "./types"
 
 const PATCH_FIELDS = [
+  "status",
   "robots",
   "personalization",
   "withdrawalExemptKind",

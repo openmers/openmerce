@@ -26,6 +26,7 @@ export {
   type CreateProductInput,
   type ProductOptionInput,
   type ProductPatch,
+  type ProductStatus,
   type ProductTranslationInput,
   type ProductVariantInput,
   type UpdateProductInput,

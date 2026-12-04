@@ -10,6 +10,8 @@ export function useCursorPages(pageSize: number) {
 
   return {
     cursor: cursors[pageIndex],
+    /** Back to the first page, e.g. after a filter change invalidates the cursors. */
+    reset: () => setCursors([undefined]),
     pagination: (nextCursor: string | null | undefined) => ({
       state: { pageIndex, pageSize },
       onPaginationChange: (next: { pageIndex: number }) => {

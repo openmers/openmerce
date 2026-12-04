@@ -71,6 +71,7 @@ export {
   adminVariantsRemove,
   adminVariantsUpdate,
   productCreateInputSchema,
+  productStatusSchema,
   productUpdateInputSchema,
 } from "./products"
 export {

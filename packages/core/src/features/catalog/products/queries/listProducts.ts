@@ -1,14 +1,15 @@
 import { products, productTranslations } from "@openmers/db"
 import { and, desc, eq, inArray, isNull, lt, or, type SQL } from "drizzle-orm"
 import type { Db } from "../../../../platform"
-import type { CatalogCtx } from "../types"
+import type { CatalogCtx, ProductStatus } from "../types"
 import { decodeProductCursor, encodeProductCursor } from "./cursor"
 
-export type ListProductsInput = { cursor?: string; limit?: number }
+export type ListProductsInput = { cursor?: string; limit?: number; status?: ProductStatus }
 
 export type ProductListItem = {
   publicId: string
   version: number
+  status: ProductStatus
   createdAt: number
   updatedAt: number
   name: string
@@ -28,6 +29,7 @@ export function productPageSize(limit: number | undefined): number {
  */
 export function listProductsQuery(db: Db, input: ListProductsInput = {}) {
   const filters: SQL[] = [isNull(products.deletedAt)]
+  if (input.status) filters.push(eq(products.status, input.status))
   if (input.cursor) {
     const cursor = decodeProductCursor(input.cursor)
     const older = lt(products.updatedAt, cursor.updatedAt)
@@ -42,6 +44,7 @@ export function listProductsQuery(db: Db, input: ListProductsInput = {}) {
       id: products.id,
       publicId: products.publicId,
       version: products.version,
+      status: products.status,
       createdAt: products.createdAt,
       updatedAt: products.updatedAt,
     })
@@ -77,6 +80,7 @@ export async function listProducts(
     return {
       publicId: row.publicId,
       version: row.version,
+      status: row.status,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       name: chosen?.name ?? "",

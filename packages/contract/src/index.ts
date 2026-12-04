@@ -7,6 +7,6 @@ import { shop } from "./shop"
  */
 export const contract = { shop, admin }
 
-export { productCreateInputSchema, productUpdateInputSchema } from "./admin"
+export { productCreateInputSchema, productStatusSchema, productUpdateInputSchema } from "./admin"
 export * from "./shared"
 export { admin, shop }

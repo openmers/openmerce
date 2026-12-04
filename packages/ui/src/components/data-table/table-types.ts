@@ -52,6 +52,8 @@ export interface DataTableOptions<TData extends DataTableRowData> {
   onRowClick?: (event: MouseEvent, row: TData) => void
   /** Not provided in cursor-based pagination; then only previous/next are shown. */
   rowCount?: number
+  /** Cursor pagination: whether the API returned a next cursor (overrides the full-page guess). */
+  hasNextPage?: boolean
   columnVisibility?: {
     state: DataTableVisibilityState
     onColumnVisibilityChange: (state: DataTableVisibilityState) => void

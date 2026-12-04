@@ -1,4 +1,5 @@
 import { adminAuthLogin, adminAuthLogout, adminMe, adminSetupCreate } from "./auth"
+import { adminChannels } from "./channels"
 import { adminMedia } from "./media"
 import { adminOrders, adminPayments } from "./orders"
 import { adminPriceLists, adminPrices } from "./pricing"
@@ -11,6 +12,7 @@ export const admin = {
   setup: { create: adminSetupCreate },
   auth: { login: adminAuthLogin, logout: adminAuthLogout },
   me: adminMe,
+  channels: adminChannels,
   products: adminProducts,
   priceLists: adminPriceLists,
   prices: adminPrices,
@@ -28,6 +30,7 @@ export {
   adminPasswordSchema,
   adminSetupCreate,
 } from "./auth"
+export { adminChannels, adminChannelsList } from "./channels"
 export {
   adminMedia,
   adminMediaConfirm,
@@ -67,6 +70,8 @@ export {
   adminVariantsCreate,
   adminVariantsRemove,
   adminVariantsUpdate,
+  productCreateInputSchema,
+  productUpdateInputSchema,
 } from "./products"
 export {
   adminStock,

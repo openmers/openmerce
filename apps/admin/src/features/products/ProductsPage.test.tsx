@@ -41,6 +41,18 @@ describe("ProductsPage", () => {
     })
   })
 
+  it("disables Next on a full last page when the API returns no cursor", async () => {
+    const full = Array.from({ length: PRODUCTS_PAGE_SIZE }, (_, i) => product(i + 1))
+    mockApi({
+      "admin.me": me(["products:read"]),
+      "admin.products.list": () => ({ items: full, nextCursor: null }),
+    })
+    renderApp("/products")
+
+    expect(await screen.findByRole("cell", { name: "Product 1" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled()
+  })
+
   it("shows the mapped message when the API refuses", async () => {
     mockApi({
       "admin.me": me(["products:read"]),

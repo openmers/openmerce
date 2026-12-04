@@ -57,6 +57,7 @@ export function OrdersPage() {
     getRowId: (row) => row.id,
     isLoading: query.isPending,
     pagination: pages.pagination(query.data?.nextCursor),
+    hasNextPage: Boolean(query.data?.nextCursor),
     onRowClick: (_event, row) => navigate({ to: "/orders/$orderId", params: { orderId: row.id } }),
   })
 

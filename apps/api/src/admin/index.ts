@@ -1,5 +1,6 @@
 import { login } from "./auth/login"
 import { logout } from "./auth/logout"
+import { channelsRouter } from "./channels"
 import { getMe } from "./me/get"
 import { mediaRouter } from "./media"
 import { ordersRouter } from "./orders"
@@ -15,6 +16,7 @@ export const adminRouter = {
   setup: { create: createSetup },
   auth: { login, logout },
   me: getMe,
+  channels: channelsRouter,
   products: productsRouter,
   priceLists: priceListsRouter,
   prices: pricesRouter,

@@ -11,6 +11,8 @@ const slugSchema = z.string().trim().min(1).max(200)
 const nameSchema = z.string().trim().min(1).max(300)
 const intOrNull = z.number().int().min(0).nullish()
 const jsonObject = z.record(z.string(), z.unknown()).nullish()
+/** Only `active` products are visible to the shop; create defaults to `draft`. */
+export const productStatusSchema = z.enum(["draft", "active", "archived"])
 
 const translationSchema = z.object({
   lang: langSchema,
@@ -59,6 +61,7 @@ const variantInputSchema = z.object({
 })
 
 const productPatchSchema = z.object({
+  status: productStatusSchema.optional(),
   robots: z.string().max(200).nullish(),
   personalization: jsonObject,
   withdrawalExemptKind: z.string().max(50).nullish(),
@@ -75,6 +78,7 @@ const variantPatchSchema = variantInputSchema
 const productListItemSchema = z.object({
   publicId: z.string(),
   version: z.number().int(),
+  status: productStatusSchema,
   createdAt: z.number().int(),
   updatedAt: z.number().int(),
   name: z.string(),
@@ -105,6 +109,7 @@ const variantDetailSchema = z.object({
 const productDetailSchema = z.object({
   publicId: z.string(),
   version: z.number().int(),
+  status: productStatusSchema,
   robots: z.string().nullable(),
   personalization: z.record(z.string(), z.unknown()).nullable(),
   withdrawalExemptKind: z.string().nullable(),
@@ -143,7 +148,7 @@ const writeResultSchema = z.object({
 
 /** `admin.products.list`: cursor-paginated, `updated_at` descending; only `public_id` is exposed. */
 export const adminProductsList = adminProcedure("products:read")
-  .input(cursorInputSchema)
+  .input(cursorInputSchema.extend({ status: productStatusSchema.optional() }))
   .output(pageSchema(productListItemSchema))
 
 /** `admin.products.get`: normalized read (write tables), 404 if missing. */

@@ -14,6 +14,7 @@ afterEach(() => {
 const product = (version: number, name = "T-shirt") => ({
   publicId: "prod_1",
   version,
+  status: "draft",
   robots: null,
   personalization: null,
   withdrawalExemptKind: null,
@@ -82,6 +83,20 @@ describe("ProductEdit", () => {
       publicId: "prod_1",
       version: 3,
       translations: [{ lang: "en", name: "Shirt", slug: "tshirt" }],
+    })
+  })
+
+  it("sends the chosen status in the update patch", async () => {
+    const ok = () => ({ ok: true, publicId: "prod_1", version: 4 })
+    const { api, user } = await openEditor(WRITE, { "admin.products.update": ok })
+
+    await user.click(screen.getByRole("combobox", { name: "Status" }))
+    await user.click(await screen.findByRole("option", { name: "Active" }))
+    await user.click(screen.getByRole("button", { name: "Save" }))
+
+    expect(await screen.findByText("Product saved")).toBeInTheDocument()
+    expect(api.callsTo("admin.products.update")[0]?.input).toMatchObject({
+      patch: { status: "active" },
     })
   })
 

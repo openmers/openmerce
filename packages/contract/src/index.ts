@@ -10,6 +10,7 @@ export const contract = { shop, admin }
 export {
   channelUpdateInputSchema,
   productCreateInputSchema,
+  productStatusSchema,
   productUpdateInputSchema,
 } from "./admin"
 export * from "./shared"

@@ -56,7 +56,11 @@ export type ProductVariantInput = {
 }
 
 /** Write fields; `patch` semantics for translations and variants (fields not given stay unchanged). */
+export type ProductStatus = "draft" | "active" | "archived"
+
 export type ProductPatch = {
+  /** Only `active` products reach the read model (shop); create defaults to `draft`. */
+  status?: ProductStatus
   robots?: string | null
   personalization?: Record<string, unknown> | null
   withdrawalExemptKind?: string | null

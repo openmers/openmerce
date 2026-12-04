@@ -13,7 +13,7 @@ import {
   variantOptionValues,
 } from "@openmers/db"
 import { and, eq, inArray, isNull } from "drizzle-orm"
-import type { CatalogCtx } from "../types"
+import type { CatalogCtx, ProductStatus } from "../types"
 
 export type ProductTranslationDetail = {
   lang: string
@@ -55,6 +55,7 @@ export type ProductVariantDetail = {
 export type ProductDetail = {
   publicId: string
   version: number
+  status: ProductStatus
   robots: string | null
   personalization: Record<string, unknown> | null
   withdrawalExemptKind: string | null
@@ -165,6 +166,7 @@ export async function getProduct(
   return {
     publicId: row.publicId,
     version: row.version,
+    status: row.status,
     robots: row.robots,
     personalization: row.personalization ?? null,
     withdrawalExemptKind: row.withdrawalExemptKind,

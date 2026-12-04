@@ -1,0 +1,15 @@
+{
+  "root": false,
+  "extends": "//",
+  "files": { "includes": ["**", "!.astro", "!dist"] },
+  "overrides": [
+    {
+      "includes": ["**/*.astro"],
+      "linter": {
+        "rules": {
+          "correctness": { "noUnusedImports": "off", "noUnusedVariables": "off" }
+        }
+      }
+    }
+  ]
+}

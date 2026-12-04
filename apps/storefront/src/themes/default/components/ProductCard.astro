@@ -1,0 +1,28 @@
+---
+import type { CardModel } from "../../../lib/present"
+
+type Props = { card: CardModel }
+const { card } = Astro.props
+---
+
+<a href={card.href} class="group flex flex-col gap-2">
+  <div class="aspect-square overflow-hidden rounded-lg bg-muted">
+    {
+      card.image ? (
+        <img
+          src={card.image.src}
+          srcset={card.image.srcset ?? undefined}
+          alt={card.image.alt}
+          loading="lazy"
+          class="size-full object-cover transition-transform group-hover:scale-105"
+        />
+      ) : (
+        <div class="flex size-full items-center justify-center text-sm text-muted-foreground">
+          No image
+        </div>
+      )
+    }
+  </div>
+  <span class="txt-compact-medium-plus">{card.name}</span>
+  <span class="txt-compact-small text-muted-foreground">{card.priceText}</span>
+</a>

@@ -67,7 +67,7 @@ describe("admin auth flow", () => {
       }),
       "admin.setup.create": () => ({ ok: true, adminId: "adm_1" }),
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const { router } = renderApp("/")
 
     await user.type(await screen.findByLabelText("Name"), "Ada")

@@ -157,6 +157,20 @@ describe("admin.tax.presets.use", () => {
     ])
   })
 
+  it("lists categories in preset rate order after adding a country", async () => {
+    const h = await harness()
+    const cookie = await setupAndLogin(h)
+    expect((await h.call("tax/presets/use", { country: "FR" }, cookie)).status).toBe(200)
+    const list = await h.call("tax/categories/list", {}, cookie)
+    const body = (await list.json()) as { json: { items: { code: string }[] } }
+    expect(body.json.items.map((item) => item.code)).toEqual([
+      "standard",
+      "reduced",
+      "reduced_low",
+      "super_reduced",
+    ])
+  })
+
   it("requires settings:write", async () => {
     const h = await harness()
     await setupAndLogin(h)

@@ -2,6 +2,7 @@ import {
   applyTaxPreset,
   loadTaxConfig,
   seedTaxPreset,
+  TAX_PRESET_CODES,
   TAX_PRESETS,
   TAX_PRESETS_REVIEWED,
   TaxError,
@@ -9,6 +10,9 @@ import {
 } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
+
+const codes: readonly string[] = TAX_PRESET_CODES
+const rank = (code: string) => (codes.includes(code) ? codes.indexOf(code) : codes.length)
 
 /**
  * `admin.tax.categories.list`: categories with zone rates from the in-memory config.
@@ -23,13 +27,16 @@ const listTaxCategoriesRoute = base.admin.tax.categories.list.handler(async ({ c
   }
   const zoneNames = new Map(config.zones.map((zone) => [zone.id, zone.name]))
   return {
-    items: config.categories.map((category) => ({
-      code: category.code,
-      name: category.name,
-      rates: config.rates
-        .filter((rate) => rate.taxCategoryId === category.id)
-        .map((rate) => ({ zone: zoneNames.get(rate.zoneId) ?? "", rateBp: rate.rateBp })),
-    })),
+    // Preset codes first in rate order (standard → super reduced), custom categories after.
+    items: [...config.categories]
+      .sort((a, b) => rank(a.code) - rank(b.code))
+      .map((category) => ({
+        code: category.code,
+        name: category.name,
+        rates: config.rates
+          .filter((rate) => rate.taxCategoryId === category.id)
+          .map((rate) => ({ zone: zoneNames.get(rate.zoneId) ?? "", rateBp: rate.rateBp })),
+      })),
   }
 })
 

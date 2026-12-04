@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { api, orpc } from "../../lib/api"
+import { noteAgentChange } from "./agentChanges"
 
 /** Text and reasoning streamed by the running loop, not yet persisted. */
 export type LiveTurn = { text: string; reasoning: string }
@@ -41,6 +42,7 @@ export function useAgent(sessionId?: string) {
           } else {
             // A persisted step replaces the streamed preview.
             setLive(EMPTY)
+            noteAgentChange()
             await refresh()
           }
         }
@@ -58,12 +60,18 @@ export function useAgent(sessionId?: string) {
   const undo = useMutation({
     mutationFn: (messageSeq: number) =>
       api.admin.agent.undo({ sessionId: sessionId ?? "", messageSeq }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.admin.agent.key() }),
+    onSuccess: () => {
+      noteAgentChange()
+      return queryClient.invalidateQueries({ queryKey: orpc.admin.agent.key() })
+    },
   })
   const approve = useMutation({
     mutationFn: (input: { callId: string; decision: "approve" | "reject" }) =>
       api.admin.agent.approve({ sessionId: sessionId ?? "", ...input }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.admin.agent.key() }),
+    onSuccess: () => {
+      noteAgentChange()
+      return queryClient.invalidateQueries({ queryKey: orpc.admin.agent.key() })
+    },
   })
   const create = useMutation({ mutationFn: () => api.admin.agent.sessions.create({}) })
 

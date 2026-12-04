@@ -35,7 +35,7 @@ export const TAX_PRESETS: Record<string, TaxPreset> = {
   CZ: { pricesIncludeTax: true, rates: { standard: 2100, reduced: 1200 } },
   DK: { pricesIncludeTax: true, rates: { standard: 2500 } },
   EE: { pricesIncludeTax: true, rates: { standard: 2400, reduced: 1300, reduced_low: 900 } },
-  FI: { pricesIncludeTax: true, rates: { standard: 2550, reduced: 1400, reduced_low: 1000 } },
+  FI: { pricesIncludeTax: true, rates: { standard: 2550, reduced: 1350, reduced_low: 1000 } },
   FR: {
     pricesIncludeTax: true,
     rates: { standard: 2000, reduced: 1000, reduced_low: 550, super_reduced: 210 },

@@ -10,8 +10,9 @@ type View = Awaited<ReturnType<ApiClient["admin"]["agent"]["sessions"]["get"]>>
 // `role` here is the chat side, not an ARIA role.
 const AGENT = "agent" as const
 
+// A rejected call never ran; show it as failed rather than still running.
 const toolStatus = (status: string) =>
-  status === "done" ? "done" : status === "failed" ? "failed" : "running"
+  status === "done" ? "done" : status === "failed" || status === "rejected" ? "failed" : "running"
 
 /** Persisted turns with their tool calls, then the text the running loop is still streaming. */
 export function Transcript({

@@ -59,22 +59,10 @@ const fail = (code: string, message: string): ToolResult => ({
   summary: `error: ${code}`,
 })
 
-/**
- * Runs one tool call. Errors (403, 404, invalid input) become a tool result the model can read, never a
- * crash of the loop. Output is wrapped as `data` so the prompt can tell it apart from instructions (§9).
- */
-export async function runTool(
-  tools: readonly AgentTool[],
-  invoke: Invoke,
-  name: string,
-  args: string,
-): Promise<ToolResult> {
-  const tool = tools.find((t) => t.name === name)
-  if (!tool) return fail("UNKNOWN_TOOL", `no tool named ${name}`)
-  // shortcut: destructive/money/external calls need approval cards (step 3); until then they never run.
-  if (tool.risk !== "read" && tool.risk !== "write") {
-    return fail("NOT_ALLOWED", "this tool needs human approval and is not available yet")
-  }
+const isRisky = (risk: AgentTool["risk"]) => risk !== "read" && risk !== "write"
+
+/** Parses and executes one tool call; the caller has already decided whether the risk allows it. */
+async function executeTool(tool: AgentTool, invoke: Invoke, args: string): Promise<ToolResult> {
   let input: unknown
   try {
     input = args.trim() ? JSON.parse(args) : {}
@@ -104,4 +92,33 @@ export async function runTool(
     if (error instanceof ORPCError) return fail(error.code, error.message)
     return fail("INTERNAL", "the tool failed")
   }
+}
+
+/**
+ * Runs one tool call from the loop. Errors (403, 404, invalid input) become a tool result the model can
+ * read, never a crash of the loop. Risky tools are parked before reaching this function; the guard here
+ * keeps the model path unable to run them even if that check regresses.
+ */
+export async function runTool(
+  tools: readonly AgentTool[],
+  invoke: Invoke,
+  name: string,
+  args: string,
+): Promise<ToolResult> {
+  const tool = tools.find((t) => t.name === name)
+  if (!tool) return fail("UNKNOWN_TOOL", `no tool named ${name}`)
+  if (isRisky(tool.risk)) throw new Error(`${name} needs user approval and cannot run in the loop`)
+  return executeTool(tool, invoke, args)
+}
+
+/** Runs an approved call; only the approve route uses this, with the approver's own context. */
+export async function runApprovedTool(
+  tools: readonly AgentTool[],
+  invoke: Invoke,
+  name: string,
+  args: string,
+): Promise<ToolResult> {
+  const tool = tools.find((t) => t.name === name)
+  if (!tool) return fail("UNKNOWN_TOOL", `no tool named ${name}`)
+  return executeTool(tool, invoke, args)
 }

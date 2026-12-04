@@ -10,7 +10,9 @@ export function ChatPanel({ sessionId }: { sessionId?: string }) {
   const navigate = useNavigate()
   const agent = useAgent(sessionId)
   const { configured, running } = agent
-  const canSend = configured && Boolean(sessionId) && !running && draft.trim().length > 0
+  const awaiting = agent.transcript.data?.session.status === "awaiting_approval"
+  const canSend =
+    configured && Boolean(sessionId) && !running && !awaiting && draft.trim().length > 0
   const sessions = agent.sessions.data?.items ?? []
   const current = sessions.find((s) => s.id === sessionId)
 
@@ -96,7 +98,15 @@ export function ChatPanel({ sessionId }: { sessionId?: string }) {
             live={agent.live}
             onUndo={(messageSeq) => agent.undo.mutate(messageSeq)}
             undoPending={agent.undo.isPending}
+            onApprove={(callId) => agent.approve.mutate({ callId, decision: "approve" })}
+            onReject={(callId) => agent.approve.mutate({ callId, decision: "reject" })}
+            approvalPending={agent.approve.isPending}
           />
+        )}
+        {awaiting && (
+          <Text size="small" className="text-muted-foreground">
+            Review the pending action below to continue.
+          </Text>
         )}
         {agent.transcript.data?.session.status === "error" && (
           <Alert variant="error">
@@ -121,7 +131,7 @@ export function ChatPanel({ sessionId }: { sessionId?: string }) {
           placeholder="Ask the agent…"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          disabled={!configured || !sessionId}
+          disabled={!configured || !sessionId || awaiting}
         />
         <div className="flex items-center justify-between gap-2">
           <Button type="button" size="small" variant="transparent" disabled>

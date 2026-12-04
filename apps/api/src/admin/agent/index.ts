@@ -1,4 +1,3 @@
-import { contract } from "@openmers/contract"
 import {
   appendAgentMessage,
   appendAgentNote,
@@ -9,43 +8,13 @@ import {
   listAgentToolCalls,
   lockAgentSession,
 } from "@openmers/core"
-import { createRouterClient, ORPCError } from "@orpc/server"
+import { ORPCError } from "@orpc/server"
 import { subscribe } from "../../features/agent/bus"
-import { runLoop } from "../../features/agent/loop"
 import { sessionView, transcriptView } from "../../features/agent/runtime"
-import { agentTools, type Invoke } from "../../features/agent/tools/registry"
 import { undoCheckpoint, undoLine } from "../../features/agent/undo"
-import { type ApiContext, base } from "../../orpc/base"
-import { router } from "../../router"
-
-const tools = agentTools(contract.admin)
-
-function adminId(context: ApiContext): number {
-  if (!context.admin) throw new ORPCError("UNAUTHENTICATED")
-  return context.admin.id
-}
-
-async function ownSession(context: ApiContext, publicId: string) {
-  const session = await findAgentSession(context.platform, {
-    publicId,
-    adminUserId: adminId(context),
-  })
-  if (!session) throw new ORPCError("NOT_FOUND")
-  return session
-}
-
-/**
- * Tool calls go through the real router with the sender's own request context, so the root middleware
- * re-checks the session and the procedure's permission on every call (§1). Response headers of these
- * background calls are dropped.
- */
-function invokerFor(context: ApiContext): Invoke {
-  const client = createRouterClient(router, { context: { ...context, resHeaders: new Headers() } })
-  return (path, input) => {
-    const fn = path.reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], client)
-    return (fn as (input: unknown) => Promise<unknown>)(input)
-  }
-}
+import { base } from "../../orpc/base"
+import { approve } from "./approve"
+import { adminId, invokerFor, ownSession, startLoop } from "./support"
 
 const status = base.admin.agent.status.handler(({ context }) =>
   context.agent ? { configured: true, model: context.agent.provider.model } : { configured: false },
@@ -87,6 +56,10 @@ const send = base.admin.agent.send.handler(async ({ input, context }) => {
   const agent = context.agent
   if (!agent) throw new ORPCError("CONFLICT", { message: "agent is not configured" })
   const session = await ownSession(context, input.sessionId)
+  // A user message between a tool call and its result would break the provider history.
+  if (session.status === "awaiting_approval") {
+    throw new ORPCError("CONFLICT", { message: "approve or reject the pending action first" })
+  }
   const held = { sessionId: session.id, token: crypto.randomUUID() }
   if (
     !(await lockAgentSession(context.platform, { id: session.id, token: held.token }, Date.now()))
@@ -95,21 +68,7 @@ const send = base.admin.agent.send.handler(async ({ input, context }) => {
   }
   const content = { role: "user", content: input.text }
   await appendAgentMessage(context.platform, held, { role: "user", content }, Date.now())
-  // The loop outlives this request: the browser follows it via `events` and reloads with `sessions.get`.
-  // shortcut: runs in this process; a crash leaves the session locked until the stale timeout, resume from
-  // the job queue comes with write tools.
-  void runLoop(
-    {
-      platform: context.platform,
-      provider: agent.provider,
-      tools,
-      invoke: invokerFor(context),
-      effort: agent.effort,
-      now: Date.now,
-      log: agent.log,
-    },
-    held,
-  )
+  startLoop(context, held, agent)
   return { ok: true as const }
 })
 
@@ -123,7 +82,13 @@ const events = base.admin.agent.events.handler(async function* ({ input, context
   })
   if (current?.status !== "running") {
     live.stop()
-    yield { type: "done" as const, status: current?.status === "error" ? "error" : "idle" }
+    const status =
+      current?.status === "error"
+        ? "error"
+        : current?.status === "awaiting_approval"
+          ? "awaiting_approval"
+          : "idle"
+    yield { type: "done" as const, status }
     return
   }
   yield* live.events
@@ -133,6 +98,10 @@ const undo = base.admin.agent.undo.handler(async ({ input, context }) => {
   const session = await ownSession(context, input.sessionId)
   if (session.status === "running") {
     throw new ORPCError("CONFLICT", { message: "the agent is working in this session" })
+  }
+  // A note between a parked tool call and its result would break the provider history.
+  if (session.status === "awaiting_approval") {
+    throw new ORPCError("CONFLICT", { message: "approve or reject the pending action first" })
   }
   const now = Date.now()
   const result = await undoCheckpoint(
@@ -158,4 +127,5 @@ export const agentRouter = {
   send,
   events,
   undo,
+  approve,
 }

@@ -192,6 +192,7 @@ export const adminProductsUpdate = adminProcedure("products:write")
 
 /** `admin.products.delete`: soft delete; conditional on `version`. */
 export const adminProductsDelete = adminProcedure("products:delete")
+  .meta(agentTool({ risk: "destructive", summary: "Delete a product and its variants." }))
   .input(z.object({ publicId: z.string().min(1).max(64), version: z.number().int().min(0) }))
   .output(writeResultSchema)
 

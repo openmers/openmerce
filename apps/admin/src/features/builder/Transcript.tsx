@@ -1,6 +1,7 @@
 import { Button } from "@openmers/ui"
 import { Undo2 } from "lucide-react"
 import type { ApiClient } from "../../lib/api"
+import { ApprovalCard } from "./ApprovalCard"
 import { ChatMessage, ReasoningCard, ToolCallCard } from "./ChatParts"
 import type { LiveTurn } from "./useAgent"
 
@@ -18,11 +19,17 @@ export function Transcript({
   live,
   onUndo,
   undoPending,
+  onApprove,
+  onReject,
+  approvalPending,
 }: {
   view: View
   live: LiveTurn
   onUndo?: (messageSeq: number) => void
   undoPending?: boolean
+  onApprove?: (callId: string) => void
+  onReject?: (callId: string) => void
+  approvalPending?: boolean
 }) {
   return (
     <>
@@ -31,16 +38,26 @@ export function Transcript({
           {m.reasoning && <ReasoningCard>{m.reasoning}</ReasoningCard>}
           {view.toolCalls
             .filter((call) => call.messageSeq === m.seq)
-            .map((call) => (
-              <ToolCallCard
-                key={call.callId}
-                name={call.name}
-                status={toolStatus(call.status)}
-                input={call.input.length > 120 ? `${call.input.slice(0, 120)}…` : call.input}
-              >
-                {call.resultSummary}
-              </ToolCallCard>
-            ))}
+            .map((call) =>
+              call.status === "pending_approval" ? (
+                <ApprovalCard
+                  key={call.callId}
+                  call={call}
+                  busy={approvalPending}
+                  onApprove={(callId) => onApprove?.(callId)}
+                  onReject={(callId) => onReject?.(callId)}
+                />
+              ) : (
+                <ToolCallCard
+                  key={call.callId}
+                  name={call.name}
+                  status={toolStatus(call.status)}
+                  input={call.input.length > 120 ? `${call.input.slice(0, 120)}…` : call.input}
+                >
+                  {call.resultSummary}
+                </ToolCallCard>
+              ),
+            )}
           {m.text && (
             <ChatMessage role={m.role === "user" ? "user" : "agent"}>{m.text}</ChatMessage>
           )}

@@ -16,6 +16,7 @@ export {
   type AgentToolCall,
   appendAgentMessage,
   appendAgentNote,
+  decideAgentToolCall,
   finishAgentToolCall,
   listAgentMessages,
   listAgentToolCalls,

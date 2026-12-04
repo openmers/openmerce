@@ -79,16 +79,44 @@ export async function listAgentMessages(p: P, sessionId: number): Promise<AgentM
 export async function recordAgentToolCall(
   p: P,
   held: Held,
-  call: { messageSeq: number; callId: string; name: string; input: string; risk: AgentRisk },
+  call: {
+    messageSeq: number
+    callId: string
+    name: string
+    input: string
+    risk: AgentRisk
+    /** Defaults to `running`; risky calls are parked as `pending_approval`. */
+    status?: "running" | "pending_approval"
+  },
   now: number,
 ): Promise<boolean> {
   const [n] = await p.atomic([
     sqlStatement(sql`INSERT INTO "agent_tool_calls" ("session_id", "message_seq", "call_id", "name",
         "input", "risk", "status", "created_at", "updated_at")
       SELECT ${held.sessionId}, ${call.messageSeq}, ${call.callId}, ${call.name}, ${call.input},
-        ${call.risk}, 'running', ${now}, ${now}
+        ${call.risk}, ${call.status ?? "running"}, ${now}, ${now}
       WHERE ${holds(held)}
       ON CONFLICT ("session_id", "call_id") DO NOTHING`),
+  ])
+  return (n ?? 0) > 0
+}
+
+/**
+ * Conditional user decision on a parked call: only a `pending_approval` row flips, so a double click
+ * (or two devices) can never run the tool twice.
+ */
+export async function decideAgentToolCall(
+  p: P,
+  input: { sessionId: number; callId: string; decision: "approve" | "reject" },
+  now: number,
+): Promise<boolean> {
+  const status = input.decision === "approve" ? "approved" : "rejected"
+  const summary = input.decision === "reject" ? "error: REJECTED" : null
+  const [n] = await p.atomic([
+    sqlStatement(sql`UPDATE "agent_tool_calls"
+      SET "status" = ${status}, "result_summary" = ${summary}, "updated_at" = ${now}
+      WHERE "session_id" = ${input.sessionId} AND "call_id" = ${input.callId}
+        AND "status" = 'pending_approval'`),
   ])
   return (n ?? 0) > 0
 }

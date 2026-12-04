@@ -24,7 +24,7 @@ export const admin = {
   agent: adminAgent,
 }
 
-export { adminAgent, agentEventSchema } from "./agent"
+export { adminAgent, adminAgentApprove, agentEventSchema } from "./agent"
 export {
   adminAuthLogin,
   adminAuthLogout,

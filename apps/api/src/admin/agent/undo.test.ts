@@ -102,7 +102,7 @@ describe("checkpoint undo", () => {
     })
   })
 
-  it("refuses another admin's session and a running session", async () => {
+  it("refuses another admin's session, a running session and one awaiting approval", async () => {
     const { provider } = fakeProvider([{ text: "hi" }])
     const h = await harness({ provider, effort: "high" })
     const { body: session } = await h.call("agent/sessions/create", {})
@@ -127,6 +127,10 @@ describe("checkpoint undo", () => {
     ).toBe(200)
     h.sqlite.write
       .prepare("UPDATE agent_sessions SET status = 'running' WHERE public_id = ?")
+      .run(session.id)
+    expect((await h.call("agent/undo", { sessionId: session.id, messageSeq: 1 })).status).toBe(409)
+    h.sqlite.write
+      .prepare("UPDATE agent_sessions SET status = 'awaiting_approval' WHERE public_id = ?")
       .run(session.id)
     expect((await h.call("agent/undo", { sessionId: session.id, messageSeq: 1 })).status).toBe(409)
   })

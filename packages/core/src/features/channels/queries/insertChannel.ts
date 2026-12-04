@@ -17,19 +17,28 @@ export function channelIdByPublicId(publicId: string): SQL {
   return sql`(SELECT ${channels.id} FROM ${channels} WHERE ${channels.publicId} = ${publicId})`
 }
 
+/** The default currency and language must be in the allowed lists (§3.2). */
+export function assertChannelLists(input: {
+  defaultCurrency: string
+  currencies: string[]
+  defaultLang: string
+  langs: string[]
+}): void {
+  if (!input.currencies.includes(input.defaultCurrency)) {
+    throw new ChannelError("INVALID_CHANNEL", "currencies default_currency'yi içermeli")
+  }
+  if (!input.langs.includes(input.defaultLang)) {
+    throw new ChannelError("INVALID_CHANNEL", "langs default_lang'i içermeli")
+  }
+}
+
 /** Rules validated in code (§3.2): the default currency and language must be in the allowed lists. */
 export function insertChannelStatement(
   db: Db,
   input: NewChannel & { publicId: string },
   now: number,
 ): AtomicStatement {
-  const lang = input.defaultLang ?? "en"
-  if (!input.currencies.includes(input.defaultCurrency)) {
-    throw new ChannelError("INVALID_CHANNEL", "currencies default_currency'yi içermeli")
-  }
-  if (!input.langs.includes(lang)) {
-    throw new ChannelError("INVALID_CHANNEL", "langs default_lang'i içermeli")
-  }
+  assertChannelLists({ ...input, defaultLang: input.defaultLang ?? "en" })
   return db
     .insert(channels)
     .values({ ...input, code: input.code.toLowerCase(), createdAt: now, updatedAt: now })

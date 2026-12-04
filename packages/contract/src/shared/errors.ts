@@ -19,6 +19,8 @@ export const errorCodes = [
   "COUPON_EXHAUSTED",
   "INVALID_TRANSITION",
   "REFUND_EXCEEDS",
+  // Channel domains: the write would leave the store or the caller's own host unreachable.
+  "DOMAIN_LOCKED",
   // Setup gate (`setupGate`): admin is closed before setup / setup is locked afterwards.
   "SETUP_REQUIRED",
   "SETUP_DONE",

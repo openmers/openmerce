@@ -30,7 +30,16 @@ export {
   adminPasswordSchema,
   adminSetupCreate,
 } from "./auth"
-export { adminChannels, adminChannelsList } from "./channels"
+export {
+  adminChannelDomainsAdd,
+  adminChannelDomainsRemove,
+  adminChannelDomainsSetPrimary,
+  adminChannels,
+  adminChannelsGet,
+  adminChannelsList,
+  adminChannelsUpdate,
+  channelUpdateInputSchema,
+} from "./channels"
 export {
   adminMedia,
   adminMediaConfirm,

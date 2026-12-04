@@ -1,5 +1,6 @@
 export { createDefaultChannel, type DefaultChannelInput } from "./createDefaultChannel"
 export { assertChannelDeletable } from "./defaultChannel"
+export { removeChannelDomain, setPrimaryChannelDomain } from "./queries/channelDomainWrites"
 export { deleteChannel } from "./queries/deleteChannel"
 export { channelIdByPublicId, insertChannel, type NewChannel } from "./queries/insertChannel"
 export { insertChannelDomain, type NewChannelDomain } from "./queries/insertChannelDomain"

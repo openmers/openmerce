@@ -22,9 +22,11 @@
   "devDependencies": {
     "@openmers/test-utils": "workspace:*",
     "@types/better-sqlite3": "9.6.0",
+    "esbuild": "0.28.2",
     "tsx": "4.23.15"
   },
   "scripts": {
+    "build": "esbuild src/server.ts --bundle --platform=node --format=esm --target=node22 --sourcemap --outfile=dist/server.js --external:better-sqlite3 --external:@hono/node-server",
     "dev": "tsx src/server.ts"
   }
 }

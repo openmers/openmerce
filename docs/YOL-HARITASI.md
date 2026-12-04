@@ -1,6 +1,6 @@
 # Yol haritası: hangi dosyadan başlıyoruz
 
-Sıra bağımlılığa göre: altta duran önce, üstüne kurulan sonra. `+` yapıldı, `-` yapılacak, `±` kısmen. Durum 2026-11-13 itibarıyla: kodda araç zinciri, `packages/tokens`, `packages/ui`, `packages/db` (settings, channels, channel_domains + migration kapısı) ve `packages/test-utils` (yalnız SQLite hedefi) var; `apps/*`, `contract` ve `core` boş iskelet (core'da yalnız `features/*/index.ts` yer tutucuları). Her madde kendi belgesinin kararlarını koda çevirmektir; karar değişirse önce belge güncellenir.
+Sıra bağımlılığa göre: altta duran önce, üstüne kurulan sonra. `+` yapıldı, `-` yapılacak, `±` kısmen. Durum 2026-12-05 itibarıyla: kodda araç zinciri (`verify` içinde tip denetimi), `tokens`, React `@openmers/ui`, `db`, `contract`, `core` (platform, ctx, ayarlar, outbox, katalog, fiyat, stok, vergi, sepet/ödeme adımı, ödeme, sipariş, medya), `apps/api`, sohbet konaklı React `apps/admin` ve Astro `apps/storefront` var; `apps/mobile`, `app-sdk`, `theme-kit`, `create-*` ve modüller hâlâ boş iskelet. Her madde kendi belgesinin kararlarını koda çevirmektir; karar değişirse önce belge güncellenir.
 
 ## Ayrıntılı listeler (belge belge)
 
@@ -21,20 +21,20 @@ Veritabanı kataloğu (173 tablo, migration sırası): [veritabani/00-genel.md](
 1. `01-tech-stack/01-tech-stack.md`
    + pnpm workspace, Biome, Vitest, Changesets, `pnpm verify`
    + e2e aracı (web + Android), `.mcp.json`
-   - Tip denetimi (`tsc`; vitrin için `svelte-check`) `verify`'a eklenmedi
+   ± Tip denetimi `verify` içinde (`scripts/typecheck.sh`); `.astro` ve mobil henüz dışarıda
 2. `08-isletme/02-ci-cd.md`
    + `verify` ve `release-docker` iş akışları, `e2e-web`/`e2e-mobile` (yalnız elle tetik)
    - e2e-mobile'da emülatör ve apk adımı, gerçek `bundleId`
-   - `verify` iş akışına tip denetimi
+   + `verify` iş akışına tip denetimi
 3. `08-isletme/03-test.md`
    + Vitest iki proje (`unit`, `ui`), e2e config ve duman testi
-   - Storefront `dev` script'i yok, duman e2e koşmuyor
-   - Sorgu planı testi, tur bütçesi testi, yarış testi (`integration-tests/*` boş)
+   + Storefront `dev` script'i ve duman e2e testi var
+   ± Sorgu planı testi, tur bütçesi testi, yarış testi (`integration-tests/*` boş)
 4. `07-istemciler/07-ui-kutuphanesi.md`
-   - Mevcut Svelte `@openmers/ui` (45 bileşen) React'e port: aynı bileşen listesi, aynı jetonlar, testler geçer, özel CSS yok
+   + `@openmers/ui` React'e port edildi: aynı bileşen listesi, aynı jetonlar, testler geçer, özel CSS yok
    + 90 jeton, `theme.css`, `NOTICE`, 44 bileşen + DataTable, galeri (`pnpm --filter @openmers/ui playground`)
    ± Görsel kontrol (galeri açık); ikon boyutları, checkbox düzeltildi
-   - Çıkarılan sınıflar (`bg-ui-border-component`, switch gradient) için görsel fark kararı
+   ± Çıkarılan sınıflar (`bg-ui-border-component`, switch gradient) için görsel fark kararı
    - Tarih bileşenleri: varsayılan `tr` yerelini global yap
    - DataTable sütun sürükle-bırak (`@dnd-kit`)
    - Admin ve ajan çıktısında `@openmers/ui` dışı UI'yı reddeden lint kuralı (bölüm 1.1)
@@ -42,24 +42,24 @@ Veritabanı kataloğu (173 tablo, migration sırası): [veritabani/00-genel.md](
 ## Aşama 1: veri ve çekirdek omurga (her şey buna bağlı)
 
 5. `03-cekirdek/01-platform-arayuzu.md`
-   - `Platform` arayüzü, `atomic()`, Node ve Cloudflare uygulamaları
+   ± `Platform` arayüzü, `atomic()`, Node ve Cloudflare uygulamaları
 6. `03-cekirdek/03-veri-kurallari.md`
-   - `packages/db`: Drizzle şema (tablo grubu başına dosya), numaralı migration, para/kimlik kuralları
+   ± `packages/db`: Drizzle şema (tablo grubu başına dosya), numaralı migration, para/kimlik kuralları
 7. `03-cekirdek/07-yapilandirma.md`
-   - Yapılandırma okuma, `env` yalnız uygulama katmanında
+   ± Yapılandırma okuma, `env` yalnız uygulama katmanında
 8. `03-cekirdek/02-api-ve-istek-baglami.md`
-   - `Ctx`, Shop/Admin API ayrımı; `packages/contract` (Zod + oRPC)
+   ± `Ctx`, Shop/Admin API ayrımı; `packages/contract` (Zod + oRPC)
 9. `03-cekirdek/04-olaylar-isler-outbox.md`
-   - Outbox, olay adları ve yükleri, iş kuyruğu
+   ± Outbox, olay adları ve yükleri, iş kuyruğu
 10. `03-cekirdek/05-onbellek.md`
     - Önbellek katmanı (`features/cache`)
 11. `03-cekirdek/06-guvenlik-ve-yetki.md`
-    - İzin modeli, denetim kaydı, gizli bilgi saklama (`secrets`)
+    ± İzin modeli, denetim kaydı, gizli bilgi saklama (`secrets`)
 12. `03-cekirdek/08-kimlik-dogrulama.md`
-    - Müşteri/yönetici oturumu, B2B ve mobil belirteç
+    ± Müşteri/yönetici oturumu, B2B ve mobil belirteç
 13. `02-genel-mimari/04-monorepo-klasor-yapisi.md`
-    ± Klasörler ve paket iskeletleri var; içleri boş
-    - Her paketin `index.ts` yüzeyi gerçek koda bağlanacak
+    + Klasörler var; `core`, `db`, `contract`, `api`, `admin`, `storefront` dolu
+    ± Her paketin `index.ts` yüzeyi gerçek koda bağlanacak
 
 ## Aşama 2: ticaret çekirdeği (sipariş alabilen en küçük dilim)
 
@@ -80,23 +80,23 @@ Veritabanı kataloğu (173 tablo, migration sırası): [veritabani/00-genel.md](
 28. `05-ticaret/15-bildirimler.md` - `notify`
 29. `05-ticaret/16-raporlama.md` - raporlar
 30. `05-ticaret/17-belgeler.md` - sipariş özeti, paketleme listesi
-    (14-30 hepsi: - henüz kod yok; yalnız `features/*/index.ts` yer tutucu)
+    (14-25: çoğu `+` ya da `±`, ayrıntı 02 dosyasında; 26-30: henüz kod yok)
 
 ## Aşama 3: istemciler (ilk görünür ürün)
 
 31. `07-istemciler/02-admin.md` + `05-agentic-builder.md` §2-3
-    - Önce: sohbet konağı kabuğu (sol sohbet, Mağaza / Admin / Kod sekmeleri), gömülü admin kipi + `postMessage` köprüsü, Mağaza önizleme sekmesi; kip anahtarı yok (2026-12-04)
-    - `apps/admin` mevcut iskeleti (`routes` ince kabuk, `features/<x>/` tablo, form) = Admin sekmesinin içeriği; `@openmers/ui` zorunlu
+    + Önce: sohbet konağı kabuğu (sol sohbet, Mağaza / Admin / Kod sekmeleri), gömülü admin kipi + `postMessage` köprüsü, Mağaza önizleme sekmesi; kip anahtarı yok (2026-12-04)
+    ± `apps/admin` mevcut iskeleti (`routes` ince kabuk, `features/<x>/` tablo, form) = Admin sekmesinin içeriği; `@openmers/ui` zorunlu
 32. `07-istemciler/06-admin-genisletme.md`
     - Admin eklenti modeli (`admin-sdk` `@openmers/ui`'yi yeniden dışa aktarır)
 33. `07-istemciler/01-storefront.md`
-    - `apps/storefront`, `dev` script'i, e2e duman testi çalışır hale gelir
+    ± `apps/storefront`, `dev` script'i, e2e duman testi çalışır hale gelir
 34. `07-istemciler/04-tema-sistemi.md`
-    - Tema paketi, `theme-kit`, `create-openmers-theme`, taslak önizleme
+    ± Tema paketi, `theme-kit`, `create-openmers-theme`, taslak önizleme
 35. `07-istemciler/03-mobil.md`
     - `apps/mobile` (Expo), Android e2e
 36. `07-istemciler/05-agentic-builder.md`
-    - Sohbet konağındaki ajan; araçlar = Admin API prosedürleri; arayüzü yalnız `@openmers/ui` ile üretir
+    ± Sohbet konağındaki ajan; araçlar = Admin API prosedürleri; arayüzü yalnız `@openmers/ui` ile üretir
 
 ## Aşama 4: B2B
 

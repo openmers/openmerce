@@ -46,6 +46,7 @@ export const CORE_PERMISSIONS = [
   "audit:export",
   "outbox:read",
   "outbox:write",
+  "agent:use",
 ] as const
 
 export type CorePermission = (typeof CORE_PERMISSIONS)[number]

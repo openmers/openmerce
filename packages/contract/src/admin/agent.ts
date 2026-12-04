@@ -1,0 +1,85 @@
+import { eventIterator } from "@orpc/contract"
+import { z } from "zod"
+import { adminProcedure } from "../shared/adminProcedure"
+
+// Agent chat (07-istemciler/05-agentic-builder §8, §10): the loop runs on the server; the browser starts it
+// with `send`, follows it through `events` and reloads persisted state with `sessions.get` on reconnect.
+
+const id = z.string().min(1).max(64)
+
+const sessionSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  status: z.enum(["idle", "running", "awaiting_approval", "error"]),
+  createdAt: z.number().int(),
+  updatedAt: z.number().int(),
+})
+
+/** User and assistant turns; tool results are shown through `toolCalls`. */
+const messageSchema = z.object({
+  seq: z.number().int(),
+  role: z.enum(["user", "assistant"]),
+  text: z.string().nullable(),
+  reasoning: z.string().nullable(),
+})
+
+const toolCallSchema = z.object({
+  messageSeq: z.number().int(),
+  callId: z.string(),
+  name: z.string(),
+  input: z.string(),
+  status: z.string(),
+  resultSummary: z.string().nullable(),
+})
+
+export const agentEventSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("text"), delta: z.string() }),
+  z.object({ type: z.literal("reasoning"), delta: z.string() }),
+  // Something was persisted (message or tool call): reload `sessions.get`.
+  z.object({ type: z.literal("step") }),
+  z.object({ type: z.literal("done"), status: z.enum(["idle", "error"]) }),
+])
+
+/** Whether an LLM endpoint is configured; any admin session may ask (the chat shows a notice). */
+export const adminAgentStatus = adminProcedure("session").output(
+  z.object({ configured: z.boolean(), model: z.string().optional() }),
+)
+
+export const adminAgentSessionsList = adminProcedure("agent:use").output(
+  z.object({ items: z.array(sessionSchema) }),
+)
+
+export const adminAgentSessionsCreate = adminProcedure("agent:use")
+  .input(z.object({ title: z.string().trim().min(1).max(200).optional() }))
+  .output(z.object({ id: z.string() }))
+
+export const adminAgentSessionsGet = adminProcedure("agent:use")
+  .input(z.object({ id }))
+  .output(
+    z.object({
+      session: sessionSchema,
+      messages: z.array(messageSchema),
+      toolCalls: z.array(toolCallSchema),
+    }),
+  )
+
+/** Appends the user message and starts the loop; 409 `CONFLICT` while a loop already runs. */
+export const adminAgentSend = adminProcedure("agent:use")
+  .input(z.object({ sessionId: id, text: z.string().trim().min(1).max(8000) }))
+  .output(z.object({ ok: z.literal(true) }))
+
+/** Live loop events of a session; ends with `done` (immediately if no loop is running). */
+export const adminAgentEvents = adminProcedure("agent:use")
+  .input(z.object({ sessionId: id }))
+  .output(eventIterator(agentEventSchema))
+
+export const adminAgent = {
+  status: adminAgentStatus,
+  sessions: {
+    list: adminAgentSessionsList,
+    create: adminAgentSessionsCreate,
+    get: adminAgentSessionsGet,
+  },
+  send: adminAgentSend,
+  events: adminAgentEvents,
+}

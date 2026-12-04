@@ -8,6 +8,7 @@ import {
 } from "@openmers/core"
 import { createApp } from "./app"
 import { createCommerceConfig } from "./commerce/config"
+import { agentRuntimeFromEnv } from "./features/agent/runtime"
 import { readEnv } from "./platform/env"
 import { createNodePlatform } from "./platform/node"
 import { openNodeSqlite } from "./platform/node/sqlite"
@@ -53,6 +54,7 @@ const server = workerOnly
           authSecret: env.OPENMERS_AUTH_SECRET,
           publicUrl: env.OPENMERS_PUBLIC_URL,
           localStorage: local,
+          agent: agentRuntimeFromEnv(env),
         }).fetch,
         port: env.PORT,
       },

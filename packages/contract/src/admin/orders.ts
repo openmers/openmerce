@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { adminProcedure } from "../shared/adminProcedure"
+import { agentTool } from "../shared/agentTool"
 import { pageSchema } from "../shared/pagination"
 import { orderCursorInput, orderSummarySchema, orderViewSchema } from "../shop/orders"
 
@@ -10,6 +11,7 @@ const id = z.string().min(1).max(64)
 const ok = z.literal(true)
 
 export const adminOrdersList = adminProcedure("orders:read")
+  .meta(agentTool({ risk: "read", summary: "List orders, newest first; filter by state." }))
   .input(
     orderCursorInput.extend({
       state: z.enum(["placed", "completed", "cancelled"]).optional(),
@@ -19,6 +21,7 @@ export const adminOrdersList = adminProcedure("orders:read")
   .output(pageSchema(orderSummarySchema))
 
 export const adminOrdersGet = adminProcedure("orders:read")
+  .meta(agentTool({ risk: "read", summary: "Read one order with its lines and payments." }))
   .input(z.object({ id }))
   .output(z.object({ order: orderViewSchema }))
 

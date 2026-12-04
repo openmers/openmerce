@@ -1,6 +1,7 @@
 // Allowed feature-to-feature imports, enforced by scripts/check-feature-deps.mjs (`pnpm check:deps`).
 // A feature may import only the features listed here. Adding an edge is a design decision: keep it rare.
 export const featureDependencies: Record<string, readonly string[]> = {
+  agent: ["ids"],
   apps: [],
   audit: ["ids"],
   auth: ["audit", "customers", "ids", "settings"],

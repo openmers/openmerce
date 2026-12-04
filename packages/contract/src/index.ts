@@ -8,6 +8,7 @@ import { shop } from "./shop"
 export const contract = { shop, admin }
 
 export {
+  agentEventSchema,
   channelUpdateInputSchema,
   productCreateInputSchema,
   productStatusSchema,

@@ -1,3 +1,4 @@
+import { adminAgent } from "./agent"
 import { adminAuthLogin, adminAuthLogout, adminMe, adminSetupCreate } from "./auth"
 import { adminChannels } from "./channels"
 import { adminMedia } from "./media"
@@ -20,8 +21,10 @@ export const admin = {
   orders: adminOrders,
   payments: adminPayments,
   media: adminMedia,
+  agent: adminAgent,
 }
 
+export { adminAgent, agentEventSchema } from "./agent"
 export {
   adminAuthLogin,
   adminAuthLogout,

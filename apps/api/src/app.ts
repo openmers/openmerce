@@ -12,6 +12,7 @@ import { createAdminAuth } from "./auth/adminAuth"
 import { createCartSigner } from "./auth/cartToken"
 import { createCustomerAuth } from "./auth/customerAuth"
 import { type CommerceConfigSource, createCommerceConfig } from "./commerce/config"
+import type { AgentRuntime } from "./features/agent/runtime"
 import { paymentWebhook } from "./hooks/payments/[method]"
 import type { AppEnv } from "./http/env"
 import { apiError } from "./http/errors"
@@ -42,6 +43,8 @@ export type AppOptions = SecureOptions & {
   commerce?: CommerceConfigSource
   /** Local disk driver: its signed `/storage/*` links are served here (S3/R2 serve their own). */
   localStorage?: LocalStorage
+  /** Admin agent LLM runtime (`agentRuntimeFromEnv`); omitted = agent off. */
+  agent?: AgentRuntime
 }
 
 /** `Host`: a header on a real server, taken from the URL in `app.request` tests. */
@@ -139,6 +142,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
       https: isHttps(c, opts.https),
       commerce,
       cartSigner,
+      agent: opts.agent,
     }
     c.set("apiContext", context)
     c.set("channel", resolved.channel.code)

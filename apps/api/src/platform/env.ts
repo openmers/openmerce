@@ -29,6 +29,13 @@ export const envSchema = z.object({
   OPENMERS_S3_ACCESS_KEY_ID: z.string().min(1).optional(),
   OPENMERS_S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   OPENMERS_S3_PATH_STYLE: z.enum(["true", "false"]).default("true"),
+  // Agent LLM (07-istemciler/05-agentic-builder §8.2): any OpenAI-compatible Chat Completions endpoint.
+  // Unset base URL or model = agent off (the chat shows a notice). Example local router:
+  // OPENMERS_LLM_BASE_URL=http://localhost:20128/v1  OPENMERS_LLM_MODEL=ocg/deepseek-v4.1-flash
+  OPENMERS_LLM_BASE_URL: z.string().url().optional(),
+  OPENMERS_LLM_API_KEY: z.string().min(1).optional(),
+  OPENMERS_LLM_MODEL: z.string().min(1).optional(),
+  OPENMERS_LLM_REASONING_EFFORT: z.enum(["low", "high", "max"]).default("high"),
 })
 
 export type Env = z.infer<typeof envSchema>

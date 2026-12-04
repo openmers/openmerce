@@ -14,6 +14,7 @@ import type { AdminAuth } from "../auth/adminAuth"
 import type { CartSigner } from "../auth/cartToken"
 import type { CustomerAuth } from "../auth/customerAuth"
 import type { CommerceConfigSource } from "../commerce/config"
+import type { AgentRuntime } from "../features/agent/runtime"
 import { loadShopCustomer } from "./customerSession"
 import { type AdminGuardResult, requirePermission } from "./requirePermission"
 
@@ -44,6 +45,8 @@ export type ApiInitialContext = {
   commerce: CommerceConfigSource
   /** Signs/verifies the guest cart cookie (`om_c`). */
   cartSigner: CartSigner
+  /** LLM runtime of the admin agent; absent = not configured. */
+  agent?: AgentRuntime
 } & ResponseHeadersHandlerPluginContext
 
 export type ApiContext = ApiInitialContext & {

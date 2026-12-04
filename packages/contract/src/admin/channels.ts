@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { adminProcedure } from "../shared/adminProcedure"
+import { agentTool } from "../shared/agentTool"
 
 // Admin channel surface: list for the channel selector, settings edit and domain management.
 
@@ -41,7 +42,9 @@ const channelDetailSchema = channelItemSchema.extend({
 })
 
 /** `admin.channels.list`: every channel, ordered by creation; the default channel is flagged. */
-export const adminChannelsList = adminProcedure("channels:read").output(z.array(channelItemSchema))
+export const adminChannelsList = adminProcedure("channels:read")
+  .meta(agentTool({ risk: "read", summary: "List sales channels with currency and language." }))
+  .output(z.array(channelItemSchema))
 
 /** `admin.channels.get`: settings and domains of one channel, 404 if unknown. */
 export const adminChannelsGet = adminProcedure("channels:read")

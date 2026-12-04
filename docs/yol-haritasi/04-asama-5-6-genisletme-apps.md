@@ -20,12 +20,12 @@
 - **Bağımlılık:** 5 (Platform), 7 (yapılandırma: `store.config.ts` birleştirme), 8 (`Ctx`), 9 (outbox, bekçi sonrası kancası için).
 - **Yapılacaklar:**
   1. `-` `packages/core/src/extend/strategies/types.ts`: 15 strateji arayüzü (tip yalnız); okuma yolu stratejilerinin imzası `Promise` döndüremez (tip düzeyinde senkron).
-  2. `-` `packages/core/src/extend/strategies/defaults/*.ts`: her strateji için bir dosya varsayılan (ör. `orderNumber.ts` yıl + sıra, `stockDisplay.ts` `tükendi/az kaldı/stokta`); saf olanlar birim testli.
-  3. `-` `packages/core/src/extend/operations/defineOperation.ts`: `defineOperation(kind)` fabrikası + tür başına kısayol (`definePromotionCondition`, `defineShippingCalculator`…); `args` Zod şeması zorunlu.
+  2. `±` `packages/core/src/extend/strategies/defaults/*.ts`: her strateji için bir dosya varsayılan (ör. `orderNumber.ts` yıl + sıra, `stockDisplay.ts` `tükendi/az kaldı/stokta`); saf olanlar birim testli.
+  3. `±` `packages/core/src/extend/operations/defineOperation.ts`: `defineOperation(kind)` fabrikası + tür başına kısayol (`definePromotionCondition`, `defineShippingCalculator`…); `args` Zod şeması zorunlu.
   4. `-` `packages/core/src/extend/registry/buildRegistry.ts` (saf): strateji ve operasyon listelerinden `Map<kind, Map<code, op>>` kurar; çift `code`'da `DuplicateOperationCode` fırlatır.
-  5. `-` `packages/core/src/extend/registry/resolveOperation.ts` (saf): saklı `{ code, args }` → `{ op, args }` ya da `{ disabled: true, reason }`; args'ı Zod ile doğrular, bilinmeyen `code` çökertmez.
+  5. `±` `packages/core/src/extend/registry/resolveOperation.ts` (saf): saklı `{ code, args }` → `{ op, args }` ya da `{ disabled: true, reason }`; args'ı Zod ile doğrular, bilinmeyen `code` çökertmez.
   6. `-` `packages/core/src/extend/operations/withTimeout.ts`: asenkron operasyonu zaman aşımı + yedek değerle sarar (kargo/vergi yedeğe düşer, ödeme hata döner); süre `Ctx` saatinden.
-  7. `-` `packages/core/src/extend/ports/*.ts`: altı port arayüzü (dosya başına bir) + `PaymentHandler` / `FulfillmentHandler` arayüzleri (`features/payments`, `features/fulfillment` bunları `index.ts` üzerinden tüketir).
+  7. `±` `packages/core/src/extend/ports/*.ts`: altı port arayüzü (dosya başına bir) + `PaymentHandler` / `FulfillmentHandler` arayüzleri (`features/payments`, `features/fulfillment` bunları `index.ts` üzerinden tüketir).
   8. `-` `packages/core/src/extend/guards/types.ts` + `runGuards.ts`: `canTransition(ctx, from, to, entity) → { ok } | { ok:false, reason }`; ilk ret kazanır; sonrası kancaları outbox satırı döndürür, doğrudan yan etki yapmaz.
   9. `-` `packages/core/src/extend/operations/argsToFormSchema.ts` (saf): Zod args → admin form tanımı (JSON); admin `@openmers/ui` form üretecine verir.
   10. `-` `packages/core/src/extend/index.ts`: yalnız genel yüzey (`defineOperation`, kısayollar, port ve strateji tipleri, `buildRegistry`).
@@ -55,7 +55,7 @@
   - Kişiselleştirme (gravür vb.) özel alan değildir; satır fiyatını/kimliğini değiştirmez.
 - **Bağımlılık:** 6 (`packages/db` şema; `custom_fields`, `metadata`, `private_metadata` sütunları), 8 (`contract`), 15 (`catalogIndex` için `public` kopyalama), 43 (kayıt defteri, alan tanımları açılışta toplanır).
 - **Yapılacaklar:**
-  1. `-` `packages/db/src/schema/*.ts`: 10 varlık tablosuna `custom_fields` JSON; ürün/sipariş/müşteriye `metadata` ve `private_metadata` JSON (numaralı eklemeli migration, varlık grubu başına bir).
+  1. `±` `packages/db/src/schema/*.ts`: 10 varlık tablosuna `custom_fields` JSON; ürün/sipariş/müşteriye `metadata` ve `private_metadata` JSON (numaralı eklemeli migration, varlık grubu başına bir).
   2. `-` `packages/core/src/extend/customFields/defineCustomFields.ts`: `{ <varlık>: { <alan>: zod } }` + alan seçenekleri (`index`, `public`, `translatable`, `requiresPermission`).
   3. `-` `packages/core/src/extend/customFields/mergeDefinitions.ts` (saf): `store.config.ts` + built-in app tanımlarını birleştirir; aynı varlıkta aynı alan adı çakışırsa açılış hatası.
   4. `-` `packages/core/src/extend/customFields/validateCustomFields.ts` (saf): yazma girdisini Zod ile doğrular; tanımsız anahtarı reddeder, tanımı kalkmış saklı anahtarı çıktıdan süzer (`stripUnknown.ts`).
@@ -133,7 +133,7 @@
   1. `-` `packages/core/src/extend/errors/resultTypes.ts`: `Ok<T> | Err<code>` birleşimi ve `appError('<app>.<kod>')` yardımcısı; oRPC çıktı şemasına bağlanır.
   2. `-` `packages/core/src/extend/permissions/crudPermissions.ts` (saf) + test.
   3. `-` `packages/core/src/extend/settings/defineSettings.ts`: Zod şema, kapsam, `readPermission`/`writePermission`, `validate(value, ctx)`; anahtar `<app-id>.<ad>`.
-  4. `-` `packages/core/src/jobs/scheduler/claimScheduledTask.ts`: `UPDATE ... SET locked_until=? WHERE name=? AND locked_until<now` ile tek çalışma; Cloudflare cron ve Node zamanlayıcısı aynı fonksiyonu çağırır.
+  4. `±` `packages/core/src/jobs/scheduler/claimScheduledTask.ts`: `UPDATE ... SET locked_until=? WHERE name=? AND locked_until<now` ile tek çalışma; Cloudflare cron ve Node zamanlayıcısı aynı fonksiyonu çağırır.
   5. `-` `packages/core/src/jobs/payloadGuard.ts` (saf): iş/olay yük şemasında sır alanı ve ham `ctx` yasağı (Zod ile, sözleşme testine bağlı).
   6. `-` `packages/core/src/ctx/log.ts`: `ctx.log.*` yapılandırılmış JSON (`app`, `requestId`, `channelId`, `actor`) + `maskPii.ts` (e-posta, telefon, TCKN, adres).
   7. `-` `packages/core/src/extend/i18n/resolveMessage.ts` (saf): `Accept-Language` → kanal varsayılanı → `en`; testte eksik anahtar hata.
@@ -243,10 +243,10 @@
 - **Bağımlılık:** 25 (medya), 30 (belgeler), 23 (sipariş notları), 22 ve 20 (elle ödeme/teslimat), 12 (Better Auth), 45 (built-in app altyapısı, 52-53 için).
 - **Yapılacaklar:** (bu belgenin işleri çoğunlukla başka maddelerde yaşar; burada yalnız iz sürme ve bu belgeye özgü küçük işler)
   1. `-` `apps/admin/src/features/products/media/UploadToOptionValue.tsx`: "Seçenek değerine yükle" kısayolu (`@openmers/ui`), çekirdek medya ucunu çağırır.
-  2. `-` `packages/core/src/features/payments/handlers/manual.ts` (havale/EFT, kapıda) ve `packages/core/src/features/fulfillment/handlers/manual.ts`: çekirdek varsayılan işleyiciler (22 ve 20'nin parçası; 43'teki sözleşme paketini geçer).
+  2. `±` `packages/core/src/features/payments/handlers/manual.ts` (havale/EFT, kapıda) ve `packages/core/src/features/fulfillment/handlers/manual.ts`: çekirdek varsayılan işleyiciler (22 ve 20'nin parçası; 43'teki sözleşme paketini geçer).
   3. `-` `packages/core/src/features/documents/`: `DocumentRenderer` portu ve sürümlü sipariş özeti/paketleme listesi (30'un parçası; burada yalnız bağımlılık işareti).
-  4. `-` `packages/core/src/features/media/storage/{r2,s3,local}.ts`: `StorageProvider` sürücüleri, `public/private` ad alanı (25'in parçası).
-  5. `-` `packages/core/src/features/orders/notes/`: `order_notes` (23'ün parçası).
+  4. `±` `packages/core/src/features/media/storage/{r2,s3,local}.ts`: `StorageProvider` sürücüleri, `public/private` ad alanı (25'in parçası).
+  5. `±` `packages/core/src/features/orders/notes/`: `order_notes` (23'ün parçası).
   6. `-` 52 ve 53'e bağla: wishlist ve reviews built-in app paketlerinin açılması (`packages/modules/wishlist`, `packages/modules/reviews`; bkz. ilgili maddeler).
   7. `-` Workers'ta scrypt maliyet ölçümü: `integration-tests/core/__tests__/password-hash-cost.bench.ts` (12'ye girdi).
 - **Testler:**
@@ -481,7 +481,7 @@ Durum: `packages/modules/` altında 11 paket yalnız iskelet (`package.json`, `t
 - **Bağımlılık:** 43 (port/operasyon arayüzleri ve sözleşme paketleri), 45 (`defineBuiltInApp`), 11 (`secrets`), 20/22/28/15 (ilgili çekirdek özellikler).
 - **Yapılacaklar:**
   1. `-` `integration-tests/contract/__tests__/ports/{payment-handler,fulfillment-handler,email-provider,sms-provider,search-provider}.contract.ts`: her sağlayıcının geçeceği ortak paketler (webhook normalize, idempotency, zaman aşımı, sırların yükte olmaması).
-  2. `-` `packages/test-utils/src/fakes/`: her port için sahte uygulama (çekirdek testleri gerçek sağlayıcıya bağlı kalmasın).
+  2. `±` `packages/test-utils/src/fakes/`: her port için sahte uygulama (çekirdek testleri gerçek sağlayıcıya bağlı kalmasın).
   3. `±` `packages/modules/payment-stripe/src/`: `port.ts`, `client.ts`, `webhook.ts` (imza), `mapping.ts` (durum → normalize), `settings.ts`; global ilk gerçek ödeme sağlayıcısı.
   4. `±` `packages/modules/email-resend/src/`: `port.ts` + `client.ts` (HTTP API); bildirim işinden çağrılır.
   5. `±` `packages/modules/search-meilisearch/src/`: `port.ts`, `subscribers/onReindex.ts` (indeks belgesi yazma), `query.ts`; `catalogIndex` okuma modelinden beslenir.

@@ -5,8 +5,12 @@ import { agentTool } from "../shared/agentTool"
 const categorySchema = z.object({
   code: z.string(),
   name: z.string(),
-  rates: z.array(z.object({ zone: z.string(), rateBp: z.number().int() })),
+  rates: z.array(z.object({ zone: z.string(), zoneId: z.string(), rateBp: z.number().int() })),
 })
+
+const zoneSchema = z.object({ id: z.string(), name: z.string() })
+
+const rateChangeSchema = z.enum(["created", "updated", "deleted", "unchanged"])
 
 const presetSchema = z.object({
   country: z.string(),
@@ -23,7 +27,7 @@ export const adminTaxCategoriesList = adminProcedure("products:read")
     }),
   )
   .input(z.object({}))
-  .output(z.object({ items: z.array(categorySchema) }))
+  .output(z.object({ items: z.array(categorySchema), zones: z.array(zoneSchema) }))
 
 /** `admin.tax.presets.list`: built-in country presets and their reviewed starting rates. */
 export const adminTaxPresetsList = adminProcedure("settings:read")
@@ -55,7 +59,25 @@ export const adminTaxPresetsApply = adminProcedure("settings:write")
     }),
   )
 
+/** `admin.tax.rates.set`: sets or clears one zone/category rate for customers without a group. */
+export const adminTaxRatesSet = adminProcedure("settings:write")
+  .meta(
+    agentTool({
+      risk: "money",
+      summary: "Set or clear one tax rate for a zone and category (basis points, 20% = 2000).",
+    }),
+  )
+  .input(
+    z.object({
+      zoneId: z.string(),
+      categoryCode: z.string(),
+      rateBp: z.number().int().min(0).max(10000).nullable(),
+    }),
+  )
+  .output(z.object({ change: rateChangeSchema }))
+
 export const adminTax = {
   categories: { list: adminTaxCategoriesList },
   presets: { list: adminTaxPresetsList, use: adminTaxPresetsApply },
+  rates: { set: adminTaxRatesSet },
 }

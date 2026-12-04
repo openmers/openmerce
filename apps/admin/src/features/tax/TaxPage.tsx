@@ -25,6 +25,7 @@ import { useState } from "react"
 import { api, orpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
+import { TaxRateDialog, type TaxRateTarget } from "./TaxRateDialog"
 
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" })
 const percentFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 2 })
@@ -44,6 +45,7 @@ export function TaxPage() {
   const { can } = usePermissions()
   const canWrite = can("settings:write")
   const [country, setCountry] = useState("")
+  const [editing, setEditing] = useState<TaxRateTarget | null>(null)
   const categories = useQuery(orpc.admin.tax.categories.list.queryOptions({ input: {} }))
   const presets = useQuery(orpc.admin.tax.presets.list.queryOptions({ input: {} }))
 
@@ -65,13 +67,12 @@ export function TaxPage() {
   const active = country
   const selected = items.find((item) => item.country === active)
   const rows = categories.data?.items ?? []
-  const zones = [...new Set(rows.flatMap((category) => category.rates.map((rate) => rate.zone)))]
-    .filter(Boolean)
-    .sort()
+  const zones = categories.data?.zones ?? []
 
-  function rateOf(zone: string, code: string): number | undefined {
-    return rows.find((category) => category.code === code)?.rates.find((rate) => rate.zone === zone)
-      ?.rateBp
+  function rateOf(zoneId: string, code: string): number | undefined {
+    return rows
+      .find((category) => category.code === code)
+      ?.rates.find((rate) => rate.zoneId === zoneId)?.rateBp
   }
 
   return (
@@ -101,13 +102,36 @@ export function TaxPage() {
           </TableHeader>
           <TableBody>
             {zones.map((zone) => (
-              <TableRow key={zone}>
-                <TableCell>{zone}</TableCell>
+              <TableRow key={zone.id}>
+                <TableCell>{zone.name}</TableCell>
                 {rows.map((category) => {
-                  const rateBp = rateOf(zone, category.code)
+                  const rateBp = rateOf(zone.id, category.code)
                   return (
                     <TableCell key={category.code}>
-                      {rateBp === undefined ? "—" : percent(rateBp)}
+                      {canWrite ? (
+                        <Button
+                          type="button"
+                          variant="transparent"
+                          size="small"
+                          className="px-0"
+                          aria-label={`Edit ${zone.name} ${category.name} rate, ${rateBp === undefined ? "not set" : percent(rateBp)}`}
+                          onClick={() =>
+                            setEditing({
+                              zoneId: zone.id,
+                              zoneName: zone.name,
+                              categoryCode: category.code,
+                              categoryName: category.name,
+                              rateBp,
+                            })
+                          }
+                        >
+                          {rateBp === undefined ? "—" : percent(rateBp)}
+                        </Button>
+                      ) : rateBp === undefined ? (
+                        "—"
+                      ) : (
+                        percent(rateBp)
+                      )}
                     </TableCell>
                   )
                 })}
@@ -166,6 +190,14 @@ export function TaxPage() {
           </>
         )}
       </div>
+
+      {editing ? (
+        <TaxRateDialog
+          key={`${editing.zoneId}:${editing.categoryCode}`}
+          target={editing}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
     </Container>
   )
 }

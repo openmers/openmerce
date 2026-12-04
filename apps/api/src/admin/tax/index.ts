@@ -2,6 +2,7 @@ import {
   applyTaxPreset,
   loadTaxConfig,
   seedTaxPreset,
+  setTaxRate,
   TAX_PRESET_CODES,
   TAX_PRESETS,
   TAX_PRESETS_REVIEWED,
@@ -26,6 +27,7 @@ const listTaxCategoriesRoute = base.admin.tax.categories.list.handler(async ({ c
     config = await loadTaxConfig(context.platform)
   }
   const zoneNames = new Map(config.zones.map((zone) => [zone.id, zone.name]))
+  const zonePublicIds = new Map(config.zones.map((zone) => [zone.id, zone.publicId]))
   return {
     // Preset codes first in rate order (standard → super reduced), custom categories after.
     items: [...config.categories]
@@ -35,8 +37,15 @@ const listTaxCategoriesRoute = base.admin.tax.categories.list.handler(async ({ c
         name: category.name,
         rates: config.rates
           .filter((rate) => rate.taxCategoryId === category.id)
-          .map((rate) => ({ zone: zoneNames.get(rate.zoneId) ?? "", rateBp: rate.rateBp })),
+          .map((rate) => ({
+            zone: zoneNames.get(rate.zoneId) ?? "",
+            zoneId: zonePublicIds.get(rate.zoneId) ?? "",
+            rateBp: rate.rateBp,
+          })),
       })),
+    zones: [...config.zones]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((zone) => ({ id: zone.publicId, name: zone.name })),
   }
 })
 
@@ -68,7 +77,23 @@ const applyTaxPresetRoute = base.admin.tax.presets.use.handler(async ({ input, c
   }
 })
 
+const setTaxRateRoute = base.admin.tax.rates.set.handler(async ({ input, context }) => {
+  try {
+    const { statements, change } = await setTaxRate(
+      context.platform,
+      { zonePublicId: input.zoneId, categoryCode: input.categoryCode, rateBp: input.rateBp },
+      context.now,
+    )
+    await context.platform.atomic(statements)
+    return { change }
+  } catch (error) {
+    if (error instanceof TaxError) throw new ORPCError(error.code, { message: error.message })
+    throw error
+  }
+})
+
 export const taxRouter = {
   categories: { list: listTaxCategoriesRoute },
   presets: { list: listTaxPresetsRoute, use: applyTaxPresetRoute },
+  rates: { set: setTaxRateRoute },
 }

@@ -1,0 +1,41 @@
+// Allowed feature-to-feature imports, enforced by scripts/check-feature-deps.mjs (`pnpm check:deps`).
+// A feature may import only the features listed here. Adding an edge is a design decision: keep it rare.
+export const featureDependencies: Record<string, readonly string[]> = {
+  apps: [],
+  audit: ["ids"],
+  auth: ["audit", "customers", "ids", "settings"],
+  cache: [],
+  cart: ["ids", "media", "pricing", "promotions", "shipping", "tax"],
+  catalog: ["audit", "ids", "outbox"],
+  catalogIndex: ["media", "outbox", "stock"],
+  channels: ["ids"],
+  checkout: ["cart", "ids", "orders", "outbox", "payments", "promotions", "stock"],
+  companies: [],
+  customers: ["audit", "ids"],
+  fulfillment: [],
+  idempotency: [],
+  ids: [],
+  media: ["ids"],
+  notify: [],
+  orders: ["audit", "customers", "outbox", "payments", "stock"],
+  outbox: ["ids"],
+  pages: [],
+  payments: ["audit", "checkout", "customers", "ids", "orders", "outbox", "tax"],
+  pricing: ["audit", "catalog", "ids"],
+  promotions: ["channels", "pricing", "tax"],
+  quotes: [],
+  scheduled: [],
+  secrets: ["audit"],
+  settings: ["audit"],
+  shipping: ["channels", "tax"],
+  stock: ["audit", "catalog", "ids"],
+  tax: ["channels"],
+}
+
+// shortcut: checkout, orders and payments import each other today (settlement, refunds, webhooks);
+// break these cycles by moving the shared pieces into one feature before adding any new cycle.
+export const allowedCycles: readonly (readonly string[])[] = [
+  ["orders", "payments", "orders"],
+  ["checkout", "payments", "checkout"],
+  ["checkout", "orders", "payments", "checkout"],
+]

@@ -122,7 +122,7 @@ Kısaltma: `core` = `packages/core/src`, `api` = `apps/api/src`. Her yeni dosya 
 ### 4. `docs/07-istemciler/07-ui-kutuphanesi.md` — `@openmers/ui`
 
 - **Kaynak kararlar:**
-  - Bölüm 1.1: klasik admin ve AI ile üretilen admin yalnızca `@openmers/ui` bileşenleri ve `theme.css` jetonlarını kullanır; ham HTML bileşeni, satır içi renk, başka UI kütüphanesi, ayrı CSS yok. Denetim lint ile (kural henüz yok).
+  - Bölüm 1.1: admin (sohbet konağı + Admin sekmesi) ve AI ile üretilen admin yalnızca `@openmers/ui` bileşenleri ve `theme.css` jetonlarını kullanır; ham HTML bileşeni, satır içi renk, başka UI kütüphanesi, ayrı CSS yok. Denetim lint ile (kural henüz yok).
   - Paket yapısı: `src/components`, `src/hooks`, `src/utils` (cn, para/tarih/adet biçimleyicileri), `src/theme.css` (üretilir), `src/icons.ts` (Lucide, 20 px).
   - DataTable tamamen denetimli (`state` + `on…Change`); süzgeç türleri `select`, `radio`, `date` + bizim `boolean`, `number-range`; sayfalama imleç esaslı, `rowCount` isteğe bağlı; süzgeç durumu URL'ye yazılır.
   - `usePrompt` → tek `<PromptHost />` + `prompt({ title, description, verificationText? })`; `useToggleState` yazılmaz.

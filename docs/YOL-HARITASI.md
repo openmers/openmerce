@@ -37,7 +37,7 @@ Veritabanı kataloğu (173 tablo, migration sırası): [veritabani/00-genel.md](
    - Çıkarılan sınıflar (`bg-ui-border-component`, switch gradient) için görsel fark kararı
    - Tarih bileşenleri: varsayılan `tr` yerelini global yap
    - DataTable sütun sürükle-bırak (`@dnd-kit`)
-   - Admin/builder'da `@openmers/ui` dışı UI'yı reddeden lint kuralı (bölüm 1.1)
+   - Admin ve ajan çıktısında `@openmers/ui` dışı UI'yı reddeden lint kuralı (bölüm 1.1)
 
 ## Aşama 1: veri ve çekirdek omurga (her şey buna bağlı)
 
@@ -84,8 +84,9 @@ Veritabanı kataloğu (173 tablo, migration sırası): [veritabani/00-genel.md](
 
 ## Aşama 3: istemciler (ilk görünür ürün)
 
-31. `07-istemciler/02-admin.md`
-    - `apps/admin`: iskelet, `routes` ince kabuk, `features/<x>/` (tablo, form); `@openmers/ui` zorunlu
+31. `07-istemciler/02-admin.md` + `05-agentic-builder.md` §2-3
+    - Önce: sohbet konağı kabuğu (sol sohbet, Mağaza / Admin / Kod sekmeleri), gömülü admin kipi + `postMessage` köprüsü, Mağaza önizleme sekmesi; kip anahtarı yok (2026-12-04)
+    - `apps/admin` mevcut iskeleti (`routes` ince kabuk, `features/<x>/` tablo, form) = Admin sekmesinin içeriği; `@openmers/ui` zorunlu
 32. `07-istemciler/06-admin-genisletme.md`
     - Admin eklenti modeli (`admin-sdk` `@openmers/ui`'yi yeniden dışa aktarır)
 33. `07-istemciler/01-storefront.md`
@@ -95,7 +96,7 @@ Veritabanı kataloğu (173 tablo, migration sırası): [veritabani/00-genel.md](
 35. `07-istemciler/03-mobil.md`
     - `apps/mobile` (Expo), Android e2e
 36. `07-istemciler/05-agentic-builder.md`
-    - Sohbetle yönetim; araçlar = Admin API prosedürleri; arayüzü yalnız `@openmers/ui` ile üretir
+    - Sohbet konağındaki ajan; araçlar = Admin API prosedürleri; arayüzü yalnız `@openmers/ui` ile üretir
 
 ## Aşama 4: B2B
 

@@ -1,6 +1,6 @@
 # Aşama 3-4: istemciler ve B2B, ayrıntılı yapılacaklar
 
-**Grubun amacı:** ticaret çekirdeğinin (aşama 2) üstüne ilk görünür ürünü kurmak (admin, vitrin, tema, mobil, builder), sonra B2B'yi aynı çekirdeğe dört kavram olarak eklemek (şirket, vadeli ödeme/kredi, onay, teklif). Numaralar `docs/YOL-HARITASI.md` ile aynıdır (31-42).
+**Grubun amacı:** ticaret çekirdeğinin (aşama 2) üstüne ilk görünür ürünü kurmak (sohbet konağı + Admin sekmesi, vitrin, tema, mobil, ajan), sonra B2B'yi aynı çekirdeğe dört kavram olarak eklemek (şirket, vadeli ödeme/kredi, onay, teklif). Numaralar `docs/YOL-HARITASI.md` ile aynıdır (31-42).
 
 **Kodun durumu (2026-11-13, dosyalar görülerek):**
 - `apps/admin`, `apps/storefront`, `apps/mobile`: yalnız `package.json` (script yok, bağımlılık yok) ve `tsconfig.json`; `src/` boş. `apps/mobile/e2e/.gitkeep` var. `apps/api/src/{shop,admin,hooks,platform,worker}` boş klasör.
@@ -19,7 +19,17 @@ Yapı kuralları (`.claude/skills/*/openmers-*`): dosya ≤150 satır hedef, 250
 
 ## Aşama 3: istemciler
 
-### 31. `docs/07-istemciler/02-admin.md` — Admin paneli (klasik kip)
+### 31. `docs/07-istemciler/02-admin.md` + `05-agentic-builder.md` §2-3 — Admin: sohbet konağı ve Admin sekmesi
+
+**Sıra değişti (2026-12-04):** admin sohbet öncelikli tek girişlidir, kip anahtarı yoktur ([../07-istemciler/05-agentic-builder.md](../07-istemciler/05-agentic-builder.md)). Admin'in ilk kilometre taşları K1-K3'tür; aşağıdaki 1-12 numaralı mevcut iskelet maddeleri (ürünler, siparişler, kanal seçici, form, tablo) **Admin sekmesinin içeriğidir** ve korunur.
+
+- **İlk kilometre taşları:**
+  - K1. `-` Sohbet konağı kabuğu `apps/admin/src/features/builder/HostShell.tsx`: sol sohbet (ajan yokken boş oturum listesi + mesaj alanı), sağ çalışma alanı sekmeleri Mağaza / Admin / Kod, üst çubuk (mağaza, kanal seçici, GitHub eşitleme, Yayınla yer tutucu). Konak kök rotada (`/`, `/s/$session`). LLM anahtarı yoksa sohbette kurulum notu; Mağaza ve Admin sekmeleri yine çalışır.
+  - K2. `-` Gömülü admin kipi: mevcut `_app` ekranları `?embedded=1` ile dış kabuğu ve üst çubuğu gizler, kendi menüsünü korur; gömülü parametre olmadan gelen yönetim rotası konağa (o rota Admin sekmesinde açık) yönlendirilir. `features/builder/bridge.ts`: tipli `postMessage` protokolü (`navigate`, `invalidate`, `context`, `ready`/`route`, `askAgent`), Zod doğrulaması, iki yönde `origin` + `source` denetimi; saf ayrıştırıcı için birim testi.
+  - K3. `-` Mağaza sekmesi: vitrin önizleme iframe'i, rota çubuğu, mobil/masaüstü; taslak belirteci ve öğe seçme kipi 34 (tema) ve 36 (ajan) ile gelir.
+  - Bitti sayılır: admin açılınca konak gelir; Admin sekmesinde ürün listesi/düzenleme çalışır; kanal konakta değişince Admin sekmesi yeniden çeker; yabancı kökenden gelen mesaj yok sayılır (test).
+
+**Admin sekmesi içeriği (mevcut iskelet):**
 
 - **Kaynak kararlar:**
   - Vite + React 19 SPA: statik derleme, tek HTML kabuğu; SSR, sunucu `load`, form action ve API rotası yok; veri istemcide TanStack Query + oRPC istemcisiyle Admin API'den gelir. Rotalar TanStack Router'ın dosya tabanlı ağacından; sayfa dosyaları ince.
@@ -207,7 +217,7 @@ Yapı kuralları (`.claude/skills/*/openmers-*`): dosya ≤150 satır hedef, 250
   - API'de sözleşme değişince mobil tip denetimi kırılır (CI'da `tsc`).
 - **Açık sorular / riskler:**
   - Belge 03 §5 iOS simülatör + Android diyor; YOL-HARITASI yalnız Android e2e anıyor; iOS CI kapsamı karar ister.
-  - 05 §2 "mobil uygulama v1'de klasik ekranları ve ajana sor sohbetini içerir" diyor; 03 mobil yalnız Shop API kullanır diyor. Yönetici mobili ayrı mı, aynı uygulamada mı belirsiz.
+  - 05 §2 "mobil uygulama v1'de yerel yönetim ekranlarını ve ajana sor sohbetini içerir" diyor; 03 mobil yalnız Shop API kullanır diyor. Yönetici mobili ayrı mı, aynı uygulamada mı belirsiz.
   - nanostores'un React Native'de kullanımı (`@nanostores/react`) ve sepet store'unun Astro ile ortak paketi henüz tasarlanmadı.
 
 ### 36. `docs/07-istemciler/05-agentic-builder.md` — Agentic builder
@@ -229,7 +239,7 @@ Yapı kuralları (`.claude/skills/*/openmers-*`): dosya ≤150 satır hedef, 250
   6. `-` Döngü `apps/api/src/features/agent/loop.ts`: adım kalıcılığı, oturum kilidi (`lock_token` koşullu güncelleme), araç çağrısı kimliğiyle idempotent çalıştırma; bütçe sayacı (`agent_usage`).
   7. `-` `approvals.ts` (onay kartı bekletme, kullanıcı izni + 2FA eşiği), `checkpoints.ts` (denetim kaydından ters işlem, başkası değiştirdiyse atla ve raporla).
   8. `-` SSE ucu `apps/api/src/admin/agent/stream.ts` (ince handler).
-  9. `-` Admin arayüzü `apps/admin/src/features/builder/`: `Chat.tsx`, `ToolCard.tsx`, `ApprovalCard.tsx`, `Workspace.tsx`, `Preview.tsx`, `Artifacts.tsx`, `Missions.tsx`, `CodeView.tsx` (salt okunur + fark); rota `routes/builder/$session.tsx`; kip tercihi `admin_users.ui_mode`.
+  9. `-` Admin arayüzü `apps/admin/src/features/builder/`: `Chat.tsx`, `ToolCard.tsx`, `ApprovalCard.tsx`, `Workspace.tsx`, `StoreTab.tsx` (taslak önizleme, öğe seçme kipi), `Artifacts.tsx`, `Missions.tsx`, `CodeView.tsx` (salt okunur + fark); konak, Admin sekmesi ve köprü 31 K1-K3'te kurulur. Kip tercihi yoktur (`admin_users.ui_mode` kaldırıldı).
   10. `-` Bileşik araçlar `apps/api/src/features/agent/tools/`: `theme.files.*` (yalnız `openmers/agent/*` dalı; bağlı dal yazımı sunucuda reddedilir), `preview.open/screenshot`, `media.fromUrl` (yalnız https, herkese açık adres, boyut/tür sınırı), `catalog.importCsv`, `vision.inspect`.
   11. `-` Görevler: `packages/core/src/features/agent/missions/missionChecks.ts` (veri tablosu: görev → veriden denetlenen koşul).
   12. `-` Arşiv işi: 90 günden eski `agent_messages` içeriğini R2'ye taşıyan iş (`apps/api/src/worker/jobs/archiveAgentMessages.ts`).
@@ -246,7 +256,7 @@ Yapı kuralları (`.claude/skills/*/openmers-*`): dosya ≤150 satır hedef, 250
 - **Açık sorular / riskler:**
   - Belge döngüyü `apps/api/src/features/agent/` koyuyor; backend skill'i iş mantığını `packages/core/src/features/` istiyor. Bu plan saf parçaları core'a, sağlayıcı I/O ve döngüyü belgedeki yola koydu; karar onaylanmalı.
   - 9router araç/`reasoning_content` geçişi, Cloudflare uzun akış sınırları, GitHub Git Data API, KVKK yurt dışı aktarım doğrulanmadı (ATLANANLAR).
-  - Admin rotası `/admin/builder/<oturum>` (self-host `/admin` taban) ile Cloudflare'de ayrı alt alan (`admin.…`) birlikte `admin.basePath`'ten türetilmeli.
+  - Konak rotası `/s/<oturum>` (self-host `/admin` taban) ile Cloudflare'de ayrı alt alan (`admin.…`) birlikte `admin.basePath`'ten türetilmeli.
   - Belge §15: Cloudflare'de döngü yeri, SaaS kotası, 9router başarısızsa varsayılan kip açık.
   - Model adları ve fiyatlar değişken; kod sabit değil ayar okumalı.
 

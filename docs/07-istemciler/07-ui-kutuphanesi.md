@@ -19,11 +19,11 @@ Medusa UI "Radix'in stilli, görüş sahibi hâli, shadcn'den esinli"; bizde adm
 
 ## 1.1 Zorunluluk: admin her zaman bu tasarım sistemiyle
 
-- **Klasik admin** (`apps/admin`) ve **AI ile oluşan admin** (agentic builder'ın ürettiği ekran, panel, form, eklenti arayüzü; [05-agentic-builder.md](05-agentic-builder.md)) yalnızca `@openmers/ui` bileşenlerini ve `theme.css` jetonlarını kullanır. İstisna yok.
+- **Admin** (`apps/admin`: sohbet konağı ve Admin sekmesindeki ekranlar) ve **AI ile oluşan admin** (agentic builder'ın ürettiği ekran, panel, form, eklenti arayüzü; [05-agentic-builder.md](05-agentic-builder.md)) yalnızca `@openmers/ui` bileşenlerini ve `theme.css` jetonlarını kullanır. İstisna yok.
 - Ajan arayüz üretirken bileşeni paketten alır: `Button`, `DataTable`, `Select`, `Alert`... Yeni ham HTML bileşeni, satır içi renk/gölge değeri, başka bir UI kütüphanesi ya da ayrı CSS yazmaz. Gereken bileşen yoksa önce pakete eklenir (inceleme + test), sonra kullanılır.
-- Klasik ve AI admin aynı bileşenleri paylaştığı için görünüm kip değiştirince bozulmaz (açık/koyu dahil).
+- Konak, Admin sekmesi ve AI admin aynı bileşenleri paylaştığı için görünüm sekmeler arasında tutarlıdır (açık/koyu dahil).
 - Kapsam dışı: vitrin teması (`ui/` klasörü, shadcn-svelte kopyaları) bu kurala tabi değildir.
-- Denetim: admin ve builder şablonlarında `@openmers/ui` dışı UI kütüphanesi içe aktarımı ve ham renk değeri lint ile reddedilir (kural henüz yazılmadı, aşağıda "Doğrulanmamış").
+- Denetim: admin ve ajan şablonlarında `@openmers/ui` dışı UI kütüphanesi içe aktarımı ve ham renk değeri lint ile reddedilir (kural henüz yazılmadı, aşağıda "Doğrulanmamış").
 
 ## 2. Paket yapısı
 

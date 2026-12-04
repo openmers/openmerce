@@ -31,7 +31,7 @@ Tek monorepo: API + admin + storefront + iOS/Android uygulaması.
 | Görsel işleme | Cloudflare Images (CF) / `sharp` (self-host, yalnızca Node adaptöründe) | Boyutlar yüklemede üretilir; `sharp` Workers'ta çalışmaz |
 | Genişletme (süreç içi) | Stratejiler, yapılandırılabilir operasyonlar, derleme zamanı built-in app'ler | `store.config.ts`; ayrıntı `04-genisletme/` |
 | Üçüncü taraf uygulamalar | Manifest + izinli token + imzalı webhook + admin'de iframe | `@openmers/app-sdk`, `@openmers/app-bridge`, `create-openmers-app`; ayrıntı `04-genisletme/` |
-| Ajan (LLM) | OpenAI uyumlu istemci → **9router** (özel ağda) → **DeepSeek** (`deepseek-v4-pro` ajan, `deepseek-flash` küçük işler + görsel okuma); 9router kullanılamazsa doğrudan DeepSeek API | Builder kipi; ayrıntı `07-istemciler/05-agentic-builder.md` |
+| Ajan (LLM) | OpenAI uyumlu istemci → **9router** (özel ağda) → **DeepSeek** (`deepseek-v4-pro` ajan, `deepseek-flash` küçük işler + görsel okuma); 9router kullanılamazsa doğrudan DeepSeek API | Admin'in sohbet ekranı; self-host'ta anahtar BYOK; ayrıntı `07-istemciler/05-agentic-builder.md` |
 | Görsel üretimi | **Gemini** (`gemini-nano-banana-2.1`; isteğe bağlı `gemini-3-pro-image`), doğrudan Gemini API | Banner, kampanya, ürün fotoğrafı düzenleme |
 
 ### Resmî built-in app'ler (`modules/`; çekirdekte yalnızca arayüz + bir varsayılan)
@@ -49,7 +49,7 @@ Ortak: **Tailwind CSS 4 + nanostores**; tip denetimi `tsc`, lint/format Biome. V
 | Uygulama | Yapı | Not |
 |---|---|---|
 | `apps/storefront` | Astro SSR + Svelte adaları | SEO için sunucu render; sepet/ödeme etkileşimli adalar |
-| `apps/admin` | Vite + React 19, SPA (statik derleme, tek HTML kabuğu; SSR yok) | Yönetim paneli, SEO gerekmez, sunucu kodu yok (yalnızca Admin API); dosya tabanlı rotalar TanStack Router, sunucu durumu TanStack Query, tablolar TanStack Table, bileşenler shadcn/ui (Radix) tabanlı `@openmers/ui`; iki kip: builder (varsayılan, sohbet + önizleme) ve klasik pano |
+| `apps/admin` | Vite + React 19, SPA (statik derleme, tek HTML kabuğu; SSR yok) | Yönetim paneli, SEO gerekmez, sunucu kodu yok (yalnızca Admin API); dosya tabanlı rotalar TanStack Router, sunucu durumu TanStack Query, tablolar TanStack Table, bileşenler shadcn/ui (Radix) tabanlı `@openmers/ui`; tek giriş sohbet konağı (sol sohbet, sağda Mağaza / Admin / Kod sekmeleri), yönetim ekranları Admin sekmesinde gömülü kipte iframe ile, kip anahtarı yok |
 
 - **Durum:** nanostores (admin ve mobilde `@nanostores/react`; vitrinde `@nanostores/persistent` ile sepet)
 - **API istemcisi:** oRPC client (tipler `packages/contract`'tan); sunucu durumu admin'de TanStack Query üzerinden

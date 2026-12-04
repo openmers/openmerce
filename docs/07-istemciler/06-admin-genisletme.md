@@ -90,9 +90,9 @@ SDK'nın `FormField`, `useDetailPage`, `RelationSelect` vb. parçaları form kat
 - **Azaltılmış hareket:** Motion sayfalarında `prefers-reduced-motion` anlatımı bulunamadı. SDK'da `useMotion()` yardımcısı bu medya sorgusunu okur ve animasyonu anında bitirir; admin içindeki hiçbir genişletme doğrudan `animate` çağırmaz, SDK'nın `animate` sarmalayıcısını kullanır. Düzen animasyonu için React DOM'dan `flushSync()` kullanılır.
 - Doğrulanmadı: Motion React API'sinin React 19 ile uyumu, düzen animasyonlarının TanStack Router sayfa geçişlerindeki davranışı.
 
-### 2.7 Yerleşim düzenleyici (Layout Composer, klasik pano)
+### 2.7 Yerleşim düzenleyici (Layout Composer, Admin sekmesi)
 
-Medusa 2.17.2'de duyurulan Layout Composer'dan uyarlandı (blog yazısı kısa; saklama biçimi, geliştirici API'si, sınırlar yazıda yok, aşağıdaki tasarım bizimdir). Yönetici klasik panelde şunları yeniden düzenler ve gizler: ayrıntı/liste sayfalarındaki **blok ve kartlar** (sürükle-bırak), **ana menü ve ayarlar menüsü** öğeleri, **üst çubuk** öğeleri. Çekirdek ve app blokları aynı biçimde ele alınır; çekirdek bir bloğu değiştirmek için gizle + yerine bir app bloğu koy (Medusa'nın "replace" tarifi) ya da `pageBlocks` içinde `replace`.
+Tasarım bizimdir. Yönetici, sohbet konağının Admin sekmesindeki ekranlarda şunları yeniden düzenler ve gizler: ayrıntı/liste sayfalarındaki **blok ve kartlar** (sürükle-bırak), **ana menü ve ayarlar menüsü** öğeleri, **üst çubuk** öğeleri (gömülü kipte konağın üst çubuğu bu kapsamda değildir). Çekirdek ve app blokları aynı biçimde ele alınır; çekirdek bir bloğu değiştirmek için gizle + yerine bir app bloğu koy ya da `pageBlocks` içinde `replace`.
 
 | Konu | Karar |
 |---|---|

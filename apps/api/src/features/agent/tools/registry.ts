@@ -8,7 +8,8 @@ import { captureUndo, readBefore, type UndoRecord } from "./undo"
 
 export type { Invoke } from "./invoke"
 
-type Proc = { "~orpc": { meta: Record<PropertyKey, unknown>; inputSchema?: unknown } }
+// Each `.input()` call adds one entry; the contract uses a single input per procedure.
+type Proc = { "~orpc": { meta: Record<PropertyKey, unknown>; inputSchemas?: unknown[] } }
 
 export type AgentTool = { name: string; path: string[]; risk: AgentToolMeta["risk"]; def: ToolDef }
 
@@ -31,7 +32,7 @@ export function agentTools(admin: object): AgentTool[] {
       const meta = getAgentTool(node as Proc)
       if (!meta) return
       const name = path.join("_")
-      const parameters = toolParameters((node as Proc)["~orpc"].inputSchema)
+      const parameters = toolParameters((node as Proc)["~orpc"].inputSchemas?.at(-1))
       const def: ToolDef = {
         type: "function",
         function: { name, description: meta.summary, parameters },
@@ -58,6 +59,17 @@ const fail = (code: string, message: string): ToolResult => ({
   content: JSON.stringify({ error: { code, message } }),
   summary: `error: ${code}`,
 })
+
+/** Validation errors name the failing fields so the model can correct its next call. */
+function withIssues(error: ORPCError<string, unknown>): string {
+  type Issues = { issues?: { path?: unknown[]; message?: string }[] } | undefined
+  const issues = (error.data as Issues)?.issues ?? (error.cause as Issues)?.issues
+  if (!Array.isArray(issues) || issues.length === 0) return error.message
+  const lines = issues
+    .slice(0, 10)
+    .map((i) => `${(i.path ?? []).join(".") || "(root)"}: ${i.message}`)
+  return `${error.message}: ${lines.join("; ")}`
+}
 
 const isRisky = (risk: AgentTool["risk"]) => risk !== "read" && risk !== "write"
 
@@ -89,7 +101,7 @@ async function executeTool(tool: AgentTool, invoke: Invoke, args: string): Promi
     const summary = undo ? summarize(data) : `${summarize(data)} (not undoable)`
     return { ok: true, content: JSON.stringify({ data: truncate(data) }), summary, undo }
   } catch (error) {
-    if (error instanceof ORPCError) return fail(error.code, error.message)
+    if (error instanceof ORPCError) return fail(error.code, withIssues(error))
     return fail("INTERNAL", "the tool failed")
   }
 }

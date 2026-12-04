@@ -59,6 +59,12 @@ describe("admin auth flow", () => {
       "admin.me": () => {
         throw new ApiFail("SETUP_REQUIRED", 403)
       },
+      "admin.setup.taxCountries": () => ({
+        taxCountries: [
+          { country: "TR", pricesIncludeTax: true },
+          { country: "DE", pricesIncludeTax: true },
+        ],
+      }),
       "admin.setup.create": () => ({ ok: true, adminId: "adm_1" }),
     })
     const user = userEvent.setup()

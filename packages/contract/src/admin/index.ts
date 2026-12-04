@@ -1,5 +1,11 @@
 import { adminAgent } from "./agent"
-import { adminAuthLogin, adminAuthLogout, adminMe, adminSetupCreate } from "./auth"
+import {
+  adminAuthLogin,
+  adminAuthLogout,
+  adminMe,
+  adminSetupCreate,
+  adminSetupTaxCountries,
+} from "./auth"
 import { adminChannels } from "./channels"
 import { adminMedia } from "./media"
 import { adminOrders, adminPayments } from "./orders"
@@ -11,7 +17,7 @@ import { adminTax } from "./tax"
 // Admin API contract: every endpoint starts with `adminProcedure(access)` (permission meta is required).
 // Setup procedures live under `setup.` (`setupGate` checks this prefix).
 export const admin = {
-  setup: { create: adminSetupCreate },
+  setup: { create: adminSetupCreate, taxCountries: adminSetupTaxCountries },
   auth: { login: adminAuthLogin, logout: adminAuthLogout },
   me: adminMe,
   channels: adminChannels,
@@ -34,6 +40,7 @@ export {
   adminMe,
   adminPasswordSchema,
   adminSetupCreate,
+  adminSetupTaxCountries,
 } from "./auth"
 export {
   adminChannelDomainsAdd,
@@ -95,4 +102,9 @@ export {
   adminStockLocationsCreate,
   adminStockLocationsList,
 } from "./stock"
-export { adminTax, adminTaxCategoriesList } from "./tax"
+export {
+  adminTax,
+  adminTaxCategoriesList,
+  adminTaxPresetsApply,
+  adminTaxPresetsList,
+} from "./tax"

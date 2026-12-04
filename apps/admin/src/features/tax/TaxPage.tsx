@@ -1,0 +1,168 @@
+import {
+  Alert,
+  Button,
+  Container,
+  Heading,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Skeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+  Text,
+  toast,
+} from "@openmers/ui"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Percent } from "lucide-react"
+import { useState } from "react"
+import { api, orpc } from "../../lib/api"
+import { toApiError } from "../../lib/apiError"
+import { usePermissions } from "../../lib/permissions"
+
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" })
+const percentFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 2 })
+
+function percent(rateBp: number): string {
+  return `${percentFormat.format(rateBp / 100)}%`
+}
+
+function codeLabel(code: string): string {
+  const label = code.replaceAll("_", " ")
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+/** Settings → Tax: current zone rates, plus a one-click country preset that creates or updates them. */
+export function TaxPage() {
+  const queryClient = useQueryClient()
+  const { can } = usePermissions()
+  const canWrite = can("settings:write")
+  const [country, setCountry] = useState("")
+  const categories = useQuery(orpc.admin.tax.categories.list.queryOptions({ input: {} }))
+  const presets = useQuery(orpc.admin.tax.presets.list.queryOptions({ input: {} }))
+
+  const apply = useMutation({
+    mutationFn: (code: string) => api.admin.tax.presets.use({ country: code }),
+    onSuccess: (result) => {
+      toast.success(
+        `Preset applied: ${result.created} created, ${result.updated} updated, ${result.unchanged} unchanged`,
+      )
+      void queryClient.invalidateQueries({ queryKey: orpc.admin.tax.categories.key() })
+    },
+    onError: (failure) => toast.error(toApiError(failure).message),
+  })
+
+  const items = presets.data?.items ?? []
+  const active = country || items[0]?.country || ""
+  const selected = items.find((item) => item.country === active)
+  const rows = categories.data?.items ?? []
+  const zones = [...new Set(rows.flatMap((category) => category.rates.map((rate) => rate.zone)))]
+    .filter(Boolean)
+    .sort()
+
+  function rateOf(zone: string, code: string): number | undefined {
+    return rows.find((category) => category.code === code)?.rates.find((rate) => rate.zone === zone)
+      ?.rateBp
+  }
+
+  return (
+    <Container className="flex flex-col gap-4 px-0">
+      <Heading level="h2" className="px-6">
+        Tax
+      </Heading>
+      {categories.error ? (
+        <Alert variant="error" className="mx-6">
+          {toApiError(categories.error).message}
+        </Alert>
+      ) : !categories.data ? (
+        <Skeleton className="mx-6 h-24" />
+      ) : zones.length === 0 ? (
+        <Text size="small" className="px-6 text-muted-foreground">
+          No tax zones yet. Apply a country preset to create one.
+        </Text>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHeaderCell>Zone</TableHeaderCell>
+              {rows.map((category) => (
+                <TableHeaderCell key={category.code}>{category.name}</TableHeaderCell>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {zones.map((zone) => (
+              <TableRow key={zone}>
+                <TableCell>{zone}</TableCell>
+                {rows.map((category) => {
+                  const rateBp = rateOf(zone, category.code)
+                  return (
+                    <TableCell key={category.code}>
+                      {rateBp === undefined ? "—" : percent(rateBp)}
+                    </TableCell>
+                  )
+                })}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+
+      <div className="flex flex-col gap-3 px-6">
+        <Heading level="h3">Apply country preset</Heading>
+        {presets.error ? (
+          <Alert variant="error">{toApiError(presets.error).message}</Alert>
+        ) : !presets.data ? (
+          <Skeleton className="h-10" />
+        ) : (
+          <>
+            <div className="flex max-w-sm flex-col gap-1">
+              <Label id="preset-country-label">Country preset</Label>
+              <Select value={active} onValueChange={setCountry}>
+                <SelectTrigger aria-labelledby="preset-country-label">
+                  <SelectValue placeholder="Select a country" />
+                </SelectTrigger>
+                <SelectContent>
+                  {items.map((item) => (
+                    <SelectItem key={item.country} value={item.country}>
+                      {regionNames.of(item.country) ?? item.country}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {selected ? (
+              <Text size="small">
+                {selected.rates
+                  .map((rate) => `${codeLabel(rate.code)} ${percent(rate.rateBp)}`)
+                  .join(" · ")}
+              </Text>
+            ) : null}
+            {canWrite ? (
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-fit gap-2"
+                disabled={!active}
+                isLoading={apply.isPending}
+                onClick={() => apply.mutate(active)}
+              >
+                <Percent aria-hidden="true" className="size-4" />
+                Apply
+              </Button>
+            ) : null}
+            <Text size="small" className="text-muted-foreground">
+              Preset rates reviewed {presets.data.reviewed}. Check them with your tax advisor.
+            </Text>
+          </>
+        )}
+      </div>
+    </Container>
+  )
+}

@@ -45,6 +45,13 @@ export const adminSetupCreate = adminProcedure("public")
   )
   .output(z.object({ ok: z.literal(true), adminId: z.string() }))
 
+/** Preset countries for the setup form's Country select; public because setup runs before login. */
+export const adminSetupTaxCountries = adminProcedure("public").output(
+  z.object({
+    taxCountries: z.array(z.object({ country: z.string(), pricesIncludeTax: z.boolean() })),
+  }),
+)
+
 /** `admin.auth.login`: email + password; cookie `om_a`. The error response does not reveal whether the account exists. */
 export const adminAuthLogin = adminProcedure("public")
   .input(z.object({ email: adminEmailSchema, password: adminPasswordSchema }))

@@ -151,29 +151,31 @@ export const adminProductsGet = adminProcedure("products:read")
   .input(z.object({ publicId: z.string().min(1).max(64) }))
   .output(productDetailSchema)
 
+/** Input of `admin.products.create`; exported so clients validate forms with the same rules. */
+export const productCreateInputSchema = z.object({
+  publicId: z.string().min(1).max(64).optional(),
+  translations: z.array(translationSchema).min(1).max(50),
+  options: z.array(optionSchema).max(20).optional(),
+  variants: z.array(variantInputSchema).min(1).max(500),
+  ...productPatchSchema.shape,
+})
+
+/** Input of `admin.products.update`; exported so clients validate forms with the same rules. */
+export const productUpdateInputSchema = z.object({
+  publicId: z.string().min(1).max(64),
+  version: z.number().int().min(0),
+  translations: z.array(translationSchema).min(1).max(50).optional(),
+  patch: productPatchSchema,
+})
+
 /** `admin.products.create`: product + translations + options + variants in one `atomic()`; no price/stock. */
 export const adminProductsCreate = adminProcedure("products:write")
-  .input(
-    z.object({
-      publicId: z.string().min(1).max(64).optional(),
-      translations: z.array(translationSchema).min(1).max(50),
-      options: z.array(optionSchema).max(20).optional(),
-      variants: z.array(variantInputSchema).min(1).max(500),
-      ...productPatchSchema.shape,
-    }),
-  )
+  .input(productCreateInputSchema)
   .output(writeResultSchema)
 
 /** `admin.products.update`: conditional on `version`; 409 `CONFLICT` on conflict. */
 export const adminProductsUpdate = adminProcedure("products:write")
-  .input(
-    z.object({
-      publicId: z.string().min(1).max(64),
-      version: z.number().int().min(0),
-      translations: z.array(translationSchema).min(1).max(50).optional(),
-      patch: productPatchSchema,
-    }),
-  )
+  .input(productUpdateInputSchema)
   .output(writeResultSchema)
 
 /** `admin.products.delete`: soft delete; conditional on `version`. */

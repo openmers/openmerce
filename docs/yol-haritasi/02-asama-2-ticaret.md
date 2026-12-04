@@ -30,7 +30,7 @@
   7. `-` `features/channels/pricing/syncPrices.ts` (saf karar + `catalog`/`pricing` `index.ts` üzerinden yazma): `sync_prices` açıkken yalnız aynı para birimli kanalların varsayılan listesine yazar.
   8. `-` `features/channels/queries/listNoPriceVariants.ts`: varsayılan listede fiyatı olmayan varyantları admin uyarısı için döndürür.
   9. `-` `apps/api/src/platform/` istek ara katmanı: `ctx.channel` kurulumu `resolveChannel` ile; 404 eşlemesi handler'da değil ara katmanda.
-  10. `-` `packages/contract/src/admin/channels.ts` + `apps/api/src/admin/channels/{list,get,update}.ts` (ince) ve admin kanal seçici (`@openmers/ui` `Select`).
+  10. `±` `packages/contract/src/admin/channels.ts` + `apps/api/src/admin/channels/{list,get,update}.ts` (ince) ve admin kanal seçici (`@openmers/ui` `Select`). (2026-12-04: yalnız `admin.channels.list` (`channels:read`, bellekteki kanal tablosundan) + admin seçici; `get`/`update` yok.)
 - **Testler:**
   - `features/channels/resolve/resolveChannel.test.ts`: birincil/ikincil alan adı, bilinmeyen alan adı 404 tipi.
   - `integration-tests/core/__tests__/channels/assign.test.ts`: alt kanalda oluşan ürün varsayılanda da görünür; varsayılandan silme tüm kanallardan çıkarır; `reindex` olayı yazılır.

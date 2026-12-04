@@ -95,6 +95,7 @@ export function useDataTable<TData extends DataTableRowData>(
     },
     getCanNextPage: () => {
       if (!options.pagination) return false
+      if (options.hasNextPage !== undefined) return options.hasNextPage
       if (options.rowCount !== undefined) {
         return (pageIndex + 1) * pageSize < options.rowCount
       }

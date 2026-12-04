@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { adminProcedure } from "../shared/adminProcedure"
+import { agentTool } from "../shared/agentTool"
 import { cursorInputSchema, pageSchema } from "../shared/pagination"
 
 // Admin catalog surface (roadmap 15.3, 15.11): product + variant writes and normalized reads.
@@ -143,11 +144,13 @@ const writeResultSchema = z.object({
 
 /** `admin.products.list`: cursor-paginated, `updated_at` descending; only `public_id` is exposed. */
 export const adminProductsList = adminProcedure("products:read")
+  .meta(agentTool({ risk: "read", summary: "List products, most recently updated first." }))
   .input(cursorInputSchema)
   .output(pageSchema(productListItemSchema))
 
 /** `admin.products.get`: normalized read (write tables), 404 if missing. */
 export const adminProductsGet = adminProcedure("products:read")
+  .meta(agentTool({ risk: "read", summary: "Read one product with translations and variants." }))
   .input(z.object({ publicId: z.string().min(1).max(64) }))
   .output(productDetailSchema)
 

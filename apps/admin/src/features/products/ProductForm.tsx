@@ -1,12 +1,61 @@
-import { Alert, Button, Container, Hint, Input, Label, Textarea } from "@openmers/ui"
+import {
+  Alert,
+  Button,
+  Container,
+  Hint,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from "@openmers/ui"
 import type { FormEvent, ReactNode } from "react"
-import type { FieldErrors, ProductField, ProductFormValues } from "./productForm"
+import {
+  type FieldErrors,
+  type ProductField,
+  type ProductFormValues,
+  type ProductStatus,
+  statusLabel,
+} from "./productForm"
 
-type FieldDef = { name: ProductField; label: string; multiline?: boolean; createOnly?: boolean }
+type FieldDef = {
+  name: ProductField
+  label: string
+  multiline?: boolean
+  createOnly?: boolean
+  status?: boolean
+}
+
+function StatusSelect({
+  value,
+  onChange,
+}: {
+  value: ProductStatus
+  onChange: (value: ProductStatus) => void
+}) {
+  return (
+    <Select value={value} onValueChange={(next) => onChange(next as ProductStatus)}>
+      <SelectTrigger id="status" aria-labelledby="status-label">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {Object.entries(statusLabel).map(([option, label]) => (
+          <SelectItem key={option} value={option}>
+            {label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
 
 export const productFields: FieldDef[] = [
   { name: "lang", label: "Language", createOnly: true },
   { name: "name", label: "Title" },
+  { name: "status", label: "Status", status: true },
   { name: "slug", label: "Handle" },
   { name: "description", label: "Description", multiline: true },
   { name: "seoTitle", label: "SEO title" },
@@ -60,8 +109,19 @@ export function ProductForm({
               }
               return (
                 <div key={field.name} className="flex flex-col gap-1">
-                  <Label htmlFor={field.name}>{field.label}</Label>
-                  {field.multiline ? <Textarea {...props} /> : <Input {...props} />}
+                  <Label id={`${field.name}-label`} htmlFor={field.name}>
+                    {field.label}
+                  </Label>
+                  {field.status ? (
+                    <StatusSelect
+                      value={values.status}
+                      onChange={(status) => onChange({ ...values, status })}
+                    />
+                  ) : field.multiline ? (
+                    <Textarea {...props} />
+                  ) : (
+                    <Input {...props} />
+                  )}
                   {error ? (
                     <Hint id={`${field.name}-error`} variant="error">
                       {error}

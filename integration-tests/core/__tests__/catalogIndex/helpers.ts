@@ -50,6 +50,7 @@ export async function seedCatalog(conn: Database.Database) {
     over: { now?: number; description?: string } = {},
   ) {
     const created = await createProduct(catalogCtx(p, channel, { now: over.now ?? NOW }), {
+      status: "active",
       translations: [
         { lang: "en", name: names.en, slug, description: over.description ?? null },
         ...(names.tr ? [{ lang: "tr", name: names.tr, slug: `${slug}-tr` }] : []),

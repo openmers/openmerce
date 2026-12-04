@@ -10,6 +10,7 @@ afterEach(() => vi.unstubAllGlobals())
 const product = (n: number) => ({
   publicId: `prod_${n}`,
   version: 1,
+  status: n === 99 ? "archived" : "active",
   createdAt: 0,
   updatedAt: 1_700_000_000_000,
   name: `Product ${n}`,
@@ -39,6 +40,27 @@ describe("ProductsPage", () => {
       cursor: "c2",
       limit: PRODUCTS_PAGE_SIZE,
     })
+  })
+
+  it("shows a status badge and filters by status from the first page", async () => {
+    const api = mockApi({ "admin.me": me(["products:read"]), "admin.products.list": list })
+    const user = userEvent.setup()
+    renderApp("/products?embedded=1")
+
+    expect(await screen.findByRole("cell", { name: "Product 1" })).toBeInTheDocument()
+    expect(screen.getAllByText("Active").length).toBeGreaterThan(0)
+    await user.click(screen.getByRole("button", { name: "Next" }))
+    expect(await screen.findByText("Archived")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("combobox", { name: "Status filter" }))
+    await user.click(await screen.findByRole("option", { name: "Draft" }))
+
+    await waitFor(() =>
+      expect(api.callsTo("admin.products.list").at(-1)?.input).toEqual({
+        limit: PRODUCTS_PAGE_SIZE,
+        status: "draft",
+      }),
+    )
   })
 
   it("disables Next on a full last page when the API returns no cursor", async () => {

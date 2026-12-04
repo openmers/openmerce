@@ -4,6 +4,7 @@ import {
   createProduct,
   loadChannels,
   reindexProduct,
+  updateProduct,
 } from "@openmers/core"
 import { openTestDb } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
@@ -39,20 +40,24 @@ async function harness() {
       "INSERT INTO tax_categories (code, name, created_at, updated_at) VALUES ('std', 'std', ?, ?)",
     )
     .run(NOW, NOW)
-  const product = await createProduct(
-    {
-      platform,
-      channel,
-      lang: "en",
-      actor: { type: "admin", id: 1, permissions: new Set(["products:write"]) },
-      now: NOW,
-      requestId: "req_seed",
-    },
-    {
-      translations: [{ lang: "en", name: "Desk Lamp", slug: "desk-lamp" }],
-      variants: [{ sku: "LAMP-1", taxCategoryCode: "std" }],
-    },
-  )
+  const ctx = {
+    platform,
+    channel,
+    lang: "en",
+    actor: { type: "admin" as const, id: 1, permissions: new Set(["products:write"]) },
+    now: NOW,
+    requestId: "req_seed",
+  }
+  const product = await createProduct(ctx, {
+    status: "active",
+    translations: [{ lang: "en", name: "Desk Lamp", slug: "desk-lamp" }],
+    variants: [{ sku: "LAMP-1", taxCategoryCode: "std" }],
+  })
+  /** Admin status change followed by the reindex job the outbox would run. */
+  const setStatus = async (status: "draft" | "active" | "archived", version: number) => {
+    await updateProduct(ctx, { publicId: product.publicId, version, patch: { status } })
+    await reindexProduct(platform, product.publicId)
+  }
   await reindexProduct(platform, product.publicId)
 
   const channels = createChannelRegistry({
@@ -69,7 +74,7 @@ async function harness() {
     // biome-ignore lint/suspicious/noExplicitAny: test reads nested response fields loosely
     return { status: res.status, json: ((await res.json()) as { json: any }).json }
   }
-  return { call, product: product.publicId }
+  return { call, setStatus, product: product.publicId }
 }
 
 describe("shop catalog", () => {
@@ -90,5 +95,20 @@ describe("shop catalog", () => {
     expect(page.json.product).toMatchObject({ product: h.product, name: "Desk Lamp" })
     expect((await h.call("product", { slug: "nope" })).status).toBe(404)
     expect((await h.call("list", { cursor: "garbage" })).status).toBe(400)
+  })
+
+  it("draft and archived products are hidden from list, search and product page", async () => {
+    const h = await harness()
+    const hidden = async () => {
+      expect((await h.call("list", {})).json.items).toEqual([])
+      expect((await h.call("search", { q: "lam" })).json.items).toEqual([])
+      expect((await h.call("product", { slug: "desk-lamp" })).status).toBe(404)
+    }
+    await h.setStatus("draft", 0)
+    await hidden()
+    await h.setStatus("active", 1)
+    expect((await h.call("product", { slug: "desk-lamp" })).status).toBe(200)
+    await h.setStatus("archived", 2)
+    await hidden()
   })
 })

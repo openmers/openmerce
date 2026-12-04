@@ -7,24 +7,48 @@ import {
   DataTableTable,
   DataTableToolbar,
   Heading,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  StatusBadge,
   useDataTable,
 } from "@openmers/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
+import { useState } from "react"
 import { orpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
 import { useCursorPages } from "../../lib/useCursorPages"
+import { type ProductStatus, statusColor, statusLabel } from "./productForm"
 
 export const PRODUCTS_PAGE_SIZE = 20
 
-type Row = { publicId: string; name: string; slug: string; updatedAt: number }
+type Row = {
+  publicId: string
+  name: string
+  slug: string
+  status: ProductStatus
+  updatedAt: number
+}
+
+const ALL = "all"
 
 const column = createDataTableColumnHelper<Row>()
 const columns = [
   column.accessor("name", { header: "Name" }),
   column.accessor("slug", { header: "Slug" }),
+  column.accessor("status", {
+    header: "Status",
+    cell: ({ row }) => (
+      <StatusBadge color={statusColor[row.original.status]}>
+        {statusLabel[row.original.status]}
+      </StatusBadge>
+    ),
+  }),
   column.accessor("updatedAt", {
     header: "Updated",
     cell: ({ row }) => formatDate(row.original.updatedAt),
@@ -35,9 +59,10 @@ export function ProductsPage() {
   const pages = useCursorPages(PRODUCTS_PAGE_SIZE)
   const navigate = useNavigate()
   const { can } = usePermissions()
+  const [status, setStatus] = useState<ProductStatus | undefined>()
   const query = useQuery({
     ...orpc.admin.products.list.queryOptions({
-      input: { cursor: pages.cursor, limit: PRODUCTS_PAGE_SIZE },
+      input: { cursor: pages.cursor, limit: PRODUCTS_PAGE_SIZE, status },
     }),
     placeholderData: keepPreviousData,
   })
@@ -54,8 +79,28 @@ export function ProductsPage() {
 
   return (
     <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
-      <DataTableToolbar>
+      <DataTableToolbar className="gap-2">
         <Heading level="h2">Products</Heading>
+        <Select
+          size="small"
+          value={status ?? ALL}
+          onValueChange={(value) => {
+            setStatus(value === ALL ? undefined : (value as ProductStatus))
+            pages.reset()
+          }}
+        >
+          <SelectTrigger aria-label="Status filter" className="ml-auto w-36">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All statuses</SelectItem>
+            {Object.entries(statusLabel).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {can("products:write") ? (
           <Button
             size="small"

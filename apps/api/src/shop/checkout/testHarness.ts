@@ -70,6 +70,7 @@ export async function commerceHarness(closers: (() => void)[]) {
     requestId: "seed",
   }
   const product = await createProduct(ctx, {
+    status: "active",
     translations: [{ lang: "en", name: "Pen", slug: "pen" }],
     variants: [{ sku: "PEN-1", taxCategoryCode: "standard" }],
   })

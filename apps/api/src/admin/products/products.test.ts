@@ -129,23 +129,37 @@ describe("admin product endpoints", () => {
     const got = await h.call("products/get", { publicId }, cookie)
     expect(got.status).toBe(200)
     const detail = (await got.json()) as { json: { variants: unknown[]; publicId: string } }
-    expect(detail.json).toMatchObject({ publicId })
+    expect(detail.json).toMatchObject({ publicId, status: "draft" })
     expect(detail.json.variants).toHaveLength(2)
     expect(JSON.stringify(detail)).not.toMatch(/"id":\d/)
 
     const listed = await h.call("products/list", { limit: 10 }, cookie)
     expect(listed.status).toBe(200)
     expect(await listed.json()).toMatchObject({
-      json: { items: [{ publicId, name: "T-shirt", slug: "tshirt" }], nextCursor: null },
+      json: {
+        items: [{ publicId, name: "T-shirt", slug: "tshirt", status: "draft" }],
+        nextCursor: null,
+      },
     })
 
     const updated = await h.call(
       "products/update",
-      { publicId, version: 0, patch: { robots: "noindex" } },
+      { publicId, version: 0, patch: { robots: "noindex", status: "active" } },
       cookie,
     )
     expect(updated.status).toBe(200)
     expect(await updated.json()).toMatchObject({ json: { version: 1, ok: true } })
+    const after = await h.call("products/get", { publicId }, cookie)
+    expect(await after.json()).toMatchObject({ json: { status: "active", robots: "noindex" } })
+    const byStatus = async (status: string) =>
+      (
+        (await (await h.call("products/list", { status }, cookie)).json()) as {
+          json: { items: unknown[] }
+        }
+      ).json.items.length
+    expect(await byStatus("active")).toBe(1)
+    expect(await byStatus("draft")).toBe(0)
+    expect((await h.call("products/list", { status: "hidden" }, cookie)).status).toBe(400)
 
     const conflict = await h.call(
       "products/update",

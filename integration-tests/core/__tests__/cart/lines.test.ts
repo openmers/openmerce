@@ -116,4 +116,16 @@ describeOnTargets("cart lines", (getDb) => {
       }),
     ).rejects.toMatchObject({ code: "PERSONALIZATION_NOT_ALLOWED" })
   })
+
+  it("adding a variant of a draft or archived product fails like an unknown variant", async () => {
+    const s = await setup()
+    const cart = s.cart()
+    for (const status of ["draft", "archived"]) {
+      getDb().prepare("UPDATE products SET status = ?").run(status)
+      await expect(
+        addLine(s.ctx, { cartPublicId: cart, variantPublicId: s.variants.a, quantity: 1 }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" })
+    }
+    expect(lines()).toEqual([])
+  })
 })

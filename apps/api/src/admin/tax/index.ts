@@ -1,4 +1,13 @@
-import { loadTaxConfig, seedTaxPreset } from "@openmers/core"
+import {
+  applyTaxPreset,
+  loadTaxConfig,
+  seedTaxPreset,
+  TAX_PRESETS,
+  TAX_PRESETS_REVIEWED,
+  TaxError,
+  taxPreset,
+} from "@openmers/core"
+import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
 
 /**
@@ -24,4 +33,35 @@ const listTaxCategoriesRoute = base.admin.tax.categories.list.handler(async ({ c
   }
 })
 
-export const taxRouter = { categories: { list: listTaxCategoriesRoute } }
+const listTaxPresetsRoute = base.admin.tax.presets.list.handler(async () => ({
+  reviewed: TAX_PRESETS_REVIEWED,
+  items: Object.keys(TAX_PRESETS)
+    .sort()
+    .map((country) => ({
+      country,
+      pricesIncludeTax: TAX_PRESETS[country]?.pricesIncludeTax ?? false,
+      rates: taxPreset(country).flatMap((category) =>
+        category.rateBp === null ? [] : [{ code: category.code, rateBp: category.rateBp }],
+      ),
+    })),
+}))
+
+const applyTaxPresetRoute = base.admin.tax.presets.use.handler(async ({ input, context }) => {
+  try {
+    const { statements, ...summary } = await applyTaxPreset(
+      context.platform,
+      input.country,
+      context.now,
+    )
+    await context.platform.atomic(statements)
+    return summary
+  } catch (error) {
+    if (error instanceof TaxError) throw new ORPCError(error.code, { message: error.message })
+    throw error
+  }
+})
+
+export const taxRouter = {
+  categories: { list: listTaxCategoriesRoute },
+  presets: { list: listTaxPresetsRoute, use: applyTaxPresetRoute },
+}

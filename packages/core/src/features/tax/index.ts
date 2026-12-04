@@ -1,10 +1,20 @@
+export { type ApplyTaxPresetResult, applyTaxPreset } from "./applyTaxPreset"
 export { allocateOrderDiscount } from "./calc/allocateOrderDiscount"
 export { type Split, type SplitInput, splitGrossNet, splitLines } from "./calc/splitGrossNet"
+export {
+  TAX_PRESET_CATEGORY_NAMES,
+  TAX_PRESET_CODES,
+  TAX_PRESETS,
+  TAX_PRESETS_REVIEWED,
+  type TaxPreset,
+  type TaxPresetCode,
+} from "./presetData"
 export {
   pricesIncludeTaxDefault,
   seedTaxPreset,
   type TaxPresetCategory,
   taxPreset,
+  taxPresetCountries,
 } from "./presets"
 export { loadTaxConfig } from "./queries/loadTaxConfig"
 export { createTaxRegistry, type TaxRegistry, type TaxSnapshot } from "./registry/taxRegistry"

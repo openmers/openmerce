@@ -10,12 +10,13 @@ import { priceListsRouter } from "./price-lists"
 import { pricesRouter } from "./prices"
 import { productsRouter } from "./products"
 import { createSetup } from "./setup/create"
+import { setupTaxCountries } from "./setup/taxCountries"
 import { stockRouter } from "./stock"
 import { taxRouter } from "./tax"
 
 /** Admin router: same shape as the contract (`contract.admin`). */
 export const adminRouter = {
-  setup: { create: createSetup },
+  setup: { create: createSetup, taxCountries: setupTaxCountries },
   auth: { login, logout },
   me: getMe,
   channels: channelsRouter,

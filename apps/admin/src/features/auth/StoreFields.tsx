@@ -8,24 +8,16 @@ import {
   SelectValue,
   Switch,
 } from "@openmers/ui"
+import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
+import { orpc } from "../../lib/api"
 
 const currencies = ["USD", "EUR", "TRY", "GBP"]
 const languages = [
   { value: "en", label: "English" },
   { value: "tr", label: "Türkçe" },
 ]
-const countries = [
-  { value: "TR", label: "Türkiye" },
-  { value: "DE", label: "Germany" },
-  { value: "GB", label: "United Kingdom" },
-  { value: "FR", label: "France" },
-  { value: "NL", label: "Netherlands" },
-  { value: "US", label: "United States" },
-  { value: "ZZ", label: "Other" },
-]
-/** Countries whose preset prices include tax; the checkbox default follows the selection. */
-const taxIncluded = new Set(["TR", "DE", "GB", "FR", "NL"])
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" })
 
 function timezones(browser: string): string[] {
   // `supportedValuesOf` omits aliases such as `UTC` in some engines, so both are added explicitly.
@@ -69,12 +61,25 @@ function StoreSelect({
 /** Setup step 2: the default channel's store fields; step 3's country/tax fields are posted with the form. */
 export function StoreFields() {
   const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const [country, setCountry] = useState("US")
+  const [country, setCountry] = useState("ZZ")
   const [pricesIncludeTax, setPricesIncludeTax] = useState(false)
+  const taxCountries = useQuery(orpc.admin.setup.taxCountries.queryOptions())
+  const presets = taxCountries.data?.taxCountries ?? []
+  const countries = [
+    ...presets
+      .map((preset) => ({
+        value: preset.country,
+        label: regionNames.of(preset.country) ?? preset.country,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
+    { value: "ZZ", label: "Other" },
+  ]
 
   function pickCountry(next: string) {
     setCountry(next)
-    setPricesIncludeTax(taxIncluded.has(next))
+    setPricesIncludeTax(
+      presets.find((preset) => preset.country === next)?.pricesIncludeTax ?? false,
+    )
   }
 
   return (

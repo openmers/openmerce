@@ -2,6 +2,12 @@ import { taxCategories, taxRates, zoneMembers, zones } from "@openmers/db"
 import { type SQL, sql } from "drizzle-orm"
 import type { AtomicStatement, Platform } from "../../platform"
 import { newPublicId, PUBLIC_ID_PREFIXES } from "../ids"
+import {
+  TAX_PRESET_CATEGORY_NAMES,
+  TAX_PRESET_CODES,
+  TAX_PRESETS,
+  type TaxPreset,
+} from "./presetData"
 
 /** One category of a country preset; `rateBp` is basis points (20% = 2000). */
 export type TaxPresetCategory = {
@@ -11,54 +17,41 @@ export type TaxPresetCategory = {
   rateBp: number | null
 }
 
-const standard = (rateBp: number | null): TaxPresetCategory => ({
-  code: "standard",
-  name: "Standard",
-  rateBp,
-})
-const reduced = (rateBp: number): TaxPresetCategory => ({
-  code: "reduced",
-  name: "Reduced",
-  rateBp,
-})
-const superReduced = (rateBp: number): TaxPresetCategory => ({
-  code: "super_reduced",
-  name: "Super reduced",
-  rateBp,
-})
-
-/** Setup step 3 country presets (`08-isletme/07-kurulum-ve-tohum-veri` §2). */
-const PRESETS: Record<string, readonly TaxPresetCategory[]> = {
-  TR: [standard(2000), reduced(1000), superReduced(100)],
-  DE: [standard(1900), reduced(700)],
-  GB: [standard(2000), reduced(500)],
-  FR: [standard(2000), reduced(550)],
-  NL: [standard(2100), reduced(900)],
+function presetCategories(rates: TaxPreset["rates"]): TaxPresetCategory[] {
+  return TAX_PRESET_CODES.flatMap((code) => {
+    const rateBp = rates[code]
+    return rateBp === undefined ? [] : [{ code, name: TAX_PRESET_CATEGORY_NAMES[code], rateBp }]
+  })
 }
-
-/** Countries whose published prices normally include tax (the setup default). */
-const TAX_INCLUDED = new Set(["TR", "DE", "GB", "FR", "NL"])
 
 /** Categories of a preset; unknown country → only `standard`, no zone/rate. */
 export function taxPreset(country: string): readonly TaxPresetCategory[] {
-  return (
-    PRESETS[country.trim().toUpperCase()] ?? [
-      // shortcut: no rates for countries without a preset, the admin adds them later
-      { code: "standard", name: "Standard", rateBp: null },
-    ]
-  )
+  const preset = TAX_PRESETS[country.trim().toUpperCase()]
+  if (!preset) return [{ code: "standard", name: "Standard", rateBp: null }]
+  return presetCategories(preset.rates)
 }
 
 /** Setup default for the channel's `prices_include_tax`; unknown country → `false`. */
 export function pricesIncludeTaxDefault(country: string | undefined): boolean {
-  return country ? TAX_INCLUDED.has(country.trim().toUpperCase()) : false
+  if (!country) return false
+  return TAX_PRESETS[country.trim().toUpperCase()]?.pricesIncludeTax ?? false
 }
 
-function zoneIdByPublicId(publicId: string): SQL {
+/** Countries offered by the setup and admin preset pickers, sorted by ISO code. */
+export function taxPresetCountries(): { country: string; pricesIncludeTax: boolean }[] {
+  return Object.keys(TAX_PRESETS)
+    .sort()
+    .map((country) => ({
+      country,
+      pricesIncludeTax: TAX_PRESETS[country]?.pricesIncludeTax ?? false,
+    }))
+}
+
+export function zoneIdByPublicId(publicId: string): SQL {
   return sql`(SELECT ${zones.id} FROM ${zones} WHERE ${zones.publicId} = ${publicId})`
 }
 
-function taxCategoryIdByCode(code: string): SQL {
+export function taxCategoryIdByCode(code: string): SQL {
   return sql`(SELECT ${taxCategories.id} FROM ${taxCategories} WHERE ${taxCategories.code} = ${code})`
 }
 
@@ -80,7 +73,7 @@ export async function seedTaxPreset(
   if (missing.length === 0) return []
 
   const stmts: AtomicStatement[] = []
-  const hasZone = Object.hasOwn(PRESETS, countryCode)
+  const hasZone = Object.hasOwn(TAX_PRESETS, countryCode)
   let zoneId: SQL | null = null
   if (hasZone) {
     const zonePublicId = newPublicId(PUBLIC_ID_PREFIXES.zones)

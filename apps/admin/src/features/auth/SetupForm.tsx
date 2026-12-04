@@ -24,7 +24,7 @@ export function SetupForm() {
           currency: values.currency ?? "USD",
           lang: values.lang ?? "en",
           timezone: values.timezone ?? "UTC",
-          country: values.country ?? "US",
+          country: values.country ?? "ZZ",
           pricesIncludeTax: values.pricesIncludeTax === "true",
         },
       }),

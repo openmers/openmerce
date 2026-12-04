@@ -21,6 +21,8 @@ const messageSchema = z.object({
   role: z.enum(["user", "assistant"]),
   text: z.string().nullable(),
   reasoning: z.string().nullable(),
+  /** At least one undoable write call was made at or after this turn (checkpoint). */
+  undoable: z.boolean(),
 })
 
 const toolCallSchema = z.object({
@@ -68,6 +70,19 @@ export const adminAgentSend = adminProcedure("agent:use")
   .input(z.object({ sessionId: id, text: z.string().trim().min(1).max(8000) }))
   .output(z.object({ ok: z.literal(true) }))
 
+/**
+ * Reverts every not-yet-undone write of the checkpoint started by `messageSeq`, newest first, through the
+ * normal procedures with `version` checks (§5). Refuses while the loop runs.
+ */
+export const adminAgentUndo = adminProcedure("agent:use")
+  .input(z.object({ sessionId: id, messageSeq: z.number().int().min(1) }))
+  .output(
+    z.object({
+      undone: z.number().int(),
+      skipped: z.array(z.object({ publicId: z.string(), reason: z.string() })),
+    }),
+  )
+
 /** Live loop events of a session; ends with `done` (immediately if no loop is running). */
 export const adminAgentEvents = adminProcedure("agent:use")
   .input(z.object({ sessionId: id }))
@@ -82,4 +97,5 @@ export const adminAgent = {
   },
   send: adminAgentSend,
   events: adminAgentEvents,
+  undo: adminAgentUndo,
 }

@@ -1,16 +1,24 @@
 import { type AgentToolMeta, getAgentTool } from "@openmers/contract"
 import { ORPCError } from "@orpc/server"
 import type { ToolDef } from "../providers/types"
+import { enforceDraft } from "./draft"
+import type { Invoke } from "./invoke"
 import { toolParameters, truncate } from "./schema"
+import { captureUndo, readBefore, type UndoRecord } from "./undo"
+
+export type { Invoke } from "./invoke"
 
 type Proc = { "~orpc": { meta: Record<PropertyKey, unknown>; inputSchema?: unknown } }
 
 export type AgentTool = { name: string; path: string[]; risk: AgentToolMeta["risk"]; def: ToolDef }
 
-/** Calls the real procedure at `path` with the user's own context (permissions apply). */
-export type Invoke = (path: readonly string[], input: unknown) => Promise<unknown>
-
-export type ToolResult = { ok: boolean; content: string; summary: string }
+export type ToolResult = {
+  ok: boolean
+  content: string
+  summary: string
+  /** Set for write calls: the reversal payload, or `null` when the call cannot be undone. */
+  undo?: UndoRecord | null
+}
 
 /**
  * Agent tools generated from the Admin contract: only procedures with `agentTool` meta (allow list).
@@ -63,17 +71,35 @@ export async function runTool(
 ): Promise<ToolResult> {
   const tool = tools.find((t) => t.name === name)
   if (!tool) return fail("UNKNOWN_TOOL", `no tool named ${name}`)
-  // shortcut: step 1 exposes read tools only; write/approval handling arrives with the write tools.
-  if (tool.risk !== "read") return fail("NOT_ALLOWED", "only read tools run in this version")
+  // shortcut: destructive/money/external calls need approval cards (step 3); until then they never run.
+  if (tool.risk !== "read" && tool.risk !== "write") {
+    return fail("NOT_ALLOWED", "this tool needs human approval and is not available yet")
+  }
   let input: unknown
   try {
     input = args.trim() ? JSON.parse(args) : {}
   } catch {
     return fail("INVALID_INPUT", "arguments are not valid JSON")
   }
+  if (tool.risk === "write") {
+    const guarded = enforceDraft(tool.name, input)
+    if ("error" in guarded)
+      return fail(guarded.error, "the agent cannot publish; save a draft instead")
+    input = guarded.input
+  }
   try {
+    const before = tool.risk === "write" ? await readBefore(tool.name, invoke, input) : null
     const data = await invoke(tool.path, input)
-    return { ok: true, content: JSON.stringify({ data: truncate(data) }), summary: summarize(data) }
+    if (tool.risk !== "write") {
+      return {
+        ok: true,
+        content: JSON.stringify({ data: truncate(data) }),
+        summary: summarize(data),
+      }
+    }
+    const undo = captureUndo(tool.name, input, before, data)
+    const summary = undo ? summarize(data) : `${summarize(data)} (not undoable)`
+    return { ok: true, content: JSON.stringify({ data: truncate(data) }), summary, undo }
   } catch (error) {
     if (error instanceof ORPCError) return fail(error.code, error.message)
     return fail("INTERNAL", "the tool failed")

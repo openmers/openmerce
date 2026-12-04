@@ -103,6 +103,7 @@ describe("sqlite_master", () => {
       "0018_read-model.sql",
       "0019_product-status.sql",
       "0020_agent.sql",
+      "0021_agent-undo.sql",
     ])
   })
 })

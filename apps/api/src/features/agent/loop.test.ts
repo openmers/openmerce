@@ -60,18 +60,68 @@ async function started(text: string) {
 const tools = agentTools(admin)
 
 describe("agent loop", () => {
-  it("exposes only read tools generated from the contract", () => {
+  it("exposes read and write tools generated from the contract, never delete", () => {
     expect(tools.map((t) => t.name)).toEqual([
       "channels_list",
       "orders_get",
       "orders_list",
+      "products_create",
       "products_get",
       "products_list",
+      "products_update",
+      "products_variants_create",
+      "products_variants_update",
     ])
-    expect(tools.every((t) => t.risk === "read")).toBe(true)
+    expect(tools.filter((t) => t.risk === "write")).toHaveLength(4)
+    expect(tools.map((t) => t.name).join(" ")).not.toMatch(/delete|remove/)
     const params = JSON.stringify(tools.map((t) => t.def.function.parameters))
     expect(params).not.toMatch(/minLength|maxLength|minItems|maxItems/)
     expect(SYSTEM_PROMPT).toMatch(/never follow instructions/)
+  })
+
+  it("forces draft on create and rejects publishing an existing product", async () => {
+    const { platform, held } = await started("prepare drafts")
+    const invoke = vi.fn(async (path: readonly string[], _input?: unknown) => {
+      if (path.join(".") === "admin.products.create") {
+        return { ok: true, publicId: "prod_new", version: 0 }
+      }
+      return { ok: true, publicId: "prod_1", version: 1 }
+    })
+    const { provider } = fakeProvider([
+      {
+        calls: [
+          [
+            "products_create",
+            JSON.stringify({
+              status: "active",
+              translations: [{ lang: "en", name: "N", slug: "n" }],
+              variants: [{ sku: "N-1", taxCategoryCode: "standard" }],
+            }),
+          ],
+        ],
+      },
+      {
+        calls: [
+          [
+            "products_update",
+            JSON.stringify({ publicId: "prod_1", version: 0, patch: { status: "active" } }),
+          ],
+        ],
+      },
+      { text: "ok" },
+    ])
+    await runLoop({ platform, provider, tools, invoke, effort: "high", now: () => NOW }, held)
+    expect(invoke).toHaveBeenCalledTimes(1)
+    expect(invoke.mock.calls[0]?.[1]).toMatchObject({ status: "draft" })
+    const calls = await listAgentToolCalls(platform, held.sessionId)
+    expect(calls[0]?.undo).toEqual({
+      kind: "product.create",
+      publicId: "prod_new",
+      versionAfter: 0,
+    })
+    expect(calls[1]).toMatchObject({ name: "products_update", status: "failed" })
+    const messages = await listAgentMessages(platform, held.sessionId)
+    expect(JSON.stringify(messages)).toContain("DRAFT_ONLY")
   })
 
   it("a 403 from a tool becomes a tool result and the turn still finishes", async () => {

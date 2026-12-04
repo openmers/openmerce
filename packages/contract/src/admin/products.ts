@@ -178,11 +178,15 @@ export const productUpdateInputSchema = z.object({
 
 /** `admin.products.create`: product + translations + options + variants in one `atomic()`; no price/stock. */
 export const adminProductsCreate = adminProcedure("products:write")
+  .meta(
+    agentTool({ risk: "write", summary: "Create a draft product with translations and variants." }),
+  )
   .input(productCreateInputSchema)
   .output(writeResultSchema)
 
 /** `admin.products.update`: conditional on `version`; 409 `CONFLICT` on conflict. */
 export const adminProductsUpdate = adminProcedure("products:write")
+  .meta(agentTool({ risk: "write", summary: "Update fields or translations of a draft product." }))
   .input(productUpdateInputSchema)
   .output(writeResultSchema)
 
@@ -192,10 +196,12 @@ export const adminProductsDelete = adminProcedure("products:delete")
   .output(writeResultSchema)
 
 export const adminVariantsCreate = adminProcedure("products:write")
+  .meta(agentTool({ risk: "write", summary: "Add a variant to a product." }))
   .input(z.object({ productPublicId: z.string().min(1).max(64), variant: variantInputSchema }))
   .output(writeResultSchema)
 
 export const adminVariantsUpdate = adminProcedure("products:write")
+  .meta(agentTool({ risk: "write", summary: "Update a product variant." }))
   .input(
     z.object({
       publicId: z.string().min(1).max(64),

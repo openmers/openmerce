@@ -89,6 +89,9 @@ export const agentToolCalls = sqliteTable(
     risk: text("risk", { enum: ["read", "write", "destructive", "money", "external"] }).notNull(),
     status: text("status", { enum: agentToolCallStatuses }).notNull(),
     resultSummary: text("result_summary"),
+    // What the checkpoint undo needs to reverse this call (kind + ids + before-image); null = not undoable.
+    undo: text("undo", { mode: "json" }),
+    undoneAt: integer("undone_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

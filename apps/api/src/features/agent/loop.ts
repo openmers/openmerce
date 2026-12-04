@@ -5,6 +5,7 @@ import {
   type Platform,
   recordAgentToolCall,
   releaseAgentSession,
+  setAgentToolUndo,
 } from "@openmers/core"
 import { type AgentEvent, publish as busPublish } from "./bus"
 import { SYSTEM_PROMPT } from "./prompt"
@@ -94,6 +95,9 @@ export async function runLoop(deps: LoopDeps, held: Held): Promise<"idle" | "err
           { callId: call.id, status: result.ok ? "done" : "failed", resultSummary: result.summary },
           deps.now(),
         )
+        if (result.ok && result.undo !== undefined) {
+          await setAgentToolUndo(p, held, { callId: call.id, undo: result.undo }, deps.now())
+        }
         const content = { role: "tool", tool_call_id: call.id, content: result.content }
         await appendAgentMessage(p, held, { role: "tool", content }, deps.now())
         emit({ type: "step" })

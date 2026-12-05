@@ -1,3 +1,4 @@
+import { captureLogs } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
 import {
   commerceHarness,
@@ -18,6 +19,8 @@ const orders = (h: Harness) => h.one<number>("SELECT count(*) FROM orders")
 describe("shop checkout", () => {
   it("guest purchase: one order with totals and number, reachable with the otk_ token", async () => {
     const h = await commerceHarness(closers)
+    const logs = captureLogs()
+    closers.push(logs.restore)
     const c = h.client()
     const cart = await c.call("shop/cart/addLine", { variant: h.variant, quantity: 2 })
     expect(cart.status).toBe(200)
@@ -53,6 +56,7 @@ describe("shop checkout", () => {
     expect(h.one<number>("SELECT count(*) FROM customers WHERE email = 'guest@example.com'")).toBe(
       1,
     )
+    logs.expectNoPersonalData()
   })
 
   it("signed-in purchase with a confirm-to-place method lists only own orders", async () => {

@@ -1,8 +1,8 @@
 # Belgeler (sipariş özeti, paketleme listesi, fiş)
 
-Çekirdek `documents` servisi. Resmî fatura bu belgede değil, e-fatura built-in app'indedir ([../09-built-in-apps/01-e-fatura.md](../09-built-in-apps/01-e-fatura.md)). Karar gerekçesi ve platform karşılaştırması: [../04-genisletme/06-eklenti-ornekleri-karar-tablosu.md](../04-genisletme/06-eklenti-ornekleri-karar-tablosu.md).
+Çekirdek `documents` servisi. Resmî fatura bu belgede değil, e-fatura built-in app'indedir ([../09-built-in-apps/01-e-fatura.md](../09-built-in-apps/01-e-fatura.md)). Karar gerekçesi ve referans platform karşılaştırması: [../04-genisletme/06-eklenti-ornekleri-karar-tablosu.md](../04-genisletme/06-eklenti-ornekleri-karar-tablosu.md).
 
-platform eklentisi: fatura ve irsaliye PDF'i; belge **saklanmaz**, her görüntülemede siparişten yeniden üretilir; numaralama otomatik, desenli (`ABC123{invoice_number}`) veya zorunlu sayı; çok dilli; otomatik e-posta ve premium şablonlar ücretlidir. Zayıf nokta: sipariş değişirse eski fatura da değişir.
+Referans platform eklentisi: fatura ve irsaliye PDF'i; belge **saklanmaz**, her görüntülemede siparişten yeniden üretilir; numaralama otomatik, desenli (`ABC123{invoice_number}`) veya zorunlu sayı; çok dilli; otomatik e-posta ve premium şablonlar ücretlidir. Zayıf nokta: sipariş değişirse eski fatura da değişir.
 
 Kararlar:
 

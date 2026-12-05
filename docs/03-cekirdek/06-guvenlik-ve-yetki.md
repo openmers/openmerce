@@ -20,7 +20,7 @@
 
 ## Roller ve izinler
 
-platform modeli:
+Referans platform modeli:
 
 - **İzin** = `<varlık>:<eylem>` (`orders:read`, `orders:write`, `products:delete`, `settings:write`, `companies:approve`, `quotes:offer`, `approvals:decide` …). Built-in app'ler kendi izinlerini tanımlar.
 - **Rol** = izin kümesi. Roller **kanal başına** atanır: bir yönetici B2B kanalında sipariş yöneticisi, B2C kanalında yalnızca okuyucu olabilir.

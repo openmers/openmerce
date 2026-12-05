@@ -1,6 +1,6 @@
 # Veri taşıma (başka platformdan geçiş)
 
-Hedef: platform, WooCommerce, platform ve benzeri bir mağazayı, satışı durdurmadan ve arama motoru sıralamasını kaybetmeden OpenMers'e taşımak.
+Hedef: WooCommerce ve benzeri yaygın bir platformdaki mağazayı, satışı durdurmadan ve arama motoru sıralamasını kaybetmeden OpenMers'e taşımak.
 
 > Kaynak platformların API ve dışa aktarma biçimleri bu oturumda doğrulanmadı; her bağlayıcı yazılırken kendi belgesinden teyit edilir.
 
@@ -37,7 +37,7 @@ Taşınmayanlar: tema, uygulama verileri, ödeme sağlayıcısında saklı kartl
 
 - **Parolalar:** kaynak platformlar parola özetlerini vermez veya uyumsuz algoritma kullanır. Müşteriler parolasız içe aktarılır; ilk girişte "parolanızı belirleyin" e-postası (tek kullanımlık kod) alırlar. Toplu duyuru e-postası isteğe bağlıdır.
 - **Tarihsel siparişler:** `orders.importHistorical` siparişi `source = import` ile yazar; **stok düşmez, ödeme kaydı sağlayıcıya bağlanmaz, outbox olayı üretmez** (müşteriye e-posta, ERP'ye sipariş, Pixel'e dönüşüm gitmez). Raporlara dahil edilip edilmeyeceği ayardır. İade bu siparişlerde yalnızca elle kayıt olarak yapılabilir.
-- **Kimlikler:** kaynak kimlikleri `external_refs`'e yazılır (`kaynak = platform` vb.); taşıma tekrar çalıştırıldığında aynı kayıt güncellenir, çift oluşmaz.
+- **Kimlikler:** kaynak kimlikleri `external_refs`'e yazılır (`kaynak = woocommerce` vb.); taşıma tekrar çalıştırıldığında aynı kayıt güncellenir, çift oluşmaz.
 - **Pazarlama izni:** kaynakta izin kaydı (zaman, kaynak) varsa taşınır; yoksa müşteri **izinsiz** sayılır.
 - **SEO:** her eski ürün, koleksiyon, sayfa ve yazı adresi için 301. Doğrulayıcı, kaynak site haritasındaki her adresin bir karşılığı olduğunu denetler ve eksikleri listeler.
 - **Sipariş numarası:** yeni siparişler eski numaralarla çakışmasın diye sayaç, içe aktarılan en büyük numaradan sonra başlar veya önek alır.
@@ -61,9 +61,9 @@ Taşınmayanlar: tema, uygulama verileri, ödeme sağlayıcısında saklı kartl
 ## 6. Bağlayıcı sırası
 
 1. Ortak ara biçim + CSV dönüştürücü + doğrulayıcı + yükleyici.
-2. platform (en yaygın geçiş kaynağı; dışa aktarma biçimi bilinir).
+2. WooCommerce (en yaygın geçiş kaynağı; dışa aktarma biçimi bilinir).
 3. WooCommerce.
-4. platform ve yerli altyapılar (Ticimax, IdeaSoft, T-Soft): erişim yöntemleri platforma göre değişir; çoğunda XML besleme veya CSV ile başlanır.
+3. Yerli altyapılar (Ticimax, IdeaSoft, T-Soft): erişim yöntemleri platforma göre değişir; çoğunda XML besleme veya CSV ile başlanır.
 
 ## 7. Test
 

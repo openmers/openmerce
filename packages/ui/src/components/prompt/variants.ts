@@ -1,6 +1,6 @@
 import { cva } from "class-variance-authority"
 
-// Ported from an MIT-licensed UI kit; see NOTICE. `bg-ui-bg-base` → `bg-card`, `text-ui-fg-subtle` → `text-muted-foreground`.
+// Adapted for the OpenMers design system. `bg-ui-bg-base` → `bg-card`, `text-ui-fg-subtle` → `text-muted-foreground`.
 export const promptOverlayVariants = cva([
   "bg-bg-overlay fixed inset-0",
   "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",

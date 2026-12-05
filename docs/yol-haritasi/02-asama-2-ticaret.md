@@ -37,7 +37,7 @@
   - `integration-tests/core/__tests__/channels/syncPrices.test.ts`: farklı para birimine yazmaz.
   - `integration-tests/api/__tests__/shop/channelHost.test.ts`: bilinmeyen `Host` → 404, istek sorgu turu sayacı kanal çözümlemede 0.
 - **Bitti sayılır:** varsayılan kanal tohumla gelir ve silme reddedilir; kanal çözümlemesi tur sayacında 0 veritabanı turu; bilinmeyen alan adı testi 404; fiyatsız varyant `no_price` döner.
-- **Açık sorular / riskler:** ATLANANLAR bölüm "Core Concepts" (4): kanal–varyant atama kuralı platform'dan alındı, B2B fiyat senkronuyla (`06-b2c-b2b/03`) çakışması kontrol edilmedi. Self-host Caddy isteğe bağlı sertifika için "izinli alan adı listesi" ucu hangi pakette (api mi, deploy mu) belirsiz. Çok kiracılı SaaS kanalla değil ayrı DB ile; kiracı yönlendirmesi bu maddenin dışında.
+- **Açık sorular / riskler:** ATLANANLAR bölüm "Core Concepts" (4): kanal–varyant atama kuralı referans platformdan alındı, B2B fiyat senkronuyla (`06-b2c-b2b/03`) çakışması kontrol edilmedi. Self-host Caddy isteğe bağlı sertifika için "izinli alan adı listesi" ucu hangi pakette (api mi, deploy mu) belirsiz. Çok kiracılı SaaS kanalla değil ayrı DB ile; kiracı yönlendirmesi bu maddenin dışında.
 
 ---
 
@@ -347,7 +347,7 @@
   - `stats.test.ts`: çift/sırasız olay aynı toplam. `session.test.ts`: ticari olmayan grup `version` artırmaz.
   - `anonymize.test.ts`, `merge.test.ts`, `export.test.ts` (izinsiz yönetici red, süresi dolan bağlantı 404, kişisel alanlar seçilmedikçe yok), `consents.test.ts` (yalnız ekleme, izinsize pazarlama olayı yok), `integration-tests/api/__tests__/admin/customersPii.test.ts` (maskeli e-posta, açılma denetimde).
 - **Bitti sayılır:** bölüm 16'daki 13 test maddesinin hepsi yeşil; vitrin isteğinde müşteri sorgusu 0 (tur sayacı); admin listesi sipariş tablosunu taramıyor (`EXPLAIN QUERY PLAN`); log çıktısında e-posta deseni yok.
-- **Açık sorular / riskler:** ATLANANLAR satır 19-25: platform "Amount spent" formülü, VUK 5 / TTK 10 yıl çelişkisi (`retention.invoice_years`), mesafeli satış ve imha tutanağı süreleri, platform davranışı, İYS API'si, platform olay listesi, sınırların (20/20/12/50) ölçümsüz olması. Doğrulama öncesi "`disabled`-benzeri kısıtlı durum" ayrı bir `state` değeri mi belirsiz. `merged_into` ve "yasal tutma" alanları bölüm 2 tablo listesinde yok; şemaya eklenmeli.
+- **Açık sorular / riskler:** ATLANANLAR satır 19-25: yaygın platform "Amount spent" formülü, VUK 5 / TTK 10 yıl çelişkisi (`retention.invoice_years`), mesafeli satış ve imha tutanağı süreleri, yerli platform davranışı, İYS API'si, referans platform olay listesi, sınırların (20/20/12/50) ölçümsüz olması. Doğrulama öncesi "`disabled`-benzeri kısıtlı durum" ayrı bir `state` değeri mi belirsiz. `merged_into` ve "yasal tutma" alanları bölüm 2 tablo listesinde yok; şemaya eklenmeli.
 
 ---
 

@@ -2,7 +2,7 @@
 
 Çekirdek tablolarına veri iliştirmenin iki yolu vardır. İkisi de şema değişikliği gerektirmez.
 
-| | `custom_fields` (platform) | `metadata` / `private_metadata` (platform) |
+| | `custom_fields` (tipli) | `metadata` / `private_metadata` (serbest) |
 |---|---|---|
 | Tanım | Kodda, Zod şemasıyla (`store.config.ts` veya built-in app) | Tanımsız anahtar-değer |
 | Tip güvenliği | Var; API sözleşmesine ve admin formuna girer | Yok (metin) |
@@ -13,7 +13,7 @@
 ## 1. Özel alanlar
 
 - Desteklenen varlıklar: ürün, varyant, koleksiyon, müşteri, şirket, adres, sipariş, sipariş satırı, kanal, teklif.
-- Saklama: varlık tablosundaki tek `custom_fields` JSON sütunu. platform her alan için sütun açar; biz açmıyoruz, çünkü built-in app eklemek D1'de migration zorlamasın.
+- Saklama: varlık tablosundaki tek `custom_fields` JSON sütunu. Referans platform her alan için sütun açar; biz açmıyoruz, çünkü built-in app eklemek D1'de migration zorlamasın.
 - Alan `index: true` ise migration üreteci `json_extract` üzerine ifade indeksi ekler; yalnızca bu alanlar filtrelenebilir.
 - Alan `public: true` ise okuma modeline (indeksleme anında) kopyalanır; vitrin bunu ek sorgu olmadan alır.
 - Çevrilebilir özel alan `translations` tablosundaki JSON sütununda durur.

@@ -2,11 +2,11 @@
 
 Çekirdek modül: müşteri kaydı, adres defteri, gruplar (elle ve kural tabanlı), etiket/not, izinler, toplam istatistikleri, birleştirme, dışa aktarma ve kişisel veri akışları. Şirket (B2B) ilişkisi bu modülün dışındadır: [../06-b2c-b2b/02-sirket-hesaplari.md](../06-b2c-b2b/02-sirket-hesaplari.md).
 
-> **Kaynak.** platform'nın Customers belgeleri (kullanıcı kılavuzu: müşteriler, yönetim, gruplar; Customer modülü ve veri modelleri) 2026-11-12'de okundu ✅. platform'nın olay listesi ve diğer modüllerle bağları okunan sayfalarda yoktu. Türkiye'deki ticari ileti izni (İYS) ve KVKK sonuçları **doğrulanmadı** ⚠️.
+> **Kaynak.** referans platformun Customers belgeleri (kullanıcı kılavuzu: müşteriler, yönetim, gruplar; Customer modülü ve veri modelleri) 2026-11-12'de okundu ✅. Referans platformun olay listesi ve diğer modüllerle bağları okunan sayfalarda yoktu. Türkiye'deki ticari ileti izni (İYS) ve KVKK sonuçları **doğrulanmadı** ⚠️.
 
-## 1. platform'dan alınan ve alınmayan
+## 1. Referans platformdan alınan ve alınmayan
 
-| platform | OpenMers | Neden |
+| Referans platform | OpenMers | Neden |
 |---|---|---|
 | Müşteri alanları: ad, soyad, e-posta, telefon, şirket adı, `metadata`, `created_by` | Aynı + `locale`, `source`, `state`, `email_verified_at`, `custom_fields`, `private_metadata` | Pazarlama ve operasyon için gerekli; B2B şirket ayrı |
 | **Misafir ve üye iki ayrı kayıt**: aynı e-postayla kayıtta ikinci `Customer` satırı, `has_account` yalnızca oluşturmada atanır, siparişleri taşımak için "sahiplik devri" ve müşteri onayı gerekir | **Tek kayıt, e-posta başına**. Hesap = `user_id` dolu olması. Misafir alışveriş sonradan kayıtta aynı satırı kullanır | Mükerrer müşteri, bölünmüş sipariş geçmişi ve istatistik sorunlarını baştan engeller |
@@ -206,18 +206,18 @@ Siparişler, adres defteri, abonelikler, iade talebi, izin yönetimi, veri indir
 Verilen kararlar:
 1. **Akıllı grup güncelleme:** olay anında (ilgili müşteri için) **ve** gecelik toplu iş (zamana bağlı kurallar için). Bölüm 5.2'deki tablo bunu zaten uygular.
 2. **İYS:** çekirdekte değil, `ConsentRegistry` portunu uygulayan **built-in app**. Çekirdek yalnızca `consent.changed` olayını ve portu sağlar ([../04-genisletme/02-built-in-apps.md](../04-genisletme/02-built-in-apps.md)). **v1 kapsamında**, belge: [../09-built-in-apps/05-iys.md](../09-built-in-apps/05-iys.md); ⚠️ İYS API'si doğrulanmadı.
-3. **Harcama:** platform'ın "Amount spent" mantığı izlenir: müşterinin ödenen sipariş toplamı (vergi ve kargo dahil), iadeler düşülmüş **net** tutar, para birimi başına. Tabloda `total_paid` ve `total_refunded` ayrı saklanır, arayüz ve `total_paid` kuralı net değeri (`paid - refunded`) kullanır. ⚠️ platform'ın tam hesabı (kargo/vergi/iade dahil mi) bu oturumda doğrulanmadı; farklıysa yalnızca gösterim formülü değişir, şema değişmez.
+3. **Harcama:** Yaygın platformlardaki "Amount spent" mantığı izlenir: müşterinin ödenen sipariş toplamı (vergi ve kargo dahil), iadeler düşülmüş **net** tutar, para birimi başına. Tabloda `total_paid` ve `total_refunded` ayrı saklanır, arayüz ve `total_paid` kuralı net değeri (`paid - refunded`) kullanır. ⚠️ Bu hesabın ayrıntısı (kargo/vergi/iade dahil mi) bu oturumda doğrulanmadı; farklıysa yalnızca gösterim formülü değişir, şema değişmez.
 4. **Etiketler:** serbest metin + otomatik tamamlama. Kaydedilirken kırpılır ve küçük harfe normalize edilir (yazım farkı çoğalmasın); yönetici etiketi yeniden adlandırabilir veya başka etiketle birleştirebilir (toplu iş). Önceden tanımlı kapalı liste yoktur, çünkü günlük kullanımı yavaşlatır.
 
 ### 17.1 Saklama ve anonimleştirme sonrası kalan alanlar
 
-platform yaklaşımı (kaynak: platform yardım merkezi ve geliştirici değişiklik günlüğü): silme talebinde yalnızca kişisel veri (ad, adres vb.) silinir; ne satıldığı, satış zamanı ve sipariş tutarı gibi kişisel olmayan veri kalır. Önceki 180 günlük bekletme 23 Mart 2026'dan itibaren kalktı; talep 10 gün sonra işlenir, bu sürede iptal edilebilir. platform'ın kendi silme/saklama davranışını bulamadım ⚠️.
+Yaygın platform yaklaşımı: silme talebinde yalnızca kişisel veri (ad, adres vb.) silinir; ne satıldığı, satış zamanı ve sipariş tutarı gibi kişisel olmayan veri kalır. Önceki 180 günlük bekletme 23 Mart 2026'dan itibaren kalktı; talep 10 gün sonra işlenir, bu sürede iptal edilebilir. Yerli platformların kendi silme/saklama davranışını bulamadım ⚠️.
 
 OpenMers kuralı:
 - **Silinir:** e-posta, ad, telefon, müşteri adresleri, etiket/not kişisel metni, kişisel özel alanlar.
 - **Kalır (kişisel olmayan):** sipariş kalemleri, tutarlar, vergi, tarihler, durum, kanal, ülke/il düzeyi.
 - **Kalır (yasal saklama):** fatura/e-arşiv belgesi ve faturadaki alıcı bilgisi, saklama süresi dolana kadar, erişimi yalnızca muhasebe iznine bağlı; süre dolunca zamanlanmış işle anonimleştirilir. Süre ayardır (`retention.invoice_years`, varsayılan 10 ⚠️). Kaynaklar VUK için 5, TTK için 10 yıl diyor; çelişki var, hukukçuyla netleştirilmeli.
-- Silme talebi 10 gün bekler ve iptal edilebilir (platform gibi); dava/denetim varsa mağaza "yasal tutma" işareti koyabilir, anonimleştirme durur.
+- Silme talebi 10 gün bekler ve iptal edilebilir (yaygın yaklaşımda olduğu gibi); dava/denetim varsa mağaza "yasal tutma" işareti koyabilir, anonimleştirme durur.
 - Her imha `customer_merges` benzeri bir imha kaydına yazılır, kayıt en az 3 yıl saklanır (KVKK imha yönetmeliği, ikincil kaynak ⚠️).
 
 Doğrulanmayan: VUK/TTK süreleri, mesafeli satış kayıtları için süre, KVKK imha tutanağı süresi (resmi metinlerden kontrol edilmeli).

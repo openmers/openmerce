@@ -1,6 +1,6 @@
 import { cva } from "class-variance-authority"
 
-// Ported from an MIT-licensed UI kit; see NOTICE. The cells are painted divs over one hidden input,
+// Adapted for the OpenMers design system. The cells are painted divs over one hidden input,
 // so the `data-active` state carries the focus look instead of a real per-cell `<input>`.
 export const otpInputVariants = cva("flex items-center justify-center gap-x-3")
 

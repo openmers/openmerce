@@ -2,7 +2,7 @@
 
 ## 1. Ödeme yöntemi
 
-platform modeli: **ödeme yöntemi** = admin'de tanımlanan kayıt (`ad`, kanal, sıra) + bir `PaymentEligibilityChecker` + bir `PaymentHandler`, ikisi de argümanlarıyla. Aynı işleyiciden farklı ayarlarla birden çok yöntem olabilir (ör. iyzico tek çekim, iyzico taksit).
+Referans platform modeli: **ödeme yöntemi** = admin'de tanımlanan kayıt (`ad`, kanal, sıra) + bir `PaymentEligibilityChecker` + bir `PaymentHandler`, ikisi de argümanlarıyla. Aynı işleyiciden farklı ayarlarla birden çok yöntem olabilir (ör. iyzico tek çekim, iyzico taksit).
 
 | İşleyici | Tür | Kesinleşme |
 |---|---|---|
@@ -56,7 +56,7 @@ Siparişin ödeme durumu bu kayıtlardan **türetilir** ([07-siparis.md](07-sipa
 - **Sağlayıcı panelinden:** webhook ile kümülatif tutar olarak senkronize edilir, kısmi iadeler dahil.
 - **Elle kayıt:** havale ile geri ödeme gibi durumlarda sağlayıcıya dokunmadan işaretlenir.
 
-İade defteri değişmezleri (platform incelemesinden, 2026-11-13):
+İade defteri değişmezleri (yerel platform incelemesinden, 2026-11-13):
 - Her `refunds` satırı **delta** tutar taşır; ödeme başına iki toplam ayrı tutulur: `provider_refunded` (sağlayıcı olaylarından MUTLAK, tekrar/sırasız etkisiz) ve `external_refunded` (elle kayıt, EKLEMELİ). Ödemenin toplam iadesi ikisinin toplamıdır ve `payments.amount`'u aşamaz; aşım veritabanı koşuluyla engellenir (`UPDATE ... WHERE provider_refunded + external_refunded + :yeni <= amount`), uygulama kontrolüyle değil. Aynı koşul yarışan iki yöneticiye karşı da korur.
 - Yönetici iadesi `idempotency_key` taşır (çift tıklama/yeniden gönderim tek iade); sağlayıcıya da aynı anahtar iletilir. Anahtar `refunds`'ta benzersizdir.
 - `(provider, provider_refund_id)` ve `(payment_id, provider_event_id)` benzersizdir.

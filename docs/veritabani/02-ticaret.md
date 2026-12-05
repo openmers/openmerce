@@ -272,7 +272,7 @@ Kaynak: `docs/03-cekirdek/03-veri-kurallari.md`, `.claude/skills/database/openme
 | ad | tür | boş olabilir mi | açıklama |
 |---|---|---|---|
 | `id` | INTEGER | hayır | PK |
-| `product_id` | INTEGER FK `products` | hayır | (karar: seçenek ürüne özeldir, platform `ProductOptionGroup` modeli; paylaşımlı küme v1 dışı) |
+| `product_id` | INTEGER FK `products` | hayır | (karar: seçenek ürüne özeldir, referans platform `ProductOptionGroup` modeli; paylaşımlı küme v1 dışı) |
 | `code` | TEXT | hayır | `size`, `color` (karar: içe aktarma ve ERP kodla eşler) |
 | `position` | INTEGER | hayır | gösterim sırası (karar) |
 | `created_at`, `updated_at` | INTEGER | hayır | (karar: ortak kural) |
@@ -353,7 +353,7 @@ Kaynak: `docs/03-cekirdek/03-veri-kurallari.md`, `.claude/skills/database/openme
 | `public_id` | TEXT | hayır | `col_` |
 | `parent_id` | INTEGER FK self | evet | ağaç yapısı |
 | `position` | INTEGER | hayır | kardeşler arası sıra (karar) |
-| `filters` | TEXT (JSON) | evet | `CollectionFilter` operasyonları `[{code, args}]`; elle üyelik de bir operasyondur (`variantIds` / `productIds` argümanlı) (karar: veri kuralları bölüm 9 "operasyon argümanları" JSON; elle üyelik platform'daki gibi filtre, ayrı tablo yok) |
+| `filters` | TEXT (JSON) | evet | `CollectionFilter` operasyonları `[{code, args}]`; elle üyelik de bir operasyondur (`variantIds` / `productIds` argümanlı) (karar: veri kuralları bölüm 9 "operasyon argümanları" JSON; elle üyelik referans platformdaki gibi filtre, ayrı tablo yok) |
 | `inherit_filters` | INTEGER (bool) | hayır | varsayılan 1 |
 | `indexable_filters` | TEXT (JSON) | evet | temiz adresle indekslenecek filtreler, koleksiyon başına ayar (karar: 14 bölüm 1 koleksiyon ayarı, birlikte okunur) |
 | `robots` | TEXT | evet | boşsa kanal şablonu (karar: 14 bölüm 3; çevrilebilir SEO alanları `collection_translations`'ta) |
@@ -929,7 +929,7 @@ Kaynak: `docs/03-cekirdek/03-veri-kurallari.md`, `.claude/skills/database/openme
 | ad | tür | boş olabilir mi | açıklama |
 |---|---|---|---|
 | `id` | INTEGER | hayır | PK |
-| `code` | TEXT | hayır | benzersiz yöntem kodu; vitrin ve API yöntemi bununla seçer (karar: platform `PaymentMethod.code`; dışa açık kimlik olarak `public_id` yerine yeterli) |
+| `code` | TEXT | hayır | benzersiz yöntem kodu; vitrin ve API yöntemi bununla seçer (karar: referans platform `PaymentMethod.code`; dışa açık kimlik olarak `public_id` yerine yeterli) |
 | `name` | TEXT | hayır | |
 | `position` | INTEGER | hayır | sıra |
 | `handler_code` | TEXT | hayır | `PaymentHandler` kodu (karar: 06 bölüm 1 "işleyici, argümanlarıyla") |
@@ -962,7 +962,7 @@ Kaynak: `docs/03-cekirdek/03-veri-kurallari.md`, `.claude/skills/database/openme
 | `currency` | TEXT(3) | hayır | (karar: veri kuralları bölüm 2) |
 | `state` | TEXT | hayır | `authorized` · `settled` · `declined` · `cancelled` |
 | `provider_reference` | TEXT | evet | |
-| `external_refunded_amount` | INTEGER | hayır | elle kaydedilen (sağlayıcıya dokunmayan) iadelerin EKLEMELİ toplamı, varsayılan 0 (öneri, platform incelemesi); `refunded_amount + external_refunded_amount <= amount` koşulu `UPDATE ... WHERE` içinde |
+| `external_refunded_amount` | INTEGER | hayır | elle kaydedilen (sağlayıcıya dokunmayan) iadelerin EKLEMELİ toplamı, varsayılan 0 (öneri, yerel platform incelemesi); `refunded_amount + external_refunded_amount <= amount` koşulu `UPDATE ... WHERE` içinde |
 | `refunded_amount` | INTEGER | hayır | sağlayıcının bildirdiği kümülatif iade tutarı, varsayılan 0 (karar: 06 bölüm 3 iade olayları kümülatif ve mutlak; senkron ödeme başına tutulur, bkz. `refunds`) |
 | `statement_descriptor` | TEXT | evet | anlık görüntü |
 | `created_at`, `updated_at` | INTEGER | hayır | (karar: ortak kural) |
@@ -1019,7 +1019,7 @@ Kaynak: `docs/03-cekirdek/03-veri-kurallari.md`, `.claude/skills/database/openme
 | `lines` | TEXT (JSON) | evet | satır dökümü; vergi satırlarına oransal dağıtım (karar: birlikte okunup yazılır) |
 | `source` | TEXT | hayır | `admin` · `provider` · `manual` (karar: 06 bölüm 5 üç yol) |
 | `provider_event_id` | TEXT | evet | sağlayıcı olay kimliği (karar: 06 bölüm 3 "olay kimliği idempotency sınırıdır") |
-| `provider_refund_id` | TEXT | evet | sağlayıcı iade kimliği (öneri, platform incelemesi); kısmi benzersiz `(payment_id, provider_refund_id)` |
+| `provider_refund_id` | TEXT | evet | sağlayıcı iade kimliği (öneri, yerel platform incelemesi); kısmi benzersiz `(payment_id, provider_refund_id)` |
 | `idempotency_key` | TEXT | evet | yönetici iadesinde istemci anahtarı (öneri); benzersiz, sağlayıcıya da iletilir |
 | `reverses_refund_id` | INTEGER FK `refunds` | evet | ters kayıt (öneri); kısmi benzersiz, bir iade yalnız bir kez iptal edilir |
 | `created_at`, `updated_at` | INTEGER | hayır | (karar: ortak kural) |

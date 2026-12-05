@@ -9,9 +9,9 @@ Depolanan dosyanın tek sahibi `media` özelliğidir. Ürünler, sayfalar ve log
 
 Port: [../03-cekirdek/01-platform-arayuzu.md](../03-cekirdek/01-platform-arayuzu.md) (`storage`). Karar gerekçesi: [../04-genisletme/06-eklenti-ornekleri-karar-tablosu.md](../04-genisletme/06-eklenti-ornekleri-karar-tablosu.md).
 
-platform belgelerinden alınan ve değişen noktalar:
+Referans platform belgelerinden alınan ve değişen noktalar:
 
-| platform | OpenMers |
+| Referans platform | OpenMers |
 |---|---|
 | Tek sağlayıcı | Tek **varsayılan** sürücü + `public` ve `private` iki ad alanı |
 | Kova herkese açık okuma olmalı (ACL) | `public` kova yalnızca CDN/alan adı üzerinden okunur, ACL açılmaz. `private` (fatura, dışa aktarma, belgeler) imzalı kısa ömürlü bağlantıyla verilir |
@@ -19,7 +19,7 @@ platform belgelerinden alınan ve değişen noktalar:
 | `cache_control` `public, max-age=31536000` | Aynı; yüklemede içerik özeti dosya adına girdiğinden değişmez dosyalar için güvenli |
 | `prefix`, `additional_client_config` | `prefix` kanal/mağaza öneki (çok kiracılı SaaS'ta zorunlu); istemci ayarı sürücü seçeneği |
 
-Sürücüler: `r2` (Workers, bağlama), `s3` (AWS S3 ve S3 uyumlu: MinIO, DigitalOcean Spaces, Supabase Storage, Backblaze; self-host), `local` (Node, geliştirme ve küçük VPS; dosyalar `data/uploads`, Litestream kapsamı dışı, yedekleme ayrıca). Sürücü seçimi `store.config.ts` içinde (`storage: r2() | s3({...}) | local({...})`). Üç sürücü aynı sözleşme testini geçer. ⚠️ platform sayfasında Cloudflare R2 ve Supabase bölümleri boş geldi; S3 uyumluluğu ayrıca test edilir.
+Sürücüler: `r2` (Workers, bağlama), `s3` (AWS S3 ve S3 uyumlu: MinIO, DigitalOcean Spaces, Supabase Storage, Backblaze; self-host), `local` (Node, geliştirme ve küçük VPS; dosyalar `data/uploads`, Litestream kapsamı dışı, yedekleme ayrıca). Sürücü seçimi `store.config.ts` içinde (`storage: r2() | s3({...}) | local({...})`). Üç sürücü aynı sözleşme testini geçer. ⚠️ Referans sayfasında Cloudflare R2 ve Supabase bölümleri boş geldi; S3 uyumluluğu ayrıca test edilir.
 
 ## Müşteri yüklemeleri (kişiselleştirme görseli) ve önizleme
 

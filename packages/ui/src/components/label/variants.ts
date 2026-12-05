@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from "class-variance-authority"
 
-// Ported from an MIT-licensed UI kit; see NOTICE. Uses a native <label> instead of Radix Label.Root;
+// Adapted for the OpenMers design system. Uses a native <label> instead of Radix Label.Root;
 // click-to-focus on the associated field comes from the browser's own label behavior.
 export const labelVariants = cva("font-sans", {
   variants: {

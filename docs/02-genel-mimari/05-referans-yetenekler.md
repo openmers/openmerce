@@ -1,10 +1,10 @@
-# platform "Capabilities": ne, bizde karşılığı, gerek var mı
+# Referans platformun ücretli "Capabilities" kataloğu: ne, bizde karşılığı, gerek var mı
 
-Kaynak: platform sitesindeki **Capabilities** menüsü ve `docs.platform.io/current/guides/capabilities/*` altındaki 33 sayfa (2026-11-12'de okundu, web-fetch ile).
+Kaynak: referans platformun sitesindeki **Capabilities** menüsü altındaki 33 sayfa (2026-11-12'de okundu, web-fetch ile).
 
 ## 1. Bu menü tam olarak ne
 
-Açık kaynak çekirdeğin parçası değil, **platform Platform'un ücretli planlarında satılan özellik kataloğudur.** Her sayfada hangi plandan itibaren dahil olduğu yazar: **Starter** (€199/ay), **Growth** (€599/ay), **Scale** (€2.499/ay), **Enterprise** (€60.000/yıldan başlayan sözleşme). Planlar kümülatiftir. Sayfalar pazarlama düzeyindedir: ne yaptığını anlatır; varlık adı, API, yapılandırma vermez. "Technical reference" bağlantılarının hepsi "platform Platform lisansı gerekir" der, okunamadı. Hiçbir sayfa açık kaynak olduğunu söylemez.
+Açık kaynak çekirdeğin parçası değil, **referans platformun ücretli planlarında satılan özellik kataloğudur.** Her sayfada hangi plandan itibaren dahil olduğu yazar: **Starter** (€199/ay), **Growth** (€599/ay), **Scale** (€2.499/ay), **Enterprise** (€60.000/yıldan başlayan sözleşme). Planlar kümülatiftir. Sayfalar pazarlama düzeyindedir: ne yaptığını anlatır; varlık adı, API, yapılandırma vermez. "Technical reference" bağlantılarının hepsi "platform lisansı gerekir" der, okunamadı. Hiçbir sayfa açık kaynak olduğunu söylemez.
 
 Bunun bizim için anlamı: **tasarım kaynağı değil, kontrol listesidir.** Bu sayfalardan veri modeli veya davranış kopyalanamaz (ve gerekmez); biz hangi B2B/ticaret özelliklerinin pazarda sattığını görüp kendi tasarımımızla karşılaştırırız. OpenMers bu özelliklerin tamamını açık kaynak ve plan duvarı olmadan sunar. Bu nedenle "Starter/Growth/Scale/Enterprise" ayrımı bizde geçerli değil.
 
@@ -14,7 +14,7 @@ Biçim: [../04-genisletme/02-built-in-apps.md](../04-genisletme/02-built-in-apps
 
 ### 2.1 Zaten var (değişiklik gerekmiyor)
 
-| platform (plan) | Bizde | Not |
+| Referans platform (plan) | Bizde | Not |
 |---|---|---|
 | Company accounts (Starter) | [../06-b2c-b2b/02-sirket-hesaplari.md](../06-b2c-b2b/02-sirket-hesaplari.md) | Çekirdek |
 | Organization hierarchy (Growth) | Aynı belge, bölüm 4 | Çekirdek |
@@ -27,7 +27,7 @@ Biçim: [../04-genisletme/02-built-in-apps.md](../04-genisletme/02-built-in-apps
 | Catalog search + Database engine (Starter) | [../05-ticaret/02-katalog-ve-arama.md](../05-ticaret/02-katalog-ve-arama.md): FTS5 varsayılan | Çekirdek |
 | Typesense engine (Growth) | Meilisearch built-in app'i (aynı port) | Motor farkı, ürün aynı |
 | Audit log (Scale) | [../03-cekirdek/06-guvenlik-ve-yetki.md](../03-cekirdek/06-guvenlik-ve-yetki.md) | Çekirdek |
-| B2B storefront (Scale) | Ayrı ürün yok: B2C ve B2B aynı çekirdek ve aynı tema ([../06-b2c-b2b/01-b2c-ve-b2b-ayni-cekirdek.md](../06-b2c-b2b/01-b2c-ve-b2b-ayni-cekirdek.md)) | platform da "bir kod tabanı, forklanmaz" diyor |
+| B2B storefront (Scale) | Ayrı ürün yok: B2C ve B2B aynı çekirdek ve aynı tema ([../06-b2c-b2b/01-b2c-ve-b2b-ayni-cekirdek.md](../06-b2c-b2b/01-b2c-ve-b2b-ayni-cekirdek.md)) | Referans platform da "bir kod tabanı, forklanmaz" diyor |
 | OIDC SSO (Scale) | Kimlik doğrulama belgesinde "kurumsal SSO (SAML/OIDC) şirket başına, v1 dışı" | Karar bölüm 2.4 |
 | Content history (Scale) | [../05-ticaret/13-icerik-ve-gezinme.md](../05-ticaret/13-icerik-ve-gezinme.md): "sürüm geçmişi v1'de yok, denetim kaydı önce/sonra özetini tutar" | Karar bölüm 2.4 |
 
@@ -47,7 +47,7 @@ Biçim: [../04-genisletme/02-built-in-apps.md](../04-genisletme/02-built-in-apps
 
 | Konu | Eksik | Karar |
 |---|---|---|
-| Packaging units | platform her seviyede ayrı stok tutar; bizde koli ayrı varyant | Ayrı varyant kalır, stok tek havuzdan düşer (`base_variant_id` + `unit_factor`). **v1.** [../05-ticaret/04-stok.md](../05-ticaret/04-stok.md) bölüm 8 |
+| Packaging units | Referans platform her seviyede ayrı stok tutar; bizde koli ayrı varyant | Ayrı varyant kalır, stok tek havuzdan düşer (`base_variant_id` + `unit_factor`). **v1.** [../05-ticaret/04-stok.md](../05-ticaret/04-stok.md) bölüm 8 |
 | Quote negotiation (Enterprise) | Karşı teklif turları, sürüm geçmişi, iç not, büyük indirimde satıcı onayı | Sürümlü teklif, karşı teklif, iç not, iç indirim onayı, ek dosya. **v1.** [../06-b2c-b2b/04-teklif-ve-onay.md](../06-b2c-b2b/04-teklif-ve-onay.md) bölüm 2 |
 | Advanced approvals (Enterprise) | Çok kademeli, zaman aşımı/yükseltme, devir, özel koşul, dış sistem adımı | Hepsi **v1**: politika + zincir, devir, zaman aşımı, harici adım. [../06-b2c-b2b/04-teklif-ve-onay.md](../06-b2c-b2b/04-teklif-ve-onay.md) bölüm 1 |
 | Admin access policies (Enterprise) | Kayıt düzeyi kapsam (marka, bölge, kanal, alan) | **v1**, çekirdek: derlenmiş koşul tüm liste/arama/dışa aktarmaya sorgu katmanında eklenir. [../03-cekirdek/06-guvenlik-ve-yetki.md](../03-cekirdek/06-guvenlik-ve-yetki.md) |
@@ -69,8 +69,8 @@ Biçim: [../04-genisletme/02-built-in-apps.md](../04-genisletme/02-built-in-apps
 - **Ana B2B yetenekleri (şirket, hiyerarşi, hızlı sipariş, yeniden sipariş, teklif, onay, sözleşme fiyatı, kredi) zaten tasarlı;** burada eksik bir sütun yok.
 - **Yazılması gereken yeni:** vergi no doğrulama (çekirdekte yalnız genel kontrol; ülkeye özgü biçim ilgili modülde), alışveriş listeleri (genişlemiş), ortak sepet, mağaza kredisi + hediye kartı, ürün tipleri, global arama, arama analitiği; mevcutlara eklemeler (paket dönüşümü, teklif sürümleri ve karşı teklif, çok kademeli onay, denetim saklama/hash zinciri, kayıt düzeyi erişim politikası) **v1'de** ve kendi belgelerine yazıldı.
 - **Alınmayan:** PunchOut, CPQ, federe SSO (talep olursa).
-- platform'un plan duvarlarını kopyalamıyoruz: özellikler açık kaynak ve kanal bazlı açılır (built-in app) ya da çekirdeğe girer.
+- Referans platformun plan duvarlarını kopyalamıyoruz: özellikler açık kaynak ve kanal bazlı açılır (built-in app) ya da çekirdeğe girer.
 
 ## 4. Doğrulanmayanlar
 
-Sayfalar teknik ayrıntı vermediği için platform'un bu özellikleri **nasıl** yaptığı bilinmiyor; bu belgedeki tasarımlar bizimdir. Hediye kartı/kredinin Türkiye'deki KDV ve muhasebe işlemi, VIES kullanım şartları ve VKN/TCKN algoritmasının güncel mevzuatla uyumu doğrulanmadı. "Okuma yolu yavaşlar" gerekçesi kendi performans ilkemizdir, ölçüm değildir.
+Sayfalar teknik ayrıntı vermediği için referans platformun bu özellikleri **nasıl** yaptığı bilinmiyor; bu belgedeki tasarımlar bizimdir. Hediye kartı/kredinin Türkiye'deki KDV ve muhasebe işlemi, VIES kullanım şartları ve VKN/TCKN algoritmasının güncel mevzuatla uyumu doğrulanmadı. "Okuma yolu yavaşlar" gerekçesi kendi performans ilkemizdir, ölçüm değildir.

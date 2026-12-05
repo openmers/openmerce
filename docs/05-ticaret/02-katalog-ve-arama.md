@@ -21,7 +21,7 @@ Her ürünün en az bir varyantı vardır; fiyat ve stok her zaman varyanttadır
 
 ## 2. Okuma modeli
 
-Vitrin yalnızca bu iki tablodan okur. platform'un `SearchIndexItem` tablosunun karşılığıdır.
+Vitrin yalnızca bu iki tablodan okur. Referans platformun `SearchIndexItem` tablosunun karşılığıdır.
 
 ### `catalog_index`
 
@@ -56,7 +56,7 @@ Fiyat bu JSON'da varsayılan fiyat listesiyle durur. Farklı segment için fiyat
 - Stok adedi değişip kova değişmediyse indeksleme tetiklenmez.
 - Koleksiyon filtresi değişince üyelik parçalı bir işle yeniden hesaplanır, sonra etkilenen ürünler indekslenir.
 - Tam yeniden indeksleme admin'den başlatılır; imleçli, parçalı ve kesintiye dayanıklıdır.
-- Toplu içe aktarmada indeksleme tamponlanır ve içe aktarma bitince bir kez çalışır (platform `bufferUpdates`).
+- Toplu içe aktarmada indeksleme tamponlanır ve içe aktarma bitince bir kez çalışır (referans platform `bufferUpdates`).
 - Sonuç: vitrin **nihai tutarlıdır** (saniyeler). Sepet ve checkout indeksten değil yazma modelinden okur; yanlış fiyat veya stokla sipariş oluşmaz.
 
 ## 4. Sorgular

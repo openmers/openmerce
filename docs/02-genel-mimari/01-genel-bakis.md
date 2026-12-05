@@ -2,7 +2,7 @@
 
 OpenMers tek bir çekirdekle B2C ve B2B satışı yapan, Cloudflare Workers (D1/R2) veya tek Node süreci (SQLite) üzerinde çalışan bir ticaret altyapısıdır.
 
-Birincil örnek **platform**'dur: kanal, strateji, yapılandırılabilir operasyon, özel alan, arama indeksi ve işçi (worker) kavramları oradan alındı. platform'dan dışarıda çalışan uygulama modeli, platform'dan fiyat listesi ve adım adım idempotent süreç fikri, platform'tan D1 üzerindeki atomik yazma desenleri geldi. Hangi karar kimden, neden: [02-platform-karsilastirma-kararlari.md](02-platform-karsilastirma-kararlari.md).
+Kavramların çoğu yaygın çok kanallı platformlardan alındı: kanal, strateji, yapılandırılabilir operasyon, özel alan, arama indeksi ve işçi (worker). Dışarıda çalışan uygulama modeli, fiyat listesi ve adım adım idempotent süreç fikri ile tek uygulamalı Cloudflare platformlarındaki D1 atomik yazma desenleri de aynı kaynaklardan geldi. Hangi karar kimden, neden: [02-platform-karsilastirma-kararlari.md](02-platform-karsilastirma-kararlari.md).
 
 ## 1. Katmanlar
 
@@ -37,7 +37,7 @@ Yeni gelen birinin öğrenmesi gereken her şey:
 | Kavram | Ne | Belge |
 |---|---|---|
 | **Feature** | Bir alanın tabloları, sorguları ve saf mantığı tek klasörde | [04-monorepo-klasor-yapisi.md](04-monorepo-klasor-yapisi.md) |
-| **Ctx** | Her çağrıya geçen istek bağlamı (platform `RequestContext`) | [../03-cekirdek/02-api-ve-istek-baglami.md](../03-cekirdek/02-api-ve-istek-baglami.md) |
+| **Ctx** | Her çağrıya geçen istek bağlamı (referans platform `RequestContext`) | [../03-cekirdek/02-api-ve-istek-baglami.md](../03-cekirdek/02-api-ve-istek-baglami.md) |
 | **`atomic()`** | Hepsi ya da hiçbiri, koşullu yazma; tek eşzamanlılık aracı | [../03-cekirdek/01-platform-arayuzu.md](../03-cekirdek/01-platform-arayuzu.md) |
 | **Outbox / iş** | İstek dışında, tekrarlanabilir her şey | [../03-cekirdek/04-olaylar-isler-outbox.md](../03-cekirdek/04-olaylar-isler-outbox.md) |
 | **Strateji / operasyon** | Çekirdek davranışını değiştirmenin tek yolu | [../04-genisletme/01-stratejiler-ve-operasyonlar.md](../04-genisletme/01-stratejiler-ve-operasyonlar.md) |

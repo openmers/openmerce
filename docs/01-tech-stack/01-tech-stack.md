@@ -1,6 +1,6 @@
 # OpenMers — Tech Stack
 
-Açık kaynak, self-host edilebilir e-ticaret altyapısı (platform / platform / platform alternatifi).
+Açık kaynak, self-host edilebilir e-ticaret altyapısı (yaygın açık kaynak ve ticari platformlara alternatif).
 Tek monorepo: API + admin + storefront + iOS/Android uygulaması.
 
 ## Temel ilkeler
@@ -67,7 +67,7 @@ Ortak: **Tailwind CSS 4 + nanostores**; tip denetimi `tsc`, lint/format Biome. V
 | API istemcisi | oRPC client — `packages/contract` doğrudan import edilir, kod üretimi yok |
 | Durum | nanostores + `@nanostores/react` — sepet/oturum store'ları web ile ortak |
 | Arayüz | NativeWind (Tailwind sınıfları) + React Native Reusables (shadcn muadili) |
-| Listeler | FlashList (`@platform/flash-list`) — tüm listeler; `FlatList`/`ScrollView` + `map` kullanılmaz |
+| Listeler | FlashList (FlashList) — tüm listeler; `FlatList`/`ScrollView` + `map` kullanılmaz |
 | Görsel | expo-image |
 | Yerel depolama | expo-secure-store (token), AsyncStorage (sepet) |
 | Ödeme / 3D Secure | `react-native-webview` içinde storefront checkout sayfası |

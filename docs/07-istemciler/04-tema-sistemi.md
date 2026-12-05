@@ -1,16 +1,16 @@
 # Tema sistemi
 
-Tema yığını: **Astro + TypeScript + Tailwind CSS 4 + Svelte 5 + shadcn-svelte + nanostores.** Admin'de platform'daki gibi tema kütüphanesi vardır: yayındaki tema, taslak temalar ve **GitHub'dan bağla**. Tema içe aktarmanın tek yolu GitHub deposudur; zip yükleme yoktur.
+Tema yığını: **Astro + TypeScript + Tailwind CSS 4 + Svelte 5 + shadcn-svelte + nanostores.** Admin'de yaygın platformlardaki gibi tema kütüphanesi vardır: yayındaki tema, taslak temalar ve **GitHub'dan bağla**. Tema içe aktarmanın tek yolu GitHub deposudur; zip yükleme yoktur.
 
 Tema sözleşmesi (temanın hangi veriyi gördüğü) [01-storefront.md](01-storefront.md)'dedir; bölümler [../05-ticaret/13-icerik-ve-gezinme.md](../05-ticaret/13-icerik-ve-gezinme.md)'dedir. Bu belge temanın paket yapısını, derlenmesini ve yayınlanmasını tanımlar.
 
 > **Doğrulama (2026-11-12, Cloudflare ve GitHub belgelerinden):** Worker sürümleri, sürüm adresleri, Workers for Platforms fiyatı, hesap sınırları, servis bağlaması, GitHub App izinleri, kurulum token'ı ve webhook imzası belgeden okundu; ilgili bölümlerde ✅ ile işaretli. Okunmayanlar ⚠️ ile işaretli.
 
-## 1. platform'dan temel fark: tema derlenir
+## 1. Yaygın yaklaşımdan temel fark: tema derlenir
 
-platform teması Liquid şablonudur; sunucu onu çalışma anında yorumlar, bu yüzden yüklenir yüklenmez çalışır. Bizim temamız **Astro kodudur ve derlenmesi gerekir**; ayrıca Workers çalışma anında kod yükleyemez.
+Yaygın tema modeli bir şablon dilidir (Liquid gibi); sunucu onu çalışma anında yorumlar, bu yüzden yüklenir yüklenmez çalışır. Bizim temamız **Astro kodudur ve derlenmesi gerekir**; ayrıca Workers çalışma anında kod yükleyemez.
 
-Sonuç: "içe aktar" = **kaynağı al → derle → önizle → yayınla**. Kullanıcı için akış platform ile aynıdır (depoyu bağla, taslak olarak görünür, önizle, yayınla); arada bir derleme adımı vardır ve bir-iki dakika sürer.
+Sonuç: "içe aktar" = **kaynağı al → derle → önizle → yayınla**. Kullanıcı için akış yaygın platformlarla aynıdır (depoyu bağla, taslak olarak görünür, önizle, yayınla); arada bir derleme adımı vardır ve bir-iki dakika sürer.
 
 Karşılığında kazanılan: tam Astro/Svelte gücü, tip güvenliği, derleme anında sözleşme denetimi ve yorumlayıcısız, hızlı vitrin.
 
@@ -113,7 +113,7 @@ Tema, kabukla `@openmers/theme-kit` üzerinden konuşur:
 
 ## 7. Tema kütüphanesi (admin)
 
-platform'daki ekranın karşılığı: **Çevrimiçi Mağaza → Temalar.**
+Yaygın paneldeki karşılığı: **Çevrimiçi Mağaza → Temalar.**
 
 - **Yayındaki tema** (kanal başına bir tane): önizleme görseli, sürüm, "Düzenle", "Önizle".
 - **Taslak temalar:** her biri için "Yayınla", "Önizle", "Düzenle", "Sil", ve depoda yeni commit varsa **"Güncelle"**.

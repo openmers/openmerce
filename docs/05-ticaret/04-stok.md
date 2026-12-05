@@ -1,6 +1,6 @@
 # Stok
 
-Model platform'dandır (depo, `on_hand`, ayrılmış, hareket kaydı); ayırma anı farklıdır: platform ödemede ayırır, biz checkout başında.
+Model yaygın yaklaşımı izler (depo, `on_hand`, ayrılmış, hareket kaydı); ayırma anı farklıdır: orada ödeme anında ayrılır, bizde checkout başında.
 
 ## 1. Tablolar
 

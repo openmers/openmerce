@@ -10,7 +10,7 @@
 | E2E | Vitrin + admin | `e2e` (web hedefi) |
 | E2E | Mobil | `e2e` (mobil hedefi) |
 
-**Klasör düzeni** (platform'nın `integration-tests/` + `platform-test-utils` yapısından uyarlandı, platform deposu okundu): kökte `integration-tests/{api,core,race,contract,helpers}`, çalıştırıcı `packages/test-utils` (taze D1/SQLite ile uygulamayı kaldırır, tohum veri verir), modül başına kendi `integration-tests/` klasörü. Ayrıntı: `integration-tests/README.md`. platform PostgreSQL'e ihtiyaç duyar ve paketleri derlenmiş haliyle içe aktarır; bizde veritabanı süreç içidir, harici servis gerekmez.
+**Klasör düzeni** (referans platformun `integration-tests/` + test yardımcı paketi yapısından uyarlandı, deposu okundu): kökte `integration-tests/{api,core,race,contract,helpers}`, çalıştırıcı `packages/test-utils` (taze D1/SQLite ile uygulamayı kaldırır, tohum veri verir), modül başına kendi `integration-tests/` klasörü. Ayrıntı: `integration-tests/README.md`. Referans platform PostgreSQL'e ihtiyaç duyar ve paketleri derlenmiş haliyle içe aktarır; bizde veritabanı süreç içidir, harici servis gerekmez.
 
 Tek komut (`pnpm verify`) birim testleri, tip kontrolünü, derlemeyi ve entegrasyon testlerini çalıştırır; yeşilse değişiklik sağlamdır.
 
@@ -23,7 +23,7 @@ Tek komut (`pnpm verify`) birim testleri, tip kontrolünü, derlemeyi ve entegra
 
 ## Ek kapılar
 
-- **Uzak-güvenli migration testi** (platform'tan): migration dosyalarında `wrangler d1 ... --remote` ile bozulan kalıplar yasaktır (ör. trigger gövdesinde `END;` ayrıştırıcıyı keser). Test her `.sql` dosyasını tarar; bu kural migration kapısının (drizzle-kit `DROP`/`__new_` yakalama) yanında çalışır.
+- **Uzak-güvenli migration testi** (yerel bir platformdan): migration dosyalarında `wrangler d1 ... --remote` ile bozulan kalıplar yasaktır (ör. trigger gövdesinde `END;` ayrıştırıcıyı keser). Test her `.sql` dosyasını tarar; bu kural migration kapısının (drizzle-kit `DROP`/`__new_` yakalama) yanında çalışır.
 - **Koşullu SQL gerçek motorda:** stok, kupon, kredi ve iade üst sınırı gibi koşullu `UPDATE`/`INSERT … SELECT` birim testte taklitle değil, gerçek migration uygulanmış SQLite/D1 üzerinde sınanır; her birinde `Promise.all` ile iki eşzamanlı çağrı: tam bir kazanan, kalan değer doğru.
 - **Webhook yinelenmesi:** aynı olay iki kez eşzamanlı teslim edilir; tek sipariş, tek stok düşümü, tek e-posta.
 

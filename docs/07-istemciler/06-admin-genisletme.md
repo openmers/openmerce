@@ -1,18 +1,18 @@
 # Admin genişletme (React)
 
-Kaynak: platform'un yeni React Admin Dashboard belgeleri (29 sayfanın 29'u okundu; sayfaların bağlandığı `reference/dashboard/...` sayfaları ve `how-to` sayfaları okunmadı). platform bu panelde React 19 + Vite + Tailwind 4 + shadcn/ui + TanStack kullanıyor. Biz **Vite + React 19 (SPA) + shadcn/ui (Radix) tabanlı `@openmers/ui` + TanStack Router/Query/Table + Tailwind 4 + nanostores** kullanıyoruz (admin Astro değil, Vite SPA; vitrin Astro kalır) ([02-admin.md](02-admin.md)); platform'dan **modeli** alıyoruz, kodunu değil. Mevcut genişletme tablosu ([02-admin.md](02-admin.md) bölüm 3) bu belgeyle genişler.
+Kaynak: referans platformun yeni React Admin Dashboard belgeleri (29 sayfanın 29'u okundu; sayfaların bağlandığı `reference/dashboard/...` sayfaları ve `how-to` sayfaları okunmadı). Referans platform bu panelde React 19 + Vite + Tailwind 4 + shadcn/ui + TanStack kullanıyor. Biz **Vite + React 19 (SPA) + shadcn/ui (Radix) tabanlı `@openmers/ui` + TanStack Router/Query/Table + Tailwind 4 + nanostores** kullanıyoruz (admin Astro değil, Vite SPA; vitrin Astro kalır) ([02-admin.md](02-admin.md)); referans platformdan **modeli** alıyoruz, kodunu değil. Mevcut genişletme tablosu ([02-admin.md](02-admin.md) bölüm 3) bu belgeyle genişler.
 
-## 1. platform'un yaptığı, bizim kararımız
+## 1. Referans platformun yaptığı, bizim kararımız
 
-| platform | Bizde | Neden |
+| Referans platform | Bizde | Neden |
 |---|---|---|
-| Eklenti, `@platformPlugin({ dashboard: './dashboard/index.tsx' })` ile giriş dosyasını bildirir; `defineDashboardExtension({...})` çağrılır | **Alındı.** Built-in app, `admin/index.ts` dosyasında `defineAdminExtension({...})` çağırır; dosya yolu `defineBuiltInApp({ admin: './admin/index.ts' })` ile bildirilir | Tek kayıt noktası, anahtar başına bir genişletme türü |
+| Eklenti, panel girişini kendi dekoratörüyle ile giriş dosyasını bildirir; `defineDashboardExtension({...})` çağrılır | **Alındı.** Built-in app, `admin/index.ts` dosyasında `defineAdminExtension({...})` çağırır; dosya yolu `defineBuiltInApp({ admin: './admin/index.ts' })` ile bildirilir | Tek kayıt noktası, anahtar başına bir genişletme türü |
 | Vite eklentisi, config'teki eklentileri tarayıp giriş dosyalarını toplar | **Alındı.** Admin derlemesi `builtInApps` listesinden sanal modül (`virtual:openmers-admin-extensions`) üretir; listede olmayan app'in admin kodu pakete girmez | Self-host'ta kullanılmayan app'in kodu yüklenmez ([02-built-in-apps.md](../04-genisletme/02-built-in-apps.md)) |
-| Hedef, serbest dize `pageId` / `blockId` / `itemId`; kimlikleri Dev Mode gösterir | **Alındı, tip güvenli.** Kimlikler `@openmers/admin-sdk`'dan sabit birleşim tipi olarak çıkar (`PageId`, `BlockId`...); yanlış kimlik derleme hatasıdır. Dev Mode da var (kullanıcı menüsünde, kimlikleri rozet olarak gösterir) | platform'da yanlış yazılan kimlik sessizce işe yaramaz |
+| Hedef, serbest dize `pageId` / `blockId` / `itemId`; kimlikleri Dev Mode gösterir | **Alındı, tip güvenli.** Kimlikler `@openmers/admin-sdk`'dan sabit birleşim tipi olarak çıkar (`PageId`, `BlockId`...); yanlış kimlik derleme hatasıdır. Dev Mode da var (kullanıcı menüsünde, kimlikleri rozet olarak gösterir) | Referans platformda yanlış yazılan kimlik sessizce işe yaramaz |
 | GraphQL (`extendListDocument`, `extendDetailDocument`, gql.tada) | **Alınmadı.** API oRPC ve `packages/contract` Zod şemaları; GraphQL belgesi birleştirme yok. Ek veri için app kendi uç noktasını çağırır (`useQuery`), bağlamda `context.entity` hazır gelir | Bizde GraphQL yok; liste sorgusunu dışarıdan değiştirmek sorgu planını ve indeks garantisini bozar |
-| TanStack Router dosya yönlendirmesi, platform'un tek `routes` dizisinden farklı | Çekirdek sayfalar dosya rotası, app sayfaları `$` yakalayıcısı (aşağıda) | Derleme zamanı rota çıkarımı ile çalışma zamanı kayıt defteri birleşmeli |
+| TanStack Router dosya yönlendirmesi, referans platformun tek `routes` dizisinden farklı | Çekirdek sayfalar dosya rotası, app sayfaları `$` yakalayıcısı (aşağıda) | Derleme zamanı rota çıkarımı ile çalışma zamanı kayıt defteri birleşmeli |
 | Aynı süreçte çalışan React kodu (yalıtım yok) | Built-in app için aynı (güvenilen kod). Dış uygulama için **iframe**; aşağıda bölüm 4 | Mevcut karar |
-| platform kendi `Angular Admin UI`'sini terk edip yeniden yazdı (geçiş sayfası) | İlgisiz: bizde eski panel yok, taşıma rehberi gerekmez | |
+| Referans platform kendi `Angular Admin UI`'sini terk edip yeniden yazdı (geçiş sayfası) | İlgisiz: bizde eski panel yok, taşıma rehberi gerekmez | |
 
 TanStack Router rotaları derleme zamanında dosyalardan çıkar, ama built-in app'lerin `routes` kayıtları sanal modülden gelir. Bu yüzden app rotaları `src/routes/$.tsx` yakalayıcısında kayıt defterinden çözülür (yol eşleşmezse 404 sayfası); çekirdek sayfalar normal dosya rotalarıdır. Sonuç: app rotası eklemek admin'i yeniden derlemeyi gerektirir (derleme zamanı kayıt, zaten böyle), ama çekirdek yönlendirme app sayısından bağımsızdır.
 
@@ -40,9 +40,9 @@ Bileşenler React'tir; `context` prop'u ile bağlam alır. Ortak bileşenler `@o
 
 ### 2.1 Liste ve ayrıntı sayfaları
 
-- `ListPage`: sözleşmedeki liste şemasından sütunlar üretilir; imleçli sayfalama, sıralama, filtre zorunlu. platform'daki `PaginatedList` kuralı karşılığı: uç nokta `{ items, nextCursor }` döner.
+- `ListPage`: sözleşmedeki liste şemasından sütunlar üretilir; imleçli sayfalama, sıralama, filtre zorunlu. Referans platformdaki `PaginatedList` kuralı karşılığı: uç nokta `{ items, nextCursor }` döner.
 - `DetailPage` / `useDetailPage`: `new` kimliği oluşturma kipidir; şema sözleşmeden gelir; kayıt `version` taşır ve çakışmada fark gösterilir ([02-admin.md](02-admin.md) bölüm 2).
-- Sekmeli sayfa: `Page` altında `Tabs`; her sekme tek `PageLayout` içerir (platform aynı kuralı koymuş: iç içe düzen bozuluyor).
+- Sekmeli sayfa: `Page` altında `Tabs`; her sekme tek `PageLayout` içerir (referans platform aynı kuralı koymuş: iç içe düzen bozuluyor).
 - Ayrıntı sayfasında "kaydet" düğmesini açmak için formda alan kirletme gerekirse `form.update(fn, { taint: true })` yardımcısı SDK'da.
 
 ### 2.2 Formlar
@@ -66,17 +66,17 @@ SDK'nın `FormField`, `useDetailPage`, `RelationSelect` vb. parçaları form kat
 
 ### 2.3 Uyarılar ve pano
 
-- **Uyarı** (`alerts`): `id`, `check()`, `shouldShow(veri)`, `title`, `description`, `severity`, `actions`. platform her uyarı için ayrı aralıkla yoklar. Bizde: tek merkezli yoklayıcı en az 30 sn aralıkla çalışır, sekme gizliyken durur, her uyarı aralığına rastgele sapma eklenir; uyarı sayısı arttıkça admin'in API'yi sık dövmesi engellenir.
+- **Uyarı** (`alerts`): `id`, `check()`, `shouldShow(veri)`, `title`, `description`, `severity`, `actions`. Referans platform her uyarı için ayrı aralıkla yoklar. Bizde: tek merkezli yoklayıcı en az 30 sn aralıkla çalışır, sekme gizliyken durur, her uyarı aralığına rastgele sapma eklenir; uyarı sayısı arttıkça admin'in API'yi sık dövmesi engellenir.
 - **Pano widget'ı:** `id`, `name`, `component`, `defaultSize { w, h }`. Çekirdek `useWidgetFilters()` (tarih aralığı, genel filtreler) ve `useWidgetConfig()` (kullanıcı başına kalıcı ayar, `admin_user_prefs` tablosu) sağlar. Veri günlük özet tablosundan ([../05-ticaret/16-raporlama.md](../05-ticaret/16-raporlama.md)); widget ham tabloya gitmez. Genel yenile düğmesi, anahtarı `INSIGHTS_WIDGET_QUERY_KEY` ile başlayan sorguları yeniler (pencere odağında yenileme yok).
 
 ### 2.4 Tema ve dil
 
 - **Tema:** CSS özel özellikleri (shadcn jeton adlarıyla: `--primary`, `--background`, `--sidebar-*`, `--radius`, `--brand`). `store.config.ts` içinde `admin.theme: { light, dark }` (oklch). Vitrin temasından ([04-tema-sistemi.md](04-tema-sistemi.md)) ayrıdır; yönetici paneli teması ve vitrin teması karıştırılmaz.
-- **Dil:** **Lingui** (karar verildi). platform ile aynı katalog biçimi ve CLI ile çıkarım. Lingui React'i resmî olarak destekler; `.tsx` dosyalarından çıkarım yapılır. Katalog app başına `admin/i18n/{locale}`; v1 dilleri `tr`, `en`. Vitrin Paraglide kullanır ([../01-tech-stack/01-tech-stack.md](../01-tech-stack/01-tech-stack.md)); admin ve vitrin dil altyapısı ayrıdır.
+- **Dil:** **Lingui** (karar verildi). Referans platform ile aynı katalog biçimi ve CLI ile çıkarım. Lingui React'i resmî olarak destekler; `.tsx` dosyalarından çıkarım yapılır. Katalog app başına `admin/i18n/{locale}`; v1 dilleri `tr`, `en`. Vitrin Paraglide kullanır ([../01-tech-stack/01-tech-stack.md](../01-tech-stack/01-tech-stack.md)); admin ve vitrin dil altyapısı ayrıdır.
 
 ### 2.5 Bildirim (toast): Sonner
 
-- Admin'de bildirim **tek yol** `sonner` paketidir (`<Toaster />` bileşeni `@openmers/ui` üzerinden). `<Toaster />` admin kök bileşeninde bir kez yer alır; genişletmeler kendi `<Toaster />`ını koymaz. `toast` `@openmers/admin-sdk`'dan yeniden dışa aktarılır (platform'daki `toast` içe aktarma kuralının karşılığı).
+- Admin'de bildirim **tek yol** `sonner` paketidir (`<Toaster />` bileşeni `@openmers/ui` üzerinden). `<Toaster />` admin kök bileşeninde bir kez yer alır; genişletmeler kendi `<Toaster />`ını koymaz. `toast` `@openmers/admin-sdk`'dan yeniden dışa aktarılır (referans platformdaki `toast` içe aktarma kuralının karşılığı).
 - API: `toast.success / info / warning / error`, `toast.promise(fn, { loading, success, error })`, `description`, `action: { label, onClick }`, `position`.
 - Kurallar: kaydetme/silme gibi mutasyonlar `toast.promise` ile; hata bildiriminde API hata kodu ve istek kimliği `description`'da (destek için); geri alınabilir eylemde (silme, arşivleme) `action` ile "Geri al"; **kalıcı olması gereken bilgi** (stok istisnası, başarısız iş) toast değil, `alerts` veya operasyon ekranıdır; bir toast hiçbir zaman tek başına yetkisiz/başarısız durumun tek göstergesi olmaz.
 - Tema: Sonner varsayılan olarak sistem açık/koyu tercihini izler; biz `admin.theme` kipine bağlarız (`theme` prop'u) ve `--normal-bg / --normal-text / --normal-border` değişkenlerini tema jetonlarıyla eşleriz.
@@ -116,7 +116,7 @@ Sürükle-bırak kütüphanesi **seçilmedi** (Motion yalnızca animasyon sağla
 
 - **Kod bölme:** her genişletme anahtarı rota veya sayfa açılınca dinamik içe aktarılır; app'in admin kodu o sayfaya girilmedikçe yüklenmez. SaaS'ta tüm app'ler derlenir ama her blok mağazanın `settings.<app>_enabled` bayrağıyla süzülür; kapalı app'in menü öğesi, bloğu, uyarısı, widget'ı görünmez.
 - **Hata yalıtımı:** her genişletme bileşeni bir hata sınırına sarılır; bir bloğun hatası sayfayı düşürmez, yerine "bu blok yüklenemedi" kartı ve denetim/telemetri satırı gelir. ⚠️ React hata sınırının TanStack Router'ın `errorComponent`'i ile birlikte davranışı bu oturumda doğrulanmadı.
-- **Sıra ve çakışma:** aynı hedefte birden çok app varsa `order` sonra app kimliği sırasıyla; iki app aynı bloğu `replace` ederse **derleme hatası** (platform bu durumda ne olduğunu belgelemiyor; sessiz üzerine yazma istemiyoruz).
+- **Sıra ve çakışma:** aynı hedefte birden çok app varsa `order` sonra app kimliği sırasıyla; iki app aynı bloğu `replace` ederse **derleme hatası** (referans platform bu durumda ne olduğunu belgelemiyor; sessiz üzerine yazma istemiyoruz).
 - **Yetki:** `requiresPermission` yalnızca gizler; API her zaman denetler ([06-guvenlik-ve-yetki.md](../03-cekirdek/06-guvenlik-ve-yetki.md)), kayıt düzeyi politika da API'dedir.
 
 ## 4. Dış (tak-çalıştır) uygulamalar
@@ -137,8 +137,8 @@ Yuva adlarının listesi ve manifest alanları [05-tak-calistir-app-gelistirme.m
 ## 5. Dağıtım
 
 - **Cloudflare:** admin Vite statik derlemesidir (tek HTML kabuğu), statik varlık olarak ayrı alt alan adında (`admin.…`) sunulur; Pages/Workers statik varlıklarında SPA geri dönüşünün (bilinmeyen yolun kabuğa düşmesi) ayarı gerekir (doğrulanmadı); API ayrı kökene gidiyorsa `credentials` ve CORS ayarı gerekir. **Aynı kök alan altında çerez paylaşımı yapılmaz** ([08-kimlik-dogrulama.md](../03-cekirdek/08-kimlik-dogrulama.md) bölüm 1).
-- **Self-host:** aynı Node sürecinden `/admin` olarak sunulur ([01-self-host.md](../08-isletme/01-self-host.md)). platform'un "ayrı statik host" seçeneği için ek şey gerekmez, ama API adresi **derleme zamanında** gömülürse bir kez derlenen paket başka ortama taşınamaz; biz adresi çalışma zamanında `window.__OPENMERS__` ile veririz.
-- platform'daki `base` ile sunucu `route` değerinin uyuşması ve sondaki eğik çizgi sorunu bizde tek kaynaktan (`admin.basePath`) türetilir.
+- **Self-host:** aynı Node sürecinden `/admin` olarak sunulur ([01-self-host.md](../08-isletme/01-self-host.md)). Referans platformun "ayrı statik host" seçeneği için ek şey gerekmez, ama API adresi **derleme zamanında** gömülürse bir kez derlenen paket başka ortama taşınamaz; biz adresi çalışma zamanında `window.__OPENMERS__` ile veririz.
+- Referans platformdaki `base` ile sunucu `route` değerinin uyuşması ve sondaki eğik çizgi sorunu bizde tek kaynaktan (`admin.basePath`) türetilir.
 
 ## 6. Test
 

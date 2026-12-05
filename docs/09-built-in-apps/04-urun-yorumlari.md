@@ -2,7 +2,7 @@
 
 **Biçim kararı:** built-in app (`@openmers/builtin-reviews`), varsayılan kapalı. Vitrin okuma modeline (puan toplamı), SEO'ya ve müşteri oturumuna bağlanır; her mağazaya gerekmez ([../04-genisletme/06-eklenti-ornekleri-karar-tablosu.md](../04-genisletme/06-eklenti-ornekleri-karar-tablosu.md)).
 
-> **Kaynak.** platform `@lambdacurry/platform-product-reviews` README'si okundu: puan ve yorum, durumlar `approved · pending · flagged`, yönetici yanıtı, istatistik uçları, `defaultReviewStatus` seçeneği, SDK. **Veri modeli, doğrulanmış satın alma, fotoğraf ve sıralama seçenekleri belgelenmemiş.** Aşağıdaki kapsam bizim tasarımımızdır.
+> **Kaynak.** Bir topluluk yorum eklentisinin README'si okundu: puan ve yorum, durumlar `approved · pending · flagged`, yönetici yanıtı, istatistik uçları, `defaultReviewStatus` seçeneği, SDK. **Veri modeli, doğrulanmış satın alma, fotoğraf ve sıralama seçenekleri belgelenmemiş.** Aşağıdaki kapsam bizim tasarımımızdır.
 
 ## 1. Veri
 
@@ -18,7 +18,7 @@
 
 - **Bir müşteri bir ürüne tek yorum;** düzenleme yeniden onaya girer (ayara bağlı).
 - **Doğrulanmış satın alma:** yorum, müşterinin teslim edilmiş sipariş satırına bağlıysa `verified_purchase = true`. Mağaza yalnızca doğrulanmışlara izin verebilir (ayar).
-- **Varsayılan durum:** `pending` (platform'nın varsayılanı `approved`). Güvenilir müşteri (önceden onaylanmış yorumu olan) otomatik `approved` ayarı vardır.
+- **Varsayılan durum:** `pending` (referans platformun varsayılanı `approved`). Güvenilir müşteri (önceden onaylanmış yorumu olan) otomatik `approved` ayarı vardır.
 - **Moderasyon:** admin sırası `pending` ve `flagged`; onayla, reddet, yanıtla (tek yanıt, düzenlenebilir). Kötüye kullanım bildirimi (müşteri "şikâyet et") `flagged` yapar. Toplu onay.
 - **Hız sınırı ve spam:** IP + oturum başına saatlik sınır, bal küpü alanı; kural dışı içerik (bağlantı sayısı) otomatik `flagged`. CAPTCHA kullanılmaz (bot koruması üçüncü taraf servisle ayrıdır).
 - **İçerik:** düz metin (HTML temizlenir); dil sipariş/oturum dilinden. Argo filtresi yok, yönetici moderasyonu esastır.

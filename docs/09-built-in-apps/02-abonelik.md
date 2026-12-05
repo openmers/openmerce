@@ -1,12 +1,12 @@
 # Abonelik (yinelenen sipariş ve faturalama)
 
-Referans: [Reorder](https://www.reorderjs.com/) — platform v2 için MIT lisanslı açık kaynak abonelik eklentisi. Bu belge önce Reorder'ın ne yaptığını ve nerede zayıf kaldığını inceler, sonra OpenMers'e uyarlanmış tasarımı verir.
+Referans: [Reorder](https://www.reorderjs.com/) — açık kaynak bir platformun v2'si için MIT lisanslı abonelik eklentisi. Bu belge önce Reorder'ın ne yaptığını ve nerede zayıf kaldığını inceler, sonra OpenMers'e uyarlanmış tasarımı verir.
 
 > **Doğrulama durumu.** Reorder bilgileri sitesi ve belgelerinden, **Polar** bilgileri (MoR, abonelik, webhook, sandbox, kayıtlı kartla çekim) belgelerinden okundu (2026-11-12) ✅. iyzico / PayTR / Stripe'ın yinelenen tahsilat uçları ve Türkiye'de kart sahibi yokken çekim / 3D Secure kuralları **doğrulanmadı** ⚠️ (iyzico şimdilik düşünülmüyor). Mesafeli satış / otomatik yenileme mevzuatı ve Polar'ın (MoR) Türkiye'deki vergi/fatura sonuçları da doğrulanmadı ⚠️.
 
 ## 1. Reorder incelemesi
 
-Reorder'ın modeli: `Subscription`, `RenewalCycle` (`scheduled · processing · succeeded · failed`, onay `pending · approved · rejected`), `DunningCase` (abonelik başına tek açık kayıt; `open · retry_scheduled · retrying · awaiting_manual_resolution · recovered · unrecovered`). Yenileme, mevcut platform iş akışlarıyla sipariş + ödeme oturumu üretir; ödeme sağlayıcısını kendisi yazmaz. Zamanlanmış işler 5 dakikada bir çalışır.
+Reorder'ın modeli: `Subscription`, `RenewalCycle` (`scheduled · processing · succeeded · failed`, onay `pending · approved · rejected`), `DunningCase` (abonelik başına tek açık kayıt; `open · retry_scheduled · retrying · awaiting_manual_resolution · recovered · unrecovered`). Yenileme, mevcut iş akışlarıyla sipariş + ödeme oturumu üretir; ödeme sağlayıcısını kendisi yazmaz. Zamanlanmış işler 5 dakikada bir çalışır.
 
 **Yeniden kullanılacak iyi fikirler**
 

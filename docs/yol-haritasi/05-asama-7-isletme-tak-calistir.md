@@ -170,15 +170,15 @@
   - Cloudflare `wrangler d1 migrations apply` ile built-in app migration dizilerinin birlikte nasıl uygulanacağı belirtilmemiş.
   - `ATLANANLAR.md`: app geliştirme rehberindeki sürüm yükseltme akışı "öneri, sözleşme değil".
 
-### 59. `docs/08-isletme/08-veri-tasima.md` — platform, WooCommerce, platform içe aktarma
+### 59. `docs/08-isletme/08-veri-tasima.md` — yaygın platformlardan içe aktarma
 
 - **Kaynak kararlar:**
   - Komut satırı aracı + admin ekranı; çekirdeğe özel kod yok, yalnız toplu Admin API uçları: `products.upsertMany`, `customers.upsertMany`, `prices.setMany`, `stock.setMany`, `redirects.importMany`, `orders.importHistorical`.
   - Boru hattı: platforma özel okuyucu → ortak ara biçim (JSONL dosyaları) → doğrulayıcı (rapor) → yükleyici (parçalı, sürdürülebilir). CSV → JSONL dönüştürücü dahil.
   - Parolalar taşınmaz (ilk girişte tek kullanımlık kodla belirleme). Tarihsel sipariş `source = import`: stok düşmez, ödeme sağlayıcıya bağlanmaz, outbox olayı yok; raporlara dahil edilmesi ayar.
-  - Kaynak kimlikleri `external_refs`'e (`kaynak = platform`); tekrar çalıştırma günceller, çift üretmez. İzin kaydı yoksa müşteri izinsiz. Her eski adres için 301; doğrulayıcı site haritasındaki her adresi denetler. Sipariş sayacı içe aktarılan en büyük numaradan sonra başlar veya önek alır.
+  - Kaynak kimlikleri `external_refs`'e (`kaynak = woocommerce`); tekrar çalıştırma günceller, çift üretmez. İzin kaydı yoksa müşteri izinsiz. Her eski adres için 301; doğrulayıcı site haritasındaki her adresi denetler. Sipariş sayacı içe aktarılan en büyük numaradan sonra başlar veya önek alır.
   - Yükleyici toplu uç sınırına (ör. 500) uyar, imleçten sürer; indeksleme sonda bir kez; görsel indirme ayrı kuyruk, eşzamanlılık sınırlı, yalnız `https` ve herkese açık adres (SSRF).
-  - Bağlayıcı sırası: ortak ara biçim + CSV + doğrulayıcı + yükleyici → platform → WooCommerce → platform ve yerli altyapılar.
+  - Bağlayıcı sırası: ortak ara biçim + CSV + doğrulayıcı + yükleyici → WooCommerce → yerli altyapılar.
 - **Bağımlılık:** toplu uçlar ve `Idempotency-Key` (62 ile ortak çekirdek eklentisi), `external_refs` tablosu (62), `features/catalog`, `customers`, `pricing`, `stock`, `orders` (yeni `importHistorical`), `media` (boyut merdiveni işi), `redirects` (yer: `features/pages` veya yeni feature; belirsiz), `catalogIndex` yeniden indeksleme işi.
 - **Yapılacaklar:**
   1. - Ara biçim şeması: `packages/migrate/src/format/` (paket adı öneri; yeri belirsiz) her varlık için ayrı Zod dosyası (`product.ts`, `customer.ts`, `order.ts`, `redirect.ts`, `page.ts`, `discount.ts`), JSONL satır okuyucu/yazıcı.
@@ -190,7 +190,7 @@
   7. ± Çekirdek: toplu uçlar `products.upsertMany`, `customers.upsertMany` (parolasız; ilk girişte kod), `prices.setMany` (`compare_at`), `stock.setMany`; kayıt başına sonuç ve kısmi başarı. Handler'lar `apps/api/src/admin/<resource>/` altında tek dosya.
   8. - `packages/migrate/src/images/imageFetchJob.ts`: `https` + herkese açık adres denetimi `isPublicHttpsUrl.ts` (saf, özel IP aralıkları reddedilir), eşzamanlılık sınırı, medyaya yükleme.
   9. - `packages/migrate/src/content/htmlToMarkdown.ts`: dönüştürülemeyen blokları raporlar (dönüştürücü bağımlılığı karar ister).
-  10. - `packages/migrate/src/readers/platform/` → sonra `woocommerce/` → `platform/`; her okuyucu yalnız kaynaktan ara biçime çevirir, API ayrıntıları yazılırken kaynak belgeden doğrulanır.
+  10. - `packages/migrate/src/readers/woocommerce/` → sonra yerli okuyucular; her okuyucu yalnız kaynaktan ara biçime çevirir, API ayrıntıları yazılırken kaynak belgeden doğrulanır.
   11. - Admin ekranı `apps/admin/src/routes/migrate/`: rapor görüntüleme, örneklem karşılaştırması (ürün sayısı, rastgele 50 ürün fiyat/stok/görsel), 404 raporu; `@openmers/ui` ile.
 - **Testler:**
   - `integration-tests/api/__tests__/admin/migrate-idempotent.test.ts`: aynı taşıma iki kez → çift kayıt yok (`external_refs` ile).
@@ -199,7 +199,7 @@
   - `packages/migrate/src/load/loader.test.ts` + integration: yarıda kesilen yükleme imleçten sürer, tekrar yazmaz.
   - Birim: `csvToJsonl`, `validateRedirects`, `isPublicHttpsUrl` (özel IP, `http`, IPv6 yerel), ara biçim şemaları.
 - **Bitti sayılır:**
-  - Örnek bir platform CSV dışa aktarımı deneme → rapor → yükleme → artımlı yeniden çalıştırma ile çift kayıtsız tamamlanır.
+  - Örnek bir WooCommerce CSV dışa aktarımı deneme → rapor → yükleme → artımlı yeniden çalıştırma ile çift kayıtsız tamamlanır.
   - Dört test grubu (idempotent, tarihsel sipariş, 301, sürdürme) yeşil.
   - Yeni siparişin numarası içe aktarılan en büyükle çakışmaz.
 - **Açık sorular / riskler:**
@@ -277,7 +277,7 @@
   - Admin ekranından "bağlantıyı sına" test olayı gönderir; olay günlüğü ve yeniden gönderim çalışır.
 - **Açık sorular / riskler:**
   - Belgenin 11. bölümü: iframe mi Web Worker mı; mobil olaylar v1 dışı; çerez penceresi çekirdekte mi; Google Ads yolu; katalog beslemesi; API sürüm sabitleri.
-  - Platform API ayrıntıları ve platform Web Pixels modeli doğrulanmadı (belgedeki not); her modüle başlarken doğrulanmalı.
+  - Platform API ayrıntıları ve yaygın Web Pixels modeli doğrulanmadı (belgedeki not); her modüle başlarken doğrulanmalı.
   - Uygulamanın kendi veritabanı (alt uygulama olarak çalışırken ana SQLite/D1 içinde ayrı tablo mu, ayrı DB mi) belirsiz; `bia_` öneki built-in app'ler için, plugin tablo öneki tanımlı değil.
 
 ### 62. `docs/10-tak-calistir-apps/02-erp.md` — ERP entegrasyonu

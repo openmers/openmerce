@@ -12,7 +12,7 @@ Trafiğin büyük çoğunluğu katalog okumasıdır. Üç katman, dıştan içe:
 | 2. Okuma modeli | `catalog_index` (liste, filtre, arama) ve `product_view` (ürün sayfası için hazır JSON) | Tek indeksli sorgu, join yok |
 | 3. Yazma modeli | Normalize tablolar | Yalnızca admin ve yazma komutları |
 
-- Liste, filtre ve arama **yalnızca** `catalog_index`'ten okur ([../05-ticaret/02-katalog-ve-arama.md](../05-ticaret/02-katalog-ve-arama.md)). platform'un `SearchIndexItem` tablosuyla aynı fikir.
+- Liste, filtre ve arama **yalnızca** `catalog_index`'ten okur ([../05-ticaret/02-katalog-ve-arama.md](../05-ticaret/02-katalog-ve-arama.md)). Referans platformun `SearchIndexItem` tablosuyla aynı fikir.
 - Ürün sayfası tek satır okur: `product_view(channel, lang, slug)` içindeki hazır sunum modeli.
 - Okuma modeli yazma anında değil, **işle** güncellenir; yazma komutu yalnızca bir `reindex` işi bırakır.
 

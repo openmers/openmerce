@@ -7,7 +7,7 @@
 Bağlam: [Uygulamalar](../04-genisletme/03-tak-calistir-apps.md). Pixel o mimarinin ilk sınavıdır: çekirdeğe özel kanca eklenmez, üçüncü tarafın kullanabileceği yollarla çalışır.
 
 > **Doğrulama notu:** Platform API ayrıntıları (Meta Conversions API, GA4 Measurement Protocol, TikTok Events API vb.; alan adları, tekilleştirme kuralları) benim bilgimden yazıldı; bu oturumda platformların güncel belgelerini açmadım. Her modüle başlarken ilgili belgeye karşı doğrulanmalı.
-> Referans UniPixel (WooCommerce) deposunda yalnızca README var, kaynak kod yok; özellik listesi alındı, uygulama ayrıntısı alınmadı. platform Web Pixels modeli de belgesi açılmadan bilgimden aktarıldı.
+> Referans UniPixel (WooCommerce) deposunda yalnızca README var, kaynak kod yok; özellik listesi alındı, uygulama ayrıntısı alınmadı. Yaygın Web Pixels modeli de belgesi açılmadan bilgimden aktarıldı.
 
 ## 1. Ne yapar
 

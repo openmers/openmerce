@@ -257,7 +257,7 @@
   - `manual` ödeme ve teslimat işleyicileri sözleşme testinden geçiyor.
   - Workers scrypt ölçümü yapılmış ve parametreler belgeye yazılmış.
 - **Açık sorular / riskler:**
-  - platform sayfalarının bir kısmı boş geldi (Marketplace, Better Auth, file-local, manual): o satırlar yalnız bizim tasarımımız.
+  - Referans platform sayfalarının bir kısmı boş geldi (Marketplace, Better Auth, file-local, manual): o satırlar yalnız bizim tasarımımız.
   - Workers'ta PDF üretimi, scrypt maliyeti, S3 uyumlu sürücü testi doğrulanmadı (ATLANANLAR satır 46).
   - Bu madde kendi kodu az, diğer maddelerin iz tablosudur; ayrı sprint açmaya gerek yok.
 

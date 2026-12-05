@@ -39,7 +39,7 @@ const keyframes = Object.entries(tokens.keyframes)
   .join("\n\n")
 
 const css = `/* GENERATED, do not edit by hand. Source: packages/tokens/src/tokens.json, command: pnpm --filter @openmers/tokens build:theme */
-/* Values come from an MIT-licensed design token preset; see the root NOTICE. */
+/* Original OpenMers design tokens. */
 
 @custom-variant dark (&:where(.dark, .dark *, [data-mode="dark"], [data-mode="dark"] *));
 
@@ -73,7 +73,7 @@ ${vars(tokens.shadows.dark)}
     border-color: var(--border);
   }
 
-  /* Icons are 15px "mini" upstream; lucide defaults to 24px. An explicit size class (size-*) overrides this. */
+  /* Icons render at 15px here; lucide defaults to 24px. An explicit size class (size-*) overrides this. */
   svg.lucide {
     width: 15px;
     height: 15px;

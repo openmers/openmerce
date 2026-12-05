@@ -10,7 +10,7 @@ Varsayılanlar `config.ts` içinde durur ve doğrudan düzenlenmez; mağaza yaln
 
 ## `store.config.ts`
 
-platform'un `platform-config.ts` dosyasının karşılığıdır; derleme zamanı katmanının tamamı buradadır.
+Referans platformun yapılandırma dosyasının karşılığıdır; derleme zamanı katmanının tamamı buradadır.
 
 ```ts
 export default defineStore({

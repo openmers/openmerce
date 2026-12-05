@@ -1,6 +1,6 @@
 # Ajan ticareti: makine okunabilir katalog ve ajan ödemesi
 
-Durum 2026-11-13: tasarım. Kod yok. Esin: platform (`/llms.txt`, JSON ödeme belgesi, MCP sunucusu; yalnız okundu). Amaç: bir yapay zekâ ajanı mağazayı keşfedebilsin, ürünü seçebilsin ve **ödemeyi insana bırakarak** sipariş başlatabilsin.
+Durum 2026-11-13: tasarım. Kod yok. Esin: yerel platform (`/llms.txt`, JSON ödeme belgesi, MCP sunucusu; yalnız okundu). Amaç: bir yapay zekâ ajanı mağazayı keşfedebilsin, ürünü seçebilsin ve **ödemeyi insana bırakarak** sipariş başlatabilsin.
 
 ## 1. İlkeler
 
@@ -52,15 +52,15 @@ Ajan uçları kampanya/kupon kodu kabul eder mi, B2B fiyat listesi görür mü: 
 - `-` Ajan akışı uçtan uca (e2e): ajan istemcisi → `payment_url` → sahte sağlayıcı ödemesi → `paid`.
 - `-` Prompt injection test fikstürü: kötü niyetli ürün adı/açıklaması, çıktıda yalnız veri olarak kalır.
 
-## Kararlar (2026-11-13, platform + Stripe/platform/platform belgeleri)
+## Kararlar (2026-11-13, yerel platform + Stripe ve sağlayıcı belgeleri)
 
 | Soru | Karar | Gerekçe |
 |---|---|---|
-| Ödeme bağlantısı süresi | **Sağlayıcı oturum süresi, varsayılan 30 dk**; yerel rezervasyon = sağlayıcı süresi + 5 dk tolerans. Ayar `agentCommerce.paymentLinkMinutes`, aralık 30 dk–2 saat (Stripe alt sınırı 30 dk). Süre dolunca `payment_url` kapanır (fail-closed). | platform: Stripe 30 dk, Lightning 15 dk, OpenNode 10 dk, hepsi +5 dk; `otk_` URL'sinin kendi süresi yok, bekleyen ödemenin `expires_at`'ine bağlı (`provider.ts:4-6`, `pay/[publicId].astro:53-58`). Stripe Checkout: 30 dk–24 saat, varsayılan 24 saat (docs.stripe.com/api/checkout/sessions/create). Varsayılan 24 saat stoğu bir gün kilitler; kısa tutulur. platform stoğu ArrangingPayment'ta tutmuyor, platform ömrü belgelemiyor: oradan alınacak süre yok. |
-| `source` | **Çekirdek sütun**: `checkout_reservations.source` ve `orders.source` (`web · agent · admin · api`, varsayılan `web`), `custom_fields` değil. | platform ajan/form ayrımını yalnız kodda yapıyor, hiçbir tabloya yazmıyor; ajan siparişini raporlamak ya da sınırlamak imkânsız. `custom_fields` mağaza sahibinin alanıdır, süzgeç/indeks/rapor ve hız bütçesi için çekirdek sütun gerekir. |
-| MCP kimlik doğrulama | **v1: yalnız herkese açık kanal anahtarı (`omp_`), OAuth yok.** Alıcı araçları (arama, sepet, `start_checkout`) anahtarla; ödeme her zaman insanda. Admin/yazma araçları v1'de yok; gelirse OAuth 2.1 (MCP yetkilendirme belirtimi) ve izin kapsamlarıyla, ayrı karar. | platform: alıcı kademesi kimliksiz, operatör kademesi tek sabit `Bearer MCP_TOKEN`, OAuth yok (operatör araçları ürün yazar, sipariş fulfill eder: alınmıyor). platform UCP: anonim katman yalnız katalog ve sepet, checkout için token/imzalı istek (platform.dev/docs/agents/profiles/auth-and-rate-limiting); biz checkout'u ajana değil insana bıraktığımız için anahtar yeterli. |
+| Ödeme bağlantısı süresi | **Sağlayıcı oturum süresi, varsayılan 30 dk**; yerel rezervasyon = sağlayıcı süresi + 5 dk tolerans. Ayar `agentCommerce.paymentLinkMinutes`, aralık 30 dk–2 saat (Stripe alt sınırı 30 dk). Süre dolunca `payment_url` kapanır (fail-closed). | Yerel platform: Stripe 30 dk, Lightning 15 dk, OpenNode 10 dk, hepsi +5 dk; `otk_` URL'sinin kendi süresi yok, bekleyen ödemenin `expires_at`'ine bağlı (`provider.ts:4-6`, `pay/[publicId].astro:53-58`). Stripe Checkout: 30 dk–24 saat, varsayılan 24 saat (docs.stripe.com/api/checkout/sessions/create). Varsayılan 24 saat stoğu bir gün kilitler; kısa tutulur. Referans platform stoğu ArrangingPayment'ta tutmuyor, diğer platformlar ömrü belgelemiyor: oradan alınacak süre yok. |
+| `source` | **Çekirdek sütun**: `checkout_reservations.source` ve `orders.source` (`web · agent · admin · api`, varsayılan `web`), `custom_fields` değil. | Yerel platform ajan/form ayrımını yalnız kodda yapıyor, hiçbir tabloya yazmıyor; ajan siparişini raporlamak ya da sınırlamak imkânsız. `custom_fields` mağaza sahibinin alanıdır, süzgeç/indeks/rapor ve hız bütçesi için çekirdek sütun gerekir. |
+| MCP kimlik doğrulama | **v1: yalnız herkese açık kanal anahtarı (`omp_`), OAuth yok.** Alıcı araçları (arama, sepet, `start_checkout`) anahtarla; ödeme her zaman insanda. Admin/yazma araçları v1'de yok; gelirse OAuth 2.1 (MCP yetkilendirme belirtimi) ve izin kapsamlarıyla, ayrı karar. | Yerel platform: alıcı kademesi kimliksiz, operatör kademesi tek sabit `Bearer MCP_TOKEN`, OAuth yok (operatör araçları ürün yazar, sipariş fulfill eder: alınmıyor). Yaygın ajan-ticaret profilinde (UCP) anonim katman yalnız katalog ve sepet, checkout için token/imzalı istek ister; biz checkout'u ajana değil insana bıraktığımız için anahtar yeterli. |
 
-Not: Stripe Shared Payment Token (ajanın doğrudan ödemesi) Türkiye'yi kapsamıyor (US, CA ve ~30 Avrupa ülkesi) ve doğrulanmadı; ajanın doğrudan ödemesi v1 kapsamı dışıdır, ayrı karar. platform checkout bağlantı ömrü ve platform ajan/ödeme MCP'si belgelerde doğrulanamadı.
+Not: Stripe Shared Payment Token (ajanın doğrudan ödemesi) Türkiye'yi kapsamıyor (US, CA ve ~30 Avrupa ülkesi) ve doğrulanmadı; ajanın doğrudan ödemesi v1 kapsamı dışıdır, ayrı karar. Checkout bağlantı ömrü ve referans platformun ajan/ödeme MCP'si belgelerde doğrulanamadı.
 
 ## Kapatılan sorular (2026-11-13)
 

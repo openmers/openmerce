@@ -2,7 +2,7 @@
 
 ## 1. Kargo yöntemi (sepet tarafı)
 
-platform modeli: **kargo yöntemi** = admin'de tanımlanan kayıt (ad, kanal, bölge) + `ShippingEligibilityChecker` + `ShippingCalculator`, argümanlarıyla.
+Referans platform modeli: **kargo yöntemi** = admin'de tanımlanan kayıt (ad, kanal, bölge) + `ShippingEligibilityChecker` + `ShippingCalculator`, argümanlarıyla.
 
 - Varyantlar ağırlık ve ölçü taşır; sepet toplam ağırlığı ve desiyi hesaplar.
 - Yerleşik hesaplayıcılar: sabit ücret, ağırlık kademesi, desi, tutar üstü ücretsiz.
@@ -56,10 +56,10 @@ Kısmi ve parçalı gönderim, teslimat tarihi talebi, şirket adres defterinden
 
 ## 7. Dijital ürünler
 
-Kaynak: platform `how-to/digital-products` (tam okundu). platform örneği bayrak + özel teslimat işleyicisi + eşleme stratejisi ile çalışır ama **erişim denetimi, süre, iade, yeniden indirme ve gerçek teslim mekanizmasını boş bırakır** (bağlantılar `public` alandan okunur). Bizde çekirdek minimum, güvenli sürüm:
+Kaynak: referans platform `how-to/digital-products` (tam okundu). Referans platform örneği bayrak + özel teslimat işleyicisi + eşleme stratejisi ile çalışır ama **erişim denetimi, süre, iade, yeniden indirme ve gerçek teslim mekanizmasını boş bırakır** (bağlantılar `public` alandan okunur). Bizde çekirdek minimum, güvenli sürüm:
 
 - **Tanım:** `variants.fulfillment_type` = `physical` (varsayılan) · `digital`. Dijital varyantın `digital_assets` kaydı vardır: `(variant_id, media_id (özel kova), version, label)`; birden çok dosya ve sürüm olabilir. Dijital varyant `track_inventory = false` varsayılır; lisans anahtarı havuzu v2'dir.
-- **Sepet ve checkout:** yalnızca dijital kalem varsa adres ve kargo adımı atlanır, e-posta zorunludur ve **misafir alışveriş açıksa e-postaya bağlantı gider**. Karma sepette dijital kalemler kargo grubuna **girmez** (platform'un atama stratejisi karşılığı çekirdekte sabit kural), kargo yalnızca fiziksel kalemler içindir.
+- **Sepet ve checkout:** yalnızca dijital kalem varsa adres ve kargo adımı atlanır, e-posta zorunludur ve **misafir alışveriş açıksa e-postaya bağlantı gider**. Karma sepette dijital kalemler kargo grubuna **girmez** (referans platformun atama stratejisi karşılığı çekirdekte sabit kural), kargo yalnızca fiziksel kalemler içindir.
 - **Teslimat:** ödeme `settled` olunca (`order.payment_settled` olayı) çekirdek, dijital satırlar için `kind = digital` bir `fulfillment` açar ve doğrudan `delivered` yapar (stok düşümü yok). Elle onay isteyen mağaza `digital.auto_fulfill = false` yapar.
 - **Erişim hakkı:** `digital_entitlements(id, order_line_id, customer_id?, media_id, token_hash, expires_at, download_limit, downloads, revoked_at)`. Varsayılan: 365 gün, 5 indirme (ayar). Hak sipariş satırı başınadır.
 - **İndirme:** `GET /shop/downloads/:entitlement_public_id`. Girişli müşteri sahiplikle, misafir e-postadaki tek hakka özel jetonla (yalnızca özeti saklanır) doğrulanır; geçerliyse sunucu 15 dakikalık imzalı özel kova bağlantısına yönlendirir ve `downloads` artar. Süre/limit aşımı veya `revoked_at` ise 403. **Bağlantı hiçbir zaman sipariş alanı olarak dönmez**; siparişte yalnızca hak kimliği vardır.

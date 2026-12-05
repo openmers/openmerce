@@ -2,7 +2,7 @@
 
 ## 1. İki API
 
-platform'daki gibi iki ayrı yüzey vardır; aynı `core` fonksiyonlarını çağırırlar.
+Referans platformdaki gibi iki ayrı yüzey vardır; aynı `core` fonksiyonlarını çağırırlar.
 
 | | Shop API | Admin API |
 |---|---|---|
@@ -18,7 +18,7 @@ platform'daki gibi iki ayrı yüzey vardır; aynı `core` fonksiyonlarını ça�
 
 ## 2. Ctx (istek bağlamı)
 
-platform'un `RequestContext`'inin karşılığı. Her `core` fonksiyonunun ilk parametresidir; istek başına bir kez kurulur.
+Referans platformun `RequestContext`'inin karşılığı. Her `core` fonksiyonunun ilk parametresidir; istek başına bir kez kurulur.
 
 ```ts
 interface Ctx {
@@ -48,7 +48,7 @@ Anonim B2C isteğinde Ctx kurulumu **sıfır veritabanı turudur.**
 ## 3. Handler kuralları
 
 - Girdi Zod ile doğrulanır; yetki `ctx.actor.permissions` üzerinden kontrol edilir; sonra tek bir `core` fonksiyonu çağrılır.
-- **Beklenen hatalar değer olarak döner** (platform `ErrorResult` gibi): `{ ok: false, code: 'INSUFFICIENT_STOCK', ... }`. İstisna yalnızca beklenmeyen durum içindir. İstemci, tipli hata koduna göre dallanır.
+- **Beklenen hatalar değer olarak döner** (referans platform `ErrorResult` gibi): `{ ok: false, code: 'INSUFFICIENT_STOCK', ... }`. İstisna yalnızca beklenmeyen durum içindir. İstemci, tipli hata koduna göre dallanır.
 - Listeler imleçlidir: `{ items, nextCursor }`. Toplam sayı yalnızca `withTotal` istenirse.
 - Yazma uçları `Idempotency-Key` başlığını kabul eder; anahtar + aktör için sonuç 24 saat saklanır ve tekrar gelen istek aynı yanıtı alır. Uygulamalar ve ERP için zorunlu, vitrin için isteğe bağlı.
 - Toplu uçlar (`products.upsertMany`, `stock.setMany`, `prices.setMany`) sabit üst sınırla (ör. 500 kayıt) çalışır ve kayıt başına sonuç döner.

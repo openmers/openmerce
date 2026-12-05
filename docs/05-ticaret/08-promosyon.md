@@ -1,6 +1,6 @@
 # Promosyon
 
-platform modeli: promosyon = koşullar + eylemler, ikisi de yapılandırılabilir operasyon.
+Referans platform modeli: promosyon = koşullar + eylemler, ikisi de yapılandırılabilir operasyon.
 
 ## 1. Tablolar
 

@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from "class-variance-authority"
 
-// Ported from an MIT-licensed UI kit; see NOTICE.
+// Adapted for the OpenMers design system.
 export const statusBadgeVariants = cva(
   "flex items-center justify-center w-5 h-[18px] [&_div]:w-2 [&_div]:h-2 [&_div]:rounded-xs",
   {

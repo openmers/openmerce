@@ -42,4 +42,4 @@ Backend kodunda `node:*` yoktur: Fetch, Web Crypto, Streams. Node'a özgü kod y
 | API | Worker `fetch` | `node dist/server.js` |
 | İş tüketicisi | Queue consumer + Cron Trigger (ayrı çağrılar) | varsayılan aynı süreçte; `--worker` ile ayrı süreç |
 
-platform'un server/worker ayrımının karşılığıdır: kod aynı, giriş noktası farklı. İşler doğruluk için kuyruğa değil outbox tablosuna dayanır ([04-olaylar-isler-outbox.md](04-olaylar-isler-outbox.md)).
+Referans platformun server/worker ayrımının karşılığıdır: kod aynı, giriş noktası farklı. İşler doğruluk için kuyruğa değil outbox tablosuna dayanır ([04-olaylar-isler-outbox.md](04-olaylar-isler-outbox.md)).

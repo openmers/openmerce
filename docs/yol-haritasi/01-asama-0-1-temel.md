@@ -128,7 +128,7 @@ Kısaltma: `core` = `packages/core/src`, `api` = `apps/api/src`. Her yeni dosya 
   - Paket yapısı: `src/components`, `src/hooks`, `src/utils` (cn, para/tarih/adet biçimleyicileri), `src/theme.css` (üretilir), `src/icons.ts` (Lucide, 20 px).
   - DataTable tamamen denetimli (`state` + `on…Change`); süzgeç türleri `select`, `radio`, `date` + bizim `boolean`, `number-range`; sayfalama imleç esaslı, `rowCount` isteğe bağlı; süzgeç durumu URL'ye yazılır.
   - `usePrompt` → tek `<PromptHost />` + `prompt({ title, description, verificationText? })`; `useToggleState` yazılmaz.
-  - Jetonlar: `packages/tokens/src/tokens.json` tek kaynak; platform `ui-preset` 2.22.6 değerleri (90 renk, 23 gölge, 35 tipografi), shadcn adları; `theme.css` ve bileşenler birlikte sürümlenir.
+  - Jetonlar: `packages/tokens/src/tokens.json` tek kaynak; referans platform `ui-preset` 2.22.6 değerleri (90 renk, 23 gölge, 35 tipografi), shadcn adları; `theme.css` ve bileşenler birlikte sürümlenir.
   - Test: bileşen başına görsel regresyon (açık/koyu), klavye ve rol, `...rest` geçişi; ağaç sallama bütçesi.
 - **Bağımlılık:** madde 1 (`tsc`, lint altyapısı). Admin (31) ve builder (36) bu maddeye bağlı.
 - **Yapılacaklar:**
@@ -141,7 +141,7 @@ Kısaltma: `core` = `packages/core/src`, `api` = `apps/api/src`. Her yeni dosya 
   7. `+` Tarih bileşenlerinde sabit `locale = "tr"` kaldırılır (`date-picker/DatePicker.tsx:50`, `time-input/TimeInput.tsx:22`, fixture'lar): varsayılan üst bağlamdan (`src/utils/locale.ts` + kök sağlayıcı) gelir, yoksa `navigator.language`; global varsayılan.
   8. `+` `src/utils/format/`: `formatMoney.ts` (küçük birim tamsayı + para birimi kodu → `Intl.NumberFormat`, ondalık basamak para biriminden), `formatDate.ts`, `formatQuantity.ts`; her biri ayrı saf dosya + test.
   9. `±` Eksik yönetici bileşenleri: `components/money/Money.tsx` (8'i kullanır), `components/form-field/FormField.tsx` (form katmanı bağlayıcı, hata `aria-invalid`'e bağlanır).
-  10. `±` Görsel fark kararı: platform'dan çıkarılan sınıflar (`select/variants.ts:51` `bg-ui-border-component`, `switch/variants.ts:3` `after:bg-switch-off-hover-gradient`, `button/variants.ts:4` gradient `after:*` + `shadow-buttons-colored`) için ya jeton `tokens.json`'a eklenir ya da fark belgelenir; karar `mapping.md`'ye yazılır.
+  10. `±` Görsel fark kararı: referans platformdan çıkarılan sınıflar (`select/variants.ts:51` `bg-ui-border-component`, `switch/variants.ts:3` `after:bg-switch-off-hover-gradient`, `button/variants.ts:4` gradient `after:*` + `shadow-buttons-colored`) için ya jeton `tokens.json`'a eklenir ya da fark belgelenir; karar `mapping.md`'ye yazılır.
   11. `±` DataTable URL durumu: `components/data-table/url-state.ts` saf `serializeTableState` / `parseTableState` (süzgeç, sıralama, arama, imleç); bağlama admin'de yapılır (bileşen veri ve URL'ye dokunmaz). (2026-12-05: serialize/parse + test hazır; admin bağlaması yok.)
   12. `-` DataTable sütun sürükle-bırak (YOL-HARITASI maddesi; belgede yok): `components/data-table/column-order.ts` saf yeniden sıralama + bileşen; kütüphane kararı (`@dnd-kit/dom` çerçeveden bağımsız mı, yoksa yerel HTML5 DnD + klavye) önce.
   13. `±` Bölüm 1.1 lint kuralı: `scripts/check-admin-ui.mjs` (veya Biome GritQL eklentisi) `apps/admin/src/**` ve builder çıktı klasöründe: `@openmers/ui` / `@openmers/admin-sdk/ui` dışı UI içe aktarımı (doğrudan `@radix-ui/*`, `lucide-react`, başka kütüphaneler), ham renk (`#hex`, `rgb(`, `hsl(`, `oklch(`), keyfi Tailwind değeri (`bg-[...]`, `text-[#...]`), `<style>` bloğu reddedilir; `pnpm verify`'a eklenir. (2026-12-05: admin taraması `pnpm verify`'da; builder çıktı klasörü henüz yok.)
@@ -157,7 +157,7 @@ Kısaltma: `core` = `packages/core/src`, `api` = `apps/api/src`. Her yeni dosya 
 - **Açık sorular / riskler:**
   - `FormField` React form katmanına bağlanırsa `@openmers/ui` form kütüphanesi bağımlılığı kazanır; iframe app'ler için ağır olabilir. Alternatif: bağlayıcı `admin-sdk`'da.
   - `formatMoney` hem `@openmers/ui`'de hem `core`'daki `formatPrice()`'ta (madde 6) olursa iki yuvarlama/biçim kaynağı oluşur; tek kaynak kararı gerekli.
-  - platform API tabloları boş geldi: varyant/prop adları, `StatusBadge` renk listesi okunamadı; Tailwind 4 ile gerçek derleme yalnız galeride denendi.
+  - Referans platform API tabloları boş geldi: varyant/prop adları, `StatusBadge` renk listesi okunamadı; Tailwind 4 ile gerçek derleme yalnız galeride denendi.
   - `@openmers/admin-sdk` paketi belgede var, `packages/` altında yok (madde 13.8).
 
 ---

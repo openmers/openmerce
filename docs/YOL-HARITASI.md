@@ -135,7 +135,7 @@ Veritabanı kataloğu (173 tablo, migration sırası): [veritabani/00-genel.md](
 56. `08-isletme/07-kurulum-ve-tohum-veri.md` - ilk kurulum, tohum veri
 57. `08-isletme/04-gozlemlenebilirlik.md`
 58. `08-isletme/06-surum-yukseltme.md` - migration → deploy sırası
-59. `08-isletme/08-veri-tasima.md` - platform, WooCommerce, platform içe aktarma
+59. `08-isletme/08-veri-tasima.md` - yaygın platformlardan içe aktarma
 60. `08-isletme/05-cok-kiracili-saas.md`
 61. `10-tak-calistir-apps/01-pixel.md`
 62. `10-tak-calistir-apps/02-erp.md`
@@ -146,7 +146,7 @@ Veritabanı kataloğu (173 tablo, migration sırası): [veritabani/00-genel.md](
 
 - `02-genel-mimari/01-genel-bakis.md`, `02-platform-karsilastirma-kararlari.md`, `03-performans.md` (ölçüm kapıları aşama 1-2'de testlere dönüşür), `05-referans-yetenekler.md`
 - `ATLANANLAR.md`: bekleyen kararlar; her aşama başında gözden geçirilir
-- `platform-raporu/*`: araştırma notları, ilgili ticaret belgesini yazarken bakılır
+- Depo dışındaki `openmers-research/` klasörü: araştırma notları, ilgili ticaret belgesini yazarken bakılır
 
 ## Önerilen ilk adım
 

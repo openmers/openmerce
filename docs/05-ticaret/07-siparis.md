@@ -15,7 +15,7 @@
 
 ## 2. Üç eksen
 
-platform tek durum makinesi kullanır; biz ayırıyoruz, çünkü kısmi iade ve kısmi gönderim tek eksende birbirine karışır.
+Referans platform tek durum makinesi kullanır; biz ayırıyoruz, çünkü kısmi iade ve kısmi gönderim tek eksende birbirine karışır.
 
 | Eksen | Değerler | Kaynak |
 |---|---|---|
@@ -59,7 +59,7 @@ Ciro ve adet raporları `orders` ve `refunds`'tan okunur; tablo yalnızca kesinl
 
 Sipariş zaman çizelgesinin parçasıdır (çekirdek). Karar gerekçesi: [../04-genisletme/06-eklenti-ornekleri-karar-tablosu.md](../04-genisletme/06-eklenti-ornekleri-karar-tablosu.md).
 
-platform eklentisi: yönetici sipariş sayfasında yorum yazar, geçmiş en yeniden eskiye, yazar bilgisi (ad, e-posta) kopyalanır, yalnızca ekleme, en çok 5000 karakter, depolama kişisel veri içerir.
+Referans platform eklentisi: yönetici sipariş sayfasında yorum yazar, geçmiş en yeniden eskiye, yazar bilgisi (ad, e-posta) kopyalanır, yalnızca ekleme, en çok 5000 karakter, depolama kişisel veri içerir.
 
 | Alan | Kural |
 |---|---|
@@ -70,4 +70,4 @@ platform eklentisi: yönetici sipariş sayfasında yorum yazar, geçmiş en yeni
 | Kişisel veri | `author_name` anlık görüntüsü; müşteri anonimleştirilince `customer` notları sipariş gövdesi gibi yasal saklamaya tabidir ([../05-ticaret/11-musteriler.md](../05-ticaret/11-musteriler.md) bölüm 17.1) |
 | Ajan | `orders.addNote` (`write`), `orders.listNotes` (`read`) |
 
-platform'dan fark: dahili/müşteri ayrımı, sabitleme, kısa düzeltme penceresi. Dışa aktarma ve API'de notlar `orders:read` ile görünür.
+Referans platformdan fark: dahili/müşteri ayrımı, sabitleme, kısa düzeltme penceresi. Dışa aktarma ve API'de notlar `orders:read` ile görünür.

@@ -547,7 +547,7 @@ Ortak kural (`08-kimlik-dogrulama.md` bölüm 6): yalnızca özeti saklanır, ö
 | ad | tür | boş | açıklama |
 |---|---|---|---|
 | id | integer | hayır | |
-| source | text | hayır | "kaynak": taşımada `platform` vb., uygulamada `app_installations.app_key` (`openmers.erp`) |
+| source | text | hayır | "kaynak": taşımada `woocommerce` vb., uygulamada `app_installations.app_key` (`openmers.erp`) |
 | connection_id | text | hayır, varsayılan `''` | "bağlantı" (karar: `03` ile aynı ad; NULL benzersizliği bozduğu için boş dize) |
 | entity_type | text | hayır | "varlık türü" (ürün, varyant, koleksiyon, müşteri, sipariş, depo) |
 | local_public_id | text | hayır | "yerel public_id" |

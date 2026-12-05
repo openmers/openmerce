@@ -8,7 +8,7 @@ Open-source, self-hostable B2C + B2B commerce platform. It runs on Cloudflare Wo
 
 ## Overview
 
-- **Core model:** follows platform's concepts (channels, catalog, stock, orders), borrowing the best parts of platform and platform.
+- **Core model:** follows common multi-channel commerce concepts (channels, catalog, stock, orders).
 - **Three extension tiers:** the core; built-in apps (in-process modules, compiled in); plug-and-run apps (external, installed from the admin).
 - **Stack:** Hono, oRPC, Drizzle (SQLite), Zod, Better Auth; Astro + Svelte storefront; SvelteKit admin; Expo mobile.
 - **License:** MIT.

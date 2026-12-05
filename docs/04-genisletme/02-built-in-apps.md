@@ -4,9 +4,9 @@
 > - **Built-in app:** bizim yazdığımız, süreç içi çalışan, derlemeye girer. Self-host'ta `store.config.ts` listesiyle, SaaS'ta bayrakla etkinleşir. Bu belge.
 > - **Tak-çalıştır app:** dışarıda çalışan web servisi, admin'den kurulur, deploy gerekmez ([03-tak-calistir-apps.md](03-tak-calistir-apps.md)). Bizim yazdığımız (Pixel, ERP, pazaryeri) ve üçüncü taraf olabilir.
 >
-> Kod adları da bu dili izler: `defineBuiltInApp`, `builtInApps` listesi, `bia_<ad>_` tablo öneki, `@openmers/builtin-<ad>` paketleri, `modules/` dizini. "Plugin" yalnızca platform/platform'nın kendi terimi olarak geçer.
+> Kod adları da bu dili izler: `defineBuiltInApp`, `builtInApps` listesi, `bia_<ad>_` tablo öneki, `@openmers/builtin-<ad>` paketleri, `modules/` dizini. "Plugin" yalnızca referans platformların kendi terimi olarak geçer.
 
-platform plugin modelinin Workers'a uyan hâli. Workers çalışma anında kod yükleyemez ama **derlemeye dahil edilen** kod sorunsuz çalışır. Built-in app bir npm paketidir, `store.config.ts`'e eklenir ve deploy ile gelir.
+Referans platform plugin modelinin Workers'a uyan hâli. Workers çalışma anında kod yükleyemez ama **derlemeye dahil edilen** kod sorunsuz çalışır. Built-in app bir npm paketidir, `store.config.ts`'e eklenir ve deploy ile gelir.
 
 ## 1. Bir built-in app ne ekleyebilir
 
@@ -31,7 +31,7 @@ export const loyaltyApp = defineBuiltInApp({
 });
 ```
 
-| Yetenek | platform karşılığı |
+| Yetenek | Referans platform karşılığı |
 |---|---|
 | Tablolar | Custom entities |
 | Özel alanlar | Custom fields |
@@ -80,7 +80,7 @@ Varsayılan etkinleştirme: çekirdek hep açık; built-in app ve uygulama **se�
 
 Resmî built-in app'ler `modules/` altında, çekirdekle aynı sürümde **ayrı paketlerdir** (`@openmers/builtin-<ad>`): varsayılan (global): ödeme (Stripe, Polar), e-posta (Resend), arama (Meilisearch), abonelik. Türkiye ek modülleri: ödeme (iyzico, PayTR), kargo (Yurtiçi, Aras, MNG), e-fatura (Paraşüt), SMS (Netgsm), İYS, pazaryeri entegrasyonu. Türkiye modülleri kurulmadan çekirdek çalışır. Her biri ilgili sözleşme testini geçer.
 
-**Çekirdek hep yüklüdür** (katalog, fiyat, stok, sepet/checkout, ödeme, sipariş, müşteriler, promosyon, vergi, kargo, bildirim); kapatılamaz. platform'da commerce modülleri de hepsi hazır gelir; platform'da ise çekirdek dışı her şey `plugins` dizisine eklenen opt-in pakettir. OpenMers ikisini birleştirir: çekirdek sabit, geri kalan platform gibi seçmelidir. Karşılaştırma belgelerde doğrulanmış olanla sınırlıdır: platform plugin kaldırılınca tabloların ne olduğunu belgelemiyor, biz aşağıda kendimiz tanımlıyoruz.
+**Çekirdek hep yüklüdür** (katalog, fiyat, stok, sepet/checkout, ödeme, sipariş, müşteriler, promosyon, vergi, kargo, bildirim); kapatılamaz. Yaygın modüler platformlarda ticaret modülleri de hepsi hazır gelir; plugin tabanlı olanlarda ise çekirdek dışı her şey `plugins` dizisine eklenen opt-in pakettir. OpenMers ikisini birleştirir: çekirdek sabit, geri kalan plugin modelindeki gibi seçmelidir. Karşılaştırma belgelerde doğrulanmış olanla sınırlıdır: o model, plugin kaldırılınca tabloların ne olduğunu belgelemiyor, biz aşağıda kendimiz tanımlıyoruz.
 
 ### 4.1 İki kip
 

@@ -1,6 +1,6 @@
 # Fiyat
 
-Veri modeli platform'nın fiyat listesidir, karar noktası platform'un stratejisidir. Fiyat hiçbir zaman istek anında dış sistemden çekilmez.
+Veri modeli fiyat listesidir (yaygın yaklaşım), karar noktası stratejidir. Fiyat hiçbir zaman istek anında dış sistemden çekilmez.
 
 ## 1. Tablolar
 

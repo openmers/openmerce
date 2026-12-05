@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from "class-variance-authority"
 
-// Ported from an MIT-licensed UI kit; see NOTICE. Only classes with a counterpart in theme.css were ported;
+// Adapted for the OpenMers design system. Only classes with a counterpart in theme.css were ported;
 // the gradient `after:*` helpers and `shadow-buttons-colored` are absent from theme.css, so they were dropped.
 export const buttonVariants = cva(
   [

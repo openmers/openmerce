@@ -1,6 +1,6 @@
 # Stratejiler ve yapılandırılabilir operasyonlar
 
-Çekirdek davranışını değiştirmenin yolu platform'daki gibidir: çekirdek kodu düzenlenmez, çekirdeğin sorduğu soruya başka bir cevap verilir. Hepsi süreç içi fonksiyon çağrısıdır; ağ turu yoktur.
+Çekirdek davranışını değiştirmenin yolu referans platformdaki gibidir: çekirdek kodu düzenlenmez, çekirdeğin sorduğu soruya başka bir cevap verilir. Hepsi süreç içi fonksiyon çağrısıdır; ağ turu yoktur.
 
 ## 1. İkisinin farkı
 
@@ -67,7 +67,7 @@ Dışarıda çalışan bir uygulama da kargo oranı, ödeme veya vergi sağlayab
 
 ## 5. Süreç bekçileri (durum geçişleri)
 
-platform `OrderProcess`'in sade hâli: sipariş, ödeme ve teslimat durumları sabittir; built-in app bir geçişe **bekçi** (`canTransition` → izin ver / nedenle reddet) ve **sonrası kancası** (outbox satırı ekleme) kaydedebilir. Yeni durum eklenemez. Örnek: "şirket kredisi yetersizse `placed` geçişini reddet".
+Referans platform `OrderProcess`'in sade hâli: sipariş, ödeme ve teslimat durumları sabittir; built-in app bir geçişe **bekçi** (`canTransition` → izin ver / nedenle reddet) ve **sonrası kancası** (outbox satırı ekleme) kaydedebilir. Yeni durum eklenemez. Örnek: "şirket kredisi yetersizse `placed` geçişini reddet".
 
 ## 6. Kurallar
 

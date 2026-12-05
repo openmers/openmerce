@@ -8,7 +8,7 @@
 - **Stok kova olarak gösterilir.** Vitrin `stokta / az kaldı / tükendi` görür, kesin adedi değil. Kova değişmedikçe önbellek temizlenmez; kesin adet de dışarı sızmaz.
 - Sepet, stok ve fiyat hesaplaması asla önbellekten okunmaz.
 - **Kişiye özel parça önbellekli HTML'e girmez.** Sepet rozeti ve hesap göstergesi sayfayla birlikte render edilmez; istemcide doldurulur (bkz. [storefront](../07-istemciler/01-storefront.md)). Böylece ürün ve kategori sayfaları herkes için aynıdır ve okuma trafiğinin çoğu veritabanına hiç ulaşmaz.
-- **Herkese açık sayfa render yolunda dış çağrı yok.** Benzer ürünler, öneriler ve benzeri türetilmiş veriler yazma anında hesaplanıp ürün satırına kaydedilir; sayfa yalnızca okur. (platform'ta her ürün sayfası iki vektör araması yapıyordu ve yanıt 12 saniyeye kadar çıkıyordu; ön hesaplamaya geçince sorun kalktı.)
+- **Herkese açık sayfa render yolunda dış çağrı yok.** Benzer ürünler, öneriler ve benzeri türetilmiş veriler yazma anında hesaplanıp ürün satırına kaydedilir; sayfa yalnızca okur. (o platformda her ürün sayfası iki vektör araması yapıyordu ve yanıt 12 saniyeye kadar çıkıyordu; ön hesaplamaya geçince sorun kalktı.)
 
 ## Segment anahtarı
 
@@ -22,7 +22,7 @@ Kanallar, bölgeler, vergi oranları, kargo ve ödeme yöntemleri, etkin promosy
 
 ## Oturum önbelleği
 
-Oturum doğrulaması önbellekten yapılır (KV / LRU, kısa TTL). Çıkış, parola değişimi ve rol değişimi anahtarı siler. platform'un `SessionCacheStrategy`'sinin karşılığıdır.
+Oturum doğrulaması önbellekten yapılır (KV / LRU, kısa TTL). Çıkış, parola değişimi ve rol değişimi anahtarı siler. Referans platformun `SessionCacheStrategy`'sinin karşılığıdır.
 
 ## Önbelleğe girmeyenler
 

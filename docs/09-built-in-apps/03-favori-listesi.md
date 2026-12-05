@@ -2,7 +2,7 @@
 
 **Biçim kararı:** built-in app (`@openmers/builtin-wishlist`), varsayılan kapalı. Her mağazaya gerekmez; müşteri oturumuna ve vitrin okuma modeline bağlandığı için tak-çalıştır app olamaz ([../04-genisletme/06-eklenti-ornekleri-karar-tablosu.md](../04-genisletme/06-eklenti-ornekleri-karar-tablosu.md)). Etkinleştirme: [../04-genisletme/02-built-in-apps.md](../04-genisletme/02-built-in-apps.md) bölüm 4.
 
-> **Kaynak.** platform RSC-Labs wishlist eklentisi okundu: müşteri başına tek liste, ilk eklemede oluşur, ürün+varyant+adet, JWT ile paylaşım, 5 uç, yönetici arayüzü yok. Eklentideki sorunlar: JWT sırrı için sabit varsayılan değer, paylaşım jetonunu iptal etme yolu yok, jeton ömrü belgelenmemiş. Burada bunlar düzeltilir.
+> **Kaynak.** Bir referans platformun RSC-Labs wishlist eklentisi okundu: müşteri başına tek liste, ilk eklemede oluşur, ürün+varyant+adet, JWT ile paylaşım, 5 uç, yönetici arayüzü yok. Eklentideki sorunlar: JWT sırrı için sabit varsayılan değer, paylaşım jetonunu iptal etme yolu yok, jeton ömrü belgelenmemiş. Burada bunlar düzeltilir.
 
 ## 1. Veri
 

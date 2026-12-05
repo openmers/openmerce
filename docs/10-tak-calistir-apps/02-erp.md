@@ -3,13 +3,13 @@
 Mağaza ile muhasebe/ERP sistemi arasında ürün, stok, fiyat, sipariş ve müşteri verisini senkronize eder. Pixel gibi **sıradan bir uygulamadır** ([Uygulamalar](../04-genisletme/03-tak-calistir-apps.md)): çekirdeğe özel kanca eklenmez. Uygulama içinde her ERP ayrı bir **bağlayıcı (connector)** modülüdür; ortak iskelet bir kez yazılır.
 
 > **Kaynaklar ve eksikler**
-> - platform'nın ERP tarifi (`docs.platform.com/resources/recipes/erp` + Odoo rehberi) okundu. Tarif bir **iskelet**: kod parçalarında TODO'lar var, yeniden deneme, idempotency, webhook doğrulaması ve ID eşleme dışında hata yönetimi anlatılmıyor (aşağıda "platform'dan dersler").
-> - **Reddit'i ben okuyamadım.** Arama aracı reddit.com'u engelliyor, sayfa çekme `old.reddit.com`'u reddetti, Chrome eklentisi bağlı değildi. Reddit'e dayanan noktalar, kullanıcının getirdiği harici inceleme dosyasından (`erp-integration-architecture.md`) alındı; o dosyadaki Reddit bağlantılarını ve özetlerini **doğrulamadım**. Bu belgedeki kararlar, o dosyadan bağımsız olarak platform tarifinden ve kendi akıl yürütmemden çıkan sonuçlarla örtüşenlerdir; örtüşmeyenler "harici inceleme" olarak işaretlendi (bölüm 1a).
+> - Referans platformun ERP tarifi (tarif sayfası + Odoo rehberi) okundu. Tarif bir **iskelet**: kod parçalarında TODO'lar var, yeniden deneme, idempotency, webhook doğrulaması ve ID eşleme dışında hata yönetimi anlatılmıyor (aşağıda "referans platformdan dersler").
+> - **Reddit'i ben okuyamadım.** Arama aracı reddit.com'u engelliyor, sayfa çekme `old.reddit.com`'u reddetti, Chrome eklentisi bağlı değildi. Reddit'e dayanan noktalar, kullanıcının getirdiği harici inceleme dosyasından (`erp-integration-architecture.md`) alındı; o dosyadaki Reddit bağlantılarını ve özetlerini **doğrulamadım**. Bu belgedeki kararlar, o dosyadan bağımsız olarak referans platform tarifinden ve kendi akıl yürütmemden çıkan sonuçlarla örtüşenlerdir; örtüşmeyenler "harici inceleme" olarak işaretlendi (bölüm 1a).
 > - ERP API ayrıntıları (Logo, Netsis, Mikro, Paraşüt, Odoo, ERPNext vb.) kontrol edilmedi; yalnızca arayüz tasarlandı.
 
-## 1. platform'dan dersler
+## 1. Referans platformdan dersler
 
-| platform tarifi | Gözlem | OpenMers kararı |
+| Referans platform tarifi | Gözlem | OpenMers kararı |
 |---|---|---|
 | ERP'yi saran bir modül + iş akışları + abone + zamanlanmış iş | Doğru ayrım | Aynı: bağlayıcı arayüzü + ortak çalıştırıcı |
 | Ürünler günlük zamanlanmış işle çekilir; sayfalama 10'luk; mevcut ürün `external_id` ile bulunur | Yeniden çalıştırılabilirliği yalnızca `external_id` araması sağlıyor | Eşleme tablosu + içerik özeti (hash) ile değişiklik algılama (bölüm 5) |
@@ -37,7 +37,7 @@ Kullanıcının getirdiği dosya aynı tarifi inceliyor ve bağımsız bir "Inte
 | Alan eşleme ve uyuşmazlık (`conflicts`) kayıtları; birden çok bağlantı | Bölüm 4, 5 |
 | İlk uçtan uca sağlayıcı olarak Odoo | Bölüm 13 |
 
-Ayrıldığımız noktalar: (1) Motor çekirdeğin içinde değil, **dışarıda çalışan uygulamadır** ([Uygulamalar](../04-genisletme/03-tak-calistir-apps.md); Workers'ta çalışma anında kod yüklenemez). (2) Harici incelemenin `getInventory(sku, warehouse)` gibi kayıt başına arayüzü toplu çalışmaya uymaz; bağlayıcı **sayfalı toplu çekme** sunar. (3) platform tarifinin tek seferde tüm kataloğu çekip OOM yaptığı iddiası kontrol ettiğim kadarıyla tam doğru değil: Odoo örneği `offset/limit` ile sayfalıyor; asıl risk, naif uyarlamaların sayfalamayı ve imleci kaydetmemesi.
+Ayrıldığımız noktalar: (1) Motor çekirdeğin içinde değil, **dışarıda çalışan uygulamadır** ([Uygulamalar](../04-genisletme/03-tak-calistir-apps.md); Workers'ta çalışma anında kod yüklenemez). (2) Harici incelemenin `getInventory(sku, warehouse)` gibi kayıt başına arayüzü toplu çalışmaya uymaz; bağlayıcı **sayfalı toplu çekme** sunar. (3) referans platform tarifinin tek seferde tüm kataloğu çekip OOM yaptığı iddiası kontrol ettiğim kadarıyla tam doğru değil: Odoo örneği `offset/limit` ile sayfalıyor; asıl risk, naif uyarlamaların sayfalamayı ve imleci kaydetmemesi.
 
 ## 2. Hangi sistem neyin sahibi
 
@@ -227,7 +227,7 @@ Bağlayıcı sırası (tahmin; hangi ERP'lerin gerçekten gerekli olduğu kullan
 2. ERP iskeleti: çalıştırıcı, eşleme/hash, çalıştırma günlüğü, başarısızlar ekranı.
 3. **Dosya bağlayıcısı:** ürün+stok+fiyat içe aktarma (CSV), sipariş dışa aktarma. Stok senkronu (bölüm 6) ve yarış testi burada kanıtlanır.
 4. Sipariş → ERP akışı idempotency ile; sipariş durumu geri akışı.
-5. **Odoo bağlayıcısı: ilk uçtan uca gerçek ERP.** Gerekçe (harici incelemeden): Odoo'yu yerelde Docker ile ayağa kaldırıp otomatik testlerde gerçek ERP'ye karşı koşmak mümkün (doğrulanmadı, Odoo'nun çalışma biçimine bağlı); platform'nın tarifi de Odoo ile örnekleniyor. Üretim kalitesinde olana kadar başka bağlayıcıya geçilmez.
+5. **Odoo bağlayıcısı: ilk uçtan uca gerçek ERP.** Gerekçe (harici incelemeden): Odoo'yu yerelde Docker ile ayağa kaldırıp otomatik testlerde gerçek ERP'ye karşı koşmak mümkün (doğrulanmadı, Odoo'nun çalışma biçimine bağlı); referans platformun tarifi de Odoo ile örnekleniyor. Üretim kalitesinde olana kadar başka bağlayıcıya geçilmez.
 6. Ajan kipi; uzlaştırma raporu.
 7. Logo, Mikro, Netsis, SAP B1 vb. aynı sözleşmeyle.
 

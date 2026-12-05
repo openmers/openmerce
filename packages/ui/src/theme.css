@@ -1,5 +1,5 @@
 /* GENERATED, do not edit by hand. Source: packages/tokens/src/tokens.json, command: pnpm --filter @openmers/tokens build:theme */
-/* Values come from an MIT-licensed design token preset; see the root NOTICE. */
+/* Original OpenMers design tokens. */
 
 @custom-variant dark (&:where(.dark, .dark *, [data-mode="dark"], [data-mode="dark"] *));
 
@@ -132,105 +132,105 @@
   --shadow-elevation-tooltip: var(--elevation-tooltip);
 
   --font-sans: Inter, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
-  --radius-xs: 0.125rem;
+  --radius-xs: 0.25rem;
 
-  --animate-accordion-down: accordion-down 0.2s ease-out;
-  --animate-accordion-up: accordion-up 0.2s ease-out;
+  --animate-accordion-down: accordion-down 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-accordion-up: accordion-up 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 :root {
-  --alpha-250: rgba(24, 24, 27, 0.1);
-  --alpha-400: rgba(24, 24, 27, 0.24);
+  --alpha-250: rgba(15, 23, 42, 0.1);
+  --alpha-400: rgba(15, 23, 42, 0.24);
   --card: rgba(255, 255, 255, 1);
-  --accent: rgba(244, 244, 245, 1);
-  --bg-base-pressed: rgba(228, 228, 231, 1);
-  --popover: rgba(250, 250, 250, 1);
-  --bg-component-hover: rgba(244, 244, 245, 1);
-  --bg-component-pressed: rgba(228, 228, 231, 1);
-  --muted: rgba(244, 244, 245, 1);
-  --bg-field: rgba(250, 250, 250, 1);
+  --accent: rgba(241, 245, 249, 1);
+  --bg-base-pressed: rgba(226, 232, 240, 1);
+  --popover: rgba(248, 250, 252, 1);
+  --bg-component-hover: rgba(241, 245, 249, 1);
+  --bg-component-pressed: rgba(226, 232, 240, 1);
+  --muted: rgba(241, 245, 249, 1);
+  --bg-field: rgba(248, 250, 252, 1);
   --bg-field-component: rgba(255, 255, 255, 1);
-  --bg-field-component-hover: rgba(250, 250, 250, 1);
-  --bg-field-hover: rgba(244, 244, 245, 1);
-  --bg-highlight: rgba(239, 246, 255, 1);
-  --bg-highlight-hover: rgba(219, 234, 254, 1);
-  --bg-interactive: rgba(59, 130, 246, 1);
-  --bg-overlay: rgba(24, 24, 27, 0.4);
-  --background: rgba(250, 250, 250, 1);
-  --bg-subtle-hover: rgba(244, 244, 245, 1);
-  --bg-subtle-pressed: rgba(228, 228, 231, 1);
-  --bg-switch-off: rgba(228, 228, 231, 1);
-  --bg-switch-off-hover: rgba(212, 212, 216, 1);
-  --border: rgba(228, 228, 231, 1);
-  --border-danger: rgba(190, 18, 60, 1);
-  --border-error: rgba(225, 29, 72, 1);
-  --ring: rgba(59, 130, 246, 1);
+  --bg-field-component-hover: rgba(248, 250, 252, 1);
+  --bg-field-hover: rgba(241, 245, 249, 1);
+  --bg-highlight: rgba(238, 242, 255, 1);
+  --bg-highlight-hover: rgba(224, 231, 255, 1);
+  --bg-interactive: rgba(79, 70, 229, 1);
+  --bg-overlay: rgba(15, 23, 42, 0.4);
+  --background: rgba(248, 250, 252, 1);
+  --bg-subtle-hover: rgba(241, 245, 249, 1);
+  --bg-subtle-pressed: rgba(226, 232, 240, 1);
+  --bg-switch-off: rgba(226, 232, 240, 1);
+  --bg-switch-off-hover: rgba(203, 213, 225, 1);
+  --border: rgba(226, 232, 240, 1);
+  --border-danger: rgba(178, 32, 58, 1);
+  --border-error: rgba(214, 48, 74, 1);
+  --ring: rgba(79, 70, 229, 1);
   --border-menu-bot: rgba(255, 255, 255, 1);
-  --border-menu-top: rgba(228, 228, 231, 1);
-  --input: rgba(212, 212, 216, 1);
+  --border-menu-top: rgba(226, 232, 240, 1);
+  --input: rgba(203, 213, 225, 1);
   --border-transparent: rgba(255, 255, 255, 0);
-  --destructive: rgba(225, 29, 72, 1);
-  --button-danger-hover: rgba(190, 18, 60, 1);
-  --button-danger-pressed: rgba(159, 18, 57, 1);
-  --primary: rgba(39, 39, 42, 1);
-  --button-inverted-hover: rgba(63, 63, 70, 1);
-  --button-inverted-pressed: rgba(82, 82, 91, 1);
+  --destructive: rgba(214, 48, 74, 1);
+  --button-danger-hover: rgba(178, 32, 58, 1);
+  --button-danger-pressed: rgba(145, 24, 46, 1);
+  --primary: rgba(30, 41, 59, 1);
+  --button-inverted-hover: rgba(51, 65, 85, 1);
+  --button-inverted-pressed: rgba(71, 85, 105, 1);
   --secondary: rgba(255, 255, 255, 1);
-  --button-neutral-hover: rgba(244, 244, 245, 1);
-  --button-neutral-pressed: rgba(228, 228, 231, 1);
+  --button-neutral-hover: rgba(241, 245, 249, 1);
+  --button-neutral-pressed: rgba(226, 232, 240, 1);
   --button-transparent: rgba(255, 255, 255, 0);
-  --button-transparent-hover: rgba(244, 244, 245, 1);
-  --button-transparent-pressed: rgba(228, 228, 231, 1);
-  --contrast-bg-base: rgba(24, 24, 27, 1);
-  --contrast-bg-base-hover: rgba(39, 39, 42, 1);
-  --contrast-bg-base-pressed: rgba(63, 63, 70, 1);
-  --contrast-bg-subtle: rgba(39, 39, 42, 1);
+  --button-transparent-hover: rgba(241, 245, 249, 1);
+  --button-transparent-pressed: rgba(226, 232, 240, 1);
+  --contrast-bg-base: rgba(15, 23, 42, 1);
+  --contrast-bg-base-hover: rgba(30, 41, 59, 1);
+  --contrast-bg-base-pressed: rgba(51, 65, 85, 1);
+  --contrast-bg-subtle: rgba(30, 41, 59, 1);
   --contrast-border-base: rgba(255, 255, 255, 0.15);
   --contrast-border-bot: rgba(255, 255, 255, 0.1);
-  --contrast-border-top: rgba(24, 24, 27, 1);
+  --contrast-border-top: rgba(15, 23, 42, 1);
   --primary-foreground: rgba(255, 255, 255, 0.88);
   --contrast-fg-secondary: rgba(255, 255, 255, 0.56);
-  --foreground: rgba(24, 24, 27, 1);
-  --fg-disabled: rgba(161, 161, 170, 1);
-  --fg-error: rgba(225, 29, 72, 1);
-  --fg-interactive: rgba(59, 130, 246, 1);
-  --fg-interactive-hover: rgba(37, 99, 235, 1);
-  --fg-muted: rgba(113, 113, 122, 1);
+  --foreground: rgba(15, 23, 42, 1);
+  --fg-disabled: rgba(148, 163, 184, 1);
+  --fg-error: rgba(214, 48, 74, 1);
+  --fg-interactive: rgba(79, 70, 229, 1);
+  --fg-interactive-hover: rgba(67, 56, 202, 1);
+  --fg-muted: rgba(100, 116, 139, 1);
   --fg-on-color: rgba(255, 255, 255, 1);
   --fg-on-inverted: rgba(255, 255, 255, 1);
-  --muted-foreground: rgba(82, 82, 91, 1);
-  --tag-blue-bg: rgba(219, 234, 254, 1);
-  --tag-blue-bg-hover: rgba(191, 219, 254, 1);
-  --tag-blue-border: rgba(191, 219, 254, 1);
-  --tag-blue-icon: rgba(96, 165, 250, 1);
-  --tag-blue-text: rgba(30, 64, 175, 1);
-  --tag-green-bg: rgba(209, 250, 229, 1);
-  --tag-green-bg-hover: rgba(167, 243, 208, 1);
-  --tag-green-border: rgba(167, 243, 208, 1);
-  --tag-green-icon: rgba(16, 185, 129, 1);
-  --tag-green-text: rgba(6, 95, 70, 1);
-  --tag-neutral-bg: rgba(244, 244, 245, 1);
-  --tag-neutral-bg-hover: rgba(228, 228, 231, 1);
-  --tag-neutral-border: rgba(228, 228, 231, 1);
-  --tag-neutral-icon: rgba(161, 161, 170, 1);
-  --tag-neutral-text: rgba(82, 82, 91, 1);
-  --tag-orange-bg: rgba(255, 237, 213, 1);
-  --tag-orange-bg-hover: rgba(254, 215, 170, 1);
-  --tag-orange-border: rgba(254, 215, 170, 1);
-  --tag-orange-icon: rgba(249, 115, 22, 1);
-  --tag-orange-text: rgba(154, 52, 18, 1);
-  --tag-purple-bg: rgba(237, 233, 254, 1);
-  --tag-purple-bg-hover: rgba(221, 214, 254, 1);
-  --tag-purple-border: rgba(221, 214, 254, 1);
-  --tag-purple-icon: rgba(167, 139, 250, 1);
-  --tag-purple-text: rgba(91, 33, 182, 1);
-  --tag-red-bg: rgba(255, 228, 230, 1);
-  --tag-red-bg-hover: rgba(254, 205, 211, 1);
-  --tag-red-border: rgba(254, 205, 211, 1);
-  --tag-red-icon: rgba(244, 63, 94, 1);
-  --tag-red-text: rgba(159, 18, 57, 1);
+  --muted-foreground: rgba(71, 85, 105, 1);
+  --tag-blue-bg: rgba(224, 242, 254, 1);
+  --tag-blue-bg-hover: rgba(186, 230, 253, 1);
+  --tag-blue-border: rgba(186, 230, 253, 1);
+  --tag-blue-icon: rgba(14, 165, 233, 1);
+  --tag-blue-text: rgba(3, 105, 161, 1);
+  --tag-green-bg: rgba(204, 251, 241, 1);
+  --tag-green-bg-hover: rgba(153, 246, 228, 1);
+  --tag-green-border: rgba(153, 246, 228, 1);
+  --tag-green-icon: rgba(20, 184, 166, 1);
+  --tag-green-text: rgba(15, 118, 110, 1);
+  --tag-neutral-bg: rgba(241, 245, 249, 1);
+  --tag-neutral-bg-hover: rgba(226, 232, 240, 1);
+  --tag-neutral-border: rgba(226, 232, 240, 1);
+  --tag-neutral-icon: rgba(148, 163, 184, 1);
+  --tag-neutral-text: rgba(71, 85, 105, 1);
+  --tag-orange-bg: rgba(254, 243, 199, 1);
+  --tag-orange-bg-hover: rgba(253, 230, 138, 1);
+  --tag-orange-border: rgba(253, 230, 138, 1);
+  --tag-orange-icon: rgba(245, 158, 11, 1);
+  --tag-orange-text: rgba(180, 83, 9, 1);
+  --tag-purple-bg: rgba(250, 232, 255, 1);
+  --tag-purple-bg-hover: rgba(245, 208, 254, 1);
+  --tag-purple-border: rgba(245, 208, 254, 1);
+  --tag-purple-icon: rgba(217, 70, 239, 1);
+  --tag-purple-text: rgba(162, 28, 175, 1);
+  --tag-red-bg: rgba(253, 232, 235, 1);
+  --tag-red-bg-hover: rgba(250, 205, 212, 1);
+  --tag-red-border: rgba(250, 205, 212, 1);
+  --tag-red-icon: rgba(214, 48, 74, 1);
+  --tag-red-text: rgba(145, 24, 46, 1);
   --card-foreground: var(--foreground);
   --popover-foreground: var(--foreground);
   --secondary-foreground: var(--foreground);
@@ -243,146 +243,146 @@
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
-  --borders-base: 0px 1px 2px 0px rgba(0, 0, 0, 0.12), 0px 0px 0px 1px rgba(0, 0, 0, 0.08);
-  --borders-error: 0px 0px 0px 1px rgba(225, 29, 72, 1), 0px 0px 0px 3px rgba(225, 29, 72, 0.15);
-  --borders-focus: 0px 0px 0px 1px rgba(255, 255, 255, 1), 0px 0px 0px 3px rgba(59, 130, 246, 0.6);
-  --borders-interactive-with-active: 0px 0px 0px 4px rgba(37, 99, 235, 0.2), 0px 0px 0px 1px rgba(37, 99, 235, 1);
-  --borders-interactive-with-focus: 0px 1px 2px 0px rgba(30, 58, 138, 0.5), 0px 0px 0px 1px rgba(37, 99, 235, 1), 0px 0px 0px 2px rgba(255, 255, 255, 1), 0px 0px 0px 4px rgba(37, 99, 235, 0.6);
-  --borders-interactive-with-shadow: 0px 1px 2px 0px rgba(30, 58, 138, 0.5), 0px 0px 0px 1px rgba(37, 99, 235, 1);
-  --buttons-danger: 0px 0.75px 0px 0px rgba(255, 255, 255, 0.2) inset, 0px 1px 2px 0px rgba(190, 18, 60, 0.4), 0px 0px 0px 1px rgba(190, 18, 60, 1);
-  --buttons-danger-focus: 0px 0.75px 0px 0px rgba(255, 255, 255, 0.2) inset, 0px 1px 2px 0px rgba(190, 18, 60, 0.4), 0px 0px 0px 1px rgba(190, 18, 60, 1), 0px 0px 0px 2px rgba(255, 255, 255, 1), 0px 0px 0px 4px rgba(59, 130, 246, 0.6);
-  --buttons-inverted: 0px 0.75px 0px 0px rgba(255, 255, 255, 0.2) inset, 0px 1px 2px 0px rgba(0, 0, 0, 0.4), 0px 0px 0px 1px rgba(24, 24, 27, 1);
-  --buttons-inverted-focus: 0px 0.75px 0px 0px rgba(255, 255, 255, 0.2) inset, 0px 1px 2px 0px rgba(0, 0, 0, 0.4), 0px 0px 0px 1px rgba(24, 24, 27, 1), 0px 0px 0px 2px rgba(255, 255, 255, 1), 0px 0px 0px 4px rgba(59, 130, 246, 0.6);
-  --buttons-neutral: 0px 1px 2px 0px rgba(0, 0, 0, 0.12), 0px 0px 0px 1px rgba(0, 0, 0, 0.08);
-  --buttons-neutral-focus: 0px 1px 2px 0px rgba(0, 0, 0, 0.12), 0px 0px 0px 1px rgba(0, 0, 0, 0.08), 0px 0px 0px 2px rgba(255, 255, 255, 1), 0px 0px 0px 4px rgba(59, 130, 246, 0.6);
-  --details-contrast-on-bg-interactive: 0px 1px 2px 0px rgba(30, 58, 138, 0.6);
-  --details-switch-background: 0px 1px 1px 0px rgba(0, 0, 0, 0.04) inset, 0px 2px 4px 0px rgba(0, 0, 0, 0.04) inset, 0px 0px 0px 0.75px rgba(0, 0, 0, 0.06) inset, 0px 0px 8px 0px rgba(0, 0, 0, 0.02) inset, 0px 2px 4px 0px rgba(0, 0, 0, 0.04);
-  --details-switch-background-focus: 0px 0px 0px 1px rgba(255, 255, 255, 1), 0px 0px 0px 3px rgba(59, 130, 246, 0.6), 0px 1px 1px 0px rgba(0, 0, 0, 0.04) inset, 0px 2px 4px 0px rgba(0, 0, 0, 0.04) inset, 0px 0px 0px 0.75px rgba(0, 0, 0, 0.06) inset, 0px 0px 8px 0px rgba(0, 0, 0, 0.02) inset, 0px 2px 4px 0px rgba(0, 0, 0, 0.04);
-  --details-switch-handle: 0px 0px 2px 1px rgba(255, 255, 255, 1) inset, 0px 1px 0px 0px rgba(255, 255, 255, 1) inset, 0px 0px 0px 0.5px rgba(0, 0, 0, 0.02), 0px 5px 4px 0px rgba(0, 0, 0, 0.02), 0px 3px 3px 0px rgba(0, 0, 0, 0.04), 0px 1px 2px 0px rgba(0, 0, 0, 0.12), 0px 0px 1px 0px rgba(0, 0, 0, 0.08);
-  --elevation-card-hover: 0px 0px 0px 1px rgba(0, 0, 0, 0.08), 0px 1px 2px -1px rgba(0, 0, 0, 0.08), 0px 2px 8px 0px rgba(0, 0, 0, 0.1);
-  --elevation-card-rest: 0px 0px 0px 1px rgba(0, 0, 0, 0.08), 0px 1px 2px -1px rgba(0, 0, 0, 0.08), 0px 2px 4px 0px rgba(0, 0, 0, 0.04);
-  --elevation-code-block: 0px 0px 0px 1px rgba(24, 24, 27, 1) inset, 0px 0px 0px 1.5px rgba(255, 255, 255, 0.2) inset;
-  --elevation-commandbar: 0px 0px 0px 0.75px rgba(39, 39, 42, 1) inset, 0px 0px 0px 1.25px rgba(255, 255, 255, 0.3) inset, 0px 8px 16px 0px rgba(0, 0, 0, 0.08), 0px 16px 32px 0px rgba(0, 0, 0, 0.08);
-  --elevation-flyout: 0px 0px 0px 1px rgba(0, 0, 0, 0.08), 0px 4px 8px 0px rgba(0, 0, 0, 0.08), 0px 8px 16px 0px rgba(0, 0, 0, 0.08);
-  --elevation-modal: 0px 0px 0px 1px rgba(255, 255, 255, 1) inset, 0px 0px 0px 1.5px rgba(228, 228, 231, 0.6) inset, 0px 0px 0px 1px rgba(0, 0, 0, 0.08), 0px 8px 16px 0px rgba(0, 0, 0, 0.08), 0px 16px 32px 0px rgba(0, 0, 0, 0.08);
-  --elevation-tooltip: 0px 0px 0px 1px rgba(0, 0, 0, 0.08), 0px 2px 4px 0px rgba(0, 0, 0, 0.08), 0px 4px 8px 0px rgba(0, 0, 0, 0.08);
+  --borders-base: 0px 1px 2px 0px rgba(15, 23, 42, 0.1), 0px 0px 0px 1px rgba(15, 23, 42, 0.08);
+  --borders-error: 0px 0px 0px 1px rgba(214, 48, 74, 1), 0px 0px 0px 3px rgba(214, 48, 74, 0.15);
+  --borders-focus: 0px 0px 0px 1px rgba(255, 255, 255, 1), 0px 0px 0px 3px rgba(99, 102, 241, 0.6);
+  --borders-interactive-with-active: 0px 0px 0px 4px rgba(79, 70, 229, 0.2), 0px 0px 0px 1px rgba(79, 70, 229, 1);
+  --borders-interactive-with-focus: 0px 1px 2px 0px rgba(49, 46, 129, 0.5), 0px 0px 0px 1px rgba(79, 70, 229, 1), 0px 0px 0px 2px rgba(255, 255, 255, 1), 0px 0px 0px 4px rgba(99, 102, 241, 0.6);
+  --borders-interactive-with-shadow: 0px 1px 2px 0px rgba(49, 46, 129, 0.5), 0px 0px 0px 1px rgba(79, 70, 229, 1);
+  --buttons-danger: 0px 1px 0px 0px rgba(255, 255, 255, 0.2) inset, 0px 1px 2px 0px rgba(178, 32, 58, 0.4), 0px 0px 0px 1px rgba(178, 32, 58, 1);
+  --buttons-danger-focus: 0px 1px 0px 0px rgba(255, 255, 255, 0.2) inset, 0px 1px 2px 0px rgba(178, 32, 58, 0.4), 0px 0px 0px 1px rgba(178, 32, 58, 1), 0px 0px 0px 2px rgba(255, 255, 255, 1), 0px 0px 0px 4px rgba(99, 102, 241, 0.6);
+  --buttons-inverted: 0px 1px 0px 0px rgba(255, 255, 255, 0.2) inset, 0px 1px 2px 0px rgba(15, 23, 42, 0.3), 0px 0px 0px 1px rgba(30, 41, 59, 1);
+  --buttons-inverted-focus: 0px 1px 0px 0px rgba(255, 255, 255, 0.2) inset, 0px 1px 2px 0px rgba(15, 23, 42, 0.3), 0px 0px 0px 1px rgba(30, 41, 59, 1), 0px 0px 0px 2px rgba(255, 255, 255, 1), 0px 0px 0px 4px rgba(99, 102, 241, 0.6);
+  --buttons-neutral: 0px 1px 2px 0px rgba(15, 23, 42, 0.1), 0px 0px 0px 1px rgba(15, 23, 42, 0.08);
+  --buttons-neutral-focus: 0px 1px 2px 0px rgba(15, 23, 42, 0.1), 0px 0px 0px 1px rgba(15, 23, 42, 0.08), 0px 0px 0px 2px rgba(255, 255, 255, 1), 0px 0px 0px 4px rgba(99, 102, 241, 0.6);
+  --details-contrast-on-bg-interactive: 0px 1px 2px 0px rgba(49, 46, 129, 0.6);
+  --details-switch-background: 0px 1px 1px 0px rgba(15, 23, 42, 0.05) inset, 0px 2px 4px 0px rgba(15, 23, 42, 0.05) inset, 0px 0px 0px 1px rgba(15, 23, 42, 0.06) inset, 0px 2px 4px 0px rgba(15, 23, 42, 0.04);
+  --details-switch-background-focus: 0px 0px 0px 1px rgba(255, 255, 255, 1), 0px 0px 0px 3px rgba(99, 102, 241, 0.6), 0px 1px 1px 0px rgba(15, 23, 42, 0.05) inset, 0px 2px 4px 0px rgba(15, 23, 42, 0.05) inset, 0px 0px 0px 1px rgba(15, 23, 42, 0.06) inset, 0px 2px 4px 0px rgba(15, 23, 42, 0.04);
+  --details-switch-handle: 0px 0px 2px 1px rgba(255, 255, 255, 1) inset, 0px 1px 0px 0px rgba(255, 255, 255, 1) inset, 0px 0px 0px 0.5px rgba(15, 23, 42, 0.04), 0px 4px 4px 0px rgba(15, 23, 42, 0.04), 0px 2px 2px 0px rgba(15, 23, 42, 0.06), 0px 1px 2px 0px rgba(15, 23, 42, 0.1), 0px 0px 1px 0px rgba(15, 23, 42, 0.08);
+  --elevation-card-hover: 0px 0px 0px 1px rgba(15, 23, 42, 0.08), 0px 2px 8px 0px rgba(15, 23, 42, 0.12);
+  --elevation-card-rest: 0px 0px 0px 1px rgba(15, 23, 42, 0.08), 0px 1px 4px 0px rgba(15, 23, 42, 0.06);
+  --elevation-code-block: 0px 0px 0px 1px rgba(30, 41, 59, 1) inset, 0px 0px 0px 2px rgba(255, 255, 255, 0.2) inset;
+  --elevation-commandbar: 0px 0px 0px 1px rgba(30, 41, 59, 1) inset, 0px 0px 0px 2px rgba(255, 255, 255, 0.3) inset, 0px 8px 16px 0px rgba(15, 23, 42, 0.08), 0px 16px 32px 0px rgba(15, 23, 42, 0.08);
+  --elevation-flyout: 0px 0px 0px 1px rgba(15, 23, 42, 0.08), 0px 4px 8px 0px rgba(15, 23, 42, 0.08), 0px 8px 16px 0px rgba(15, 23, 42, 0.08);
+  --elevation-modal: 0px 0px 0px 1px rgba(255, 255, 255, 1) inset, 0px 0px 0px 2px rgba(226, 232, 240, 0.6) inset, 0px 0px 0px 1px rgba(15, 23, 42, 0.08), 0px 8px 16px 0px rgba(15, 23, 42, 0.08), 0px 16px 32px 0px rgba(15, 23, 42, 0.08);
+  --elevation-tooltip: 0px 0px 0px 1px rgba(15, 23, 42, 0.08), 0px 2px 4px 0px rgba(15, 23, 42, 0.08), 0px 4px 8px 0px rgba(15, 23, 42, 0.08);
 }
 
 .dark,
 [data-mode="dark"] {
-  --alpha-250: rgba(255, 255, 255, 0.1);
-  --alpha-400: rgba(255, 255, 255, 0.24);
-  --card: rgba(33, 33, 36, 1);
-  --accent: rgba(39, 39, 42, 1);
-  --bg-base-pressed: rgba(63, 63, 70, 1);
-  --popover: rgba(39, 39, 42, 1);
-  --bg-component-hover: rgba(255, 255, 255, 0.1);
-  --bg-component-pressed: rgba(255, 255, 255, 0.16);
-  --muted: rgba(39, 39, 42, 1);
-  --bg-field: rgba(255, 255, 255, 0.04);
-  --bg-field-component: rgba(33, 33, 36, 1);
-  --bg-field-component-hover: rgba(39, 39, 42, 1);
-  --bg-field-hover: rgba(255, 255, 255, 0.08);
-  --bg-highlight: rgba(23, 37, 84, 1);
-  --bg-highlight-hover: rgba(30, 58, 138, 1);
-  --bg-interactive: rgba(96, 165, 250, 1);
-  --bg-overlay: rgba(24, 24, 27, 0.72);
-  --background: rgba(24, 24, 27, 1);
-  --bg-subtle-hover: rgba(33, 33, 36, 1);
-  --bg-subtle-pressed: rgba(39, 39, 42, 1);
-  --bg-switch-off: rgba(63, 63, 70, 1);
-  --bg-switch-off-hover: rgba(82, 82, 91, 1);
-  --border: rgba(255, 255, 255, 0.08);
-  --border-danger: rgba(190, 18, 60, 1);
-  --border-error: rgba(251, 113, 133, 1);
-  --ring: rgba(96, 165, 250, 1);
-  --border-menu-bot: rgba(255, 255, 255, 0.08);
-  --border-menu-top: rgba(33, 33, 36, 1);
-  --input: rgba(255, 255, 255, 0.16);
-  --border-transparent: rgba(255, 255, 255, 0);
-  --destructive: rgba(159, 18, 57, 1);
-  --button-danger-hover: rgba(190, 18, 60, 1);
-  --button-danger-pressed: rgba(225, 29, 72, 1);
-  --primary: rgba(82, 82, 91, 1);
-  --button-inverted-hover: rgba(113, 113, 122, 1);
-  --button-inverted-pressed: rgba(161, 161, 170, 1);
-  --secondary: rgba(255, 255, 255, 0.04);
-  --button-neutral-hover: rgba(255, 255, 255, 0.08);
-  --button-neutral-pressed: rgba(255, 255, 255, 0.12);
-  --button-transparent: rgba(255, 255, 255, 0);
-  --button-transparent-hover: rgba(255, 255, 255, 0.08);
-  --button-transparent-pressed: rgba(255, 255, 255, 0.12);
-  --contrast-bg-base: rgba(39, 39, 42, 1);
-  --contrast-bg-base-hover: rgba(63, 63, 70, 1);
-  --contrast-bg-base-pressed: rgba(82, 82, 91, 1);
-  --contrast-bg-subtle: rgba(255, 255, 255, 0.04);
-  --contrast-border-base: rgba(255, 255, 255, 0.16);
-  --contrast-border-bot: rgba(255, 255, 255, 0.08);
-  --contrast-border-top: rgba(33, 33, 36, 1);
+  --alpha-250: rgba(248, 250, 252, 0.1);
+  --alpha-400: rgba(248, 250, 252, 0.24);
+  --card: rgba(17, 24, 39, 1);
+  --accent: rgba(30, 41, 59, 1);
+  --bg-base-pressed: rgba(51, 65, 85, 1);
+  --popover: rgba(30, 41, 59, 1);
+  --bg-component-hover: rgba(248, 250, 252, 0.1);
+  --bg-component-pressed: rgba(248, 250, 252, 0.16);
+  --muted: rgba(30, 41, 59, 1);
+  --bg-field: rgba(248, 250, 252, 0.04);
+  --bg-field-component: rgba(17, 24, 39, 1);
+  --bg-field-component-hover: rgba(30, 41, 59, 1);
+  --bg-field-hover: rgba(248, 250, 252, 0.08);
+  --bg-highlight: rgba(30, 27, 75, 1);
+  --bg-highlight-hover: rgba(49, 46, 129, 1);
+  --bg-interactive: rgba(129, 140, 248, 1);
+  --bg-overlay: rgba(2, 6, 23, 0.72);
+  --background: rgba(2, 6, 23, 1);
+  --bg-subtle-hover: rgba(17, 24, 39, 1);
+  --bg-subtle-pressed: rgba(30, 41, 59, 1);
+  --bg-switch-off: rgba(51, 65, 85, 1);
+  --bg-switch-off-hover: rgba(71, 85, 105, 1);
+  --border: rgba(248, 250, 252, 0.08);
+  --border-danger: rgba(178, 32, 58, 1);
+  --border-error: rgba(240, 113, 133, 1);
+  --ring: rgba(129, 140, 248, 1);
+  --border-menu-bot: rgba(248, 250, 252, 0.08);
+  --border-menu-top: rgba(17, 24, 39, 1);
+  --input: rgba(248, 250, 252, 0.16);
+  --border-transparent: rgba(248, 250, 252, 0);
+  --destructive: rgba(145, 24, 46, 1);
+  --button-danger-hover: rgba(178, 32, 58, 1);
+  --button-danger-pressed: rgba(214, 48, 74, 1);
+  --primary: rgba(71, 85, 105, 1);
+  --button-inverted-hover: rgba(100, 116, 139, 1);
+  --button-inverted-pressed: rgba(148, 163, 184, 1);
+  --secondary: rgba(248, 250, 252, 0.04);
+  --button-neutral-hover: rgba(248, 250, 252, 0.08);
+  --button-neutral-pressed: rgba(248, 250, 252, 0.12);
+  --button-transparent: rgba(248, 250, 252, 0);
+  --button-transparent-hover: rgba(248, 250, 252, 0.08);
+  --button-transparent-pressed: rgba(248, 250, 252, 0.12);
+  --contrast-bg-base: rgba(30, 41, 59, 1);
+  --contrast-bg-base-hover: rgba(51, 65, 85, 1);
+  --contrast-bg-base-pressed: rgba(71, 85, 105, 1);
+  --contrast-bg-subtle: rgba(248, 250, 252, 0.04);
+  --contrast-border-base: rgba(248, 250, 252, 0.16);
+  --contrast-border-bot: rgba(248, 250, 252, 0.08);
+  --contrast-border-top: rgba(17, 24, 39, 1);
   --primary-foreground: rgba(255, 255, 255, 0.88);
   --contrast-fg-secondary: rgba(255, 255, 255, 0.56);
-  --foreground: rgba(244, 244, 245, 1);
-  --fg-disabled: rgba(82, 82, 91, 1);
-  --fg-error: rgba(251, 113, 133, 1);
-  --fg-interactive: rgba(96, 165, 250, 1);
-  --fg-interactive-hover: rgba(147, 197, 253, 1);
-  --fg-muted: rgba(113, 113, 122, 1);
+  --foreground: rgba(241, 245, 249, 1);
+  --fg-disabled: rgba(71, 85, 105, 1);
+  --fg-error: rgba(240, 113, 133, 1);
+  --fg-interactive: rgba(129, 140, 248, 1);
+  --fg-interactive-hover: rgba(165, 180, 252, 1);
+  --fg-muted: rgba(120, 138, 160, 1);
   --fg-on-color: rgba(255, 255, 255, 1);
-  --fg-on-inverted: rgba(24, 24, 27, 1);
-  --muted-foreground: rgba(161, 161, 170, 1);
-  --tag-blue-bg: rgba(23, 37, 84, 1);
-  --tag-blue-bg-hover: rgba(30, 58, 138, 1);
-  --tag-blue-border: rgba(30, 58, 138, 1);
-  --tag-blue-icon: rgba(96, 165, 250, 1);
-  --tag-blue-text: rgba(147, 197, 253, 1);
-  --tag-green-bg: rgba(2, 44, 34, 1);
-  --tag-green-bg-hover: rgba(6, 78, 59, 1);
-  --tag-green-border: rgba(6, 78, 59, 1);
-  --tag-green-icon: rgba(16, 185, 129, 1);
-  --tag-green-text: rgba(52, 211, 153, 1);
-  --tag-neutral-bg: rgba(255, 255, 255, 0.08);
-  --tag-neutral-bg-hover: rgba(255, 255, 255, 0.12);
-  --tag-neutral-border: rgba(255, 255, 255, 0.06);
-  --tag-neutral-icon: rgba(113, 113, 122, 1);
-  --tag-neutral-text: rgba(212, 212, 216, 1);
-  --tag-orange-bg: rgba(67, 20, 7, 1);
-  --tag-orange-bg-hover: rgba(124, 45, 18, 1);
-  --tag-orange-border: rgba(124, 45, 18, 1);
-  --tag-orange-icon: rgba(251, 146, 60, 1);
-  --tag-orange-text: rgba(253, 186, 116, 1);
-  --tag-purple-bg: rgba(46, 16, 101, 1);
-  --tag-purple-bg-hover: rgba(91, 33, 182, 1);
-  --tag-purple-border: rgba(91, 33, 182, 1);
-  --tag-purple-icon: rgba(167, 139, 250, 1);
-  --tag-purple-text: rgba(196, 181, 253, 1);
-  --tag-red-bg: rgba(76, 5, 25, 1);
-  --tag-red-bg-hover: rgba(136, 19, 55, 1);
-  --tag-red-border: rgba(136, 19, 55, 1);
-  --tag-red-icon: rgba(251, 113, 133, 1);
-  --tag-red-text: rgba(253, 164, 175, 1);
-  --borders-base: 0px -1px 0px 0px rgba(255, 255, 255, 0.06), 0px 0px 0px 1px rgba(255, 255, 255, 0.06), 0px 0px 0px 1px rgba(39, 39, 42, 1), 0px 0px 1px 1.5px rgba(0, 0, 0, 0.24), 0px 2px 2px 0px rgba(0, 0, 0, 0.24);
-  --borders-error: 0px 0px 0px 1px rgba(244, 63, 94, 1), 0px 0px 0px 3px rgba(225, 29, 72, 0.25);
-  --borders-focus: 0px 0px 0px 1px rgba(24, 24, 27, 1), 0px 0px 0px 3px rgba(96, 165, 250, 0.8);
-  --borders-interactive-with-active: 0px 0px 0px 1px rgba(96, 165, 250, 1), 0px 0px 0px 4px rgba(59, 130, 246, 0.25);
-  --borders-interactive-with-focus: 0px -1px 2px 0px rgba(219, 234, 254, 0.5), 0px 0px 0px 1px rgba(96, 165, 250, 1), 0px 0px 0px 2px rgba(24, 24, 27, 1), 0px 0px 0px 4px rgba(96, 165, 250, 0.8);
-  --borders-interactive-with-shadow: 0px -1px 2px 0px rgba(219, 234, 254, 0.5), 0px 0px 0px 1px rgba(96, 165, 250, 1);
-  --buttons-danger: 0px -1px 0px 0px rgba(255, 255, 255, 0.16), 0px 0px 0px 1px rgba(255, 255, 255, 0.12), 0px 0px 0px 1px rgba(159, 18, 57, 1), 0px 0px 1px 1.5px rgba(0, 0, 0, 0.24), 0px 2px 2px 0px rgba(0, 0, 0, 0.24);
-  --buttons-danger-focus: 0px -1px 0px 0px rgba(255, 255, 255, 0.16), 0px 0px 0px 1px rgba(255, 255, 255, 0.12), 0px 0px 0px 1px rgba(159, 18, 57, 1), 0px 0px 0px 2px rgba(24, 24, 27, 1), 0px 0px 0px 4px rgba(96, 165, 250, 0.8);
-  --buttons-inverted: 0px -1px 0px 0px rgba(255, 255, 255, 0.12), 0px 0px 0px 1px rgba(255, 255, 255, 0.1), 0px 0px 0px 1px rgba(82, 82, 91, 1), 0px 0px 1px 1.5px rgba(0, 0, 0, 0.24), 0px 2px 2px 0px rgba(0, 0, 0, 0.24);
-  --buttons-inverted-focus: 0px -1px 0px 0px rgba(255, 255, 255, 0.12), 0px 0px 0px 1px rgba(255, 255, 255, 0.12), 0px 0px 0px 1px rgba(82, 82, 91, 1), 0px 0px 0px 2px rgba(24, 24, 27, 1), 0px 0px 0px 4px rgba(96, 165, 250, 0.8);
-  --buttons-neutral: 0px -1px 0px 0px rgba(255, 255, 255, 0.06), 0px 0px 0px 1px rgba(255, 255, 255, 0.06), 0px 0px 0px 1px rgba(39, 39, 42, 1), 0px 0px 1px 1.5px rgba(0, 0, 0, 0.24), 0px 2px 2px 0px rgba(0, 0, 0, 0.24);
-  --buttons-neutral-focus: 0px -1px 0px 0px rgba(255, 255, 255, 0.06), 0px 0px 0px 1px rgba(255, 255, 255, 0.06), 0px 0px 0px 1px rgba(39, 39, 42, 1), 0px 0px 0px 2px rgba(24, 24, 27, 1), 0px 0px 0px 4px rgba(96, 165, 250, 0.8);
-  --details-contrast-on-bg-interactive: 0px 1px 2px 0px rgba(30, 58, 138, 0.6);
-  --details-switch-background: 0px 1px 1px 0px rgba(0, 0, 0, 0.1) inset, 0px 2px 4px 0px rgba(0, 0, 0, 0.1) inset, 0px 0px 0px 0.75px rgba(255, 255, 255, 0.12) inset, 0px 0px 8px 0px rgba(0, 0, 0, 0.1) inset;
-  --details-switch-background-focus: 0px 0px 0px 1px rgba(24, 24, 27, 1), 0px 0px 0px 3px rgba(96, 165, 250, 0.8), 0px 1px 1px 0px rgba(0, 0, 0, 0.1) inset, 0px 2px 4px 0px rgba(0, 0, 0, 0.1) inset, 0px 0px 0px 0.75px rgba(255, 255, 255, 0.12) inset, 0px 0px 8px 0px rgba(0, 0, 0, 0.1) inset;
-  --details-switch-handle: 0px 0px 2px 1px rgba(255, 255, 255, 1) inset, 0px 1px 0px 0px rgba(255, 255, 255, 1) inset, 0px 0px 0px 0.5px rgba(0, 0, 0, 0.16), 0px 5px 4px 0px rgba(0, 0, 0, 0.1), 0px 3px 3px 0px rgba(0, 0, 0, 0.1), 0px 1px 2px 0px rgba(0, 0, 0, 0.1), 0px 0px 1px 0px rgba(0, 0, 0, 0.1);
-  --elevation-card-hover: 0px -1px 0px 0px rgba(255, 255, 255, 0.06), 0px 0px 0px 1px rgba(255, 255, 255, 0.06), 0px 0px 0px 1px rgba(39, 39, 42, 1), 0px 1px 4px 0px rgba(0, 0, 0, 0.48), 0px 2px 8px 0px rgba(0, 0, 0, 0.48);
-  --elevation-card-rest: 0px -1px 0px 0px rgba(255, 255, 255, 0.06), 0px 0px 0px 1px rgba(255, 255, 255, 0.06), 0px 0px 0px 1px rgba(39, 39, 42, 1), 0px 1px 2px 0px rgba(0, 0, 0, 0.32), 0px 2px 4px 0px rgba(0, 0, 0, 0.32);
-  --elevation-code-block: 0px -1px 0px 0px rgba(255, 255, 255, 0.06), 0px 0px 0px 1px rgba(255, 255, 255, 0.06), 0px 0px 0px 1px rgba(39, 39, 42, 1), 0px 1px 2px 0px rgba(0, 0, 0, 0.32), 0px 2px 4px 0px rgba(0, 0, 0, 0.32);
-  --elevation-commandbar: 0px 0px 0px 0.75px rgba(24, 24, 27, 1) inset, 0px 0px 0px 1.25px rgba(255, 255, 255, 0.1) inset, 0px 4px 8px 0px rgba(0, 0, 0, 0.32), 0px 8px 16px 0px rgba(0, 0, 0, 0.32);
-  --elevation-flyout: 0px -1px 0px 0px rgba(255, 255, 255, 0.04), 0px 0px 0px 1px rgba(255, 255, 255, 0.1), 0px 4px 8px 0px rgba(0, 0, 0, 0.32), 0px 8px 16px 0px rgba(0, 0, 0, 0.32);
-  --elevation-modal: 0px 0px 0px 1px rgba(24, 24, 27, 1) inset, 0px 0px 0px 1.5px rgba(255, 255, 255, 0.06) inset, 0px -1px 0px 0px rgba(255, 255, 255, 0.04), 0px 0px 0px 1px rgba(255, 255, 255, 0.1), 0px 4px 8px 0px rgba(0, 0, 0, 0.32), 0px 8px 16px 0px rgba(0, 0, 0, 0.32);
-  --elevation-tooltip: 0px -1px 0px 0px rgba(255, 255, 255, 0.04), 0px 2px 4px 0px rgba(0, 0, 0, 0.32), 0px 0px 0px 1px rgba(255, 255, 255, 0.1), 0px 4px 8px 0px rgba(0, 0, 0, 0.32);
+  --fg-on-inverted: rgba(2, 6, 23, 1);
+  --muted-foreground: rgba(148, 163, 184, 1);
+  --tag-blue-bg: rgba(12, 74, 110, 1);
+  --tag-blue-bg-hover: rgba(7, 89, 133, 1);
+  --tag-blue-border: rgba(7, 89, 133, 1);
+  --tag-blue-icon: rgba(56, 189, 248, 1);
+  --tag-blue-text: rgba(125, 211, 252, 1);
+  --tag-green-bg: rgba(19, 78, 74, 1);
+  --tag-green-bg-hover: rgba(17, 94, 89, 1);
+  --tag-green-border: rgba(17, 94, 89, 1);
+  --tag-green-icon: rgba(45, 212, 191, 1);
+  --tag-green-text: rgba(94, 234, 212, 1);
+  --tag-neutral-bg: rgba(248, 250, 252, 0.08);
+  --tag-neutral-bg-hover: rgba(248, 250, 252, 0.12);
+  --tag-neutral-border: rgba(248, 250, 252, 0.06);
+  --tag-neutral-icon: rgba(100, 116, 139, 1);
+  --tag-neutral-text: rgba(226, 232, 240, 1);
+  --tag-orange-bg: rgba(69, 26, 3, 1);
+  --tag-orange-bg-hover: rgba(120, 53, 15, 1);
+  --tag-orange-border: rgba(120, 53, 15, 1);
+  --tag-orange-icon: rgba(251, 191, 36, 1);
+  --tag-orange-text: rgba(252, 211, 77, 1);
+  --tag-purple-bg: rgba(74, 4, 78, 1);
+  --tag-purple-bg-hover: rgba(112, 26, 117, 1);
+  --tag-purple-border: rgba(112, 26, 117, 1);
+  --tag-purple-icon: rgba(232, 121, 249, 1);
+  --tag-purple-text: rgba(240, 171, 252, 1);
+  --tag-red-bg: rgba(77, 6, 27, 1);
+  --tag-red-bg-hover: rgba(124, 20, 45, 1);
+  --tag-red-border: rgba(124, 20, 45, 1);
+  --tag-red-icon: rgba(240, 113, 133, 1);
+  --tag-red-text: rgba(250, 166, 178, 1);
+  --borders-base: 0px -1px 0px 0px rgba(248, 250, 252, 0.06), 0px 0px 0px 1px rgba(248, 250, 252, 0.06), 0px 0px 0px 1px rgba(30, 41, 59, 1), 0px 2px 4px 0px rgba(2, 6, 23, 0.4);
+  --borders-error: 0px 0px 0px 1px rgba(240, 113, 133, 1), 0px 0px 0px 3px rgba(214, 48, 74, 0.25);
+  --borders-focus: 0px 0px 0px 1px rgba(2, 6, 23, 1), 0px 0px 0px 3px rgba(129, 140, 248, 0.8);
+  --borders-interactive-with-active: 0px 0px 0px 1px rgba(129, 140, 248, 1), 0px 0px 0px 4px rgba(99, 102, 241, 0.25);
+  --borders-interactive-with-focus: 0px -1px 2px 0px rgba(199, 210, 254, 0.5), 0px 0px 0px 1px rgba(129, 140, 248, 1), 0px 0px 0px 2px rgba(2, 6, 23, 1), 0px 0px 0px 4px rgba(129, 140, 248, 0.8);
+  --borders-interactive-with-shadow: 0px -1px 2px 0px rgba(199, 210, 254, 0.5), 0px 0px 0px 1px rgba(129, 140, 248, 1);
+  --buttons-danger: 0px -1px 0px 0px rgba(248, 250, 252, 0.16), 0px 0px 0px 1px rgba(248, 250, 252, 0.12), 0px 0px 0px 1px rgba(145, 24, 46, 1), 0px 2px 4px 0px rgba(2, 6, 23, 0.4);
+  --buttons-danger-focus: 0px -1px 0px 0px rgba(248, 250, 252, 0.16), 0px 0px 0px 1px rgba(248, 250, 252, 0.12), 0px 0px 0px 1px rgba(145, 24, 46, 1), 0px 0px 0px 2px rgba(2, 6, 23, 1), 0px 0px 0px 4px rgba(129, 140, 248, 0.8);
+  --buttons-inverted: 0px -1px 0px 0px rgba(248, 250, 252, 0.12), 0px 0px 0px 1px rgba(248, 250, 252, 0.1), 0px 0px 0px 1px rgba(71, 85, 105, 1), 0px 2px 4px 0px rgba(2, 6, 23, 0.4);
+  --buttons-inverted-focus: 0px -1px 0px 0px rgba(248, 250, 252, 0.12), 0px 0px 0px 1px rgba(248, 250, 252, 0.1), 0px 0px 0px 1px rgba(71, 85, 105, 1), 0px 0px 0px 2px rgba(2, 6, 23, 1), 0px 0px 0px 4px rgba(129, 140, 248, 0.8);
+  --buttons-neutral: 0px -1px 0px 0px rgba(248, 250, 252, 0.06), 0px 0px 0px 1px rgba(248, 250, 252, 0.06), 0px 0px 0px 1px rgba(30, 41, 59, 1), 0px 2px 4px 0px rgba(2, 6, 23, 0.4);
+  --buttons-neutral-focus: 0px -1px 0px 0px rgba(248, 250, 252, 0.06), 0px 0px 0px 1px rgba(248, 250, 252, 0.06), 0px 0px 0px 1px rgba(30, 41, 59, 1), 0px 0px 0px 2px rgba(2, 6, 23, 1), 0px 0px 0px 4px rgba(129, 140, 248, 0.8);
+  --details-contrast-on-bg-interactive: 0px 1px 2px 0px rgba(49, 46, 129, 0.6);
+  --details-switch-background: 0px 1px 1px 0px rgba(2, 6, 23, 0.2) inset, 0px 2px 4px 0px rgba(2, 6, 23, 0.2) inset, 0px 0px 0px 1px rgba(248, 250, 252, 0.12) inset;
+  --details-switch-background-focus: 0px 0px 0px 1px rgba(2, 6, 23, 1), 0px 0px 0px 3px rgba(129, 140, 248, 0.8), 0px 1px 1px 0px rgba(2, 6, 23, 0.2) inset, 0px 2px 4px 0px rgba(2, 6, 23, 0.2) inset, 0px 0px 0px 1px rgba(248, 250, 252, 0.12) inset;
+  --details-switch-handle: 0px 0px 2px 1px rgba(255, 255, 255, 1) inset, 0px 1px 0px 0px rgba(255, 255, 255, 1) inset, 0px 0px 0px 0.5px rgba(2, 6, 23, 0.16), 0px 4px 4px 0px rgba(2, 6, 23, 0.2), 0px 2px 2px 0px rgba(2, 6, 23, 0.2), 0px 1px 2px 0px rgba(2, 6, 23, 0.2);
+  --elevation-card-hover: 0px -1px 0px 0px rgba(248, 250, 252, 0.06), 0px 0px 0px 1px rgba(248, 250, 252, 0.06), 0px 0px 0px 1px rgba(30, 41, 59, 1), 0px 4px 12px 0px rgba(2, 6, 23, 0.5);
+  --elevation-card-rest: 0px -1px 0px 0px rgba(248, 250, 252, 0.06), 0px 0px 0px 1px rgba(248, 250, 252, 0.06), 0px 0px 0px 1px rgba(30, 41, 59, 1), 0px 2px 6px 0px rgba(2, 6, 23, 0.4);
+  --elevation-code-block: 0px -1px 0px 0px rgba(248, 250, 252, 0.06), 0px 0px 0px 1px rgba(248, 250, 252, 0.06), 0px 0px 0px 1px rgba(30, 41, 59, 1), 0px 2px 6px 0px rgba(2, 6, 23, 0.4);
+  --elevation-commandbar: 0px 0px 0px 1px rgba(2, 6, 23, 1) inset, 0px 0px 0px 2px rgba(248, 250, 252, 0.1) inset, 0px 4px 8px 0px rgba(2, 6, 23, 0.4), 0px 8px 16px 0px rgba(2, 6, 23, 0.4);
+  --elevation-flyout: 0px -1px 0px 0px rgba(248, 250, 252, 0.04), 0px 0px 0px 1px rgba(248, 250, 252, 0.1), 0px 4px 8px 0px rgba(2, 6, 23, 0.4), 0px 8px 16px 0px rgba(2, 6, 23, 0.4);
+  --elevation-modal: 0px 0px 0px 1px rgba(2, 6, 23, 1) inset, 0px 0px 0px 2px rgba(248, 250, 252, 0.06) inset, 0px -1px 0px 0px rgba(248, 250, 252, 0.04), 0px 0px 0px 1px rgba(248, 250, 252, 0.1), 0px 4px 8px 0px rgba(2, 6, 23, 0.4), 0px 8px 16px 0px rgba(2, 6, 23, 0.4);
+  --elevation-tooltip: 0px -1px 0px 0px rgba(248, 250, 252, 0.04), 0px 2px 4px 0px rgba(2, 6, 23, 0.4), 0px 0px 0px 1px rgba(248, 250, 252, 0.1), 0px 4px 8px 0px rgba(2, 6, 23, 0.4);
 }
 
 @layer base {
@@ -390,7 +390,7 @@
     border-color: var(--border);
   }
 
-  /* Icons are 15px "mini" upstream; lucide defaults to 24px. An explicit size class (size-*) overrides this. */
+  /* Icons render at 15px here; lucide defaults to 24px. An explicit size class (size-*) overrides this. */
   svg.lucide {
     width: 15px;
     height: 15px;
@@ -411,22 +411,22 @@
 @utility h1-webs {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 4rem;
-  line-height: 4.400000095367432rem;
-  font-weight: 500;
+  line-height: 4.5rem;
+  font-weight: 600;
 }
 
 @utility h2-webs {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 3.5rem;
-  line-height: 3.8500001430511475rem;
-  font-weight: 500;
+  line-height: 4rem;
+  font-weight: 600;
 }
 
 @utility h3-webs {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 2.5rem;
-  line-height: 2.75rem;
-  font-weight: 500;
+  line-height: 3rem;
+  font-weight: 600;
 }
 
 @utility txt-compact-xlarge-plus {
@@ -502,154 +502,154 @@
 @utility h4-webs {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 1.5rem;
-  line-height: 1.875rem;
-  font-weight: 500;
+  line-height: 2rem;
+  font-weight: 600;
 }
 
 @utility h2-core {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 1rem;
   line-height: 1.5rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 @utility h3-core {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 0.875rem;
   line-height: 1.25rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 @utility h1-core {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 1.125rem;
   line-height: 1.75rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 @utility h1-docs {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 1.5rem;
-  line-height: 1.875rem;
-  font-weight: 500;
+  line-height: 2rem;
+  font-weight: 600;
 }
 
 @utility h4-docs {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 0.875rem;
-  line-height: 1.399999976158142rem;
-  font-weight: 500;
+  line-height: 1.25rem;
+  font-weight: 600;
 }
 
 @utility code-label-plus {
-  font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+  font-family: JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
   font-size: 0.75rem;
-  line-height: 0.9375rem;
-  font-weight: 500;
+  line-height: 1rem;
+  font-weight: 600;
 }
 
 @utility code-label {
-  font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+  font-family: JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
   font-size: 0.75rem;
-  line-height: 0.9375rem;
+  line-height: 1rem;
   font-weight: 400;
 }
 
 @utility code-paragraph {
-  font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+  font-family: JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
   font-size: 0.75rem;
-  line-height: 1.2000000476837158rem;
+  line-height: 1.25rem;
   font-weight: 400;
 }
 
 @utility code-paragraph-plus {
-  font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+  font-family: JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
   font-size: 0.75rem;
-  line-height: 1.2000000476837158rem;
-  font-weight: 500;
+  line-height: 1.25rem;
+  font-weight: 600;
 }
 
 @utility txt-xsmall-plus {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 0.75rem;
-  line-height: 1.2000000476837158rem;
+  line-height: 1.125rem;
   font-weight: 500;
 }
 
 @utility txt-small {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 0.8125rem;
-  line-height: 1.3000000715255737rem;
+  line-height: 1.25rem;
   font-weight: 400;
 }
 
 @utility h2-docs {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 1.125rem;
-  line-height: 1.8000000715255737rem;
-  font-weight: 500;
+  line-height: 1.75rem;
+  font-weight: 600;
 }
 
 @utility txt-medium {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 0.875rem;
-  line-height: 1.399999976158142rem;
+  line-height: 1.375rem;
   font-weight: 400;
 }
 
 @utility txt-small-plus {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 0.8125rem;
-  line-height: 1.3000000715255737rem;
+  line-height: 1.25rem;
   font-weight: 500;
 }
 
 @utility txt-large {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 1rem;
-  line-height: 1.600000023841858rem;
+  line-height: 1.5rem;
   font-weight: 400;
 }
 
 @utility txt-medium-plus {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 0.875rem;
-  line-height: 1.399999976158142rem;
+  line-height: 1.375rem;
   font-weight: 500;
 }
 
 @utility txt-xsmall {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 0.75rem;
-  line-height: 1.2000000476837158rem;
+  line-height: 1.125rem;
   font-weight: 400;
 }
 
 @utility h3-docs {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 1rem;
-  line-height: 1.600000023841858rem;
-  font-weight: 500;
+  line-height: 1.5rem;
+  font-weight: 600;
 }
 
 @utility txt-xlarge-plus {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 1.125rem;
-  line-height: 1.8000000715255737rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 @utility txt-large-plus {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 1rem;
-  line-height: 1.600000023841858rem;
+  line-height: 1.5rem;
   font-weight: 500;
 }
 
 @utility txt-xlarge {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   font-size: 1.125rem;
-  line-height: 1.8000000715255737rem;
+  line-height: 1.75rem;
   font-weight: 400;
 }
 

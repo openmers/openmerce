@@ -1,6 +1,6 @@
 # Sepet ve checkout
 
-Sepet sipariş değildir (platform'dan ayrıldığımız yer). Akış: `carts` → `checkout_reservations` → `orders`.
+Sepet sipariş değildir (yaygın yaklaşımdan ayrıldığımız yer). Akış: `carts` → `checkout_reservations` → `orders`.
 
 ## 1. Sepet
 
@@ -16,7 +16,7 @@ Sepette **tutar saklanmaz**; her okumada hesaplanır. Böylece bayat fiyat veya 
 
 ### 1.1 Kişiselleştirilebilir ürün (gravür, hediye notu, baskı görseli)
 
-Müşterinin seçtiği, varyantla ilgisi olmayan bilgi (platform `how-to/configurable-products` örneği: gravür metni). Çekirdek özelliktir; ayrı bir app değildir, çünkü her siparişte satır ve fiyat yoluna girer.
+Müşterinin seçtiği, varyantla ilgisi olmayan bilgi (yaygın örnek: gravür metni). Çekirdek özelliktir; ayrı bir app değildir, çünkü her siparişte satır ve fiyat yoluna girer.
 
 **Tanım (ürün sahibi, admin'de).** `products.personalization` JSON sütunu, varyant başına geçersiz kılınabilir (`variants.personalization`; `null` = üründen devral, `{ "enabled": false }` = kapat). Kapalı şema (rastgele kod yok):
 
@@ -34,7 +34,7 @@ Müşterinin seçtiği, varyantla ilgisi olmayan bilgi (platform `how-to/configu
 
 Ek ücret para birimi başına tutar (`amount` yalnızca `currency` ile birlikte; çok para birimli kanalda `{ USD: 1000, EUR: 900 }`). `label` ve `options` çevrilebilir. En çok 10 alan.
 
-**Doğrulama sunucuda, tek yerde (çekirdek).** Vitrin bayrağına güvenilmez (platform örneği bunu vitrine bırakıyor, bu bir açıktır):
+**Doğrulama sunucuda, tek yerde (çekirdek).** Vitrin bayrağına güvenilmez (referans platform örneği bunu vitrine bırakıyor, bu bir açıktır):
 1. Varyantta kişiselleştirme kapalıysa gelen `personalization` **reddedilir** (`PERSONALIZATION_NOT_ALLOWED`), sessizce yok sayılmaz.
 2. Tanımda olmayan `key` reddedilir; `required` alan eksikse, `maxLength`, `pattern`, `select` seçeneği, `mime` ve boyut ihlalinde ilgili alan kodlu hata döner.
 3. Metin normalize edilir (boşluk kırpma, Unicode NFC, kontrol karakterleri atılır); HTML işlenmez, her yerde metin olarak basılır (XSS ve e-posta/belge kaçışı).

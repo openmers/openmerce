@@ -10,7 +10,7 @@ Açık kaynak, self-host edilebilir B2C + B2B ticaret altyapısı. Okuma sıras�
 - [02-platform-karsilastirma-kararlari.md](02-genel-mimari/02-platform-karsilastirma-kararlari.md) — kimden ne alındı, neden
 - [03-performans.md](02-genel-mimari/03-performans.md) — okuma modeli, segment önbelleği, tur bütçesi, ölçüm kapıları
 - [04-monorepo-klasor-yapisi.md](02-genel-mimari/04-monorepo-klasor-yapisi.md)
-- [05-referans-yetenekler.md](02-genel-mimari/05-referans-yetenekler.md) — platform'un ücretli "Capabilities" kataloğu: bizde karşılığı, gerek var mı
+- [05-referans-yetenekler.md](02-genel-mimari/05-referans-yetenekler.md) — referans platformun ücretli "Capabilities" kataloğu: bizde karşılığı, gerek var mı
 
 ## 03 — Çekirdek
 - [01-platform-arayuzu.md](03-cekirdek/01-platform-arayuzu.md) — Cloudflare + Node, `atomic()`
@@ -28,8 +28,8 @@ Açık kaynak, self-host edilebilir B2C + B2B ticaret altyapısı. Okuma sıras�
 - [02-built-in-apps.md](04-genisletme/02-built-in-apps.md) — süreç içi, derleme zamanı
 - [03-tak-calistir-apps.md](04-genisletme/03-tak-calistir-apps.md) — dışarıda çalışan, tıkla-kur
 - [05-tak-calistir-app-gelistirme.md](04-genisletme/05-tak-calistir-app-gelistirme.md) — geliştirici rehberi: iskeletten yayına
-- [07-built-in-app-gelistirme.md](04-genisletme/07-built-in-app-gelistirme.md) — built-in app yazan ve çekirdeğe katkı veren geliştirici rehberi (platform Developer Guide uyarlaması)
-- [06-eklenti-ornekleri-karar-tablosu.md](04-genisletme/06-eklenti-ornekleri-karar-tablosu.md) — 13 platform eklentisi/sağlayıcısı: çekirdek mi, built-in mi, tak-çalıştır mı
+- [07-built-in-app-gelistirme.md](04-genisletme/07-built-in-app-gelistirme.md) — built-in app yazan ve çekirdeğe katkı veren geliştirici rehberi (referans geliştirici rehberi uyarlaması)
+- [06-eklenti-ornekleri-karar-tablosu.md](04-genisletme/06-eklenti-ornekleri-karar-tablosu.md) — 13 referans platform eklentisi/sağlayıcısı: çekirdek mi, built-in mi, tak-çalıştır mı
 - [04-ozel-alanlar-ve-metadata.md](04-genisletme/04-ozel-alanlar-ve-metadata.md)
 
 ## 05 — Ticaret alanları
@@ -65,7 +65,7 @@ Açık kaynak, self-host edilebilir B2C + B2B ticaret altyapısı. Okuma sıras�
 - [03-mobil.md](07-istemciler/03-mobil.md)
 - [04-tema-sistemi.md](07-istemciler/04-tema-sistemi.md) — tema paketi, GitHub içe aktarma, derleme, yayın
 - [06-admin-genisletme.md](07-istemciler/06-admin-genisletme.md) — admin'e eklenti yazma modeli (dashboard modelinden uyarlandı, React)
-- [07-ui-kutuphanesi.md](07-istemciler/07-ui-kutuphanesi.md) — `@openmers/ui` (platform UI karşılığı): bileşenler, tema CSS'i, ikonlar, kurulum
+- [07-ui-kutuphanesi.md](07-istemciler/07-ui-kutuphanesi.md) — `@openmers/ui` (kaynak UI kütüphanesi karşılığı): bileşenler, tema CSS'i, ikonlar, kurulum
 - [08-ajan-ticareti.md](07-istemciler/08-ajan-ticareti.md) — `llms.txt`, ajan ödeme akışı, MCP (varsayılan kapalı)
 - [05-agentic-builder.md](07-istemciler/05-agentic-builder.md) — sohbet öncelikli admin: sohbet + Mağaza / Admin / Kod sekmeleri, gömülü admin ve `postMessage`
 
@@ -77,7 +77,7 @@ Açık kaynak, self-host edilebilir B2C + B2B ticaret altyapısı. Okuma sıras�
 - [05-cok-kiracili-saas.md](08-isletme/05-cok-kiracili-saas.md)
 - [06-surum-yukseltme.md](08-isletme/06-surum-yukseltme.md)
 - [07-kurulum-ve-tohum-veri.md](08-isletme/07-kurulum-ve-tohum-veri.md)
-- [08-veri-tasima.md](08-isletme/08-veri-tasima.md) — platform, WooCommerce, platform'tan geçiş
+- [08-veri-tasima.md](08-isletme/08-veri-tasima.md) — yaygın platformlardan (WooCommerce vb.) geçiş
 
 ## 09 — Built-in app'ler (süreç içi, derlemeye girer, seçmeli)
 - [01-e-fatura.md](09-built-in-apps/01-e-fatura.md)

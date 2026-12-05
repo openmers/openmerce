@@ -3,7 +3,7 @@
 > Bu belgede "uygulama" = tak-çalıştır app. Süreç içi karşılığı: [02-built-in-apps.md](02-built-in-apps.md).
 
 
-Model platform Apps ve platform Apps ile aynıdır: **uygulama, mağazanın içine yüklenen kod değil, dışarıda çalışan bir web servisidir.** Mağazayla yalnızca API ve webhook üzerinden konuşur; herhangi bir dilde yazılabilir.
+Model yaygın uygulama modeliyle aynıdır: **uygulama, mağazanın içine yüklenen kod değil, dışarıda çalışan bir web servisidir.** Mağazayla yalnızca API ve webhook üzerinden konuşur; herhangi bir dilde yazılabilir.
 
 Bu bizim için tercih değil zorunluluktur: Workers çalışma anında kod yükleyemez, dolayısıyla "klasöre at, yeniden başlat" tarzı eklenti iki hedefte birden çalışamaz. Ayrıca mağaza sürecinde yabancı kod çalışmaz; uygulama yalnızca izin verilen kapsamları görür.
 
@@ -84,7 +84,7 @@ Uygulama ekranları admin içinde **iframe** olarak açılır; uygulamanın kodu
 - **Kimlik:** iframe'e, o admin kullanıcısı ve o uygulama için imzalanmış kısa ömürlü bir JWT verilir; uygulamanın sunucusu bunu mağazanın açık anahtarıyla doğrular. Uzun ömürlü uygulama token'ı tarayıcıya hiç inmez.
 - Admin'in CSP `frame-src` listesi yalnızca kurulu uygulamaların kökenlerini içerir.
 
-Çekirdek formların içine alan enjekte etmek yoktur; uygulama kendi panelini ekler. platform'ın checkout arayüzü uzantıları ve platform içinde çalışan fonksiyonları (WASM) kapsam dışıdır; senkron kancalar aynı ihtiyacı karşılar.
+Çekirdek formların içine alan enjekte etmek yoktur; uygulama kendi panelini ekler. Yaygın platformların checkout arayüzü uzantıları ve platform içinde çalışan fonksiyonları (WASM) kapsam dışıdır; senkron kancalar aynı ihtiyacı karşılar.
 
 ## 6. Uygulama verisi
 

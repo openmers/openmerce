@@ -23,13 +23,13 @@ Tetikleyiciler (hepsi aynı kodu çağırır, hepsi idempotent):
 | Webhook yeniden teslimatı | Yarım kalan gönderimleri tamamlar | aynı |
 | Zamanlanmış süpürme (5 dk) | Cron Trigger | süreç içi zamanlayıcı |
 
-Cron aynı zamanda süresi dolmuş rezervasyonları serbest bırakır. platform'un çıkardığı ders: bu işler yalnızca gelen trafiğe bağlanırsa, mağaza ne kadar sakinse stok o kadar uzun kilitli kalır.
+Cron aynı zamanda süresi dolmuş rezervasyonları serbest bırakır. Yerel bir platformun çıkardığı ders: bu işler yalnızca gelen trafiğe bağlanırsa, mağaza ne kadar sakinse stok o kadar uzun kilitli kalır.
 
 Kuyruk altyapısı (Queues / `jobs` poller) yalnızca tetikleyicidir; doğruluk kaynağı her iki hedefte de `outbox` tablosudur.
 
 ## Olaylar (event bus)
 
-platform'un `EventBus`'ının karşılığıdır, ama olaylar bellekte değil **satır olarak** doğar.
+Referans platformun `EventBus`'ının karşılığıdır, ama olaylar bellekte değil **satır olarak** doğar.
 
 - Bir komut, kendi `atomic()`'i içinde olay satırını outbox'a yazar (`order.placed`, `product.updated`, `stock.bucket_changed`, `company.approved` …). Komut başarılıysa olay vardır; komut geri alındıysa olay yoktur.
 - Aboneler üç türdür ve hepsi aynı satırlardan beslenir:

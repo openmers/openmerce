@@ -1,6 +1,6 @@
 # Vergi
 
-## 1. Model (platform)
+## 1. Model (yaygın yaklaşım)
 
 | Tablo | İçerik |
 |---|---|

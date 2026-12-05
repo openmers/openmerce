@@ -1,6 +1,6 @@
 # Kanallar
 
-Kanal (platform `Channel`) bir satış yüzeyidir: bir mağaza, bir ülke sitesi, bir B2B portalı, mobil uygulama veya bir pazaryeri beslemesi. Her kurulumda silinemeyen bir **varsayılan kanal** vardır ve her şeyi içerir; tek mağazalı kurulum kanal kavramını hiç görmez.
+Kanal (`Channel`, yaygın adıyla) bir satış yüzeyidir: bir mağaza, bir ülke sitesi, bir B2B portalı, mobil uygulama veya bir pazaryeri beslemesi. Her kurulumda silinemeyen bir **varsayılan kanal** vardır ve her şeyi içerir; tek mağazalı kurulum kanal kavramını hiç görmez.
 
 ## 1. Kanalın taşıdıkları
 

@@ -18,6 +18,7 @@ import {
 import { enqueueStatement } from "../../outbox"
 import { derivePaymentState } from "../../payments/state/derivePaymentState"
 import { CheckoutError, OPEN_RESERVATION_STATUSES } from "../types"
+import { recordSecondPayment } from "./duplicatePayment"
 import { LATE_RESERVATION_STATUSES, lateStock } from "./lateSettlement"
 import { orderChildStatements } from "./orderStatements"
 import { parseSnapshot, type SettleSnapshot } from "./snapshot"
@@ -105,7 +106,10 @@ export async function settle(ctx: SettleCtx, input: SettleInput): Promise<Settle
   for (let attempt = 0; attempt < 3; attempt++) {
     const { reservation, order } = await readState(ctx.platform, input.reservationPublicId)
     if (!reservation) throw new CheckoutError("NOT_FOUND", "reservation not found")
-    if (order) return { ...order, created }
+    if (order) {
+      await recordSecondPayment(ctx, reservation, input, order.orderPublicId)
+      return { ...order, created }
+    }
     const { payment } = input
     const snap = reservation.snapshot
     if (payment && (payment.amount !== snap.totals.gross || payment.currency !== snap.currency)) {

@@ -63,7 +63,7 @@ Bozulması para, stok ya da veri kaybı demek olan kurallar. Her satırda kural�
 | P3 | Aynı webhook tekrar gelirse etkisiz; (yöntem, sağlayıcı referansı) başına tek ödeme | Ödeme iki kez kaydedilir | `webhook.test.ts` ("the duplicate delivery is a no-op"), `packages/db/src/schema/payments.test.ts` ("one payment per (method, provider reference)") | testli |
 | P4 | Rezervasyon başına tek bekleyen ödeme | Çift tahsilat denemesi | `packages/db/src/schema/checkout.test.ts` ("one pending payment per reservation") | testli |
 | P5 | Sağlayıcının durumu dönüş sayfası dürtmesinden üstündür | Ödenmemiş sipariş açılır | `webhook.test.ts` ("the provider's status wins over the nudge") | testli |
-| P6 | Kapanmış rezervasyona gelen ikinci, farklı ödeme kaydedilir ya da iade edilir | Müşteri iki kez ödedi, para kayıtsız | Yok. `packages/core/src/features/checkout/settle/settle.ts` mevcut siparişi döner, fazla ödeme için iş yok | kod yok |
+| P6 | Kapanmış rezervasyona gelen ikinci, farklı ödeme kaydedilir; iade insan kararına bırakılır | Müşteri iki kez ödedi, para kayıtsız | `IT/checkout/settleDuplicate.test.ts` ("a different second payment", "the same second payment", "a second payment with a different amount") | testli |
 | P7 | Havale iki kez onaylanırsa bir kez kapanır; kart rezervasyonu havale olarak onaylanamaz | Çift sipariş ya da denetim kaydı | `apps/api/src/admin/payments/payments.test.ts` ("confirming a bank transfer twice", "a card reservation cannot be confirmed") | testli |
 | P8 | Ödeme durumu kapanan ve iade edilen toplamlardan türer; reddedilen/iptal ödeme sayılmaz | Yanlış "ödendi" durumu | `packages/core/src/features/payments/state/derivePaymentState.test.ts` | testli |
 
@@ -126,11 +126,10 @@ Bozulması para, stok ya da veri kaybı demek olan kurallar. Her satırda kural�
 
 Durumu **testli** olmayan satırlar, önem sırasıyla:
 
-1. **P6**: kapanmış rezervasyona ikinci ödeme gelirse para kayıtsız kalabilir. Fazla ödeme kaydı ya da otomatik iade gerekir.
-2. **A3**: yönetici düzenleme ekranı yazılırken session_version artışı ve testi aynı işte gelmeli.
-3. **I2**, **C3**, **R4**: kod var, eksik test yazılmalı.
-4. **M5**: fiyat alanı olmayan sözleşme bunu yapısal olarak korur; ayrıca bir test gerekmez.
-5. **B1**: B2B aşamasıyla gelir.
+1. **A3**: yönetici düzenleme ekranı yazılırken session_version artışı ve testi aynı işte gelmeli.
+2. **I2**, **C3**, **R4**: kod var, eksik test yazılmalı.
+3. **M5**: fiyat alanı olmayan sözleşme bunu yapısal olarak korur; ayrıca bir test gerekmez.
+4. **B1**: B2B aşamasıyla gelir.
 
 ## Bağımlılık sınırları
 

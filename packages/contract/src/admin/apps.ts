@@ -39,8 +39,16 @@ export const adminAppsInstallPrivate = adminProcedure("apps:write")
       summary: "Install a private app with a permission set; the API token is returned once.",
     }),
   )
-  .input(z.object({ name: z.string().min(1), permissions: z.array(z.string()) }))
-  .output(z.object({ app: appSchema, token: z.string() }))
+  .input(
+    z.object({
+      name: z.string().min(1),
+      permissions: z.array(z.string()),
+      webhooks: z
+        .array(z.object({ topic: z.string().min(1).max(100), url: z.string().min(1).max(2000) }))
+        .optional(),
+    }),
+  )
+  .output(z.object({ app: appSchema, token: z.string(), webhookSecret: z.string().nullable() }))
 
 /** `admin.apps.uninstall`: revokes the token and keeps the row as the audit actor (`apps:write`). */
 export const adminAppsUninstall = adminProcedure("apps:write")
@@ -64,9 +72,21 @@ export const adminAppsSessionToken = adminProcedure("apps:read")
   .input(z.object({ id: z.string() }))
   .output(z.object({ token: z.string(), expiresAt: z.number().int() }))
 
+/** `admin.apps.resumeWebhooks`: clears the suspension after consecutive delivery failures (`apps:write`). */
+export const adminAppsResumeWebhooks = adminProcedure("apps:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Resume an app's suspended webhook deliveries and reset its failure counter.",
+    }),
+  )
+  .input(z.object({ id: z.string() }))
+  .output(z.object({ ok: z.literal(true) }))
+
 export const adminApps = {
   list: adminAppsList,
   installPrivate: adminAppsInstallPrivate,
   uninstall: adminAppsUninstall,
   sessionToken: adminAppsSessionToken,
+  resumeWebhooks: adminAppsResumeWebhooks,
 }

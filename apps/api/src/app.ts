@@ -46,6 +46,8 @@ export type AppOptions = SecureOptions & {
   localStorage?: LocalStorage
   /** Admin agent LLM runtime (`agentRuntimeFromEnv`); omitted = agent off. */
   agent?: AgentRuntime
+  /** Dev/test only: allow localhost/private webhook URLs (`OPENMERS_WEBHOOK_ALLOW_PRIVATE=1`). */
+  webhookAllowPrivate?: boolean
 }
 
 /** `Host`: a header on a real server, taken from the URL in `app.request` tests. */
@@ -147,6 +149,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
       commerce,
       cartSigner,
       agent: opts.agent,
+      webhookAllowPrivate: opts.webhookAllowPrivate,
     }
     c.set("apiContext", context)
     c.set("channel", resolved.channel.code)

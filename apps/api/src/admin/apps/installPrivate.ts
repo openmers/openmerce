@@ -8,11 +8,17 @@ export const installPrivateAppRoute = base.admin.apps.installPrivate.handler(
   async ({ input, context }) => {
     const adminUserId = context.admin?.id
     if (adminUserId === undefined) throw new ORPCError("UNAUTHENTICATED")
-    const { app, token } = await installPrivateApp(
+    const { app, token, webhookSecret } = await installPrivateApp(
       context.ctx.platform,
-      { name: input.name, permissions: input.permissions, installedByAdminId: adminUserId },
+      {
+        name: input.name,
+        permissions: input.permissions,
+        webhooks: input.webhooks,
+        installedByAdminId: adminUserId,
+        allowPrivateWebhooks: context.webhookAllowPrivate,
+      },
       context.ctx.now,
     )
-    return { app: appView(app), token }
+    return { app: appView(app), token, webhookSecret }
   },
 )

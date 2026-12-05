@@ -4,20 +4,33 @@ import type { AtomicStatement, Platform } from "../../../platform"
 import { auditStatement } from "../../audit"
 import { isPermission } from "../../auth"
 import { insertWithPublicId } from "../../ids"
+import { setSecret } from "../../secrets"
 import { newAppToken } from "../token"
 import { AppError, type AppInstallationRow } from "../types"
+import { assertPublicHttps } from "../webhooks/assertPublicHttps"
+import { newWebhookSecret, webhookSecretRef } from "../webhooks/secret"
+
+export type InstallWebhookInput = { topic: string; url: string }
 
 export type InstallPrivateAppInput = {
   name: string
   permissions: string[]
   installedByAdminId: number
+  /** Stored in `manifest.webhooks`; validated with the SSRF syntax check. */
+  webhooks?: InstallWebhookInput[]
+  /** Dev/test only (`OPENMERS_WEBHOOK_ALLOW_PRIVATE`): permit localhost/private webhook URLs. */
+  allowPrivateWebhooks?: boolean
 }
 
 export type InstallPrivateAppResult = {
   app: AppInstallationRow
   /** Returned once; never written in plain form or logged. */
   token: string
+  /** Returned once; stored only in the vault as `app_installation/<id>/webhook.secret`. */
+  webhookSecret: string | null
 }
+
+const TOPIC = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/
 
 function assertKnownPermissions(permissions: readonly string[]): void {
   for (const permission of permissions) {
@@ -27,12 +40,30 @@ function assertKnownPermissions(permissions: readonly string[]): void {
   }
 }
 
+async function normalizeWebhooks(input: InstallPrivateAppInput): Promise<InstallWebhookInput[]> {
+  const seen = new Set<string>()
+  const webhooks: InstallWebhookInput[] = []
+  for (const entry of input.webhooks ?? []) {
+    const topic = entry.topic.trim()
+    if (!TOPIC.test(topic)) throw new AppError("INVALID_APP", `geçersiz webhook konusu: ${topic}`)
+    const url = (
+      await assertPublicHttps(entry.url, { allowPrivate: input.allowPrivateWebhooks })
+    ).toString()
+    const key = `${topic} ${url}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    webhooks.push({ topic, url })
+  }
+  return webhooks
+}
+
 /**
  * Installs a manifest-less private app as `active` in one `atomic()`: row + token hash + audit,
- * and returns the plain token exactly once (01-cekirdek-isletme `app_installations`).
+ * then writes the webhook signing secret to the vault and returns both plain values exactly once
+ * (01-cekirdek-isletme `app_installations`).
  */
 export async function installPrivateApp(
-  p: Pick<Platform, "db" | "atomic">,
+  p: Pick<Platform, "db" | "atomic" | "secrets">,
   input: InstallPrivateAppInput,
   now: number,
 ): Promise<InstallPrivateAppResult> {
@@ -40,8 +71,10 @@ export async function installPrivateApp(
   if (name === "") throw new AppError("INVALID_APP", "uygulama adı boş olamaz")
   const permissions = [...new Set(input.permissions)]
   assertKnownPermissions(permissions)
+  const webhooks = await normalizeWebhooks(input)
 
   const appToken = await newAppToken()
+  const webhookSecret = newWebhookSecret()
 
   const build = (publicId: string): AtomicStatement[] => {
     const appKey = `private.${publicId}`
@@ -49,7 +82,7 @@ export async function installPrivateApp(
       id: appKey,
       name,
       permissions,
-      webhooks: [],
+      webhooks,
       syncHooks: [],
       extensions: [],
       agentTools: [],
@@ -78,7 +111,7 @@ export async function installPrivateApp(
         action: "apps:install",
         entityType: "app_installation",
         entityPublicId: publicId,
-        after: { appKey, name, kind: "private", permissions },
+        after: { appKey, name, kind: "private", permissions, webhooks: webhooks.length },
       },
       now,
     )
@@ -94,5 +127,20 @@ export async function installPrivateApp(
     .where(eq(appInstallations.publicId, publicId))
     .limit(1)
   if (!app) throw new AppError("APP_NOT_FOUND", "kurulum satırı okunamadı")
-  return { app, token: appToken.token }
+
+  let storedSecret: string | null = webhookSecret
+  try {
+    await setSecret(p, webhookSecretRef(app.id), webhookSecret, now, {
+      type: "admin",
+      id: input.installedByAdminId,
+    })
+  } catch (error) {
+    // A dormant vault (demo mode) may skip the secret only when no webhook needs signing.
+    if (webhooks.length > 0) {
+      await p.atomic([p.db.delete(appInstallations).where(eq(appInstallations.id, app.id)).toSQL()])
+      throw error
+    }
+    storedSecret = null
+  }
+  return { app, token: appToken.token, webhookSecret: storedSecret }
 }

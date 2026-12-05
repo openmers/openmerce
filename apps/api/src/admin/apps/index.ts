@@ -1,5 +1,6 @@
 import { installPrivateAppRoute } from "./installPrivate"
 import { listAppsRoute } from "./list"
+import { resumeWebhooksRoute } from "./resumeWebhooks"
 import { sessionTokenRoute } from "./sessionToken"
 import { uninstallAppRoute } from "./uninstall"
 
@@ -9,4 +10,5 @@ export const appsRouter = {
   installPrivate: installPrivateAppRoute,
   uninstall: uninstallAppRoute,
   sessionToken: sessionTokenRoute,
+  resumeWebhooks: resumeWebhooksRoute,
 }

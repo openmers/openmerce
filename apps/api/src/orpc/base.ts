@@ -47,6 +47,8 @@ export type ApiInitialContext = {
   commerce: CommerceConfigSource
   /** Signs/verifies the guest cart cookie (`om_c`). */
   cartSigner: CartSigner
+  /** Dev/test only: private/localhost webhook URLs are allowed (`OPENMERS_WEBHOOK_ALLOW_PRIVATE`). */
+  webhookAllowPrivate?: boolean
   /** LLM runtime of the admin agent; absent = not configured. */
   agent?: AgentRuntime
 } & ResponseHeadersHandlerPluginContext

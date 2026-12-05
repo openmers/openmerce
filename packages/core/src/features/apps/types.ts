@@ -12,6 +12,7 @@ export type AppErrorCode =
   | "APP_NOT_FOUND"
   | "APP_NOT_ACTIVE"
   | "INVALID_APP_SESSION"
+  | "INVALID_WEBHOOK_URL"
 
 const APP_STATUS = {
   INVALID_APP: 400,
@@ -19,6 +20,7 @@ const APP_STATUS = {
   APP_NOT_FOUND: 404,
   APP_NOT_ACTIVE: 409,
   INVALID_APP_SESSION: 401,
+  INVALID_WEBHOOK_URL: 400,
 } as const satisfies Record<AppErrorCode, number>
 registerDomainStatus(APP_STATUS)
 

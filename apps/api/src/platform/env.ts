@@ -57,7 +57,9 @@ export class EnvError extends Error {
 
 /** Validates and returns; if invalid, a single error with details (which variable, what is expected). */
 export function readEnv(source: Record<string, string | undefined> = process.env): Env {
-  const parsed = envSchema.safeParse(source)
+  // `KEY=` in an env file or compose means "not set", not "set to an empty string".
+  const set = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ""))
+  const parsed = envSchema.safeParse(set)
   if (!parsed.success) {
     const detail = parsed.error.issues
       .map((issue) => `${issue.path.join(".") || "(kök)"}: ${issue.message}`)

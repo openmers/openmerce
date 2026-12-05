@@ -35,7 +35,7 @@ RUN chmod +x /entrypoint.sh && mkdir -p /data /data/uploads
 ENV NODE_ENV=production \
     OPENMERS_DB=/data/openmers.sqlite \
     OPENMERS_MIGRATIONS_DIR=/app/migrations \
-    OPENMERS_UPLOADS=/data/uploads \
+    OPENMERS_STORAGE_DIR=/data/uploads \
     PORT=3000
 VOLUME /data
 EXPOSE 3000

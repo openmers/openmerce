@@ -10,6 +10,8 @@ export function GoodPage() {
         <Check aria-hidden />
         Save
       </Button>
+      <a href="#feed">Feed</a>
+      <a href="/docs#add">Docs</a>
     </div>
   )
 }

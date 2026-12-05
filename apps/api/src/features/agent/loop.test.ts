@@ -8,7 +8,7 @@ import {
   listAgentToolCalls,
   lockAgentSession,
 } from "@openmers/core"
-import { openTestDb } from "@openmers/test-utils"
+import { createAdminUser, openTestDb } from "@openmers/test-utils"
 import { ORPCError } from "@orpc/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createNodePlatform } from "../../platform/node"
@@ -32,12 +32,13 @@ async function started(text: string) {
     file.close()
   })
   await createDefaultChannel(platform, { publicId: "chn_main", code: "main" }, NOW)
-  sqlite.write
-    .prepare(
-      `INSERT INTO admin_users (id, public_id, name, email, status, created_at, updated_at)
-       VALUES (1, 'adm_a', 'A', 'a@example.com', 'active', ?, ?)`,
-    )
-    .run(NOW, NOW)
+  await createAdminUser(sqlite.write, {
+    id: 1,
+    publicId: "adm_a",
+    name: "A",
+    email: "a@example.com",
+    now: NOW,
+  })
   const publicId = await createAgentSession(
     platform,
     { adminUserId: 1, channelId: 1, title: "t", model: null },

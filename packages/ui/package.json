@@ -25,6 +25,10 @@
     "react-dom": "^19.0.0"
   },
   "scripts": {
-    "playground": "vite --config playground/vite.config.ts"
-  }
+    "playground": "vite --config playground/vite.config.ts",
+    "size-check": "node scripts/size-check.mjs"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ]
 }

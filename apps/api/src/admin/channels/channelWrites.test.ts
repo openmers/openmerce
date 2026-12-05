@@ -4,8 +4,7 @@ import {
   insertChannel,
   loadChannels,
 } from "@openmers/core"
-import { openTestDb } from "@openmers/test-utils"
-import { hashPassword } from "better-auth/crypto"
+import { createAdminUser, openTestDb } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
 import { createApp } from "../../app"
 import { createNodePlatform } from "../../platform/node"
@@ -154,17 +153,13 @@ describe("admin.channels writes", () => {
 
   it("writes answer 403 without channels:write", async () => {
     const h = await harness()
-    const w = h.sqlite.write
-    const id = w
-      .prepare(
-        `INSERT INTO admin_users (public_id, name, email, status, created_at, updated_at)
-         VALUES ('adm_norole00001', 'N', 'n@example.com', 'active', ?, ?)`,
-      )
-      .run(NOW, NOW).lastInsertRowid
-    w.prepare(
-      `INSERT INTO admin_accounts (admin_user_id, provider_id, account_id, password, created_at, updated_at)
-       VALUES (?, 'credential', ?, ?, ?, ?)`,
-    ).run(id, String(id), await hashPassword("norole-password-1"), NOW, NOW)
+    await createAdminUser(h.sqlite.write, {
+      publicId: "adm_norole00001",
+      name: "N",
+      email: "n@example.com",
+      password: "norole-password-1",
+      now: NOW,
+    })
     const cookie = cookieOf(
       await h.raw("auth/login", { email: "n@example.com", password: "norole-password-1" }),
     )

@@ -7,7 +7,7 @@ import {
   themeState,
 } from "@openmers/core"
 import { themeBuilds } from "@openmers/db"
-import { describeOnTargets } from "@openmers/test-utils"
+import { createAdminUser, describeOnTargets } from "@openmers/test-utils"
 import { expect, it } from "vitest"
 import type { Platform } from "../../../packages/core/src/platform"
 import { testPlatform } from "./helpers"
@@ -18,12 +18,13 @@ const ACTOR = { type: "admin" as const, id: 1 }
 async function setup(getDb: () => Parameters<typeof testPlatform>[0]) {
   const conn = getDb()
   const p = testPlatform(conn)
-  conn
-    .prepare(
-      `INSERT INTO admin_users (id, public_id, name, email, status, created_at, updated_at)
-       VALUES (1, 'adm_theme00001', 'Admin', 'theme@example.com', 'active', ?, ?)`,
-    )
-    .run(NOW, NOW)
+  await createAdminUser(conn, {
+    id: 1,
+    publicId: "adm_theme00001",
+    name: "Admin",
+    email: "theme@example.com",
+    now: NOW,
+  })
   await createDefaultChannel(p, { publicId: "chn_main", code: "main" }, NOW)
   const state = await themeState(p, 1)
   return { conn, p, state }

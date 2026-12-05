@@ -1,6 +1,5 @@
 import { createChannelRegistry, createDefaultChannel, loadChannels } from "@openmers/core"
-import { openTestDb } from "@openmers/test-utils"
-import { hashPassword } from "better-auth/crypto"
+import { createAdminUser, openTestDb } from "@openmers/test-utils"
 import { expect } from "vitest"
 import { createApp } from "../../../app"
 import type { AgentRuntime } from "../../../features/agent/runtime"
@@ -79,33 +78,12 @@ export async function addAdmin(
   sqlite: Awaited<ReturnType<typeof harness>>["sqlite"],
   admin: { code: string; email: string; password: string; permissions: string[] },
 ): Promise<void> {
-  const w = sqlite.write
-  const id = (
-    w
-      .prepare(
-        `INSERT INTO admin_users (public_id, name, email, status, created_at, updated_at)
-         VALUES (?, 'Second', ?, 'active', ?, ?)`,
-      )
-      .run(`adm_${admin.code}`, admin.email, NOW, NOW) as { lastInsertRowid: number }
-  ).lastInsertRowid
-  w.prepare(
-    `INSERT INTO admin_accounts (admin_user_id, provider_id, account_id, password, created_at, updated_at)
-     VALUES (?, 'credential', ?, ?, ?, ?)`,
-  ).run(id, String(id), await hashPassword(admin.password), NOW, NOW)
-  const role = (
-    w
-      .prepare(
-        `INSERT INTO roles (public_id, code, name, is_system, created_at, updated_at)
-         VALUES (?, ?, ?, 0, ?, ?)`,
-      )
-      .run(`rol_${admin.code}`, admin.code, admin.code, NOW, NOW) as { lastInsertRowid: number }
-  ).lastInsertRowid
-  const permission = w.prepare(
-    "INSERT INTO role_permissions (role_id, permission, created_at) VALUES (?, ?, ?)",
-  )
-  for (const code of admin.permissions) permission.run(role, code, NOW)
-  w.prepare(
-    `INSERT INTO admin_role_assignments (admin_user_id, role_id, channel_id, created_at)
-     VALUES (?, ?, 1, ?)`,
-  ).run(id, role, NOW)
+  await createAdminUser(sqlite.write, {
+    publicId: `adm_${admin.code}`,
+    name: "Second",
+    email: admin.email,
+    password: admin.password,
+    role: { code: admin.code, permissions: admin.permissions, channelId: 1 },
+    now: NOW,
+  })
 }

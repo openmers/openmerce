@@ -1,4 +1,5 @@
 import { addLine, type Platform, type SettleInput, settle } from "@openmers/core"
+import { createCustomer } from "@openmers/test-utils"
 import type Database from "better-sqlite3"
 import { NOW } from "../catalog/helpers"
 import { count } from "../stock/helpers"
@@ -7,13 +8,10 @@ import { reserveCart, seedCheckout } from "./helpers"
 /** `seedCheckout` + a customer; `reserve` builds a cart for that customer and reserves it. */
 export async function seedSettle(conn: Database.Database, stock: { a: number; b: number }) {
   const s = await seedCheckout(conn, stock)
-  const customerId = Number(
-    conn
-      .prepare(
-        `INSERT INTO customers (public_id, email, email_normalized, source, created_at, updated_at)
-         VALUES ('cus_TEST000001', 'a@example.test', 'a@example.test', 'checkout', ?, ?)`,
-      )
-      .run(NOW, NOW).lastInsertRowid,
+  const { customerId } = await createCustomer(
+    s.p,
+    { email: "a@example.test", channelId: s.ctx.channel.id },
+    NOW,
   )
   const reserve = async (o: { qty?: number; coupons?: string[]; p?: Platform } = {}) => {
     const cart = s.cart(o.coupons ?? [])

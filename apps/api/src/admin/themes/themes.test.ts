@@ -1,6 +1,5 @@
 import { createChannelRegistry, createDefaultChannel, loadChannels } from "@openmers/core"
-import { openTestDb } from "@openmers/test-utils"
-import { hashPassword } from "better-auth/crypto"
+import { createAdminUser, openTestDb } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
 import { createApp } from "../../app"
 import { createNodePlatform } from "../../platform/node"
@@ -82,18 +81,13 @@ describe("admin.themes", () => {
   it("answers 403 without themes:write", async () => {
     const h = await harness()
     await h.loginOwner()
-    const id = h.sqlite.write
-      .prepare(
-        `INSERT INTO admin_users (public_id, name, email, status, created_at, updated_at)
-         VALUES ('adm_norole00002', 'N', 'n@example.com', 'active', ?, ?)`,
-      )
-      .run(NOW, NOW).lastInsertRowid
-    h.sqlite.write
-      .prepare(
-        `INSERT INTO admin_accounts (admin_user_id, provider_id, account_id, password, created_at, updated_at)
-         VALUES (?, 'credential', ?, ?, ?, ?)`,
-      )
-      .run(id, String(id), await hashPassword("norole-password-1"), NOW, NOW)
+    await createAdminUser(h.sqlite.write, {
+      publicId: "adm_norole00002",
+      name: "N",
+      email: "n@example.com",
+      password: "norole-password-1",
+      now: NOW,
+    })
 
     const login = await h.post("auth/login", {
       email: "n@example.com",

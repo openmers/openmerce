@@ -16,5 +16,15 @@ export {
   type RoundTripCounter,
 } from "./roundTrips"
 export { describeOnTargets } from "./runner"
+export {
+  createAdminUser,
+  createChannel,
+  createCustomer,
+  type SeedAdminRole,
+  type SeedAdminUser,
+  type SeedAdminUserInput,
+  type SeedChannelInput,
+  type SeedCustomerInput,
+} from "./seed"
 export { openTestDb, type TestDbFile } from "./sqlite"
 export { gif, jpeg, png, webpExtended, webpLossless, webpLossy } from "./testImages"

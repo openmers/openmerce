@@ -35,7 +35,7 @@ Veritabanı kataloğu (173 tablo, migration sırası): [veritabani/00-genel.md](
    + 90 jeton, `theme.css`, `NOTICE`, 44 bileşen + DataTable, galeri (`pnpm --filter @openmers/ui playground`)
    ± Görsel kontrol (galeri açık); ikon boyutları, checkbox düzeltildi
    ± Çıkarılan sınıflar (`bg-ui-border-component`, switch gradient) için görsel fark kararı
-   - Tarih bileşenleri: varsayılan `tr` yerelini global yap
+   + Tarih bileşenleri: varsayılan `tr` yerelini global yap
    - DataTable sütun sürükle-bırak (`@dnd-kit`)
    - Admin ve ajan çıktısında `@openmers/ui` dışı UI'yı reddeden lint kuralı (bölüm 1.1)
 

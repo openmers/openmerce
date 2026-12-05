@@ -34,7 +34,7 @@ function MonthButton({ step, className, ...rest }: ComponentProps<"button"> & { 
       size="small"
       variant="transparent"
       className={cn(calendarButtonVariants(), className)}
-      aria-label={step === 1 ? "Sonraki ay" : "Önceki ay"}
+      aria-label={step === 1 ? "Next month" : "Previous month"}
       disabled={isDisabled(edge)}
       onClick={() => setMonth(target)}
       {...rest}

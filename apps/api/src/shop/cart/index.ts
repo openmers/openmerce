@@ -1,8 +1,6 @@
 import { addLine, parseAddress, removeLine, updateCart, updateLine } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
-import { rethrowCommerce } from "../../orpc/commerceErrors"
-import { rethrowCustomer } from "../account/requireCustomer"
 import { currentCart, type LoadedCart, loadCart } from "./current"
 import { cartView } from "./view"
 
@@ -16,7 +14,7 @@ async function mutate(
 ) {
   const cart = await currentCart(context, { create })
   if (!cart) throw new ORPCError("NOT_FOUND", { message: "no cart" })
-  await write(cart).catch(rethrowCommerce)
+  await write(cart)
   return cartView(await loadCart(context, cart.data.cart.publicId), context.ctx.channel.id)
 }
 
@@ -114,14 +112,8 @@ const setShippingMethod = base.shop.cart.setShippingMethod.handler(({ input, con
 /** Addresses are checked with the country rules of the customer address book. */
 const setAddress = base.shop.cart.setAddress.handler(({ input, context }) =>
   mutate(context, async (cart) => {
-    let shipping: Record<string, unknown>
-    let billing: Record<string, unknown> | null
-    try {
-      shipping = parseAddress(input.shipping)
-      billing = input.billing ? parseAddress(input.billing) : null
-    } catch (error) {
-      rethrowCustomer(error)
-    }
+    const shipping = parseAddress(input.shipping)
+    const billing = input.billing ? parseAddress(input.billing) : null
     return updateCart(context.ctx, {
       cartPublicId: cart.data.cart.publicId,
       version: input.version ?? cart.data.cart.version,

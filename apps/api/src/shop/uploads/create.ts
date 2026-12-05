@@ -1,7 +1,6 @@
 import { CUSTOMER_UPLOADS, createUpload } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
-import { rethrowCommerce } from "../../orpc/commerceErrors"
 import { currentCart } from "../cart/current"
 
 /**
@@ -21,5 +20,5 @@ export const createUploadRoute = base.shop.uploads.create.handler(async ({ input
     bucket: "private",
     prefix: `personalization/${cart.publicId}`,
     owner: { kind: "cart", id: cart.id },
-  }).catch(rethrowCommerce)
+  })
 })

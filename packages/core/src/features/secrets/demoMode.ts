@@ -1,15 +1,22 @@
+import { DomainError, registerDomainStatus } from "../../errors"
 import type { Platform } from "../../platform"
 import type { Kek } from "./crypto"
 
 export type SecretErrorCode = "VAULT_ASLEEP" | "SECRET_NOT_FOUND" | "INVALID_SECRET"
 
-export class SecretError extends Error {
+const SECRET_STATUS = {
+  VAULT_ASLEEP: 503,
+  SECRET_NOT_FOUND: 404,
+  INVALID_SECRET: 400,
+} as const satisfies Record<SecretErrorCode, number>
+registerDomainStatus(SECRET_STATUS)
+
+export class SecretError extends DomainError<SecretErrorCode> {
   constructor(
     readonly code: SecretErrorCode,
     message: string,
   ) {
-    super(message)
-    this.name = "SecretError"
+    super(message, SECRET_STATUS[code])
   }
 }
 

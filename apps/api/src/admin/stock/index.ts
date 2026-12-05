@@ -6,7 +6,6 @@ import {
   listLocations,
 } from "@openmers/core"
 import { base } from "../../orpc/base"
-import { rethrowCommerce } from "../errors"
 
 const listLocationsRoute = base.admin.stock.locations.list.handler(({ context }) =>
   listLocations(context.ctx),
@@ -16,18 +15,14 @@ const listLocationsRoute = base.admin.stock.locations.list.handler(({ context })
 const createLocationRoute = base.admin.stock.locations.create.handler(
   async ({ input, context }) => {
     const { channelPriority, ...location } = input
-    try {
-      const created = await createLocation(context.ctx, location)
-      if (channelPriority !== undefined) {
-        await linkLocationToChannel(context.ctx, {
-          locationPublicId: created.publicId,
-          priority: channelPriority,
-        })
-      }
-      return { ok: true as const, ...created }
-    } catch (error) {
-      rethrowCommerce(error)
+    const created = await createLocation(context.ctx, location)
+    if (channelPriority !== undefined) {
+      await linkLocationToChannel(context.ctx, {
+        locationPublicId: created.publicId,
+        priority: channelPriority,
+      })
     }
+    return { ok: true as const, ...created }
   },
 )
 
@@ -37,12 +32,8 @@ const getLevelsRoute = base.admin.stock.levels.get.handler(({ input, context }) 
 
 /** `admin.stock.levels.adjust`: level + movement in one `atomic()`; negative result 400. */
 const adjustRoute = base.admin.stock.levels.adjust.handler(async ({ input, context }) => {
-  try {
-    await adjustStock(context.ctx, input)
-    return { ok: true as const }
-  } catch (error) {
-    rethrowCommerce(error)
-  }
+  await adjustStock(context.ctx, input)
+  return { ok: true as const }
 })
 
 export const stockRouter = {

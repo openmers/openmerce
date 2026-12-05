@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import type { Ctx } from "../../../ctx"
+import { DomainError, registerDomainStatus } from "../../../errors"
 import type { Storage } from "../../../platform"
 import { type ImageView, imageView, type StoredImage } from "../../media"
 import type { StockBucket } from "../../stock"
@@ -7,13 +8,18 @@ import type { StockBucket } from "../../stock"
 /** Storefront reads only need the platform, the resolved channel and the language. */
 export type CatalogIndexCtx = Pick<Ctx, "platform" | "channel" | "lang">
 
-export class CatalogIndexError extends Error {
+const CATALOG_INDEX_STATUS = { INVALID_INPUT: 400 } as const satisfies Record<
+  "INVALID_INPUT",
+  number
+>
+registerDomainStatus(CATALOG_INDEX_STATUS)
+
+export class CatalogIndexError extends DomainError<"INVALID_INPUT"> {
   constructor(
     readonly code: "INVALID_INPUT",
     message: string,
   ) {
-    super(message)
-    this.name = "CatalogIndexError"
+    super(message, CATALOG_INDEX_STATUS[code])
   }
 }
 

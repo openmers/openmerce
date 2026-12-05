@@ -1,3 +1,5 @@
+import { DomainError, registerDomainStatus } from "../../errors"
+
 export type PaymentErrorCode =
   | "INVALID_INPUT"
   /** Method not installed/enabled (webhook route answers 404) or unknown payment/refund. */
@@ -17,15 +19,26 @@ export type PaymentErrorCode =
 
 const RETRYABLE: ReadonlySet<PaymentErrorCode> = new Set(["UNKNOWN_EVENT", "PAYMENT_NOT_FOUND"])
 
+const PAYMENT_STATUS = {
+  INVALID_INPUT: 400,
+  NOT_FOUND: 404,
+  INVALID_SIGNATURE: 400,
+  AMOUNT_MISMATCH: 409,
+  UNKNOWN_EVENT: 500,
+  PAYMENT_NOT_FOUND: 500,
+  REFUND_EXCEEDS: 409,
+  NOT_SUPPORTED: 409,
+} as const satisfies Record<PaymentErrorCode, number>
+registerDomainStatus(PAYMENT_STATUS)
+
 /** Expected payment errors; `retryable` maps to a 5xx so the provider delivers again (06 §3). */
-export class PaymentError extends Error {
+export class PaymentError extends DomainError<PaymentErrorCode> {
   readonly retryable: boolean
   constructor(
     readonly code: PaymentErrorCode,
     message: string,
   ) {
-    super(message)
-    this.name = "PaymentError"
+    super(message, PAYMENT_STATUS[code])
     this.retryable = RETRYABLE.has(code)
   }
 }

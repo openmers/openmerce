@@ -1,6 +1,13 @@
-import { getResponse, type IdempotencyActorType, reserveKey, saveResponse } from "@openmers/core"
+import {
+  DomainError,
+  getResponse,
+  type IdempotencyActorType,
+  reserveKey,
+  saveResponse,
+} from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import type { ApiContext } from "./base"
+import { toOrpcError } from "./errors"
 
 export const IDEMPOTENCY_HEADER = "idempotency-key"
 
@@ -60,7 +67,10 @@ export async function withIdempotency<T>(
     const value = await run()
     await save(200, value)
     return value
-  } catch (error) {
+  } catch (caught) {
+    // Map first: the record is written before the oRPC middleware can translate the error,
+    // so a replay must already carry the public code.
+    const error = caught instanceof DomainError ? toOrpcError(caught) : caught
     // shortcut: unexpected errors are stored as INTERNAL too, so the key never stays stuck
     // `in_progress`; the client retries with a fresh key.
     const known = error instanceof ORPCError

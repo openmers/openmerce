@@ -1,16 +1,23 @@
 import type { Ctx } from "../../../ctx"
+import { DomainError, registerDomainStatus } from "../../../errors"
 import type { AuditActor } from "../../audit"
 
 /** Expected catalog errors are returned as typed errors carrying a `code`, not as values. */
 export type CatalogErrorCode = "INVALID_INPUT" | "NOT_FOUND" | "CONFLICT"
 
-export class CatalogError extends Error {
+const CATALOG_STATUS = {
+  INVALID_INPUT: 400,
+  NOT_FOUND: 404,
+  CONFLICT: 409,
+} as const satisfies Record<CatalogErrorCode, number>
+registerDomainStatus(CATALOG_STATUS)
+
+export class CatalogError extends DomainError<CatalogErrorCode> {
   constructor(
     readonly code: CatalogErrorCode,
     message: string,
   ) {
-    super(message)
-    this.name = "CatalogError"
+    super(message, CATALOG_STATUS[code])
   }
 }
 

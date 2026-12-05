@@ -1,6 +1,8 @@
 // The permission dictionary lives in code (06-guvenlik-ve-yetki "Roles and permissions"; catalog 01 B: no separate table).
 // `role_permissions.permission`, API key and app token permissions come from this dictionary.
 
+import { DomainError, registerDomainStatus } from "../../../errors"
+
 export const CORE_PERMISSIONS = [
   "orders:read",
   "orders:write",
@@ -65,13 +67,18 @@ export const SUPER_ADMIN_ROLE = "SuperAdmin"
 
 const PERMISSION_FORMAT = /^[a-z][A-Za-z0-9]*:[a-z][a-z0-9_]*$/
 
-export class PermissionError extends Error {
+const PERMISSION_STATUS = {
+  INVALID_PERMISSION: 400,
+  DUPLICATE_PERMISSION: 409,
+} as const satisfies Record<"INVALID_PERMISSION" | "DUPLICATE_PERMISSION", number>
+registerDomainStatus(PERMISSION_STATUS)
+
+export class PermissionError extends DomainError<"INVALID_PERMISSION" | "DUPLICATE_PERMISSION"> {
   constructor(
     readonly code: "INVALID_PERMISSION" | "DUPLICATE_PERMISSION",
     message: string,
   ) {
-    super(message)
-    this.name = "PermissionError"
+    super(message, PERMISSION_STATUS[code])
   }
 }
 

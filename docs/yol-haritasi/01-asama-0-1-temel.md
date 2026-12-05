@@ -241,11 +241,11 @@ Kısaltma: `core` = `packages/core/src`, `api` = `apps/api/src`. Her yeni dosya 
   - `settings(scope, scope_id, key, value)`; kapsamlar `global`, `channel`, `user`, `built-in app`; `getSetting(ctx, key)` kanal → genel → kod varsayılanı; değerler bellekte; sırlar burada değil kasada.
 - **Bağımlılık:** madde 6 (şema), madde 5 (`cache`), madde 10.7 (sıcak yapılandırma yükleyicisi); `getSetting` için madde 8.1 (`Ctx` tipi).
 - **Yapılacaklar:**
-  1. `-` `core/config/defaults.ts`: derleme zamanı varsayılanları (para birimi, görsel genişlikleri, sipariş numarası biçimi); pazardan bağımsız.
-  2. `-` `core/config/types.ts` + `core/config/defineStore.ts`: `StoreConfig` tipi ve kimlik fonksiyonu `defineStore`.
-  3. `-` `core/config/mergeConfig.ts`: saf; yalnız mağazanın verdiği anahtarlar varsayılanın üstüne yazılır.
-  4. `-` `core/config/validateConfig.ts`: Zod şemasıyla doğrulama; geçersizse açılışta anlamlı hata.
-  5. `-` Kök `store.config.ts` düz nesneden `defineStore(...)` kullanımına (şu an `builtInApps: []`, `strategies: {}`, `customFields: {}`).
+  1. `+` `core/config/defaults.ts`: derleme zamanı varsayılanları (para birimi, görsel genişlikleri, sipariş numarası biçimi); pazardan bağımsız.
+  2. `+` `core/config/types.ts` + `core/config/defineStore.ts`: `StoreConfig` tipi ve kimlik fonksiyonu `defineStore`.
+  3. `+` `core/config/mergeConfig.ts`: saf; yalnız mağazanın verdiği anahtarlar varsayılanın üstüne yazılır.
+  4. `+` `core/config/validateConfig.ts`: Zod şemasıyla doğrulama; geçersizse açılışta anlamlı hata.
+  5. `+` Kök `store.config.ts` düz nesneden `defineStore(...)` kullanımına (şu an `builtInApps: []`, `strategies: {}`, `customFields: {}`).
   6. `+` `packages/db/src/schema/settings.ts`: `settings` + benzersiz `(scope, scope_id, key)`; `settings_version` sayacı (tek satır veya kapsam başına).
   7. `+` `core/features/settings/registry.ts` (veri): anahtar → Zod şema + kod varsayılanı + izinli kapsamlar; built-in app'ler kendi anahtarlarını ekler.
   8. `+` `core/features/settings/resolveSetting.ts`: saf düşüş (kanal → genel → varsayılan).
@@ -345,11 +345,11 @@ Kısaltma: `core` = `packages/core/src`, `api` = `apps/api/src`. Her yeni dosya 
   - Sıcak yapılandırma bellekte (TTL 30 sn + `settings_version`), Workers'ta ıskada KV, o da yoksa tek sorgu; oturum önbelleği (KV/LRU, kısa TTL; çıkış, parola, rol değişimi siler).
 - **Bağımlılık:** madde 5 (`cache`, `purge`), madde 7 (`settings_version`), madde 8 (segment, `/api` GET rotaları).
 - **Yapılacaklar:**
-  1. `-` `core/features/cache/policy.ts` (veri): izinli rota → `max-age`/`s-maxage` + etiket üreticisi; varsayılan `private, no-store`.
-  2. `-` `core/features/cache/headers.ts`: saf; politika + segment → `Cache-Control` ve `Cache-Tag`.
-  3. `-` `core/features/cache/tags.ts`: saf `productTag`, `categoryTag`, `priceListTag`, `SHELL`.
+  1. `+` `core/features/cache/policy.ts` (veri): izinli rota → `max-age`/`s-maxage` + etiket üreticisi; varsayılan `private, no-store`.
+  2. `+` `core/features/cache/headers.ts`: saf; politika + segment → `Cache-Control` ve `Cache-Tag`.
+  3. `+` `core/features/cache/tags.ts`: saf `productTag`, `categoryTag`, `priceListTag`, `SHELL`.
   4. `-` `core/features/cache/purgeContent.ts` (etiket → tümü → hata fırlat) ve `purgeStock.ts` (en iyi çaba, hata loglanır).
-  5. `-` `core/features/cache/segmentCookie.ts`: imzalı segment çerezi (Web Crypto HMAC) imzala/doğrula; geçersiz → anonim segment.
+  5. `+` `core/features/cache/segmentCookie.ts`: imzalı segment çerezi (Web Crypto HMAC) imzala/doğrula; geçersiz → anonim segment.
   6. `-` `core/features/cache/hotConfig.ts`: genel yükleyici `createHotCache({ key, ttlMs: 30000, version, load })`: bellek → `platform.cache` (KV) → tek sorgu; madde 7.9 ve kanal tablosu bunu kullanır.
   7. `-` `core/features/cache/sessionCache.ts`: oturum anahtarı oku/yaz/sil; sürüm karşılaştırması madde 12'de.
   8. `-` `api/middleware/cacheHeaders.ts`: yalnız `/api` GET izinli rotalara başlık yazar, diğer her yanıta `private, no-store`.

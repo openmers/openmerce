@@ -2,7 +2,7 @@
 // A feature may import only the features listed here. Adding an edge is a design decision: keep it rare.
 export const featureDependencies: Record<string, readonly string[]> = {
   agent: ["ids"],
-  apps: [],
+  apps: ["audit", "auth", "ids", "secrets"],
   audit: ["ids"],
   auth: ["audit", "customers", "ids", "settings"],
   cache: [],

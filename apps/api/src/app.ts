@@ -13,6 +13,7 @@ import { createCartSigner } from "./auth/cartToken"
 import { createCustomerAuth } from "./auth/customerAuth"
 import { type CommerceConfigSource, createCommerceConfig } from "./commerce/config"
 import type { AgentRuntime } from "./features/agent/runtime"
+import { jwksRoute } from "./hooks/jwks"
 import { paymentWebhook } from "./hooks/payments/[method]"
 import type { AppEnv } from "./http/env"
 import { apiError } from "./http/errors"
@@ -111,6 +112,9 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
   if (opts.localStorage) {
     mountLocalStorage(app, opts.localStorage, () => opts.now?.() ?? Date.now())
   }
+
+  // Public key set for app iframes: channel-independent, so it is registered before channel resolution.
+  app.get("/.well-known/jwks.json", jwksRoute({ platform: opts.platform, now: opts.now }))
 
   // 3) Channel: `x-openmers-channel` takes precedence over Host; unknown domain/key 404.
   app.use("*", async (c, next) => {

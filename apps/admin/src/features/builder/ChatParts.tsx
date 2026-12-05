@@ -7,7 +7,7 @@ export function ChatMessage({ role, children }: { role: "user" | "agent"; childr
   return (
     <div
       className={cn(
-        "txt-small max-w-[85%] rounded-lg px-3 py-2",
+        "txt-small max-w-4/5 rounded-lg px-3 py-2",
         role === "user" ? "self-end bg-secondary" : "self-start bg-card",
       )}
     >

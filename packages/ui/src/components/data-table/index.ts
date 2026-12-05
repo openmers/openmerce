@@ -87,4 +87,9 @@ export type {
 } from "./public-types"
 export type { DataTableInstance, DataTableOptions } from "./table-types"
 export { DataTableEmptyState } from "./types"
+export {
+  type DataTableUrlState,
+  parseTableState,
+  serializeTableState,
+} from "./url-state"
 export { createDataTable, useDataTable } from "./use-data-table"

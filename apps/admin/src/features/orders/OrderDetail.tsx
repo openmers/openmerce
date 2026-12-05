@@ -68,7 +68,7 @@ export function OrderDetail({ id }: { id: string }) {
       </Container>
       <Container className="flex flex-col gap-1">
         <Heading level="h3">Summary</Heading>
-        <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-1">
           {totals.map(([label, amount]) => (
             <div key={label} className="contents">
               <dt>

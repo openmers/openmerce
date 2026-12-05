@@ -16,7 +16,6 @@ const tableSql = (name: string) =>
   db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").pluck().get(name) as
     | string
     | undefined
-
 const NOW = 1_700_000_000_000
 const insertSetting = (scope: string, scopeId: number, key = "a.b") =>
   db
@@ -104,6 +103,7 @@ describe("sqlite_master", () => {
       "0020_agent.sql",
       "0021_agent-undo.sql",
       "0022_apps.sql",
+      "0023_themes.sql",
     ])
   })
 })

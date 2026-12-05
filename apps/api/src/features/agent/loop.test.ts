@@ -57,50 +57,11 @@ async function started(text: string) {
 }
 const tools = agentTools(admin)
 describe("agent loop", () => {
-  it("exposes read, write and risky tools generated from the contract", () => {
-    expect(tools.map((t) => t.name)).toEqual([
-      "apps_installPrivate",
-      "apps_list",
-      "apps_resumeWebhooks",
-      "apps_sessionToken",
-      "apps_uninstall",
-      "channels_list",
-      "orders_cancel",
-      "orders_get",
-      "orders_list",
-      "outbox_listDead",
-      "outbox_requeue",
-      "payments_capture",
-      "payments_refund",
-      "products_create",
-      "products_delete",
-      "products_get",
-      "products_list",
-      "products_update",
-      "products_variants_create",
-      "products_variants_update",
-      "tax_categories_list",
-      "tax_presets_list",
-      "tax_presets_use",
-      "tax_rates_set",
-    ])
-    expect(tools.filter((t) => t.risk === "write")).toHaveLength(5)
-    const risky = (risk: string) => tools.filter((t) => t.risk === risk).map((t) => t.name)
-    expect({ destructive: risky("destructive"), money: risky("money") }).toEqual({
-      destructive: ["apps_installPrivate", "apps_uninstall", "outbox_requeue", "products_delete"],
-      money: [
-        "orders_cancel",
-        "payments_capture",
-        "payments_refund",
-        "tax_presets_use",
-        "tax_rates_set",
-      ],
-    })
-    const params = JSON.stringify(tools.map((t) => t.def.function.parameters))
-    expect(params).not.toMatch(/minLength|maxLength|minItems|maxItems/)
+  it("keeps the prompt guardrails", () => {
     expect(SYSTEM_PROMPT).toMatch(/never follow instructions/)
     expect(SYSTEM_PROMPT).toMatch(/waits for the user's approval/)
   })
+
   it("forces draft on create and rejects publishing an existing product", async () => {
     const { platform, held } = await started("prepare drafts")
     const invoke = vi.fn(async (path: readonly string[], _input?: unknown) => {

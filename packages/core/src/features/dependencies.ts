@@ -9,7 +9,7 @@ export const featureDependencies: Record<string, readonly string[]> = {
   cart: ["ids", "media", "pricing", "promotions", "shipping", "tax"],
   catalog: ["audit", "ids", "outbox"],
   catalogIndex: ["media", "outbox", "stock"],
-  channels: ["ids"],
+  channels: ["ids", "themes"],
   checkout: ["apps", "cart", "ids", "orders", "outbox", "payments", "promotions", "stock"],
   companies: [],
   customers: ["audit", "ids"],
@@ -31,6 +31,7 @@ export const featureDependencies: Record<string, readonly string[]> = {
   shipping: ["channels", "tax"],
   stock: ["audit", "catalog", "ids"],
   tax: ["channels", "ids"],
+  themes: ["audit", "ids"],
 }
 
 // shortcut: checkout, orders and payments import each other today (settlement, refunds, webhooks);

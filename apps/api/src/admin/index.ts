@@ -15,6 +15,7 @@ import { createSetup } from "./setup/create"
 import { setupTaxCountries } from "./setup/taxCountries"
 import { stockRouter } from "./stock"
 import { taxRouter } from "./tax"
+import { themesRouter } from "./themes"
 
 /** Admin router: same shape as the contract (`contract.admin`). */
 export const adminRouter = {
@@ -27,6 +28,7 @@ export const adminRouter = {
   prices: pricesRouter,
   stock: stockRouter,
   tax: taxRouter,
+  themes: themesRouter,
   orders: ordersRouter,
   payments: paymentsRouter,
   outbox: outboxRouter,

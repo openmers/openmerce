@@ -14,6 +14,7 @@ import {
 } from "@internationalized/date"
 import { type ComponentProps, type KeyboardEvent, useEffect, useRef, useState } from "react"
 import { cn } from "../../utils/cn"
+import { useLocale } from "../../utils/locale"
 import { CalendarHeader } from "./CalendarHeader"
 import { CalendarContext, useCalendar } from "./context"
 import {
@@ -43,7 +44,7 @@ export function Calendar({
   defaultValue,
   onValueChange,
   placeholder,
-  locale = "en",
+  locale: localeProp,
   minValue,
   maxValue,
   isDateUnavailable,
@@ -52,6 +53,8 @@ export function Calendar({
   children,
   ...rest
 }: CalendarProps) {
+  const fallbackLocale = useLocale()
+  const locale = localeProp ?? fallbackLocale
   const [internal, setInternal] = useState(defaultValue)
   const value = valueProp ?? internal
   const start = toCalendarDate(value ?? placeholder ?? today(getLocalTimeZone()))

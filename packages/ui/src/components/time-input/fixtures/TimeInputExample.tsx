@@ -5,7 +5,7 @@ import { TimeInput } from "../TimeInput"
 export function TimeInputExample({
   onChange,
   hourCycle = 24,
-  locale = "tr",
+  locale,
 }: {
   onChange?: (value: TimeValue | undefined) => void
   hourCycle?: 12 | 24

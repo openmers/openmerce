@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { cn } from "../../utils/cn"
+import { useLocale } from "../../utils/locale"
 import { DateSegments } from "../date-segment/DateSegment"
 import { type TimeValue, useDateField } from "../date-segment/use-date-field"
 import { timeInputVariants } from "./variants"
@@ -20,11 +21,13 @@ export function TimeInput({
   defaultValue,
   onChange,
   hourCycle,
-  locale = "tr",
+  locale: localeProp,
   isDisabled = false,
   className,
   "aria-label": ariaLabel = "Time input",
 }: TimeInputProps) {
+  const fallbackLocale = useLocale()
+  const locale = localeProp ?? fallbackLocale
   const [internal, setInternal] = useState(defaultValue)
   const segments = useDateField({
     value: valueProp ?? internal,

@@ -2,6 +2,7 @@ import type { DateValue } from "@internationalized/date"
 import { Calendar as CalendarIcon, X } from "lucide-react"
 import { useState } from "react"
 import { cn } from "../../utils/cn"
+import { useLocale } from "../../utils/locale"
 import { Calendar } from "../calendar/Calendar"
 import { DateSegments } from "../date-segment/DateSegment"
 import { type Granularity, useDateField } from "../date-segment/use-date-field"
@@ -48,12 +49,14 @@ export function DatePicker({
   isDateUnavailable,
   shouldCloseOnSelect = true,
   granularity = "day",
-  locale = "tr",
+  locale: localeProp,
   size = "base",
   disabled = false,
   className,
   "aria-label": ariaLabel = "Date input",
 }: DatePickerProps) {
+  const fallbackLocale = useLocale()
+  const locale = localeProp ?? fallbackLocale
   const [internalValue, setInternalValue] = useState(defaultValue)
   const [internalOpen, setInternalOpen] = useState(defaultOpen)
   const value = valueProp === undefined ? internalValue : valueProp

@@ -44,7 +44,7 @@ describe("DatePicker", () => {
     await waitFor(() => expect(content()).not.toBeNull())
     expect(content()).toHaveClass("flex", "flex-col", "p-0")
     expect(document.querySelector("[data-calendar-grid]")).toBeInTheDocument()
-    expect(document.querySelector('[aria-label="Önceki ay"]')).toBeInTheDocument()
+    expect(document.querySelector('[aria-label="Previous month"]')).toBeInTheDocument()
   })
 
   it("selects a day from the calendar and closes the popover", async () => {
@@ -75,7 +75,7 @@ describe("DatePicker", () => {
 
     expect(onValueChange).toHaveBeenCalledWith(undefined)
     expect(screen.queryByRole("button", { name: "Clear date" })).not.toBeInTheDocument()
-    expect(document.querySelector<HTMLElement>('[data-segment="day"]')).toHaveTextContent("gg")
+    expect(document.querySelector<HTMLElement>('[data-segment="day"]')).toHaveTextContent("dd")
     expect(group()).toHaveClass("pr-2")
   })
 
@@ -86,7 +86,7 @@ describe("DatePicker", () => {
     await user.click(screen.getByRole("button", { name: "Open calendar" }))
     await waitFor(() => expect(content()).not.toBeNull())
 
-    await user.click(document.querySelector('[aria-label="Sonraki ay"]') as HTMLElement)
-    expect(document.querySelector("[data-calendar-heading]")).toHaveTextContent("Aralık 2026")
+    await user.click(document.querySelector('[aria-label="Next month"]') as HTMLElement)
+    expect(document.querySelector("[data-calendar-heading]")).toHaveTextContent("December 2026")
   })
 })

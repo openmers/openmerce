@@ -21,14 +21,15 @@ describe("Calendar", () => {
   it("styles the header bar and the navigation buttons", () => {
     render(<CalendarExample />)
 
-    expect(screen.getByRole("button", { name: "Önceki ay" })).toHaveClass(
+    expect(screen.getByRole("button", { name: "Previous month" })).toHaveClass(
       "rounded-[4px]",
       "h-7",
       "w-7",
     )
-    expect(screen.getByRole("button", { name: "Sonraki ay" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Next month" })).toBeInTheDocument()
 
-    const header = screen.getByRole("button", { name: "Önceki ay" }).parentElement as HTMLElement
+    const header = screen.getByRole("button", { name: "Previous month" })
+      .parentElement as HTMLElement
     expect(header).toHaveClass("bg-bg-field", "rounded-md", "border", "p-0.5")
     expect(header).toHaveClass("grid-cols-[28px_1fr_28px]")
   })
@@ -52,7 +53,7 @@ describe("Calendar", () => {
     const user = userEvent.setup()
     render(<CalendarExample />)
 
-    await user.click(screen.getByRole("button", { name: "Sonraki ay" }))
+    await user.click(screen.getByRole("button", { name: "Next month" }))
     expect(heading()).toHaveTextContent("Aralık 2026")
   })
 

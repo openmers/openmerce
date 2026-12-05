@@ -22,6 +22,6 @@ export const promptInputVariants = cva([
   "caret-foreground bg-bg-field hover:bg-bg-field-hover shadow-borders-base placeholder-muted-foreground text-foreground transition-fg relative w-full appearance-none rounded-md outline-hidden",
   "focus-visible:shadow-borders-interactive-with-active",
   "disabled:text-fg-disabled disabled:!bg-muted disabled:placeholder-fg-disabled disabled:cursor-not-allowed",
-  "aria-[invalid=true]:!shadow-borders-error invalid:!shadow-borders-error",
+  "aria-[invalid=true]:!shadow-borders-error user-invalid:!shadow-borders-error",
   "txt-compact-small h-8 px-2 py-1.5",
 ])

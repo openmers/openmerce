@@ -39,7 +39,7 @@ export function CurrencyInput({
         {
           "text-fg-disabled !bg-muted !shadow-buttons-neutral !placeholder-fg-disabled cursor-not-allowed":
             disabled,
-          "!shadow-borders-error invalid:!shadow-borders-error": ariaInvalid || !valid,
+          "!shadow-borders-error user-invalid:!shadow-borders-error": ariaInvalid || !valid,
         },
         className,
       )}

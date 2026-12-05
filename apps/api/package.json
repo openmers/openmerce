@@ -27,6 +27,6 @@
   },
   "scripts": {
     "build": "esbuild src/server.ts --bundle --platform=node --format=esm --target=node22 --sourcemap --outfile=dist/server.js --external:better-sqlite3 --external:@hono/node-server",
-    "dev": "tsx src/server.ts"
+    "dev": "tsx --env-file-if-exists=../../.env src/server.ts"
   }
 }

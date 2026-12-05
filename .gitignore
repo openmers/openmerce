@@ -3,6 +3,7 @@ dist
 .wrangler
 *.sqlite
 .env*
+!.env.example
 .claude
 .playwright-mcp
 graphify-out

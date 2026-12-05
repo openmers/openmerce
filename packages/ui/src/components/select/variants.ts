@@ -9,7 +9,7 @@ export const selectTriggerVariants = cva(
     "hover:bg-bg-field-hover",
     "focus-visible:shadow-borders-interactive-with-active data-[state=open]:!shadow-borders-interactive-with-active",
     "aria-[invalid=true]:border-border-error aria-[invalid=true]:shadow-borders-error",
-    "invalid:border-border-error invalid:shadow-borders-error",
+    "invalid:border-border-error user-invalid:shadow-borders-error",
     "disabled:!bg-muted disabled:!text-fg-disabled",
     "group/trigger",
   ],

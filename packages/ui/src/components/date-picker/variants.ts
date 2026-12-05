@@ -5,7 +5,7 @@ export const datePickerGroupVariants = cva(
   [
     "bg-bg-field shadow-borders-base txt-compact-small text-foreground transition-fg grid items-center gap-2 overflow-hidden rounded-md h-fit",
     "focus-within:shadow-borders-interactive-with-active focus-visible:shadow-borders-interactive-with-active",
-    "aria-[invalid=true]:shadow-borders-error invalid:shadow-borders-error",
+    "aria-[invalid=true]:shadow-borders-error user-invalid:shadow-borders-error",
   ],
   {
     variants: {

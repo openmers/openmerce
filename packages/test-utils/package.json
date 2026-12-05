@@ -8,8 +8,10 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@openmers/core": "workspace:*",
     "@openmers/db": "workspace:*",
     "@types/better-sqlite3": "9.6.0",
+    "better-auth": "1.7.23",
     "better-sqlite3": "13.1.1"
   }
 }

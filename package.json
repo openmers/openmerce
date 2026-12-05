@@ -15,7 +15,7 @@
     "check:deps": "node scripts/check-feature-deps.selftest.mjs && node scripts/check-feature-deps.mjs",
     "check:admin-ui": "node scripts/check-admin-ui.selftest.mjs && node scripts/check-admin-ui.mjs",
     "typecheck": "sh scripts/typecheck.sh",
-    "verify": "pnpm lint && pnpm check:size && pnpm check:migrations && pnpm check:deps && pnpm check:admin-ui && pnpm typecheck && pnpm test && pnpm build",
+    "verify": "pnpm lint && pnpm check:size && pnpm check:migrations && pnpm check:deps && pnpm check:admin-ui && pnpm typecheck && pnpm test && pnpm build && pnpm --filter @openmers/ui size-check",
     "test:e2e": "e2e run",
     "test:e2e:mobile": "e2e run --config e2e.mobile.config.ts"
   },

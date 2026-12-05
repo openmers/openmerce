@@ -1,5 +1,5 @@
 import { appInstallations, auditLog, outbox } from "@openmers/db"
-import { describeOnTargets } from "@openmers/test-utils"
+import { createAdminUser, describeOnTargets } from "@openmers/test-utils"
 import { eq } from "drizzle-orm"
 import { expect, it } from "vitest"
 import {
@@ -89,27 +89,28 @@ async function appRow(p: Platform, publicId: string) {
 }
 
 describeOnTargets("webhook delivery", (getDb) => {
-  function platform() {
+  async function platform() {
     const conn = getDb()
-    conn
-      .prepare(
-        `INSERT INTO admin_users (id, public_id, name, email, status, created_at, updated_at)
-         VALUES (?, 'adm_wh_test01', 'Admin', 'admin@example.com', 'active', ?, ?)`,
-      )
-      .run(ADMIN_ID, NOW, NOW)
+    await createAdminUser(conn, {
+      id: ADMIN_ID,
+      publicId: "adm_wh_test01",
+      name: "Admin",
+      email: "admin@example.com",
+      now: NOW,
+    })
     // Webhook secrets need an awake vault.
     return { ...testPlatform(conn), secrets: { kek: "test-kek" } }
   }
 
   it("writes no outbox row when nothing is subscribed", async () => {
-    const p = platform()
+    const p = await platform()
     await install(p, false)
     expect(await enqueue(p)).toBe(0)
     expect(await p.db.select().from(outbox)).toHaveLength(0)
   })
 
   it("delivers one signed row per subscriber", async () => {
-    const p = platform()
+    const p = await platform()
     const { app, webhookSecret } = await install(p, true)
     expect(await enqueue(p)).toBe(1)
 
@@ -134,7 +135,7 @@ describeOnTargets("webhook delivery", (getDb) => {
   })
 
   it("fails with the outbox backoff and bumps the counter on 500", async () => {
-    const p = platform()
+    const p = await platform()
     const { app } = await install(p, true)
     await enqueue(p)
     const { fetchImpl } = fakeFetch(500)
@@ -149,7 +150,7 @@ describeOnTargets("webhook delivery", (getDb) => {
   })
 
   it("treats a redirect as a failure", async () => {
-    const p = platform()
+    const p = await platform()
     await install(p, true)
     await enqueue(p)
     const { fetchImpl } = fakeFetch(302)
@@ -159,7 +160,7 @@ describeOnTargets("webhook delivery", (getDb) => {
   })
 
   it("resets the failure counter on 2xx", async () => {
-    const p = platform()
+    const p = await platform()
     const { app } = await install(p, true)
     await p.atomic([
       p.db
@@ -175,7 +176,7 @@ describeOnTargets("webhook delivery", (getDb) => {
   })
 
   it("suspends after 20 consecutive failures and stops enqueueing", async () => {
-    const p = platform()
+    const p = await platform()
     const { app } = await install(p, true)
     const deliver = createDeliverWebhook({
       fetch: fakeFetch(500).fetchImpl,
@@ -198,7 +199,7 @@ describeOnTargets("webhook delivery", (getDb) => {
   })
 
   it("requeues a dead row to pending with attempts 0", async () => {
-    const p = platform()
+    const p = await platform()
     await install(p, true)
     await enqueue(p)
     await p.atomic([p.db.update(outbox).set({ status: "dead", attempts: 10 }).toSQL()])

@@ -1,4 +1,5 @@
 import { type CatalogIndexCtx, createProduct, reindexProduct } from "@openmers/core"
+import { createChannel } from "@openmers/test-utils"
 import type Database from "better-sqlite3"
 import { sqlitePlatform } from "../../../../packages/core/src/features/__testing__/sqlitePlatform"
 import { catalogCtx, NOW, seedChannel, seedTaxCategory } from "../catalog/helpers"
@@ -14,11 +15,13 @@ export async function seedCatalog(conn: Database.Database) {
   seedTaxCategory(conn)
   const run = (sql: string, ...args: unknown[]) =>
     Number(conn.prepare(sql).run(...args).lastInsertRowid)
-  const other = run(
-    `INSERT INTO channels (public_id, code, default_currency, currencies, langs, created_at, updated_at)
-     VALUES ('chn_other', 'other', 'EUR', '["EUR"]', '["en"]', ?, ?)`,
+  await createChannel(
+    p,
+    { publicId: "chn_other", code: "other", currency: "EUR", lang: "en", isDefault: false },
     NOW,
-    NOW,
+  )
+  const other = Number(
+    conn.prepare("SELECT id FROM channels WHERE public_id = 'chn_other'").pluck().get(),
   )
   const list = run(
     `INSERT INTO price_lists (public_id, name, channel_id, currency, type, priority, includes_tax, created_at, updated_at)

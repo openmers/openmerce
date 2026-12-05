@@ -23,7 +23,8 @@ const BANNED_IMPORTS = [
 
 const IMPORT =
   /(?:^|[\s;])(?:import|export)\s[^"']*?from\s*["']([^"']+)["']|import\s*\(\s*["']([^"']+)["']\s*\)|^\s*import\s*["']([^"']+)["']/gm
-const RAW_COLOR = /\b(?:rgb|rgba|hsl|hsla|oklch)\(|#[0-9a-f]{3,8}\b/i
+const RAW_COLOR_FN = /\b(?:rgb|rgba|hsl|hsla|oklch)\(/i
+const RAW_HEX = /#[0-9a-f]{3,8}\b/gi
 const ARBITRARY = /\b[a-z-]+-\[[^\]]+\]/g
 const STYLE_BLOCK = /<style\b/i
 const INLINE_STYLE = /style=\{\{/
@@ -40,6 +41,12 @@ function importSpecs(line) {
   return specs
 }
 
+/** `#feed` in `href="#feed"`, `to="#add"` or `/docs#add` is a URL fragment, not a color value. */
+function isUrlFragment(line, index) {
+  const before = line.slice(0, index)
+  return /(?:href|to)\s*=\s*["'][^"']*$/.test(before) || before.endsWith("/")
+}
+
 /** Scans one file's text; returns `{ line, reason }` hits (empty = clean). */
 export function scanText(text) {
   const hits = []
@@ -51,8 +58,13 @@ export function scanText(text) {
         hits.push({ line: lineNo, reason: `banned UI import "${spec}" (${banned[1]})` })
       }
     }
-    const color = line.match(RAW_COLOR)
+    const color = line.match(RAW_COLOR_FN)
     if (color) hits.push({ line: lineNo, reason: `raw color value "${color[0]}"` })
+    for (const match of line.matchAll(RAW_HEX)) {
+      if (!isUrlFragment(line, match.index)) {
+        hits.push({ line: lineNo, reason: `raw color value "${match[0]}"` })
+      }
+    }
     for (const match of line.matchAll(ARBITRARY)) {
       // `data-[state=open]:...` is an arbitrary variant, not an arbitrary value.
       if (line[match.index + match[0].length] === ":") continue

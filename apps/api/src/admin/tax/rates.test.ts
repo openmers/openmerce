@@ -1,5 +1,5 @@
 import { admin } from "@openmers/contract"
-import { hashPassword } from "better-auth/crypto"
+import { createAdminUser } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
 import { agentTools } from "../../features/agent/tools/registry"
 import { closeHarnesses, cookieOf, harness, NOW, setupAndLogin } from "./__testing__/harness"
@@ -8,17 +8,13 @@ afterEach(closeHarnesses)
 
 describe("admin.tax.rates.set", () => {
   async function noWriteCookie(h: Awaited<ReturnType<typeof harness>>): Promise<string> {
-    const w = h.sqlite.write
-    const id = w
-      .prepare(
-        `INSERT INTO admin_users (public_id, name, email, status, created_at, updated_at)
-         VALUES ('adm_ratenowrite', 'N', 'rn@example.com', 'active', ?, ?)`,
-      )
-      .run(NOW, NOW).lastInsertRowid
-    w.prepare(
-      `INSERT INTO admin_accounts (admin_user_id, provider_id, account_id, password, created_at, updated_at)
-       VALUES (?, 'credential', ?, ?, ?, ?)`,
-    ).run(id, String(id), await hashPassword("no-rate-write-1"), NOW, NOW)
+    await createAdminUser(h.sqlite.write, {
+      publicId: "adm_ratenowrite",
+      name: "N",
+      email: "rn@example.com",
+      password: "no-rate-write-1",
+      now: NOW,
+    })
     const login = await h.call("auth/login", {
       email: "rn@example.com",
       password: "no-rate-write-1",

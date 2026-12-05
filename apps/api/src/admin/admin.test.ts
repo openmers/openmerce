@@ -1,7 +1,6 @@
 import { adminProcedure } from "@openmers/contract"
 import { buildCtx, createChannelRegistry, createDefaultChannel, loadChannels } from "@openmers/core"
-import { openTestDb } from "@openmers/test-utils"
-import { hashPassword } from "better-auth/crypto"
+import { createAdminUser, openTestDb } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
 import { z } from "zod"
 import { createApp } from "../app"
@@ -183,17 +182,13 @@ describe("admin authentication", () => {
     const h = await harness()
     expect((await h.call("setup/create", OWNER)).status).toBe(200)
     // Second admin without a role: valid session, no permission.
-    const w = h.sqlite.write
-    const id = w
-      .prepare(
-        `INSERT INTO admin_users (public_id, name, email, status, created_at, updated_at)
-         VALUES ('adm_rolsuz00001', 'R', 'r@example.com', 'active', ?, ?)`,
-      )
-      .run(NOW, NOW).lastInsertRowid
-    w.prepare(
-      `INSERT INTO admin_accounts (admin_user_id, provider_id, account_id, password, created_at, updated_at)
-       VALUES (?, 'credential', ?, ?, ?, ?)`,
-    ).run(id, String(id), await hashPassword("rolsuz-parola-1"), NOW, NOW)
+    await createAdminUser(h.sqlite.write, {
+      publicId: "adm_rolsuz00001",
+      name: "R",
+      email: "r@example.com",
+      password: "rolsuz-parola-1",
+      now: NOW,
+    })
     const login = await h.call("auth/login", {
       email: "r@example.com",
       password: "rolsuz-parola-1",

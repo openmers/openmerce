@@ -1,5 +1,5 @@
 import { admin } from "@openmers/contract"
-import { hashPassword } from "better-auth/crypto"
+import { createAdminUser } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
 import { agentTools } from "../../features/agent/tools/registry"
 import { closeHarnesses, cookieOf, harness, NOW, setupAndLogin } from "./__testing__/harness"
@@ -25,17 +25,13 @@ describe("admin.tax.categories.list", () => {
   it("requires products:read", async () => {
     const h = await harness()
     await setupAndLogin(h)
-    const w = h.sqlite.write
-    const id = w
-      .prepare(
-        `INSERT INTO admin_users (public_id, name, email, status, created_at, updated_at)
-         VALUES ('adm_noread00001', 'N', 'n@example.com', 'active', ?, ?)`,
-      )
-      .run(NOW, NOW).lastInsertRowid
-    w.prepare(
-      `INSERT INTO admin_accounts (admin_user_id, provider_id, account_id, password, created_at, updated_at)
-       VALUES (?, 'credential', ?, ?, ?, ?)`,
-    ).run(id, String(id), await hashPassword("no-read-password-1"), NOW, NOW)
+    await createAdminUser(h.sqlite.write, {
+      publicId: "adm_noread00001",
+      name: "N",
+      email: "n@example.com",
+      password: "no-read-password-1",
+      now: NOW,
+    })
     const login = await h.call("auth/login", {
       email: "n@example.com",
       password: "no-read-password-1",
@@ -125,17 +121,13 @@ describe("admin.tax.presets.use", () => {
   it("requires settings:write", async () => {
     const h = await harness()
     await setupAndLogin(h)
-    const w = h.sqlite.write
-    const id = w
-      .prepare(
-        `INSERT INTO admin_users (public_id, name, email, status, created_at, updated_at)
-         VALUES ('adm_nowrite0001', 'N', 'nw@example.com', 'active', ?, ?)`,
-      )
-      .run(NOW, NOW).lastInsertRowid
-    w.prepare(
-      `INSERT INTO admin_accounts (admin_user_id, provider_id, account_id, password, created_at, updated_at)
-       VALUES (?, 'credential', ?, ?, ?, ?)`,
-    ).run(id, String(id), await hashPassword("no-write-password-1"), NOW, NOW)
+    await createAdminUser(h.sqlite.write, {
+      publicId: "adm_nowrite0001",
+      name: "N",
+      email: "nw@example.com",
+      password: "no-write-password-1",
+      now: NOW,
+    })
     const login = await h.call("auth/login", {
       email: "nw@example.com",
       password: "no-write-password-1",

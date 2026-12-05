@@ -4,7 +4,9 @@
   "license": "MIT",
   "packageManager": "pnpm@10.34.9",
   "scripts": {
+    "build": "pnpm -r --if-present build",
     "bundle-size": "sh scripts/bundle-size.sh",
+    "check:bundle": "sh scripts/bundle-size.sh",
     "test": "vitest run --passWithNoTests",
     "lint": "biome check .",
     "format": "biome check --write .",
@@ -12,7 +14,7 @@
     "check:migrations": "sh scripts/check-migrations.sh",
     "check:deps": "node scripts/check-feature-deps.selftest.mjs && node scripts/check-feature-deps.mjs",
     "typecheck": "sh scripts/typecheck.sh",
-    "verify": "pnpm lint && pnpm check:size && pnpm check:migrations && pnpm check:deps && pnpm typecheck && pnpm test",
+    "verify": "pnpm lint && pnpm check:size && pnpm check:migrations && pnpm check:deps && pnpm typecheck && pnpm test && pnpm build",
     "test:e2e": "e2e run",
     "test:e2e:mobile": "e2e run --config e2e.mobile.config.ts"
   },

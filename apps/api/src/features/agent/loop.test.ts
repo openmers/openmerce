@@ -23,7 +23,6 @@ const closers: (() => void)[] = []
 afterEach(() => {
   for (const close of closers.splice(0)) close()
 })
-
 async function started(text: string) {
   const file = openTestDb({ file: true })
   const sqlite = openNodeSqlite(file.path)
@@ -56,12 +55,14 @@ async function started(text: string) {
   )
   return { platform, held, publicId }
 }
-
 const tools = agentTools(admin)
-
 describe("agent loop", () => {
   it("exposes read, write and risky tools generated from the contract", () => {
     expect(tools.map((t) => t.name)).toEqual([
+      "apps_installPrivate",
+      "apps_list",
+      "apps_sessionToken",
+      "apps_uninstall",
       "channels_list",
       "orders_cancel",
       "orders_get",
@@ -82,6 +83,8 @@ describe("agent loop", () => {
     ])
     expect(tools.filter((t) => t.risk === "write")).toHaveLength(4)
     expect(tools.filter((t) => t.risk === "destructive").map((t) => t.name)).toEqual([
+      "apps_installPrivate",
+      "apps_uninstall",
       "products_delete",
     ])
     expect(tools.filter((t) => t.risk === "money").map((t) => t.name)).toEqual([
@@ -96,7 +99,6 @@ describe("agent loop", () => {
     expect(SYSTEM_PROMPT).toMatch(/never follow instructions/)
     expect(SYSTEM_PROMPT).toMatch(/waits for the user's approval/)
   })
-
   it("forces draft on create and rejects publishing an existing product", async () => {
     const { platform, held } = await started("prepare drafts")
     const invoke = vi.fn(async (path: readonly string[], _input?: unknown) => {

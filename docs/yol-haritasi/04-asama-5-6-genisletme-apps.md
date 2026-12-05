@@ -168,13 +168,13 @@
 - **Bağımlılık:** 8 (genel API, oRPC), 9 (outbox), 11 (izin modeli, denetim kaydı), 12 (JWT imza anahtarı), 44 (metadata), 31 (admin iskeleti), 36 (ajan araçları için builder ve onay kartları), 42 (kanal kapsamı ve B2B).
 - **Yapılacaklar:**
   1. `-` `packages/contract/src/apps/manifest.ts`: manifest Zod şeması (agentTools kuralları dahil); `app-sdk` ve `openmers-app validate` aynı şemayı kullanır.
-  2. `-` `packages/db/src/schema/apps.ts`: `apps` (kayıt, `token_hash`, izinler, kanal kapsamı, `trusted`, `suspended_at`), `app_webhook_subscriptions`, `app_extensions`, `app_agent_tools`; eklemeli migration.
-  3. `-` `packages/core/src/features/apps/install/`: `fetchManifest.ts` (I/O, SSRF süzgeci üzerinden), `diffPermissions.ts` (saf: yeniden onay gerekiyor mu), `installApp.ts` (`atomic()`: kayıt + token özeti), `callRegister.ts` (başarısızsa kurulumu geri al), `uninstallApp.ts`.
+  2. `±` `packages/db/src/schema/apps.ts`: `apps` (kayıt, `token_hash`, izinler, kanal kapsamı, `trusted`, `suspended_at`), `app_webhook_subscriptions`, `app_extensions`, `app_agent_tools`; eklemeli migration. (2026-12-05: katalogdaki tek `app_installations` tablosu, abonelikler `manifest` içinde; eklenti ve ajan aracı tabloları yok.)
+  3. `±` `packages/core/src/features/apps/install/`: `fetchManifest.ts` (I/O, SSRF süzgeci üzerinden), `diffPermissions.ts` (saf: yeniden onay gerekiyor mu), `installApp.ts` (`atomic()`: kayıt + token özeti), `callRegister.ts` (başarısızsa kurulumu geri al), `uninstallApp.ts`. (2026-12-05: özel uygulama kurulumu ve kaldırma var; manifest indirme ve kayıt çağrısı yok.)
   4. `-` `packages/core/src/features/apps/net/assertPublicHttps.ts` (saf + DNS çözümü I/O ayrı): `https`, özel ağ/loopback reddi; geliştirme kipinde `localhost` istisnası.
   5. `-` `packages/core/src/features/apps/webhooks/`: `subscriptionIndex.ts` (bellekte `(olay, kanal) → uygulamalar`), `enqueueWebhook.ts` (abonesizse yazma yok; kişisel veri izni süzgeci), `signPayload.ts` (saf HMAC), `deliverWebhook.ts` (worker işi, uygulama başına eşzamanlılık), `suspendOnFailures.ts`.
   6. `-` `packages/core/src/features/apps/syncHooks/callSyncHook.ts`: üç tür için zaman aşımlı çağrı; 43'teki `withTimeout` ile; `AppShippingCalculator`, `AppPaymentHandler`, `AppTaxProvider` genel adaptörleri.
   7. `-` `apps/api/src/admin/apps/*`: kur, kaldır, özel uygulama oluştur, teslimat geçmişi, `dead` yeniden gönder (dosya başına bir uç, ince).
-  8. `-` `packages/core/src/features/apps/session/issueAppSessionJwt.ts` + `apps/api/src/hooks/jwks.ts` (`/.well-known/jwks.json`).
+  8. `+` `packages/core/src/features/apps/session/issueAppSessionJwt.ts` + `apps/api/src/hooks/jwks.ts` (`/.well-known/jwks.json`).
   9. `-` `apps/admin/src/features/apps/`: kurulum/izin onay ekranı, iframe kabuğu (`AppFrame.tsx`), son teslimatlar tablosu, ajan aracı aç/kapat; yalnız `@openmers/ui`. CSP `frame-src` üretimi.
   10. `±` `packages/app-bridge/src/index.ts` (iskelet var, boş): `postMessage` istemcisi (`getSessionToken`, bağlam, tema/dil, gezinme, bildirim) + admin tarafı dinleyici; köken denetimi.
   11. `±` `packages/app-sdk/src/index.ts` (iskelet var, boş): oRPC istemcisi, `verifyWebhook(req, secret)`, `TokenStore` arayüzü (KV/SQLite/bellek), `defineAgentTool`.

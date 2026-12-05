@@ -8,7 +8,6 @@ beforeEach(() => {
   db = openMigratedDb()
 })
 afterEach(() => db.close())
-
 const indexSql = (name: string) =>
   db.prepare("SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?").pluck().get(name) as
     | string
@@ -104,6 +103,7 @@ describe("sqlite_master", () => {
       "0019_product-status.sql",
       "0020_agent.sql",
       "0021_agent-undo.sql",
+      "0022_apps.sql",
     ])
   })
 })

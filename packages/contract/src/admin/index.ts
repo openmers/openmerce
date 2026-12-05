@@ -1,4 +1,5 @@
 import { adminAgent } from "./agent"
+import { adminApps } from "./apps"
 import {
   adminAuthLogin,
   adminAuthLogout,
@@ -30,9 +31,17 @@ export const admin = {
   payments: adminPayments,
   media: adminMedia,
   agent: adminAgent,
+  apps: adminApps,
 }
 
 export { adminAgent, adminAgentApprove, agentEventSchema } from "./agent"
+export {
+  adminApps,
+  adminAppsInstallPrivate,
+  adminAppsList,
+  adminAppsSessionToken,
+  adminAppsUninstall,
+} from "./apps"
 export {
   adminAuthLogin,
   adminAuthLogout,

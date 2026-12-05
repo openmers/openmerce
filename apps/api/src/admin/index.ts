@@ -1,4 +1,5 @@
 import { agentRouter } from "./agent"
+import { appsRouter } from "./apps"
 import { login } from "./auth/login"
 import { logout } from "./auth/logout"
 import { channelsRouter } from "./channels"
@@ -29,4 +30,5 @@ export const adminRouter = {
   payments: paymentsRouter,
   media: mediaRouter,
   agent: agentRouter,
+  apps: appsRouter,
 }

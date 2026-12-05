@@ -1,6 +1,7 @@
 import { PUBLIC_ID_PREFIXES } from "@openmers/db"
 import type { Platform } from "../../platform"
 import { insertWithPublicId } from "../ids"
+import { ensureDefaultTheme } from "../themes"
 import { channelIdByPublicId, insertChannelStatement } from "./queries/insertChannel"
 import { insertChannelDomainStatement } from "./queries/insertChannelDomain"
 
@@ -53,9 +54,14 @@ export async function createDefaultChannel(
     return stmts
   }
 
-  if (input.publicId) {
-    await p.atomic(build(input.publicId))
-    return input.publicId
+  let publicId = input.publicId
+  if (publicId) {
+    await p.atomic(build(publicId))
+  } else {
+    publicId = await insertWithPublicId(p, build, { prefix: PUBLIC_ID_PREFIXES.channels })
   }
-  return insertWithPublicId(p, build, { prefix: PUBLIC_ID_PREFIXES.channels })
+
+  // Fresh channel opens on the built-in theme (§34); the seed is idempotent per channel.
+  await ensureDefaultTheme(p, publicId, now)
+  return publicId
 }

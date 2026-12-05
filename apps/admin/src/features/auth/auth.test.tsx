@@ -95,5 +95,5 @@ describe("admin auth flow", () => {
         pricesIncludeTax: true,
       },
     })
-  })
+  }, 15_000) // many user-event steps; exceeds 5 s when the full suite runs in parallel
 })

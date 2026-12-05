@@ -15,6 +15,7 @@ import { adminPriceLists, adminPrices } from "./pricing"
 import { adminProducts } from "./products"
 import { adminStock } from "./stock"
 import { adminTax } from "./tax"
+import { adminThemes } from "./themes"
 
 // Admin API contract: every endpoint starts with `adminProcedure(access)` (permission meta is required).
 // Setup procedures live under `setup.` (`setupGate` checks this prefix).
@@ -28,6 +29,7 @@ export const admin = {
   prices: adminPrices,
   stock: adminStock,
   tax: adminTax,
+  themes: adminThemes,
   orders: adminOrders,
   payments: adminPayments,
   outbox: adminOutbox,
@@ -126,3 +128,11 @@ export {
   adminTaxPresetsList,
   adminTaxRatesSet,
 } from "./tax"
+export {
+  adminThemes,
+  adminThemesPublishBuild,
+  adminThemesPublishSettings,
+  adminThemesRollback,
+  adminThemesSaveDraftSettings,
+  adminThemesState,
+} from "./themes"

@@ -1,3 +1,4 @@
+export { moveColumnKey, normalizeColumnOrder, PINNED_COLUMNS } from "./column-order"
 export { createDataTableColumnHelper } from "./create-column-helper"
 export { createDataTableCommandHelper } from "./create-command-helper"
 export { createDataTableFilterHelper } from "./create-filter-helper"
@@ -17,6 +18,7 @@ export {
   DataTableSortingIcon,
   DataTableTruncatedCell,
 } from "./DataTableCells"
+export { DataTableColumnOrderMenu } from "./DataTableColumnOrderMenu"
 export { DataTableFilterItem } from "./DataTableFilter"
 export { DataTableFilterBar } from "./DataTableFilterBar"
 export {

@@ -29,7 +29,20 @@ function testApp(): Hono<AppEnv> {
     await next()
   })
   app.use("*", cacheHeaders())
-  app.get("/api/health", (c) => c.text("ok"))
+  app.get("/api/health", (c) => {
+    if (c.req.header("x-test-set-cookie")) {
+      c.header("Set-Cookie", "om_s=abc; HttpOnly")
+      if (c.req.header("x-test-public")) {
+        c.header("Cache-Control", "public, max-age=60, s-maxage=120")
+        c.header("Cache-Tag", "shell")
+      }
+      if (c.req.header("x-test-no-store")) {
+        c.header("Cache-Control", "no-store")
+        c.header("Cache-Tag", "shell")
+      }
+    }
+    return c.text("ok")
+  })
   app.get("/api/cart/get", (c) => c.text("cart"))
   app.get("/api/private", (c) => {
     c.header("Cache-Control", "no-store")
@@ -100,5 +113,29 @@ describe("cacheHeaders middleware", () => {
   it("keeps a Cache-Control the handler already set", async () => {
     const res = await testApp().request(`http://${HOST}/api/private`)
     expect(res.headers.get("cache-control")).toBe("no-store")
+  })
+
+  it("forces a Set-Cookie response to private, no-store even when the handler marked it public", async () => {
+    const app = testApp()
+    const filled = await app.request(`http://${HOST}/api/health`, {
+      headers: { "x-test-set-cookie": "1" },
+    })
+    expect(filled.headers.get("cache-control")).toBe("private, no-store")
+    expect(filled.headers.get("cache-tag")).toBeNull()
+
+    const overridden = await app.request(`http://${HOST}/api/health`, {
+      headers: { "x-test-set-cookie": "1", "x-test-public": "1" },
+    })
+    expect(overridden.headers.get("cache-control")).toBe("private, no-store")
+    expect(overridden.headers.get("cache-tag")).toBeNull()
+    expect(overridden.headers.get("set-cookie")).toContain("om_s=abc")
+  })
+
+  it("keeps a stricter Set-Cookie response but still drops the public tag", async () => {
+    const res = await testApp().request(`http://${HOST}/api/health`, {
+      headers: { "x-test-set-cookie": "1", "x-test-no-store": "1" },
+    })
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(res.headers.get("cache-tag")).toBeNull()
   })
 })

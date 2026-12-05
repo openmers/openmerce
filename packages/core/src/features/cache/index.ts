@@ -6,6 +6,8 @@ export {
   type HotCacheOptions,
 } from "./hotConfig"
 export { type CachePolicy, type CacheTagParams, cachePolicy } from "./policy"
+export { CachePurgeError, purgeContent } from "./purgeContent"
+export { type PurgeStockOptions, purgeStock, type StockPurgeFailure } from "./purgeStock"
 export {
   type SegmentCookieOptions,
   signSegmentCookie,

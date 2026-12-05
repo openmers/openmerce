@@ -9,6 +9,7 @@ import {
   DataTableSearch,
   DataTableToolbar,
 } from "../DataTable"
+import { DataTableColumnOrderMenu } from "../DataTableColumnOrderMenu"
 import {
   DataTableColumnVisibilityMenu,
   DataTableFilterMenu,
@@ -38,6 +39,8 @@ type Props = {
   onSearchChange?: (state: string) => void
   onPaginationChange?: (state: { pageIndex: number; pageSize: number }) => void
   onCommand?: (ids: string[]) => void
+  onColumnOrderChange?: (state: string[]) => void
+  enableColumnOrder?: boolean
 }
 
 const defaultData: Product[] = [
@@ -91,6 +94,8 @@ export function DataTableExample({
   onSearchChange,
   onPaginationChange,
   onCommand,
+  onColumnOrderChange,
+  enableColumnOrder = true,
 }: Props) {
   const [sorting, setSorting] = useState<{ id: string; desc: boolean } | null>(null)
   const [filtering, setFiltering] = useState<Record<string, unknown>>({})
@@ -98,6 +103,7 @@ export function DataTableExample({
   const [search, setSearch] = useState(initialSearch)
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize })
   const [visibility, setVisibility] = useState<Record<string, boolean>>({})
+  const [order, setOrder] = useState<string[]>([])
 
   const commands = [
     commandHelper.command({
@@ -156,6 +162,15 @@ export function DataTableExample({
       state: visibility,
       onColumnVisibilityChange: setVisibility,
     },
+    columnOrder: enableColumnOrder
+      ? {
+          state: order,
+          onColumnOrderChange: (next) => {
+            setOrder(next)
+            onColumnOrderChange?.(next)
+          },
+        }
+      : undefined,
   })
 
   return (
@@ -164,6 +179,7 @@ export function DataTableExample({
         <DataTableSearch placeholder="Search products" />
         <DataTableSortingMenu />
         <DataTableFilterMenu />
+        <DataTableColumnOrderMenu />
         <DataTableColumnVisibilityMenu />
       </DataTableToolbar>
       <DataTableTable

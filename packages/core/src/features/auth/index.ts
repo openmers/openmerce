@@ -1,4 +1,14 @@
 export {
+  type ConsumePasswordResetResult,
+  consumePasswordResetToken,
+  PASSWORD_RESET_EMAIL_EVENT,
+  PASSWORD_RESET_TOKEN_PREFIX,
+  PASSWORD_RESET_TTL_MS,
+  type RequestPasswordResetInput,
+  type RequestPasswordResetResult,
+  requestPasswordReset,
+} from "./passwordReset"
+export {
   type AppPermissions,
   allPermissions,
   CORE_PERMISSIONS,

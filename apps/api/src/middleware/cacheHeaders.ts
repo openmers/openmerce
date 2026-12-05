@@ -65,13 +65,35 @@ function anonymousSegment(c: Context<AppEnv>): string | undefined {
   }
 }
 
+/** A response that already refuses shared caching keeps its exact header (e.g. the oRPC `no-store`). */
+function isPrivateOrNoStore(cacheControl: string): boolean {
+  return cacheControl
+    .toLowerCase()
+    .split(",")
+    .some((part) => {
+      const value = part.trim()
+      return value === "private" || value.startsWith("private=") || value === "no-store"
+    })
+}
+
 /**
- * Writes cache headers after the handler ran. An already-set `Cache-Control` (e.g. the oRPC
- * `no-store` of a personal route, `/storage/*`, JWKS) wins: this middleware only fills the gap.
+ * Writes cache headers after the handler ran. A `Set-Cookie` response is personal by definition, so it
+ * can never be `public`: an absent or shared `Cache-Control` becomes `private, no-store`, while an
+ * existing `private`/`no-store` is left untouched. Otherwise an already-set `Cache-Control`
+ * (e.g. the oRPC `no-store` of a personal route, `/storage/*`, JWKS) wins: this middleware only fills
+ * the gap.
  */
 export function cacheHeaders() {
   return async (c: Context<AppEnv>, next: Next): Promise<void> => {
     await next()
+    if (c.res.headers.has("Set-Cookie")) {
+      const current = c.res.headers.get("Cache-Control")
+      if (!current || !isPrivateOrNoStore(current)) {
+        c.res.headers.set("Cache-Control", PRIVATE_NO_STORE)
+      }
+      c.res.headers.delete("Cache-Tag")
+      return
+    }
     if (c.res.headers.has("Cache-Control")) return
     const headers = responseCacheHeaders({
       method: c.req.method,

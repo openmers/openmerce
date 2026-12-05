@@ -25,6 +25,25 @@ assert.ok(
   "catches server package in browser",
 )
 
+const clientErrors = check({
+  ...base,
+  declared: { a: ["b"], b: ["a"], c: ["a"] },
+  allowedCycles: [["a", "b", "a"]],
+  browserDirs: [{ dir: join(fixtures, "browser-client"), clientOnly: true }],
+})
+assert.ok(
+  clientErrors.some((e) => e.endsWith("client/leak.ts -> node:fs")),
+  "catches Node built-in in storefront client code",
+)
+assert.ok(
+  clientErrors.some((e) => e.endsWith("widget.client.ts -> @openmers/core")),
+  "catches server package in *.client.ts",
+)
+assert.ok(
+  !clientErrors.some((e) => e.includes("server.ts")),
+  "ignores storefront server-rendered files",
+)
+
 const declared = { a: ["b"], b: ["a"], c: ["a"] }
 const fixed = check({ ...base, declared, browserDirs: [] })
 assert.deepEqual(fixed, ["dependency cycle: a -> b -> a"], "only the cycle remains")

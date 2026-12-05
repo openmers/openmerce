@@ -7,6 +7,7 @@ import {
   type Platform,
   sqlStatement,
 } from "../../../platform"
+import { enqueueWebhookStatements } from "../../apps"
 import { newPublicId } from "../../ids"
 import {
   buildCounterStatement,
@@ -110,13 +111,17 @@ export async function settle(ctx: SettleCtx, input: SettleInput): Promise<Settle
     if (payment && (payment.amount !== snap.totals.gross || payment.currency !== snap.currency)) {
       throw new CheckoutError("PAYMENT_MISMATCH", "payment does not match the reservation")
     }
-    const stmts = buildSettlement(ctx, reservation, input)
+    const stmts = await buildSettlement(ctx, reservation, input)
     created = affected(await ctx.platform.atomic(stmts), 1)
   }
   throw new CheckoutError("CONFLICT", "reservation changed during settlement")
 }
 
-function buildSettlement(ctx: SettleCtx, res: Reservation, input: SettleInput): AtomicStatement[] {
+async function buildSettlement(
+  ctx: SettleCtx,
+  res: Reservation,
+  input: SettleInput,
+): Promise<AtomicStatement[]> {
   const { now } = ctx
   const snap = res.snapshot
   const late = !(OPEN_RESERVATION_STATUSES as readonly string[]).includes(res.status)
@@ -228,6 +233,12 @@ function buildSettlement(ctx: SettleCtx, res: Reservation, input: SettleInput): 
       now,
       won,
     ),
+    ...(await enqueueWebhookStatements(ctx.platform, {
+      topic: "order.placed",
+      payload: { order: orderPublicId, reservation: input.reservationPublicId, late },
+      now,
+      when: won,
+    })),
     sqlStatement(sql`UPDATE "checkout_reservations" SET "status" = 'settled', "updated_at" = ${now}
       WHERE "id" = ${R} AND "status" IN (${statuses}) AND ${won}`),
   ]

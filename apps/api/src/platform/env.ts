@@ -39,6 +39,11 @@ export const envSchema = z.object({
   OPENMERS_LLM_API_KEY: z.string().min(1).optional(),
   OPENMERS_LLM_MODEL: z.string().min(1).optional(),
   OPENMERS_LLM_REASONING_EFFORT: z.enum(["low", "high", "max"]).default("high"),
+  // Dev/test only: allow localhost/private webhook targets (SSRF guard off). Default off; never set in production.
+  OPENMERS_WEBHOOK_ALLOW_PRIVATE: z
+    .enum(["0", "1"])
+    .default("0")
+    .transform((value) => value === "1"),
 })
 
 export type Env = z.infer<typeof envSchema>

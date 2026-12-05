@@ -1,7 +1,9 @@
+import { lookup } from "node:dns/promises"
 import { serve } from "@hono/node-server"
 import {
   catalogIndexHandlers,
   createChannelRegistry,
+  createDeliverWebhook,
   defineHandlers,
   getSettingsVersion,
   loadChannels,
@@ -39,7 +41,14 @@ const commerce = createCommerceConfig({ platform })
 const poller = createPoller({
   platform,
   payments: async (now) => (await commerce.get(now)).payments,
-  handlers: defineHandlers({ ...catalogIndexHandlers }),
+  handlers: defineHandlers({
+    ...catalogIndexHandlers,
+    webhook: createDeliverWebhook({
+      allowPrivate: env.OPENMERS_WEBHOOK_ALLOW_PRIVATE,
+      resolve: async (hostname) =>
+        (await lookup(hostname, { all: true })).map((entry) => entry.address),
+    }),
+  }),
   onError: (error) => console.error("iş turu hatası:", error),
 })
 poller.start()
@@ -63,6 +72,7 @@ const server = workerOnly
           publicUrl: env.OPENMERS_PUBLIC_URL,
           localStorage: local,
           agent: agentRuntimeFromEnv(env),
+          webhookAllowPrivate: env.OPENMERS_WEBHOOK_ALLOW_PRIVATE,
         }).fetch,
         port: env.PORT,
       },

@@ -6,6 +6,7 @@ import { channelsRouter } from "./channels"
 import { getMe } from "./me/get"
 import { mediaRouter } from "./media"
 import { ordersRouter } from "./orders"
+import { outboxRouter } from "./outbox"
 import { paymentsRouter } from "./payments"
 import { priceListsRouter } from "./price-lists"
 import { pricesRouter } from "./prices"
@@ -28,6 +29,7 @@ export const adminRouter = {
   tax: taxRouter,
   orders: ordersRouter,
   payments: paymentsRouter,
+  outbox: outboxRouter,
   media: mediaRouter,
   agent: agentRouter,
   apps: appsRouter,

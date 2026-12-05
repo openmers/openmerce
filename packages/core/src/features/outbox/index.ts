@@ -1,9 +1,15 @@
 export { isDead, nextAttemptDelay } from "./backoff"
 export { enqueueStatement } from "./enqueueStatement"
 export { claimBatch, claimStatement, dueCandidatesQuery } from "./queries/claimBatch"
+export {
+  type DeadOutboxItem,
+  type ListDeadOutboxInput,
+  listDeadOutbox,
+} from "./queries/listDead"
 export { markFailed, markFailedStatement } from "./queries/markFailed"
 export { markSent, markSentStatement } from "./queries/markSent"
 export { purgeSent, purgeSentStatement } from "./queries/purgeSent"
+export { requeueDead, requeueDeadStatement } from "./queries/requeueDead"
 export { requeueStuck, requeueStuckStatement } from "./queries/requeueStuck"
 export {
   OUTBOX_LIMITS,

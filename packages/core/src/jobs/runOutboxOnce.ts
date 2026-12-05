@@ -30,6 +30,7 @@ async function loadClaimed(db: Db, ids: readonly number[]): Promise<OutboxJob[]>
       kind: outbox.kind,
       event: outbox.event,
       payload: outbox.payload,
+      appInstallationId: outbox.appInstallationId,
       attempts: outbox.attempts,
     })
     .from(outbox)
@@ -46,6 +47,7 @@ async function loadClaimed(db: Db, ids: readonly number[]): Promise<OutboxJob[]>
         kind: row.kind,
         topic: topicOf(row),
         payload: row.payload ?? {},
+        appInstallationId: row.appInstallationId === null ? null : Number(row.appInstallationId),
         attempts: row.attempts,
       },
     ]
@@ -71,7 +73,8 @@ export async function runOutboxOnce(
 
   const jobs = await loadClaimed(platform.db, ids)
   for (const job of jobs) {
-    const handler = handlerFor(handlers, job.topic)
+    // Webhook rows carry the domain event in `event` (for the signature) but dispatch by kind.
+    const handler = handlerFor(handlers, job.kind === "webhook" ? "webhook" : job.topic)
     let error: string | undefined
     if (!handler) {
       error = `UNKNOWN_TOPIC: ${job.topic}`

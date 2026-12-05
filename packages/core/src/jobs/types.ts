@@ -9,6 +9,8 @@ export type OutboxJob = {
   /** `event ?? kind`; the key of the handler registry. */
   topic: string
   payload: Record<string, unknown>
+  /** Target installation for `webhook` rows; `null` for every other kind. */
+  appInstallationId: number | null
   /** Count before this attempt (markFailed writes +1). */
   attempts: number
 }

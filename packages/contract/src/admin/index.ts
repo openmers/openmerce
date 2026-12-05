@@ -10,6 +10,7 @@ import {
 import { adminChannels } from "./channels"
 import { adminMedia } from "./media"
 import { adminOrders, adminPayments } from "./orders"
+import { adminOutbox } from "./outbox"
 import { adminPriceLists, adminPrices } from "./pricing"
 import { adminProducts } from "./products"
 import { adminStock } from "./stock"
@@ -29,6 +30,7 @@ export const admin = {
   tax: adminTax,
   orders: adminOrders,
   payments: adminPayments,
+  outbox: adminOutbox,
   media: adminMedia,
   agent: adminAgent,
   apps: adminApps,
@@ -39,6 +41,7 @@ export {
   adminApps,
   adminAppsInstallPrivate,
   adminAppsList,
+  adminAppsResumeWebhooks,
   adminAppsSessionToken,
   adminAppsUninstall,
 } from "./apps"
@@ -80,6 +83,11 @@ export {
   adminPaymentsConfirmTransfer,
   adminPaymentsRefund,
 } from "./orders"
+export {
+  adminOutbox,
+  adminOutboxListDead,
+  adminOutboxRequeue,
+} from "./outbox"
 export {
   adminPriceLists,
   adminPriceListsCreate,

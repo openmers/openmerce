@@ -1,4 +1,4 @@
-# Aşama 7: işletme ve tak-çalıştır app'ler (madde 55-63)
+# Aşama 7: işletme ve tak-çalıştır app'ler (madde 55-64)
 
 **Grubun amacı:** OpenMers'i üretimde çalıştırılabilir, yedeklenebilir, izlenebilir ve yükseltilebilir hâle getirmek (self-host, kurulum, gözlemlenebilirlik, sürüm yükseltme, veri taşıma, SaaS yönü) ve uygulama mimarisinin ilk üç gerçek kullanıcısını (Pixel, ERP, pazaryeri) yazmak.
 
@@ -358,6 +358,25 @@
   - Belgenin 13. bölümü: ilk pazaryeri (Trendyol aday, `ATLANANLAR.md`'ye göre hâlâ kullanıcı onayı bekliyor), komisyon/hakediş kapsamı, pazaryeri müşterilerinin raporlarda ayrımı, tampon adet mi yüzde mi.
   - Pazaryeri API'leri (uçlar, hız sınırları, kategori zorunlulukları) doğrulanmadı.
   - Pazaryerleri Türkiye'ye özgü ek modül niteliğinde; çekirdek eklentileri (vitrinsiz kanal, `importExternal`, `external` ödeme) global kalmalı, Trendyol'a özel alan çekirdeğe girmemeli.
+
+---
+
+### 64. Yayından önce güvenlik denetimi ve Cloudflare doğrulaması
+
+- **Kaynak kararlar:**
+  - Tam güvenlik denetimi (`.claude/skills/backend/security-audit`, `standard` profil) kod oturduktan sonra **bir kez**, ilk yayından önce yapılır; ara turlarda yalnız yeni güvenlik kodu elle incelenir. Gerekçe: denetim pahalı ve henüz yazılmamış güvenlik alanları (A3, B1, davetler, sosyal giriş, sıfırlama rotası) sonradan yeniden denetim ister. (2026-12-06)
+  - Çıktı depo dışına yazılır (`~/security-audit-skill/openmers/run-N`); bulgu ancak sınırı aşan saldırgan + etkilenen kaynak + gözlenen sonuçla sayılır.
+- **Alt görevler:**
+  1. `-` Denetimden önce kapatılacak bilinen açıklar:
+     - Webhook teslimatında DNS rebinding (bağlantı çözülen IP'ye yapılmalı, yönlendirmeler yeniden doğrulanmalı).
+     - Uygulama oturum JWT'sinin `iss` değeri Host başlığından geliyor; yapılandırılmış genel URL'ye bağlanmalı.
+     - Şifre sıfırlama e-postası için outbox satırında düz metin token; gönderimden sonra temizlenmeli.
+     - `payment.duplicate` olayının tüketicisi yok.
+     - Değişmezlerdeki A3 (yönetici oturum sürümü) ve B1 (B2B kredi limiti).
+  2. `-` Öncelikli sınıflar: kanallar arası sızıntı (sorgu, benzersiz indeks, outbox, önbellek anahtarı), Host güveni ve önbellek zehirlenmesi (`edgeCache`, `purgeContent`), IDOR, SSRF, hesap kurtarma, yönetici ajanında araç çıktısıyla dolaylı enjeksiyon.
+  3. `-` Cloudflare doğrulaması (yerel skill'ler limit vermiyor, canlı belgeden): `db.batch()` atomikliği ve `meta.changes`, D1/KV/Workers limitleri, read replication ve Sessions API, Cache API'nin `Set-Cookie` davranışı ve purge, KV'nin eventual consistency'si nedeniyle oturum iptalinin D1'e dayanması, ortam başına binding ve `wrangler secret`, gerçek Workers runtime'ında test.
+  4. `-` Mobil (Expo) için `DESKTOP-MOBILE-AND-LOCAL-IPC.md` bölümü denetime eklenir.
+- **Kabul ölçütü:** iki doğrulayıcı (`validate-findings`, `validate-coverage-ledger`) geçer; `confirmed` bulgu kalmaz ya da her biri kabul edilmiş risk olarak belgelenir.
 
 ---
 

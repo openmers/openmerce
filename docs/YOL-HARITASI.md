@@ -10,7 +10,7 @@ Her belge için kaynak kararlar, bağımlılık, numaralı alt görevler (`+`/`-
 - [02-asama-2-ticaret.md](yol-haritasi/02-asama-2-ticaret.md): madde 14-30
 - [03-asama-3-4-istemci-b2b.md](yol-haritasi/03-asama-3-4-istemci-b2b.md): madde 31-42
 - [04-asama-5-6-genisletme-apps.md](yol-haritasi/04-asama-5-6-genisletme-apps.md): madde 43-54 + sağlayıcılar
-- [05-asama-7-isletme-tak-calistir.md](yol-haritasi/05-asama-7-isletme-tak-calistir.md): madde 55-63
+- [05-asama-7-isletme-tak-calistir.md](yol-haritasi/05-asama-7-isletme-tak-calistir.md): madde 55-64
 
 Bu listeler tasarım belgelerinden ve kodun bugünkü durumundan türetildi; yolların çoğu öneridir, kodda karşılığı yoktur.
 
@@ -140,6 +140,7 @@ Veritabanı kataloğu (173 tablo, migration sırası): [veritabani/00-genel.md](
 61. `10-tak-calistir-apps/01-pixel.md`
 62. `10-tak-calistir-apps/02-erp.md`
 63. `10-tak-calistir-apps/03-pazaryeri-entegrasyonu.md`
+64. Yayından önce güvenlik denetimi ve Cloudflare doğrulaması (`yol-haritasi/05` madde 64)
     (hepsi: - kod yok)
 
 ## Başvuru belgeleri (kod işi yok)

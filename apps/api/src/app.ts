@@ -19,6 +19,7 @@ import type { AppEnv } from "./http/env"
 import { apiError } from "./http/errors"
 import { isHttps, type SecureOptions, secureResponse } from "./http/secure"
 import { mountLocalStorage } from "./http/storageRoute"
+import { cacheHeaders } from "./middleware/cacheHeaders"
 import { csrfOrigin } from "./middleware/csrfOrigin"
 import { firstChannel } from "./middleware/firstChannel"
 import { rateLimit } from "./middleware/rateLimit"
@@ -156,7 +157,10 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
     await next()
   })
 
-  // 4) Rate limit: bucket = channel + route group + client; passes if the limiter crashes.
+  // 4) Cache headers: allow-listed `/api` GETs are public; everything else is private, no-store.
+  app.use("*", cacheHeaders())
+
+  // 5) Rate limit: bucket = channel + route group + client; passes if the limiter crashes.
   app.use("*", rateLimit({ platform: opts.platform, log: opts.log }))
 
   app.post(

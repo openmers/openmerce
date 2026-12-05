@@ -1,3 +1,4 @@
+export { checkoutEvents, ORDER_PLACED } from "./events"
 export { expiredQuery, type SweepInput, sweepExpired } from "./jobs/sweepExpired"
 export { markPaymentPending } from "./pending/markPaymentPending"
 export { getReservation, type ReservationView } from "./queries/getReservation"

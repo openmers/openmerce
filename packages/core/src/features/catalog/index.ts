@@ -1,3 +1,4 @@
+export { catalogEvents, PRODUCT_CHANGED } from "./events"
 export { assertHasVariant } from "./products/assertHasVariant"
 export { assertOptionCombinations } from "./products/assertOptionCombinations"
 export { createProduct } from "./products/createProduct"

@@ -10,8 +10,16 @@ export {
   SUPER_ADMIN_ROLE,
 } from "./permissions/registry"
 export { type RoleAssignment, resolvePermissions } from "./permissions/resolvePermissions"
+export { DEFAULT_REAUTH_WINDOW_MS, isRecentlyAuthenticated } from "./reauth"
 export { type AdminActor, loadAdminActor } from "./session/loadAdminActor"
 export { type CustomerActor, loadCustomerActor } from "./session/loadCustomerActor"
+export {
+  type SessionPayload,
+  type SessionSegmentRequest,
+  type SessionSource,
+  sessionPayload,
+  sessionSegmentInput,
+} from "./session/sessionPayload"
 export {
   type CreateFirstAdminInput,
   type CreateFirstAdminResult,

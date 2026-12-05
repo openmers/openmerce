@@ -1,5 +1,5 @@
 import { numberPeriod, orderNumber, releaseReservation } from "@openmers/core"
-import { describeOnTargets } from "@openmers/test-utils"
+import { describeOnTargets, expectRoundTrips } from "@openmers/test-utils"
 import { expect, it } from "vitest"
 import { NOW } from "../catalog/helpers"
 import { level } from "../stock/helpers"
@@ -14,7 +14,8 @@ describeOnTargets("checkout settlement", (getDb) => {
   it("webhook + return page settle once: one order, one number, one outbox row", async () => {
     const s = await seedSettle(getDb(), { a: 5, b: 0 })
     const r = await s.reserve({ qty: 2 })
-    const first = await s.settle(s.paid(r.publicId, r.gross))
+    // 2 readState batches + 1 webhook subscription read + 1 atomic; the write budget (1 atomic) holds.
+    const first = await expectRoundTrips(s.p, (p) => s.settle(s.paid(r.publicId, r.gross), p), 4)
     const second = await s.settle(s.paid(r.publicId, r.gross))
 
     expect(first).toMatchObject({ created: true, stockException: false })

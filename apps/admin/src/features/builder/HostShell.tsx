@@ -1,6 +1,6 @@
 import { ResizableSplit, Tabs, TabsContent, TabsList, TabsTrigger, Text } from "@openmers/ui"
+import { Code, LayoutDashboard, type LucideIcon, Store } from "@openmers/ui/icons"
 import { useNavigate, useSearch } from "@tanstack/react-router"
-import { Code, LayoutDashboard, type LucideIcon, Store } from "lucide-react"
 import { AdminTab } from "./AdminTab"
 import { ChatPanel } from "./ChatPanel"
 import { HostTopBar } from "./HostTopBar"

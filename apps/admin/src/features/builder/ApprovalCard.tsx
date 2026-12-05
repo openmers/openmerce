@@ -1,5 +1,5 @@
 import { Badge, Button, Text } from "@openmers/ui"
-import { Check, X } from "lucide-react"
+import { Check, X } from "@openmers/ui/icons"
 
 type Risk = "read" | "write" | "destructive" | "money" | "external"
 

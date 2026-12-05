@@ -1,5 +1,5 @@
 import { addLine, createReservation, releaseReservation, updateLine } from "@openmers/core"
-import { describeOnTargets } from "@openmers/test-utils"
+import { describeOnTargets, expectRoundTrips } from "@openmers/test-utils"
 import { expect, it } from "vitest"
 import { NOW } from "../catalog/helpers"
 import { count, level } from "../stock/helpers"
@@ -24,7 +24,12 @@ describeOnTargets("checkout reservation", (getDb) => {
     const cart = s.cart()
     await s.add(cart, s.variants.a, 2)
     await s.add(cart, s.variants.b, 1)
-    const { publicId } = await s.reserve(cart)
+    const input = await s.prepare(cart)
+    const { publicId } = await expectRoundTrips(
+      s.p,
+      (p) => createReservation({ platform: p, now: NOW }, input),
+      1,
+    )
 
     const row = getDb()
       .prepare("SELECT status, source, snapshot FROM checkout_reservations WHERE public_id = ?")

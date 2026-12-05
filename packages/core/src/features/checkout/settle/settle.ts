@@ -107,7 +107,8 @@ export async function settle(ctx: SettleCtx, input: SettleInput): Promise<Settle
     const { reservation, order } = await readState(ctx.platform, input.reservationPublicId)
     if (!reservation) throw new CheckoutError("NOT_FOUND", "reservation not found")
     if (order) {
-      await recordSecondPayment(ctx, reservation, input, order.orderPublicId)
+      // The winner re-reads its own order here; only a later trigger can carry a second payment.
+      if (!created) await recordSecondPayment(ctx, reservation, input, order.orderPublicId)
       return { ...order, created }
     }
     const { payment } = input

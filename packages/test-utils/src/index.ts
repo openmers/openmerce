@@ -9,6 +9,11 @@ export { loadMigrations, type Migration } from "./migrations"
 export { assertNoFullScan, type PlannedQuery } from "./queryPlan/assertNoFullScan"
 export { parseQueryPlan, type QueryPlanRow } from "./queryPlan/parseQueryPlan"
 export { expectExactlyOneWinner } from "./race"
+export {
+  countRoundTrips,
+  expectRoundTrips,
+  type RoundTripCounter,
+} from "./roundTrips"
 export { describeOnTargets } from "./runner"
 export { openTestDb, type TestDbFile } from "./sqlite"
 export { gif, jpeg, png, webpExtended, webpLossless, webpLossy } from "./testImages"

@@ -7,7 +7,7 @@ import {
 } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
-import { requireCustomer, rethrowCustomer } from "./requireCustomer"
+import { requireCustomer } from "./requireCustomer"
 
 const list = base.shop.account.addresses.list.handler(async ({ context }) => {
   const customer = requireCustomer(context)
@@ -21,9 +21,7 @@ const list = base.shop.account.addresses.list.handler(async ({ context }) => {
 
 const create = base.shop.account.addresses.create.handler(async ({ input, context }) => {
   const customer = requireCustomer(context)
-  const r = await addAddress(context.ctx, { customerId: customer.id, ...input }).catch(
-    rethrowCustomer,
-  )
+  const r = await addAddress(context.ctx, { customerId: customer.id, ...input })
   return { id: r.publicId, version: r.version }
 })
 
@@ -34,7 +32,7 @@ const update = base.shop.account.addresses.update.handler(async ({ input, contex
     publicId: input.id,
     version: input.version,
     address: input.address,
-  }).catch(rethrowCustomer)
+  })
   return { version: r.version }
 })
 
@@ -44,7 +42,7 @@ const remove = base.shop.account.addresses.delete.handler(async ({ input, contex
     customerId: customer.id,
     publicId: input.id,
     version: input.version,
-  }).catch(rethrowCustomer)
+  })
 })
 
 const setDefault = base.shop.account.addresses.setDefault.handler(async ({ input, context }) => {
@@ -54,7 +52,7 @@ const setDefault = base.shop.account.addresses.setDefault.handler(async ({ input
     publicId: input.id,
     version: input.version,
     kind: input.kind,
-  }).catch(rethrowCustomer)
+  })
 })
 
 export const addressesRouter = { list, create, update, delete: remove, setDefault }

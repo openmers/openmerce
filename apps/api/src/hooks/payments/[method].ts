@@ -18,6 +18,7 @@ type Answer = [ContentfulStatusCode, "INVALID_INPUT" | "CONFLICT" | "NOT_FOUND" 
  * Expected outcomes → status. Retryable (event before its payment, unknown kind) and an unknown
  * reservation answer 5xx so the provider delivers again (06 §3); a bad signature or a conflicting
  * event is final (4xx). The body is always the generic code + `requestId`.
+ * Kept separate from the oRPC mapper: this Hono route is outside oRPC and needs a provider retry.
  */
 function answer(error: unknown): Answer | null {
   if (error instanceof PaymentError) {

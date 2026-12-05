@@ -7,7 +7,6 @@ import {
 import { ORPCError } from "@orpc/server"
 import { CART_COOKIE, readCookie } from "../../auth/cartToken"
 import { base } from "../../orpc/base"
-import { rethrowCommerce } from "../../orpc/commerceErrors"
 
 const FAILED = new Set(["released", "expired", "failed"])
 
@@ -44,7 +43,7 @@ export const checkoutReturn = base.shop.checkout.return.handler(async ({ input, 
       await applyNormalized(context.ctx, method, {
         ...truth,
         eventId: `return:${rsv.publicId}`,
-      }).catch(rethrowCommerce)
+      })
       rsv = (await getReservation(context.platform, input.reservation)) ?? rsv
     }
   }

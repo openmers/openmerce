@@ -8,7 +8,6 @@ import {
 import { ORPCError } from "@orpc/server"
 import { CART_COOKIE, readCookie } from "../../auth/cartToken"
 import { base } from "../../orpc/base"
-import { rethrowCommerce } from "../../orpc/commerceErrors"
 import {
   type IdempotencyScope,
   requireIdempotencyKey,
@@ -114,7 +113,5 @@ async function place(context: Context, input: Input) {
 
 /** `shop.checkout.reserve`: `Idempotency-Key` required; same key + body → same reservation. */
 export const reserve = base.shop.checkout.reserve.handler(async ({ input, context }) =>
-  withIdempotency(context, await scopeOf(context), input, () =>
-    place(context, input).catch(rethrowCommerce),
-  ),
+  withIdempotency(context, await scopeOf(context), input, () => place(context, input)),
 )

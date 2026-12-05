@@ -1,3 +1,5 @@
+import { DomainError, registerDomainStatus } from "../../errors"
+
 export type CheckoutErrorCode =
   | "INVALID_INPUT"
   | "NOT_FOUND"
@@ -12,14 +14,24 @@ export type CheckoutErrorCode =
   /** Reservation state moved under a settlement twice in a row; retry later. */
   | "CONFLICT"
 
+const CHECKOUT_STATUS = {
+  INVALID_INPUT: 400,
+  NOT_FOUND: 404,
+  CART_CHANGED: 409,
+  INSUFFICIENT_STOCK: 409,
+  COUPON_EXHAUSTED: 409,
+  PAYMENT_MISMATCH: 409,
+  CONFLICT: 409,
+} as const satisfies Record<CheckoutErrorCode, number>
+registerDomainStatus(CHECKOUT_STATUS)
+
 /** Expected checkout errors are typed errors carrying a `code` (same pattern as catalog). */
-export class CheckoutError extends Error {
+export class CheckoutError extends DomainError<CheckoutErrorCode> {
   constructor(
     readonly code: CheckoutErrorCode,
     message: string,
   ) {
-    super(message)
-    this.name = "CheckoutError"
+    super(message, CHECKOUT_STATUS[code])
   }
 }
 

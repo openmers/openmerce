@@ -1,7 +1,6 @@
 import { cancelOrder, getOrder, listOrders, transitionOrder } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
-import { rethrowCommerce } from "../../orpc/commerceErrors"
 import { orderSummary, orderView } from "../../shop/orders/view"
 import { adminCtx } from "../commerceCtx"
 
@@ -9,7 +8,7 @@ const list = base.admin.orders.list.handler(async ({ input, context }) => {
   const page = await listOrders(context.platform, {
     channelId: context.ctx.channel.id,
     ...input,
-  }).catch(rethrowCommerce)
+  })
   return { items: page.items.map(orderSummary), nextCursor: page.nextCursor }
 })
 
@@ -24,9 +23,7 @@ const get = base.admin.orders.get.handler(async ({ input, context }) => {
 
 const transition = base.admin.orders.transition.handler(async ({ input, context }) => {
   const { ctx } = await adminCtx(context)
-  const moved = await transitionOrder(ctx, { orderPublicId: input.id, to: input.to }).catch(
-    rethrowCommerce,
-  )
+  const moved = await transitionOrder(ctx, { orderPublicId: input.id, to: input.to })
   if (!moved) throw new ORPCError("CONFLICT", { message: "order state changed" })
   return { ok: true as const }
 })
@@ -37,7 +34,7 @@ const cancel = base.admin.orders.cancel.handler(async ({ input, context }) => {
     orderPublicId: input.id,
     reason: input.reason,
     methodOf,
-  }).catch(rethrowCommerce)
+  })
   if (!r.cancelled) throw new ORPCError("CONFLICT", { message: "order state changed" })
   return {
     ok: true as const,

@@ -1,16 +1,24 @@
 import type { SQL } from "drizzle-orm"
+import { DomainError, registerDomainStatus } from "../../errors"
 import type { CatalogCtx } from "../catalog/products/types"
 
 export type StockErrorCode = "INVALID_INPUT" | "NOT_FOUND" | "CONFLICT" | "INSUFFICIENT_STOCK"
 
+const STOCK_STATUS = {
+  INVALID_INPUT: 400,
+  NOT_FOUND: 404,
+  CONFLICT: 409,
+  INSUFFICIENT_STOCK: 409,
+} as const satisfies Record<StockErrorCode, number>
+registerDomainStatus(STOCK_STATUS)
+
 /** Expected stock errors are typed errors carrying a `code` (same pattern as the catalog). */
-export class StockError extends Error {
+export class StockError extends DomainError<StockErrorCode> {
   constructor(
     readonly code: StockErrorCode,
     message: string,
   ) {
-    super(message)
-    this.name = "StockError"
+    super(message, STOCK_STATUS[code])
   }
 }
 

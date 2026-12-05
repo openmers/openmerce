@@ -1,15 +1,22 @@
+import { DomainError, registerDomainStatus } from "../../errors"
 import type { CatalogCtx } from "../catalog/products/types"
 
 /** Expected pricing errors are typed errors carrying a `code` (same pattern as the catalog). */
 export type PricingErrorCode = "INVALID_INPUT" | "NOT_FOUND" | "CONFLICT"
 
-export class PricingError extends Error {
+const PRICING_STATUS = {
+  INVALID_INPUT: 400,
+  NOT_FOUND: 404,
+  CONFLICT: 409,
+} as const satisfies Record<PricingErrorCode, number>
+registerDomainStatus(PRICING_STATUS)
+
+export class PricingError extends DomainError<PricingErrorCode> {
   constructor(
     readonly code: PricingErrorCode,
     message: string,
   ) {
-    super(message)
-    this.name = "PricingError"
+    super(message, PRICING_STATUS[code])
   }
 }
 

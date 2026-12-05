@@ -1,7 +1,6 @@
 import { getGuestOrder, getOrder, listOrders } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
-import { rethrowCommerce } from "../../orpc/commerceErrors"
 import { requireCustomer } from "../account/requireCustomer"
 import { orderSummary, orderView } from "./view"
 
@@ -12,7 +11,7 @@ const list = base.shop.orders.list.handler(async ({ input, context }) => {
     channelId: context.ctx.channel.id,
     customerId: customer.id,
     ...input,
-  }).catch(rethrowCommerce)
+  })
   return { items: page.items.map(orderSummary), nextCursor: page.nextCursor }
 })
 

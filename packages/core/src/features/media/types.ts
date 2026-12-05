@@ -1,3 +1,4 @@
+import { DomainError, registerDomainStatus } from "../../errors"
 import type { Platform } from "../../platform"
 import type { SniffedMime } from "./upload/sniffMagic"
 
@@ -11,13 +12,20 @@ export type MediaErrorCode =
   /** Referenced by a product, digital asset, fulfillment or poster. */
   | "IN_USE"
 
-export class MediaError extends Error {
+const MEDIA_STATUS = {
+  INVALID_INPUT: 400,
+  NOT_FOUND: 404,
+  NOT_UPLOADED: 409,
+  IN_USE: 409,
+} as const satisfies Record<MediaErrorCode, number>
+registerDomainStatus(MEDIA_STATUS)
+
+export class MediaError extends DomainError<MediaErrorCode> {
   constructor(
     readonly code: MediaErrorCode,
     message: string,
   ) {
-    super(message)
-    this.name = "MediaError"
+    super(message, MEDIA_STATUS[code])
   }
 }
 

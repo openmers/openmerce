@@ -1,13 +1,20 @@
+import { DomainError, registerDomainStatus } from "../../errors"
+
 /** Expected tax errors are typed errors carrying a `code` (same pattern as pricing). */
 export type TaxErrorCode = "INVALID_INPUT" | "NOT_FOUND"
 
-export class TaxError extends Error {
+const TAX_STATUS = { INVALID_INPUT: 400, NOT_FOUND: 404 } as const satisfies Record<
+  TaxErrorCode,
+  number
+>
+registerDomainStatus(TAX_STATUS)
+
+export class TaxError extends DomainError<TaxErrorCode> {
   constructor(
     readonly code: TaxErrorCode,
     message: string,
   ) {
-    super(message)
-    this.name = "TaxError"
+    super(message, TAX_STATUS[code])
   }
 }
 

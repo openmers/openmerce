@@ -1,4 +1,4 @@
-import { type Channel, ChannelError } from "@openmers/core"
+import type { Channel } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import type { ApiContext } from "../../orpc/base"
 
@@ -9,12 +9,12 @@ export function channelOr404(context: Pick<ApiContext, "snapshot">, id: string):
   return channel
 }
 
-/** Maps core channel validation and unique-index violations to typed codes; other errors are rethrown. */
+/**
+ * Kept for the one non-domain mapping: SQLite's unique-index message becomes a 409. Core
+ * `ChannelError`s are translated by the base middleware like every other domain error.
+ */
+// shortcut: matches the SQLite/D1 message text, switch to a driver error code if a non-SQLite target lands.
 export function rethrowChannel(error: unknown): never {
-  if (error instanceof ChannelError && error.code === "INVALID_CHANNEL") {
-    throw new ORPCError("INVALID_INPUT", { message: error.message })
-  }
-  // shortcut: matches the SQLite/D1 message text, switch to a driver error code if a non-SQLite target lands.
   if (error instanceof Error && /UNIQUE constraint failed/i.test(error.message)) {
     throw new ORPCError("CONFLICT", { message: "alan adı zaten kullanılıyor" })
   }

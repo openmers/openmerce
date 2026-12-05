@@ -6,10 +6,8 @@ import {
   TAX_PRESET_CODES,
   TAX_PRESETS,
   TAX_PRESETS_REVIEWED,
-  TaxError,
   taxPreset,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
 
 const codes: readonly string[] = TAX_PRESET_CODES
@@ -63,33 +61,23 @@ const listTaxPresetsRoute = base.admin.tax.presets.list.handler(async () => ({
 }))
 
 const applyTaxPresetRoute = base.admin.tax.presets.use.handler(async ({ input, context }) => {
-  try {
-    const { statements, ...summary } = await applyTaxPreset(
-      context.platform,
-      input.country,
-      context.now,
-    )
-    await context.platform.atomic(statements)
-    return summary
-  } catch (error) {
-    if (error instanceof TaxError) throw new ORPCError(error.code, { message: error.message })
-    throw error
-  }
+  const { statements, ...summary } = await applyTaxPreset(
+    context.platform,
+    input.country,
+    context.now,
+  )
+  await context.platform.atomic(statements)
+  return summary
 })
 
 const setTaxRateRoute = base.admin.tax.rates.set.handler(async ({ input, context }) => {
-  try {
-    const { statements, change } = await setTaxRate(
-      context.platform,
-      { zonePublicId: input.zoneId, categoryCode: input.categoryCode, rateBp: input.rateBp },
-      context.now,
-    )
-    await context.platform.atomic(statements)
-    return { change }
-  } catch (error) {
-    if (error instanceof TaxError) throw new ORPCError(error.code, { message: error.message })
-    throw error
-  }
+  const { statements, change } = await setTaxRate(
+    context.platform,
+    { zonePublicId: input.zoneId, categoryCode: input.categoryCode, rateBp: input.rateBp },
+    context.now,
+  )
+  await context.platform.atomic(statements)
+  return { change }
 })
 
 export const taxRouter = {

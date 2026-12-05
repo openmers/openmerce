@@ -1,4 +1,5 @@
 export * from "./ctx"
+export * from "./errors"
 export * from "./features/agent"
 export * from "./features/auth"
 export * from "./features/cart"

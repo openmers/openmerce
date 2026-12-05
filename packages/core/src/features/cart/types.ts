@@ -1,4 +1,5 @@
 import type { Ctx } from "../../ctx"
+import { DomainError, registerDomainStatus } from "../../errors"
 
 export type CartErrorCode =
   | "INVALID_INPUT"
@@ -9,16 +10,27 @@ export type CartErrorCode =
   /** Field-coded personalization error; `field` says which field and why. */
   | "PERSONALIZATION_INVALID"
 
+const CART_STATUS = {
+  INVALID_INPUT: 400,
+  NOT_FOUND: 404,
+  CART_CHANGED: 409,
+  PERSONALIZATION_NOT_ALLOWED: 400,
+  PERSONALIZATION_INVALID: 400,
+} as const satisfies Record<CartErrorCode, number>
+registerDomainStatus(CART_STATUS)
+
 /** Expected cart errors are typed errors carrying a `code` (same pattern as catalog). */
-export class CartError extends Error {
+export class CartError extends DomainError<CartErrorCode> {
+  /** Personalization: field key + sub-code (`REQUIRED`, `MAX_LENGTH`, ...). */
+  readonly field?: { key: string; reason: string }
+
   constructor(
     readonly code: CartErrorCode,
     message: string,
-    /** Personalization: field key + sub-code (`REQUIRED`, `MAX_LENGTH`, ...). */
-    readonly field?: { key: string; reason: string },
+    field?: { key: string; reason: string },
   ) {
-    super(message)
-    this.name = "CartError"
+    super(message, CART_STATUS[code], field === undefined ? undefined : { field })
+    this.field = field
   }
 }
 

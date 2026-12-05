@@ -3,8 +3,9 @@
  * job; no nonce is generated here, it is passed in. Origins are validated: header injection
  * (`;`, whitespace, newline) and CSP escapes (`'`, parentheses, comma) are rejected.
  */
-export type Surface = "shop" | "admin" | "api"
+import { DomainError, registerDomainStatus } from "../errors"
 
+export type Surface = "shop" | "admin" | "api"
 export type SecurityHeadersInput = {
   surface: Surface
   /** HSTS is only written on HTTPS responses. */
@@ -23,13 +24,18 @@ export type SecurityHeadersInput = {
 
 export type SecurityHeaderErrorCode = "INVALID_ORIGIN" | "INVALID_NONCE"
 
-export class SecurityHeaderError extends Error {
+const SECURITY_HEADER_STATUS = {
+  INVALID_ORIGIN: 500,
+  INVALID_NONCE: 500,
+} as const satisfies Record<SecurityHeaderErrorCode, number>
+registerDomainStatus(SECURITY_HEADER_STATUS)
+
+export class SecurityHeaderError extends DomainError<SecurityHeaderErrorCode> {
   constructor(
     readonly code: SecurityHeaderErrorCode,
     message: string,
   ) {
-    super(message)
-    this.name = "SecurityHeaderError"
+    super(message, SECURITY_HEADER_STATUS[code])
   }
 }
 

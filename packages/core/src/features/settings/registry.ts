@@ -1,5 +1,6 @@
 import type { settingScopes } from "@openmers/db"
 import { z } from "zod"
+import { DomainError, registerDomainStatus } from "../../errors"
 
 export type SettingScope = (typeof settingScopes)[number]
 
@@ -18,13 +19,21 @@ export type SettingErrorCode =
   | "SCOPE_NOT_ALLOWED"
   | "DUPLICATE_SETTING"
 
-export class SettingError extends Error {
+const SETTING_STATUS = {
+  UNKNOWN_SETTING: 404,
+  INVALID_SETTING: 400,
+  SECRET_KEY: 400,
+  SCOPE_NOT_ALLOWED: 403,
+  DUPLICATE_SETTING: 409,
+} as const satisfies Record<SettingErrorCode, number>
+registerDomainStatus(SETTING_STATUS)
+
+export class SettingError extends DomainError<SettingErrorCode> {
   constructor(
     readonly code: SettingErrorCode,
     message: string,
   ) {
-    super(message)
-    this.name = "SettingError"
+    super(message, SETTING_STATUS[code])
   }
 }
 

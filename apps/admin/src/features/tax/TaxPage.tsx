@@ -19,8 +19,8 @@ import {
   Text,
   toast,
 } from "@openmers/ui"
+import { Percent } from "@openmers/ui/icons"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Percent } from "lucide-react"
 import { useState } from "react"
 import { api, orpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"

@@ -1,5 +1,5 @@
 import { Button } from "@openmers/ui"
-import { Undo2 } from "lucide-react"
+import { Undo2 } from "@openmers/ui/icons"
 import type { ApiClient } from "../../lib/api"
 import { ApprovalCard } from "./ApprovalCard"
 import { ChatMessage, ReasoningCard, ToolCallCard } from "./ChatParts"

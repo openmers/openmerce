@@ -1,5 +1,5 @@
 import { Button, buttonVariants, Input } from "@openmers/ui"
-import { ArrowLeft, ExternalLink, RotateCw } from "lucide-react"
+import { ArrowLeft, ExternalLink, RotateCw } from "@openmers/ui/icons"
 import { type FormEvent, type ReactNode, useEffect, useState } from "react"
 
 type Props = {

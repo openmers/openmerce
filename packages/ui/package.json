@@ -6,6 +6,7 @@
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts",
+    "./icons": "./src/icons.ts",
     "./theme.css": "./src/theme.css"
   },
   "dependencies": {

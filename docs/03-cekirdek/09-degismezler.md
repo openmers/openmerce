@@ -36,7 +36,7 @@ Bozulması para, stok ya da veri kaybı demek olan kurallar. Her satırda kural�
 | --- | --- | --- | --- | --- |
 | C1 | (sepet, varyant, line_key) başına tek satır; tekrar ekleme adedi toplar | Çift satır | `packages/db/src/schema/cart.test.ts` ("one row per (cart, variant, line_key)") | testli |
 | C2 | Satır adedi pozitif, line_key biçimi denetlenir | Sıfır ya da eksi satır | `cart.test.ts` ("line_key format and quantity check") | testli |
-| C3 | Her yazım sepet sürümünü artırır; eski sürümle satır yazımı CART_CHANGED | Eşzamanlı düzenleme kaybolur | `IT/cart/lines.test.ts` (sürüm artışı var; eski sürümle satır yazımı test edilmiyor) | kısmi |
+| C3 | Her yazım sepet sürümünü artırır; eski sürümle satır yazımı CART_CHANGED | Eşzamanlı düzenleme kaybolur | `IT/cart/lines.test.ts` ("a stale cart version rejects the write") | testli |
 | C4 | Eski sepet sürümünden rezervasyon reddedilir, hiçbir şey yazılmaz | Güncel olmayan sepet tahsil edilir | `IT/checkout/reserve.test.ts` ("stale cart version is rejected") | testli |
 | C5 | Taslak/arşiv ürün ve başka sepetin görseli eklenemez | Yayında olmayan ürün satılır | `IT/cart/lines.test.ts` ("adding a variant of a draft or archived product", "rejects another cart's image") | testli |
 | C6 | Sepet toplamı satırlar + kargo; net + vergi = brüt | Yanlış tahsilat | `packages/core/src/features/cart/calculate/calculate.test.ts` ("totals are the sum of lines") | testli |
@@ -74,7 +74,7 @@ Bozulması para, stok ya da veri kaybı demek olan kurallar. Her satırda kural�
 | R1 | Toplam iade (iç + dış) ödeme tutarını aşmaz | Tahsil edilenden fazla geri ödenir | `IT/payments/refunds.test.ts` ("refund total cannot exceed the payment"), `payments.test.ts` (son savunma CHECK), `apps/api/src/admin/orders/orders.test.ts` ("a refund can never exceed the payment") | testli |
 | R2 | Sağlayıcı iade eşitlemesi kümülatif; tekrar ya da sırasız olay etkisiz | İade iki kez kaydedilir | `packages/core/src/features/payments/refunds/cumulativeDelta.test.ts`, `IT/payments/refunds.test.ts` ("provider refund sync") | testli |
 | R3 | Yönetici iadesi anahtar başına bir kez kapanır; sağlayıcı zaman aşımı "bilinmiyor" kalır, yeniden denenmez | Tekrarda çift iade | `IT/payments/refunds.test.ts` ("admin refund: settled once per key") | testli |
-| R4 | "Bilinmiyor" iadeler mutabakatla çözülür, sonsuza dek kalmaz | İade askıda kalır | `payments.test.ts` ("reconciliation query uses the partial index"); çözümleme testi yok | kısmi |
+| R4 | "Bilinmiyor" iadeler mutabakatla çözülür, sonsuza dek kalmaz | İade askıda kalır | `IT/payments/refunds.test.ts` ("reconciliation settles or fails an unknown refund"), `payments.test.ts` ("reconciliation query uses the partial index") | testli |
 | R5 | Bir iade en fazla bir kez ters kayıtla iptal edilir | Çift ters kayıt | `payments.test.ts` ("a refund is cancelled by a reversal entry only once") | testli |
 | R6 | İade vergisi orantılı dağılır, parçaların toplamı tam tutar | Vergi raporu tutmaz | `packages/core/src/features/payments/refunds/allocateRefundTax.test.ts` | testli |
 
@@ -99,7 +99,7 @@ Bozulması para, stok ya da veri kaybı demek olan kurallar. Her satırda kural�
 | ID | Kural | Bozulursa | Koruyan test | Durum |
 | --- | --- | --- | --- | --- |
 | I1 | Aynı anahtar ve aktör aynı kayıtlı yanıtı döner; anahtar bir kez alınır | Tekrarda çift yazım | `packages/core/src/features/idempotency/queries/idempotency.test.ts`, `checkout.test.ts` ("same Idempotency-Key twice") | testli |
-| I2 | Aynı anahtar farklı gövdeyle gelirse reddedilir (IDEMPOTENCY_MISMATCH) | Yanlış kayıtlı yanıt döner | Kod var (`apps/api/src/orpc/idempotency.ts`), test yok | test yok |
+| I2 | Aynı anahtar farklı gövdeyle gelirse reddedilir (IDEMPOTENCY_MISMATCH) | Yanlış kayıtlı yanıt döner | `apps/api/src/shop/checkout/checkout.test.ts` ("same Idempotency-Key with a different body") | testli |
 | A1 | Yönetici yetkisi sunucuda, kanal başına denetlenir; kanal `null` = tüm kanallar | Yetkisiz işlem | `packages/core/src/features/auth/permissions/permissions.test.ts`, `apps/api/src/admin/admin.test.ts` ("procedure without permission returns 403") | testli |
 | A2 | Eski session_version ya da aktif olmayan yönetici aktör üretmez | Yetkisi alınan yönetici erişir | `packages/core/src/features/auth/setup/createFirstAdmin.test.ts` ("a suspended admin or a session with a stale version") | testli |
 | A3 | Yöneticinin rolü, durumu ya da parolası değişince session_version artar | Eski oturum eski yetkiyle kalır | Yönetici düzenleme kodu henüz yok; eklenirken bu kural uygulanmalı | kod yok |

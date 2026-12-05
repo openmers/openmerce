@@ -60,6 +60,41 @@ describeOnTargets("cart lines", (getDb) => {
     ).rejects.toMatchObject({ code: "CART_CHANGED" })
   })
 
+  it("a stale cart version rejects the write and keeps the lines; the current one wins", async () => {
+    const s = await setup()
+    const cart = s.cart()
+    const first = await addLine(s.ctx, {
+      cartPublicId: cart,
+      variantPublicId: s.variants.a,
+      quantity: 1,
+    })
+    const second = await addLine(s.ctx, {
+      cartPublicId: cart,
+      variantPublicId: s.variants.a,
+      quantity: 2,
+      version: first.version,
+    })
+    expect([first.version, second.version]).toEqual([1, 2])
+    const before = lines()
+    await expect(
+      addLine(s.ctx, {
+        cartPublicId: cart,
+        variantPublicId: s.variants.b,
+        quantity: 1,
+        version: first.version,
+      }),
+    ).rejects.toMatchObject({ code: "CART_CHANGED" })
+    expect(lines()).toEqual(before)
+    await expect(
+      addLine(s.ctx, {
+        cartPublicId: cart,
+        variantPublicId: s.variants.b,
+        quantity: 1,
+        version: second.version,
+      }),
+    ).resolves.toMatchObject({ version: 3 })
+  })
+
   it("edit: new key replaces the old line keeping quantity; remove", async () => {
     const s = await setup()
     const cart = s.cart()

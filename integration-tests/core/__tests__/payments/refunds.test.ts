@@ -1,4 +1,4 @@
-import { createRefund, handleWebhook, markManualRefund } from "@openmers/core"
+import { createRefund, handleWebhook, markManualRefund, reconcileJob } from "@openmers/core"
 import { describeOnTargets } from "@openmers/test-utils"
 import { expect, it } from "vitest"
 import { SECRET, seedPayments } from "./helpers"
@@ -92,5 +92,42 @@ describeOnTargets("payment refunds", (getDb) => {
     await expect(
       createRefund(s.rctx, { ...base, amount: rest, idempotencyKey: "k3" }),
     ).rejects.toMatchObject({ code: "REFUND_EXCEEDS" })
+  })
+
+  it("reconciliation settles or fails an unknown refund from the provider answer", async () => {
+    const s = await setup()
+    const base = {
+      handler: s.fake.handler,
+      args: s.method.args,
+      paymentPublicId: s.pay().public_id,
+    }
+    const reference = `pi_${s.r.publicId}`
+    const providerSays = (refundedAmount: number) => ({
+      kind: "refundSync",
+      eventId: "re_sync",
+      reference,
+      refundedAmount,
+      currency: "USD",
+    })
+    const stateOf = (publicId: string) =>
+      getDb().prepare("SELECT state FROM refunds WHERE public_id = ?").pluck().get(publicId)
+    const reconcile = () => reconcileJob(s.rctx, { payments: s.registry, olderThanMs: 3_600_000 })
+
+    s.fake.setRefundMode("timeout")
+    const happened = await createRefund(s.rctx, { ...base, amount: 100, idempotencyKey: "u1" })
+    expect(happened.state).toBe("unknown")
+    s.fake.setTruth(reference, providerSays(100))
+    expect((await reconcile()).refunds).toBe(1)
+    expect(stateOf(happened.refundPublicId)).toBe("settled")
+    expect(s.pay().refunded_amount).toBe(100)
+
+    s.fake.setRefundMode("timeout")
+    const missed = await createRefund(s.rctx, { ...base, amount: 50, idempotencyKey: "u2" })
+    expect(missed.state).toBe("unknown")
+    // the provider total did not move: the refund never happened
+    s.fake.setTruth(reference, providerSays(100))
+    expect((await reconcile()).refunds).toBe(1)
+    expect(stateOf(missed.refundPublicId)).toBe("failed")
+    expect(s.pay().refunded_amount).toBe(100)
   })
 })

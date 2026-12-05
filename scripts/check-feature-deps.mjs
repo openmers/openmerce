@@ -80,12 +80,23 @@ export function findCycles(deps) {
   return [...cycles.values()]
 }
 
-/** Browser-safety: no server packages, no apps/api, no Node built-ins. */
+/** Client-only filter: `client/**` and `*.client.ts(x)`; the rest is server-rendered. */
+function isClientFile(dir, file) {
+  const rel = relative(dir, file).split(sep)
+  return rel[0] === "client" || /\.client\.tsx?$/.test(file)
+}
+
+/**
+ * Browser-safety: no server packages, no apps/api, no Node built-ins.
+ * A dir entry is a path or `{ dir, clientOnly }`; client-only entries skip server-rendered files.
+ */
 export function browserLeaks(dirs, apiDir) {
   const leaks = []
-  for (const dir of dirs) {
+  for (const entry of dirs) {
+    const { dir, clientOnly = false } = typeof entry === "string" ? { dir: entry } : entry
     for (const file of walk(dir)) {
       if (TEST.test(file)) continue
+      if (clientOnly && !isClientFile(dir, file)) continue
       for (const spec of importsOf(file)) {
         const bare = spec.startsWith("node:") ? spec.slice(5) : spec.split("/")[0]
         const server = SERVER_PACKAGES.some((p) => spec === p || spec.startsWith(`${p}/`))
@@ -132,9 +143,11 @@ async function main() {
     featuresDir,
     declared: manifest.featureDependencies,
     allowedCycles: manifest.allowedCycles,
-    browserDirs: ["packages/contract/src", "packages/ui/src", "apps/admin/src"].map((d) =>
-      join(root, d),
-    ),
+    browserDirs: [
+      ...["packages/contract/src", "packages/ui/src", "apps/admin/src"].map((d) => join(root, d)),
+      // Storefront client code only: `client/**` and `*.client.ts(x)`; `.astro` pages stay server-side.
+      { dir: join(root, "apps/storefront/src"), clientOnly: true },
+    ],
     apiDir: join(root, "apps/api"),
   })
   for (const e of errors) console.error(e)

@@ -21,6 +21,7 @@ export {
   isPublicIdCollision,
   PUBLIC_ID_INSERT_ATTEMPTS,
 } from "./insertWithPublicId"
+export { type LeakReason, type LeakViolation, leakGate } from "./leakGate"
 export {
   isPublicId,
   newPublicId,

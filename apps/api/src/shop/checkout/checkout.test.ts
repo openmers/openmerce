@@ -92,6 +92,28 @@ describe("shop checkout", () => {
     expect((await c.call("shop/checkout/reserve", input)).status).toBe(400)
   })
 
+  it("same Idempotency-Key with a different body is IDEMPOTENCY_MISMATCH", async () => {
+    const h = await commerceHarness(closers)
+    const c = h.client()
+    await c.call("shop/cart/addLine", { variant: h.variant, quantity: 1 })
+    const headers = { "idempotency-key": "mismatch-key-0001" }
+    const input = { paymentMethod: "card", email: "same@example.com" }
+    const first = await c.call("shop/checkout/reserve", input, headers)
+    expect(first.status).toBe(200)
+    const replay = await c.call("shop/checkout/reserve", input, headers)
+    expect(replay.json.reservation).toBe(first.json.reservation)
+    const changed = await c.call(
+      "shop/checkout/reserve",
+      { ...input, email: "other@example.com" },
+      headers,
+    )
+    expect(changed.status).toBe(409)
+    expect(changed.json.code).toBe("IDEMPOTENCY_MISMATCH")
+    expect(h.one<number>("SELECT count(*) FROM checkout_reservations")).toBe(1)
+    const again = await c.call("shop/checkout/reserve", input, headers)
+    expect(again.json.reservation).toBe(first.json.reservation)
+  })
+
   it("webhook and return page at the same time give one order", async () => {
     const h = await commerceHarness(closers)
     const c = h.client()

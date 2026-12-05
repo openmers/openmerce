@@ -1,3 +1,4 @@
+import { hashToken } from "@openmers/core"
 import type { DBAdapter, Where } from "better-auth/types"
 
 // Better Auth 1.7.23 stores `session.token` in plain text and offers no hashing option (catalog decision 13).
@@ -9,8 +10,7 @@ import type { DBAdapter, Where } from "better-auth/types"
 const SESSION_MODELS = new Set(["session", "sessions", "adminSessions", "admin_sessions"])
 
 export async function hashSessionToken(token: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("")
+  return hashToken(token)
 }
 
 type Plain = Map<string, string>

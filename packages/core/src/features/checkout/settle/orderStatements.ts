@@ -1,5 +1,6 @@
 import { orderAdjustments, orderLines, orderShippingLines, orderTaxLines } from "@openmers/db"
 import { type SQL, sql } from "drizzle-orm"
+import { roundLine } from "../../../lib/money"
 import { type AtomicStatement, guardedInsertStatement } from "../../../platform"
 import { newPublicId } from "../../ids"
 import type { SettleSnapshot } from "./snapshot"
@@ -37,8 +38,8 @@ export function orderChildStatements(
           variantId: l.variantId,
           name,
           sku: variant(l.variantId, "sku"),
-          unitPriceNet: Math.round(l.net / l.quantity),
-          unitPriceGross: Math.round(l.gross / l.quantity),
+          unitPriceNet: roundLine(l.net / l.quantity),
+          unitPriceGross: roundLine(l.gross / l.quantity),
           baseUnitPrice: l.baseUnitPrice,
           surcharge: l.surcharge,
           quantity: l.quantity,
@@ -108,7 +109,7 @@ export function orderChildStatements(
   }
   if (ship.tax > 0) {
     // the snapshot keeps no shipping rate ids; the effective rate is recovered from the amounts
-    const rateBp = ship.net > 0 ? Math.round((ship.tax * 10_000) / ship.net) : 0
+    const rateBp = ship.net > 0 ? roundLine((ship.tax * 10_000) / ship.net) : 0
     out.push(
       guardedInsertStatement(
         orderTaxLines,

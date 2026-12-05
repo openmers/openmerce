@@ -31,3 +31,4 @@ export {
   type RandomBytes,
   webCryptoRandomBytes,
 } from "./publicId"
+export { generateToken, hashToken } from "./token"

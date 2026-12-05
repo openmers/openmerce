@@ -1,13 +1,9 @@
 import { sql } from "drizzle-orm"
 import { type Platform, sqlStatement } from "../../../platform"
+import { hashToken } from "../../ids/token"
 import { getOrder, type OrderView } from "./getOrder"
 
 export const GUEST_TOKEN_PREFIX = "otk_"
-
-async function sha256Hex(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("")
-}
 
 /**
  * Guest order access (07-siparis §7, 03-veri-kurallari): knowing `ord_…` is not enough; a
@@ -17,6 +13,7 @@ export async function issueGuestToken(
   ctx: { platform: Pick<Platform, "atomic">; now: number },
   orderPublicId: string,
 ): Promise<string> {
+  // 24 bytes, not `generateToken`'s 32: changing the length would change existing `otk_` formats.
   const bytes = crypto.getRandomValues(new Uint8Array(24))
   const body = btoa(String.fromCharCode(...bytes))
     .replaceAll("+", "-")
@@ -26,7 +23,7 @@ export async function issueGuestToken(
   await ctx.platform.atomic([
     sqlStatement(sql`INSERT INTO "order_guest_access" ("order_id", "token_hash", "created_at",
         "updated_at")
-      SELECT "id", ${await sha256Hex(token)}, ${ctx.now}, ${ctx.now} FROM "orders"
+      SELECT "id", ${await hashToken(token)}, ${ctx.now}, ${ctx.now} FROM "orders"
       WHERE "public_id" = ${orderPublicId}`),
   ])
   return token
@@ -41,7 +38,7 @@ export async function getGuestOrder(
   const [rows = []] = await p.batch([
     sqlStatement(sql`SELECT o."public_id" FROM "order_guest_access" g
       JOIN "orders" o ON o."id" = g."order_id"
-      WHERE g."token_hash" = ${await sha256Hex(input.token)} AND g."revoked_at" IS NULL
+      WHERE g."token_hash" = ${await hashToken(input.token)} AND g."revoked_at" IS NULL
         AND o."channel_id" = ${input.channelId}`),
   ])
   const row = rows[0]

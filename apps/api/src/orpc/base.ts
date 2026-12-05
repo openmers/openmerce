@@ -34,6 +34,8 @@ export type ApiInitialContext = {
   api: ApiSurface
   host: string | null
   channelHeader: string | null
+  /** Configured public origin (`OPENMERS_PUBLIC_URL`); app session `iss` is bound to it. */
+  publicUrl?: string
   now: number
   requestId: string
   /** Better Auth admin instance (built once per app). */

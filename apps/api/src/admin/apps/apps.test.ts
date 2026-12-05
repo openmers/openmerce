@@ -21,7 +21,7 @@ afterEach(() => {
   for (const close of closers.splice(0)) close()
 })
 
-async function harness() {
+async function harness(options: { publicUrl?: string } = {}) {
   const file = openTestDb({ file: true })
   const sqlite = openNodeSqlite(file.path)
   const platform = createNodePlatform({ sqlite, now: () => NOW, kek: "test-kek" })
@@ -34,11 +34,22 @@ async function harness() {
     load: () => loadChannels(platform),
     version: async () => 1,
   })
-  const app = createApp({ platform, channels, now: () => NOW, authSecret: SECRET })
-  const post = (path: string, input: unknown, cookie?: string) =>
+  const app = createApp({
+    platform,
+    channels,
+    now: () => NOW,
+    authSecret: SECRET,
+    ...(options.publicUrl ? { publicUrl: options.publicUrl } : {}),
+  })
+  const post = (
+    path: string,
+    input: unknown,
+    cookie?: string,
+    headers: Record<string, string> = {},
+  ) =>
     app.request(`http://${HOST}/rpc/admin/${path}`, {
       method: "POST",
-      headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+      headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}), ...headers },
       body: JSON.stringify({ json: input }),
     })
   const login = async () => {
@@ -79,19 +90,50 @@ describe("admin.apps", () => {
     expect(listed.json.items[0]).toMatchObject({ id: app.id, name: "Loyalty" })
     expect(JSON.stringify(listed.json)).not.toContain(token)
 
-    const session = await h.post("apps/sessionToken", { id: app.id }, cookie)
+    const session = await h.post("apps/sessionToken", { id: app.id }, cookie, {
+      host: "evil.test",
+      "x-openmers-channel": "main",
+    })
     expect(session.status).toBe(200)
     const { json: sessionBody } = (await session.json()) as {
       json: { token: string; expiresAt: number }
     }
     const jwt = sessionBody.token
     await expect(
-      verifyAppSessionJwt(h.platform, jwt, { audience: app.id, now: NOW }),
-    ).resolves.toMatchObject({ aud: app.id, iss: `http://${HOST}` })
+      verifyAppSessionJwt(h.platform, jwt, {
+        audience: app.id,
+        issuer: `https://${HOST}`,
+        now: NOW,
+      }),
+    ).resolves.toMatchObject({ aud: app.id, iss: `https://${HOST}` })
 
     const uninstall = await h.post("apps/uninstall", { id: app.id }, cookie)
     expect(uninstall.status).toBe(200)
     expect(await appByToken(h.platform, token)).toBeNull()
+  })
+
+  it("binds iss to the configured public origin, not the Host header", async () => {
+    const h = await harness({ publicUrl: "https://apps.example.com/" })
+    const cookie = await h.login()
+    const install = await h.post("apps/installPrivate", { name: "Origin", permissions: [] }, cookie)
+    expect(install.status).toBe(200)
+    const { json: installed } = (await install.json()) as {
+      json: { app: { id: string } }
+    }
+
+    const session = await h.post("apps/sessionToken", { id: installed.app.id }, cookie, {
+      host: "evil.test",
+      "x-openmers-channel": "main",
+    })
+    expect(session.status).toBe(200)
+    const { json: body } = (await session.json()) as { json: { token: string } }
+    await expect(
+      verifyAppSessionJwt(h.platform, body.token, {
+        audience: installed.app.id,
+        issuer: "https://apps.example.com",
+        now: NOW,
+      }),
+    ).resolves.toMatchObject({ aud: installed.app.id, iss: "https://apps.example.com" })
   })
 
   it("answers 403 without apps:write", async () => {

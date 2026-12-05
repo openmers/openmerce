@@ -123,6 +123,41 @@ describeOnTargets("outbox queries", (getDb) => {
     }
   })
 
+  it("scrubs sensitive payload keys after delivery and when a row dies", async () => {
+    const p = platform()
+    const sensitive = {
+      token: "otk_plain",
+      url: "https://shop.test/reset?token=otk_plain",
+      email: "owner@example.com",
+    }
+    const sent = await enqueue(p, 1, { event: "customer.password_reset", payload: sensitive })
+    expect((await claimBatch(p, { now: NOW, limit: 1 }))[0]).toBe(sent.id)
+    expect(await markSent(p, sent.id, NOW + 1)).toBe(true)
+    const delivered = (await p.db.select().from(outbox).where(eq(outbox.id, sent.id)))[0]
+    expect(delivered?.payload).toEqual({ email: "owner@example.com" })
+
+    const dead = await enqueue(p, 2, { event: "customer.password_reset", payload: sensitive })
+    await p.atomic([
+      p.db
+        .update(outbox)
+        .set({ status: "sending", attempts: 9 })
+        .where(eq(outbox.id, dead.id))
+        .toSQL(),
+    ])
+    expect(await markFailed(p, { id: dead.id, error: "boom", now: NOW })).toBe(true)
+    const deadRow = (await p.db.select().from(outbox).where(eq(outbox.id, dead.id)))[0]
+    expect(deadRow?.status).toBe("dead")
+    expect(deadRow?.payload).toEqual({ email: "owner@example.com" })
+
+    const other = await enqueue(p, 3, { event: "order.created", payload: { token: "kept" } })
+    await p.atomic([
+      p.db.update(outbox).set({ status: "sending" }).where(eq(outbox.id, other.id)).toSQL(),
+    ])
+    expect(await markSent(p, other.id, NOW + 2)).toBe(true)
+    const kept = (await p.db.select().from(outbox).where(eq(outbox.id, other.id)))[0]
+    expect(kept?.payload).toEqual({ token: "kept" })
+  })
+
   it("requeueStuck moves sending rows older than 5 minutes to failed", async () => {
     const p = platform()
     await enqueue(p, 1)

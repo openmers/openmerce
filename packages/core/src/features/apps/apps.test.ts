@@ -103,6 +103,7 @@ describe("app session JWT", () => {
     })
     const claims = await verifyAppSessionJwt(p, signed.token, {
       audience: "app_abc",
+      issuer: "https://shop.test",
       now: NOW + 1_000,
     })
 
@@ -133,18 +134,38 @@ describe("app session JWT", () => {
     await expect(
       verifyAppSessionJwt(p, tamperPayload(signed.token, { sub: "adm_evil" }), {
         audience: "app_abc",
+        issuer: "https://shop.test",
         now: NOW,
       }),
     ).rejects.toMatchObject({ code: "INVALID_APP_SESSION" })
     await expect(
-      verifyAppSessionJwt(p, signed.token, { audience: "app_other", now: NOW }),
+      verifyAppSessionJwt(p, signed.token, {
+        audience: "app_other",
+        issuer: "https://shop.test",
+        now: NOW,
+      }),
     ).rejects.toMatchObject({ code: "INVALID_APP_SESSION" })
     await expect(
-      verifyAppSessionJwt(p, signed.token, { audience: "app_abc", now: NOW + 66_000 }),
+      verifyAppSessionJwt(p, signed.token, {
+        audience: "app_abc",
+        issuer: "https://evil.test",
+        now: NOW,
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_APP_SESSION" })
+    await expect(
+      verifyAppSessionJwt(p, signed.token, {
+        audience: "app_abc",
+        issuer: "https://shop.test",
+        now: NOW + 66_000,
+      }),
     ).rejects.toMatchObject({ code: "INVALID_APP_SESSION" })
     // The 5-second skew still accepts a token just past `exp`.
     await expect(
-      verifyAppSessionJwt(p, signed.token, { audience: "app_abc", now: NOW + 64_000 }),
+      verifyAppSessionJwt(p, signed.token, {
+        audience: "app_abc",
+        issuer: "https://shop.test",
+        now: NOW + 64_000,
+      }),
     ).resolves.toMatchObject({ aud: "app_abc" })
   })
 })

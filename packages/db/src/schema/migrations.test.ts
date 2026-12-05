@@ -37,6 +37,7 @@ describe("migrations", () => {
       "0022_apps.sql",
       "0023_themes.sql",
       "0024_password-reset.sql",
+      "0025_auth-invites-handoff.sql",
     ])
   })
 })

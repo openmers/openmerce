@@ -369,8 +369,8 @@
 - **Alt görevler:**
   1. `-` Denetimden önce kapatılacak bilinen açıklar:
      - Webhook teslimatında DNS rebinding (bağlantı çözülen IP'ye yapılmalı, yönlendirmeler yeniden doğrulanmalı).
-     - Uygulama oturum JWT'sinin `iss` değeri Host başlığından geliyor; yapılandırılmış genel URL'ye bağlanmalı.
-     - Şifre sıfırlama e-postası için outbox satırında düz metin token; gönderimden sonra temizlenmeli.
+     - `+` Uygulama oturum JWT'sinin `iss` değeri Host başlığından geliyor; yapılandırılmış genel URL'ye bağlanmalı. `appSessionIssuer` önce `OPENMERS_PUBLIC_URL`, yoksa kanalın birincil alan adını kullanıyor; doğrulama farklı `iss` değerini reddediyor. Test: `apps/api/src/admin/apps/apps.test.ts`, `packages/core/src/features/apps/apps.test.ts`.
+     - `+` Şifre sıfırlama e-postası için outbox satırında düz metin token; gönderimden sonra temizlenmeli. `customer.password_reset` için `token`/`url`, `markSent` ve ölüme geçen `markFailed` yazımında `json_remove` ile siliniyor. Test: `packages/core/src/features/outbox/queries/outbox.test.ts`.
      - `payment.duplicate` olayının tüketicisi yok.
      - Değişmezlerdeki A3 (yönetici oturum sürümü) ve B1 (B2B kredi limiti).
   2. `-` Öncelikli sınıflar: kanallar arası sızıntı (sorgu, benzersiz indeks, outbox, önbellek anahtarı), Host güveni ve önbellek zehirlenmesi (`edgeCache`, `purgeContent`), IDOR, SSRF, hesap kurtarma, yönetici ajanında araç çıktısıyla dolaylı enjeksiyon.

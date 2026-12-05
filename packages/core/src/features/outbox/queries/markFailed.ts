@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm"
 import type { AtomicStatement, Db, Platform } from "../../../platform"
 import { newPublicId } from "../../ids/publicId"
 import { nextAttemptDelay } from "../backoff"
+import { scrubSensitivePayloadSql } from "../sensitivePayload"
 import { OUTBOX_LIMITS, type OutboxLimits, priorityFor } from "../types"
 
 export type MarkFailedInput = {
@@ -74,6 +75,11 @@ export function markFailedStatement(db: Db, input: MarkFailedInput): AtomicState
     .set({
       attempts: nextAttempts,
       status: sql`CASE WHEN ${dead} THEN 'dead' ELSE 'failed' END`,
+      // A dead row is never delivered again: drop the event's secrets in the same write.
+      payload: sql`CASE WHEN ${dead} THEN ${scrubSensitivePayloadSql(
+        outbox.event,
+        outbox.payload,
+      )} ELSE ${outbox.payload} END`,
       lastError: input.error,
       nextAttemptAt: sql`CASE WHEN ${dead} THEN ${outbox.nextAttemptAt} ELSE ${
         input.now

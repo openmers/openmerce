@@ -7,6 +7,7 @@ export {
 export { appByPublicId } from "./queries/appByPublicId"
 export { appByToken } from "./queries/appByToken"
 export { listApps } from "./queries/listApps"
+export { type AppSessionIssuerInput, appSessionIssuer } from "./session/appSessionIssuer"
 export {
   type AppSessionClaims,
   type Jwks,

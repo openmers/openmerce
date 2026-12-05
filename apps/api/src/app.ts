@@ -141,6 +141,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
       api: "shop",
       host,
       channelHeader,
+      publicUrl: opts.publicUrl,
       now,
       requestId: c.get("requestId"),
       adminAuth,

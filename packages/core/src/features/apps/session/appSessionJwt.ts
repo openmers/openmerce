@@ -152,13 +152,13 @@ function parseClaims(value: unknown): AppSessionClaims {
 }
 
 /**
- * Verifies signature, `aud` and expiry. Rejects a token whose `kid` does not match the current key,
- * so a rotated key invalidates old tokens immediately.
+ * Verifies signature, `aud`, `iss` and expiry. Rejects a token whose `kid` does not match the
+ * current key, so a rotated key invalidates old tokens immediately.
  */
 export async function verifyAppSessionJwt(
   p: Pick<Platform, "db" | "secrets">,
   token: string,
-  opts: { audience: string; now: number },
+  opts: { audience: string; issuer: string; now: number },
 ): Promise<AppSessionClaims> {
   const parts = token.split(".")
   if (parts.length !== 3) throw invalid()
@@ -196,6 +196,7 @@ export async function verifyAppSessionJwt(
   )
   if (!valid) throw invalid()
   if (claims.aud !== opts.audience) throw invalid()
+  if (claims.iss !== opts.issuer) throw invalid()
   if (claims.exp + CLOCK_SKEW_SECONDS < Math.floor(opts.now / 1000)) throw invalid()
   return claims
 }

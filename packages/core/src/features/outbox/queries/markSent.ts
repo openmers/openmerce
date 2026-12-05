@@ -1,12 +1,19 @@
 import { outbox } from "@openmers/db"
 import { and, eq } from "drizzle-orm"
 import type { AtomicStatement, Db, Platform } from "../../../platform"
+import { scrubSensitivePayloadSql } from "../sensitivePayload"
 
-/** Turns only the row claimed by this consumer (`sending`) into `sent`. */
+/** Turns only the row claimed by this consumer (`sending`) into `sent`; sensitive payload keys are scrubbed. */
 export function markSentStatement(db: Db, id: number, now: number): AtomicStatement {
   return db
     .update(outbox)
-    .set({ status: "sent", claimedAt: null, lastError: null, updatedAt: now })
+    .set({
+      status: "sent",
+      payload: scrubSensitivePayloadSql(outbox.event, outbox.payload),
+      claimedAt: null,
+      lastError: null,
+      updatedAt: now,
+    })
     .where(and(eq(outbox.id, id), eq(outbox.status, "sending")))
     .toSQL()
 }

@@ -1,6 +1,7 @@
 import { adminAgent } from "./agent"
 import { adminApps } from "./apps"
 import {
+  adminAuthAcceptInvite,
   adminAuthLogin,
   adminAuthLogout,
   adminMe,
@@ -8,6 +9,7 @@ import {
   adminSetupTaxCountries,
 } from "./auth"
 import { adminChannels } from "./channels"
+import { adminInvites } from "./invites"
 import { adminMedia } from "./media"
 import { adminOrders, adminPayments } from "./orders"
 import { adminOutbox } from "./outbox"
@@ -21,9 +23,10 @@ import { adminThemes } from "./themes"
 // Setup procedures live under `setup.` (`setupGate` checks this prefix).
 export const admin = {
   setup: { create: adminSetupCreate, taxCountries: adminSetupTaxCountries },
-  auth: { login: adminAuthLogin, logout: adminAuthLogout },
+  auth: { login: adminAuthLogin, logout: adminAuthLogout, acceptInvite: adminAuthAcceptInvite },
   me: adminMe,
   channels: adminChannels,
+  invites: adminInvites,
   products: adminProducts,
   priceLists: adminPriceLists,
   prices: adminPrices,
@@ -48,6 +51,7 @@ export {
   adminAppsUninstall,
 } from "./apps"
 export {
+  adminAuthAcceptInvite,
   adminAuthLogin,
   adminAuthLogout,
   adminEmailSchema,
@@ -66,6 +70,7 @@ export {
   adminChannelsUpdate,
   channelUpdateInputSchema,
 } from "./channels"
+export { adminInvites } from "./invites"
 export {
   adminMedia,
   adminMediaConfirm,

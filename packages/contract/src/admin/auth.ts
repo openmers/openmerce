@@ -60,6 +60,14 @@ export const adminAuthLogin = adminProcedure("public")
 /** `admin.auth.logout`: deletes the session row and clears the cookie; returns `ok` even without a session. */
 export const adminAuthLogout = adminProcedure("public").output(okOutput)
 
+/**
+ * `admin.auth.acceptInvite`: public; the invite token and the first password. Unknown, expired and
+ * used tokens get the same error (no token state is disclosed).
+ */
+export const adminAuthAcceptInvite = adminProcedure("public")
+  .input(z.object({ token: z.string().min(1).max(2048), password: adminPasswordSchema }))
+  .output(okOutput)
+
 /** `admin.me`: the session's admin and their permissions in this channel. No internal id is returned. */
 export const adminMe = adminProcedure("session").output(
   z.object({

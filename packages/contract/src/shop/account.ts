@@ -71,6 +71,12 @@ export const shopAccount = {
       .input(z.object({ email: customerEmailSchema, password: customerPasswordSchema }))
       .output(okOutput),
     signOut: oc.output(okOutput),
+    /** Always `ok` (also for an unknown e-mail: no account enumeration); the reset mail is an outbox row. */
+    requestPasswordReset: oc.input(z.object({ email: customerEmailSchema })).output(okOutput),
+    /** Token from the reset mail + the new password; unknown, expired and used tokens get the same error. */
+    confirmPasswordReset: oc
+      .input(z.object({ token: z.string().min(1).max(2048), password: customerPasswordSchema }))
+      .output(okOutput),
   },
   me: oc.output(
     z.object({

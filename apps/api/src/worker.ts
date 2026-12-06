@@ -1,6 +1,7 @@
 import {
   catalogIndexHandlers,
   createChannelRegistry,
+  createDeliverWebhook,
   defineHandlers,
   getSettingsVersion,
   type JobHandlers,
@@ -16,6 +17,7 @@ import {
   createCloudflarePlatform,
 } from "./platform/cloudflare"
 import { r2Storage } from "./platform/cloudflare/r2"
+import { createDohResolver } from "./worker/doh"
 import { r2S3Credentials, readWorkerEnv, type WorkerConfig, WorkerConfigError } from "./worker/env"
 
 /**
@@ -23,10 +25,11 @@ import { r2S3Credentials, readWorkerEnv, type WorkerConfig, WorkerConfigError } 
  * server, built per request over D1/R2/KV/Queues. `fetch` serves HTTP, `queue` nudges the outbox
  * consumer and `scheduled` runs one outbox tick plus one maintenance tick.
  *
- * Webhook delivery has no handler here: its SSRF guard needs DNS resolution, and Workers exposes no
- * DNS lookup API (`cloudflare:sockets` connects but does not return the resolved address). Rather
- * than weaken the guard, `webhook` jobs are left unregistered on this target; Node keeps the
- * `node:dns` resolver. Wiring a Worker-safe resolver (for example DNS over HTTPS) is a follow-up.
+ * Webhook delivery needs the SSRF guard's DNS check, and Workers exposes no DNS lookup API, so
+ * `webhook` jobs resolve through DNS over HTTPS (`./worker/doh`) before delivery. Workers' own
+ * `fetch` cannot reach private ranges, but the guard still checks every resolved address before
+ * sending. Known residual risk (roadmap 64.1): the resolved address is not pinned for the
+ * subsequent fetch, leaving a DNS rebinding window.
  */
 
 export const BOOKMARK_HEADER = "x-d1-bookmark"
@@ -38,7 +41,11 @@ export type WorkerEnv = CloudflareEnv & Record<string, unknown>
 export type ScheduledController = { scheduledTime: number; cron?: string }
 export type QueueBatch = { messages: readonly unknown[]; queue?: string }
 
-const JOB_HANDLERS: JobHandlers = defineHandlers({ ...catalogIndexHandlers })
+const JOB_HANDLERS: JobHandlers = defineHandlers({
+  ...catalogIndexHandlers,
+  // No `allowPrivate` on the Worker: the delivery guard always checks resolved addresses.
+  webhook: createDeliverWebhook({ resolve: createDohResolver() }),
+})
 
 function isConfigError(error: unknown): error is WorkerConfigError {
   return error instanceof WorkerConfigError

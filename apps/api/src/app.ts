@@ -13,6 +13,7 @@ import { createCartSigner } from "./auth/cartToken"
 import { createCustomerAuth } from "./auth/customerAuth"
 import { type CommerceConfigSource, createCommerceConfig } from "./commerce/config"
 import type { AgentRuntime } from "./features/agent/runtime"
+import { healthRoute } from "./health"
 import { jwksRoute } from "./hooks/jwks"
 import { paymentWebhook } from "./hooks/payments/[method]"
 import type { AppEnv } from "./http/env"
@@ -118,6 +119,9 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
 
   // Public key set for app iframes: channel-independent, so it is registered before channel resolution.
   app.get("/.well-known/jwks.json", jwksRoute({ platform: opts.platform, now: opts.now }))
+
+  // Liveness probe: channel-independent like the key set; one `select 1`, no detail in the body.
+  app.get("/healthz", healthRoute({ platform: opts.platform }))
 
   // 3) Channel: `x-openmers-channel` takes precedence over Host; unknown domain/key 404.
   app.use("*", async (c, next) => {

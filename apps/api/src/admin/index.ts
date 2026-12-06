@@ -1,8 +1,10 @@
 import { agentRouter } from "./agent"
 import { appsRouter } from "./apps"
+import { acceptInvite } from "./auth/acceptInvite"
 import { login } from "./auth/login"
 import { logout } from "./auth/logout"
 import { channelsRouter } from "./channels"
+import { invitesRouter } from "./invites"
 import { getMe } from "./me/get"
 import { mediaRouter } from "./media"
 import { ordersRouter } from "./orders"
@@ -20,9 +22,10 @@ import { themesRouter } from "./themes"
 /** Admin router: same shape as the contract (`contract.admin`). */
 export const adminRouter = {
   setup: { create: createSetup, taxCountries: setupTaxCountries },
-  auth: { login, logout },
+  auth: { login, logout, acceptInvite },
   me: getMe,
   channels: channelsRouter,
+  invites: invitesRouter,
   products: productsRouter,
   priceLists: priceListsRouter,
   prices: pricesRouter,

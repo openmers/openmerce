@@ -112,7 +112,7 @@
   4. - `packages/db/src/instrument/withQueryTiming.ts`: her sorgu süresini ölçer, istek başına `dbQueries`/`dbMs` sayar, 50 ms eşiğini (ayar) aşanı parametresiz SQL + rota ile loglar; tur bütçesi aşımında uyarı, `dev` kipinde hata.
   5. - `packages/core/src/observability/trace/traced.ts`: `traced(name, fn)` platform portunu çağırır; Node uygulaması `@opentelemetry/api`, Workers uygulaması `tracing.enterSpan`. `redactUrlQuery.ts` (saf) varsayılan liste (`sig`, `Signature`, `X-Amz-Signature`, giriş/geçiş kodu, karar/davet/paylaşım jetonu) + yapılandırmadan ekleme (ezmez).
   6. - OTel bağımlılıkları kök `package.json`/katalogda tek yerden sabit sürümle (bağımlılık ekleme kararı yöneticide); oRPC OTel bütünleştirmesi `apps/api` içinde bağlanır.
-  7. ± `apps/api/src/system/healthz.ts` ve `readyz.ts` (ince): `readyz` denetimleri `packages/core/src/observability/health/readiness.ts` içinde (DB yazma denemesi, migration sürümü, kasa anahtarı); `openmers doctor` (56) aynı fonksiyonu kullanır.
+  7. ± `apps/api/src/system/healthz.ts` ve `readyz.ts` (ince): `readyz` denetimleri `packages/core/src/observability/health/readiness.ts` içinde (DB yazma denemesi, migration sürümü, kasa anahtarı); `openmers doctor` (56) aynı fonksiyonu kullanır. (2026-12-06: kanaldan bağımsız `GET`/`HEAD /healthz` `apps/api/src/health/` altında eklendi; bir `select 1` ile 200 `{ ok: true }` veya 503 `{ ok: false }`, gövdede ayrıntı yok, `Cache-Control: no-store`; `readyz` hâlâ yok.)
   8. - `packages/core/src/observability/alerts/rules.ts` (veri: tablo 6'daki kurallar ve varsayılan eşikler) + `evaluateAlerts.ts` (saf: metrik anlık görüntüsü → tetiklenen alarmlar) + `alerts/runAlertJob.ts` (zamanlanmış iş, alarmı outbox'a yazar). Teslimat `features/notify` üzerinden.
   9. - `observability/deadManSwitch.ts`: ayarlanmışsa belirli aralıkla dış adrese ping (zamanlayıcı işi).
   10. - Admin "Sistem" sayfası `apps/admin/src/routes/system.tsx`: sürüm, migration durumu, outbox özeti, son zamanlanmış görevler, yedek durumu, kurulu built-in app'ler; yalnız `@openmers/ui`. Veri `contract/admin/system`.
@@ -368,7 +368,7 @@
   - Çıktı depo dışına yazılır (`~/security-audit-skill/openmers/run-N`); bulgu ancak sınırı aşan saldırgan + etkilenen kaynak + gözlenen sonuçla sayılır.
 - **Alt görevler:**
   1. `-` Denetimden önce kapatılacak bilinen açıklar:
-     - Webhook teslimatında DNS rebinding (bağlantı çözülen IP'ye yapılmalı, yönlendirmeler yeniden doğrulanmalı).
+     - Webhook teslimatında DNS rebinding (bağlantı çözülen IP'ye yapılmalı, yönlendirmeler yeniden doğrulanmalı). (2026-12-06: Worker yolunda DNS-over-HTTPS çözümleyici eklendi (`apps/api/src/worker/doh.ts`) ve `webhook` işleyicisi `createDeliverWebhook({ resolve: createDohResolver() })` ile kaydedildi; adres sabitleme ve yönlendirme yeniden doğrulaması yapılmadığı için madde açık kalıyor.)
      - `+` Uygulama oturum JWT'sinin `iss` değeri Host başlığından geliyor; yapılandırılmış genel URL'ye bağlanmalı. `appSessionIssuer` önce `OPENMERS_PUBLIC_URL`, yoksa kanalın birincil alan adını kullanıyor; doğrulama farklı `iss` değerini reddediyor. Test: `apps/api/src/admin/apps/apps.test.ts`, `packages/core/src/features/apps/apps.test.ts`.
      - `+` Şifre sıfırlama e-postası için outbox satırında düz metin token; gönderimden sonra temizlenmeli. `customer.password_reset` için `token`/`url`, `markSent` ve ölüme geçen `markFailed` yazımında `json_remove` ile siliniyor. Test: `packages/core/src/features/outbox/queries/outbox.test.ts`.
      - `payment.duplicate` olayının tüketicisi yok.

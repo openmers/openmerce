@@ -8,6 +8,8 @@ import { orderRefSchema } from "./orders"
 
 const name = z.string().trim().max(100).optional()
 
+const okOutput = z.object({ ok: z.literal(true) })
+
 export const shopCheckout = {
   reserve: oc
     .input(
@@ -52,4 +54,12 @@ export const shopCheckout = {
         guestToken: z.string().nullable(),
       }),
     ),
+  /**
+   * Mobile → WebView session transfer (08-kimlik-dogrulama §5). `issue` needs the signed cart
+   * cookie of a customer's cart; `redeem` is single use and unknown/expired/used codes look alike.
+   */
+  handoff: {
+    issue: oc.output(z.object({ code: z.string(), expiresAt: z.number().int() })),
+    redeem: oc.input(z.object({ code: z.string().min(1).max(2048) })).output(okOutput),
+  },
 }

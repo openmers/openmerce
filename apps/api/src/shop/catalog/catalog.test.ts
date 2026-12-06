@@ -2,6 +2,7 @@ import {
   createChannelRegistry,
   createDefaultChannel,
   createProduct,
+  loadCartData,
   loadChannels,
   reindexProduct,
   updateProduct,
@@ -23,6 +24,18 @@ afterEach(() => {
 async function harness() {
   const file = openTestDb({ file: true })
   const sqlite = openNodeSqlite(file.path)
+  // Count raw preparations per connection: catalog reads go through the read session's `$client`,
+  // cart reads through the write connection (`platform.batch`).
+  const prepared = { read: 0, write: 0 }
+  const countPrepare = (conn: typeof sqlite.read, key: keyof typeof prepared) => {
+    const prepare = conn.prepare.bind(conn)
+    conn.prepare = ((sql: string) => {
+      prepared[key] += 1
+      return prepare(sql)
+    }) as typeof conn.prepare
+  }
+  countPrepare(sqlite.read, "read")
+  countPrepare(sqlite.write, "write")
   const platform = createNodePlatform({ sqlite, now: () => NOW, kek: "test-kek" })
   closers.push(() => {
     platform.close()
@@ -74,7 +87,7 @@ async function harness() {
     // biome-ignore lint/suspicious/noExplicitAny: test reads nested response fields loosely
     return { status: res.status, json: ((await res.json()) as { json: any }).json }
   }
-  return { call, setStatus, product: product.publicId }
+  return { call, setStatus, product: product.publicId, platform, prepared }
 }
 
 describe("shop catalog", () => {
@@ -110,5 +123,30 @@ describe("shop catalog", () => {
     expect((await h.call("product", { slug: "desk-lamp" })).status).toBe(200)
     await h.setStatus("archived", 2)
     await hidden()
+  })
+
+  it("catalog endpoints run on the read session while a cart read stays on the write connection", async () => {
+    const h = await harness()
+    // First request loads the in-memory channel table from the write connection; not a catalog read.
+    expect((await h.call("list", {})).status).toBe(200)
+    const calls: [string, unknown][] = [
+      ["list", {}],
+      ["facets", {}],
+      ["search", { q: "lam" }],
+      ["product", { slug: "desk-lamp" }],
+    ]
+    for (const [path, input] of calls) {
+      h.prepared.read = 0
+      h.prepared.write = 0
+      expect((await h.call(path, input)).status, path).toBe(200)
+      expect(h.prepared.read, path).toBeGreaterThan(0)
+      expect(h.prepared.write, path).toBe(0)
+    }
+
+    h.prepared.read = 0
+    h.prepared.write = 0
+    expect(await loadCartData(h.platform, { cartPublicId: "cart_missing" })).toBeNull()
+    expect(h.prepared.write).toBeGreaterThan(0)
+    expect(h.prepared.read).toBe(0)
   })
 })

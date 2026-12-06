@@ -1,5 +1,7 @@
+import { orders } from "@openmers/db"
 import { sql } from "drizzle-orm"
 import { type Platform, sqlStatement } from "../../../platform"
+import { allowAllScope, type CompiledScope, withScope } from "../../auth"
 
 export type OrderLineView = {
   publicId: string
@@ -43,6 +45,8 @@ export type GetOrderInput = {
   channelId: number
   /** Shop: the session customer; another customer's order reads as missing. */
   customerId?: number
+  /** Admin record-level policy; absent for the shop/guest read. */
+  scope?: CompiledScope
 }
 
 const json = (v: unknown) =>
@@ -57,19 +61,25 @@ export async function getOrder(
   input: GetOrderInput,
 ): Promise<OrderView | null> {
   const owner =
-    input.customerId === undefined ? sql`1 = 1` : sql`o."customer_id" = ${input.customerId}`
-  const scope = sql`o."public_id" = ${input.orderPublicId} AND o."channel_id" = ${input.channelId}
-    AND ${owner}`
-  const [orders = [], lines = [], payments = []] = await p.batch([
-    sqlStatement(sql`SELECT o.* FROM "orders" o WHERE ${scope}`),
+    input.customerId === undefined ? sql`1 = 1` : sql`"orders"."customer_id" = ${input.customerId}`
+  const filters = sql`"orders"."public_id" = ${input.orderPublicId}
+    AND "orders"."channel_id" = ${input.channelId} AND ${owner}`
+  const where = withScope(input.scope ?? allowAllScope(), {
+    table: orders,
+    where: filters,
+  }).where
+  const [rows = [], lines = [], payments = []] = await p.batch([
+    sqlStatement(sql`SELECT "orders".* FROM "orders" WHERE ${where ?? sql`1 = 1`}`),
     sqlStatement(sql`SELECT l."public_id", l."name", l."sku", l."quantity", l."unit_price_net",
         l."unit_price_gross", l."personalization"
-      FROM "order_lines" l JOIN "orders" o ON o."id" = l."order_id" WHERE ${scope} ORDER BY l."id"`),
+      FROM "order_lines" l JOIN "orders" ON "orders"."id" = l."order_id"
+      WHERE ${where ?? sql`1 = 1`} ORDER BY l."id"`),
     sqlStatement(sql`SELECT p."public_id", p."amount", p."currency", p."state",
         p."refunded_amount" + p."external_refunded_amount" AS "refunded"
-      FROM "payments" p JOIN "orders" o ON o."id" = p."order_id" WHERE ${scope} ORDER BY p."id"`),
+      FROM "payments" p JOIN "orders" ON "orders"."id" = p."order_id"
+      WHERE ${where ?? sql`1 = 1`} ORDER BY p."id"`),
   ])
-  const o = orders[0]
+  const o = rows[0]
   if (!o) return null
   return {
     publicId: String(o.public_id),

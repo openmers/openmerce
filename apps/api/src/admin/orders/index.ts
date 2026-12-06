@@ -2,12 +2,14 @@ import { cancelOrder, getOrder, listOrders, transitionOrder } from "@openmers/co
 import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
 import { orderSummary, orderView } from "../../shop/orders/view"
+import { adminScope } from "../accessScope"
 import { adminCtx } from "../commerceCtx"
 
 const list = base.admin.orders.list.handler(async ({ input, context }) => {
   const page = await listOrders(context.platform, {
     channelId: context.ctx.channel.id,
     ...input,
+    scope: await adminScope(context, "orders"),
   })
   return { items: page.items.map(orderSummary), nextCursor: page.nextCursor }
 })
@@ -16,6 +18,7 @@ const get = base.admin.orders.get.handler(async ({ input, context }) => {
   const order = await getOrder(context.platform, {
     orderPublicId: input.id,
     channelId: context.ctx.channel.id,
+    scope: await adminScope(context, "orders"),
   })
   if (!order) throw new ORPCError("NOT_FOUND")
   return { order: orderView(order) }

@@ -1,10 +1,17 @@
 import { products, productTranslations } from "@openmers/db"
 import { and, desc, eq, inArray, isNull, lt, or, type SQL } from "drizzle-orm"
 import type { Db } from "../../../../platform"
+import { allowAllScope, type CompiledScope, withScope } from "../../../auth"
 import type { CatalogCtx, ProductStatus } from "../types"
 import { decodeProductCursor, encodeProductCursor } from "./cursor"
 
-export type ListProductsInput = { cursor?: string; limit?: number; status?: ProductStatus }
+export type ListProductsInput = {
+  cursor?: string
+  limit?: number
+  status?: ProductStatus
+  /** Admin record-level policy; absent means a worker/system query without a policy. */
+  scope?: CompiledScope
+}
 
 export type ProductListItem = {
   publicId: string
@@ -39,6 +46,10 @@ export function listProductsQuery(db: Db, input: ListProductsInput = {}) {
     )
     filters.push(or(older, tie) as SQL)
   }
+  const scoped = withScope(input.scope ?? allowAllScope(), {
+    table: products,
+    where: and(...filters),
+  })
   return db
     .select({
       id: products.id,
@@ -49,7 +60,7 @@ export function listProductsQuery(db: Db, input: ListProductsInput = {}) {
       updatedAt: products.updatedAt,
     })
     .from(products)
-    .where(and(...filters))
+    .where(scoped.where)
     .orderBy(desc(products.updatedAt), desc(products.publicId))
     .limit(productPageSize(input.limit) + 1)
 }

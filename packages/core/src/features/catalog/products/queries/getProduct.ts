@@ -13,6 +13,7 @@ import {
   variantOptionValues,
 } from "@openmers/db"
 import { and, eq, inArray, isNull } from "drizzle-orm"
+import { allowAllScope, type CompiledScope, withScope } from "../../../auth"
 import type { CatalogCtx, ProductStatus } from "../types"
 
 export type ProductTranslationDetail = {
@@ -79,15 +80,14 @@ function pickName(rows: ReadonlyArray<{ lang: string; name: string }>, lang: str
 export async function getProduct(
   ctx: Pick<CatalogCtx, "platform" | "lang">,
   publicId: string,
+  scope?: CompiledScope,
 ): Promise<ProductDetail | null> {
   const db = ctx.platform.db
-  const row = (
-    await db
-      .select()
-      .from(products)
-      .where(and(eq(products.publicId, publicId), isNull(products.deletedAt)))
-      .limit(1)
-  )[0]
+  const where = withScope(scope ?? allowAllScope(), {
+    table: products,
+    where: and(eq(products.publicId, publicId), isNull(products.deletedAt)),
+  }).where
+  const row = (await db.select().from(products).where(where).limit(1))[0]
   if (!row) return null
 
   const translations = await db

@@ -1,7 +1,59 @@
 import { listOrdersQuery, runMaintenanceOnce } from "@openmers/core"
-import { assertNoFullScan } from "@openmers/test-utils"
+import { assertNoFullScan, createAdminUser } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
-import { admin, commerceHarness, guestPurchase, NOW } from "../../shop/checkout/testHarness"
+import {
+  admin,
+  commerceHarness,
+  guestPurchase,
+  type Harness,
+  NOW,
+} from "../../shop/checkout/testHarness"
+
+let adminSeq = 0
+let policySeq = 0
+
+/** A second admin (setup already created the owner) with one role and no record-level policy yet. */
+async function addAdmin(h: Harness, permissions: string[]) {
+  const code = `scope_role_${++adminSeq}`
+  const email = `scope-${adminSeq}@example.com`
+  const password = "scope-password-123"
+  const created = await createAdminUser(h.sqlite.write, {
+    email,
+    password,
+    role: { code, permissions },
+    now: NOW,
+  })
+  const roleId = h.one<number>("SELECT id FROM roles WHERE code = ?", code)
+  return { id: created.id, roleId, email, password }
+}
+
+function insertPolicy(
+  h: Harness,
+  target: { adminId?: number; roleId?: number },
+  resource: string,
+  condition: unknown,
+  active = 1,
+) {
+  h.run(
+    `INSERT INTO access_policies
+       (public_id, name, role_id, admin_id, resource, condition, active, created_at, updated_at)
+     VALUES (?, 'test', ?, ?, ?, ?, ?, ?, ?)`,
+    `pol_${String(++policySeq).padStart(10, "0")}`,
+    target.roleId ?? null,
+    target.adminId ?? null,
+    resource,
+    JSON.stringify(condition),
+    active,
+    NOW,
+    NOW,
+  )
+}
+
+async function login(h: Harness, email: string, password: string) {
+  const c = h.client()
+  expect((await c.call("admin/auth/login", { email, password })).status).toBe(200)
+  return c
+}
 
 const closers: (() => void)[] = []
 afterEach(() => {
@@ -75,5 +127,63 @@ describe("admin orders and payments", () => {
     ]) {
       assertNoFullScan(h.sqlite.write, listOrdersQuery(input))
     }
+  })
+})
+
+describe("admin order access policies", () => {
+  it("a restricted admin sees only in-scope orders in list, detail and cursor pages", async () => {
+    const h = await commerceHarness(closers)
+    const owner = await admin(h)
+    const orders: { id: string }[] = []
+    for (const email of ["a@example.com", "b@example.com", "c@example.com", "d@example.com"]) {
+      orders.push((await guestPurchase(h, 1, email)).order)
+    }
+    const restricted = await addAdmin(h, ["orders:read"])
+    for (const order of orders.slice(0, 2)) {
+      h.run("UPDATE orders SET assigned_admin_id = ? WHERE public_id = ?", restricted.id, order.id)
+    }
+    insertPolicy(h, { adminId: restricted.id }, "orders", { assigned_to: restricted.id })
+    const rc = await login(h, restricted.email, restricted.password)
+
+    const first = await rc.call("admin/orders/list", { limit: 1 })
+    expect(first.status).toBe(200)
+    expect(first.json.items).toHaveLength(1)
+    expect(first.json.nextCursor).not.toBeNull()
+    const second = await rc.call("admin/orders/list", {
+      limit: 1,
+      cursor: first.json.nextCursor,
+    })
+    const visible = [...first.json.items, ...second.json.items].map((o: { id: string }) => o.id)
+    expect(visible.sort()).toEqual(
+      orders
+        .slice(0, 2)
+        .map((o) => o.id)
+        .sort(),
+    )
+    expect(second.json.nextCursor).toBeNull()
+
+    expect((await rc.call("admin/orders/get", { id: orders[0]?.id })).status).toBe(200)
+    expect((await rc.call("admin/orders/get", { id: orders[2]?.id })).status).toBe(404)
+    expect((await owner.call("admin/orders/list", { limit: 100 })).json.items).toHaveLength(4)
+  })
+
+  it("ANDs two policies and fails closed when a stored condition is malformed", async () => {
+    const h = await commerceHarness(closers)
+    await admin(h)
+    const { order } = await guestPurchase(h)
+    const both = await addAdmin(h, ["orders:read"])
+    h.run("UPDATE orders SET assigned_admin_id = ? WHERE public_id = ?", both.id, order.id)
+    insertPolicy(h, { adminId: both.id }, "orders", { assigned_to: both.id })
+    insertPolicy(h, { roleId: both.roleId }, "orders", { channel_id: 999 })
+    const bothClient = await login(h, both.email, both.password)
+    expect((await bothClient.call("admin/orders/list", { limit: 100 })).json.items).toEqual([])
+    expect((await bothClient.call("admin/orders/get", { id: order.id })).status).toBe(404)
+
+    const broken = await addAdmin(h, ["orders:read"])
+    h.run("UPDATE orders SET assigned_admin_id = ? WHERE public_id = ?", broken.id, order.id)
+    insertPolicy(h, { adminId: broken.id }, "orders", { email: "a@b.c" })
+    const brokenClient = await login(h, broken.email, broken.password)
+    expect((await brokenClient.call("admin/orders/list", { limit: 100 })).json.items).toEqual([])
+    expect((await brokenClient.call("admin/orders/get", { id: order.id })).status).toBe(404)
   })
 })

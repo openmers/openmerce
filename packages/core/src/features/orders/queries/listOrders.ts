@@ -1,5 +1,7 @@
+import { orders } from "@openmers/db"
 import { sql } from "drizzle-orm"
 import { type AtomicStatement, type Platform, sqlStatement } from "../../../platform"
+import { allowAllScope, type CompiledScope, withScope } from "../../auth"
 import { OrderError, type OrderState } from "../types"
 
 export type OrderSummary = {
@@ -22,6 +24,8 @@ export type ListOrdersInput = {
   personalized?: boolean
   cursor?: string
   limit?: number
+  /** Admin record-level policy; absent means an unrestricted shop/owner query. */
+  scope?: CompiledScope
 }
 
 export const ORDER_PAGE_MAX = 100
@@ -67,9 +71,11 @@ export function listOrdersQuery(input: ListOrdersInput): AtomicStatement {
     const [at, id] = decode(input.cursor)
     where.push(sql`("placed_at" < ${at} OR ("placed_at" = ${at} AND "id" < ${id}))`)
   }
+  const filters = sql.join(where, sql` AND `)
+  const scoped = withScope(input.scope ?? allowAllScope(), { table: orders, where: filters })
   return sqlStatement(sql`SELECT "id", "public_id", "number", "state", "payment_status",
       "fulfillment_status", "currency", "total_gross", "has_personalization", "placed_at"
-    FROM "orders" WHERE ${sql.join(where, sql` AND `)}
+    FROM "orders" WHERE ${scoped.where ?? sql`1 = 1`}
     ORDER BY "placed_at" DESC, "id" DESC LIMIT ${limit + 1}`)
 }
 

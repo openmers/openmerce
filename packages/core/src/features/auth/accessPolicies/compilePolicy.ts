@@ -18,7 +18,12 @@ export const MAX_LIST_VALUES = 100
  */
 export type CompiledScope =
   | { kind: "allowAll" }
-  | { kind: "deny"; resource: PolicyResource; where: SQL; reason: "empty_condition" }
+  | {
+      kind: "deny"
+      resource: PolicyResource
+      where: SQL
+      reason: "empty_condition" | "invalid_condition"
+    }
   | { kind: "condition"; resource: PolicyResource; where: SQL; fields: readonly string[] }
 
 /** Explicit allow-all for "no policy configured"; the only way to get an unrestricted scope. */

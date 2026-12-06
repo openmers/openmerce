@@ -2,10 +2,12 @@ import node from "@astrojs/node"
 import tailwindcss from "@tailwindcss/vite"
 import { defineConfig } from "astro/config"
 
-// Server-rendered storefront; no client JavaScript is needed to browse.
+// Server-rendered storefront; no client JavaScript is needed to browse. The API's Node entry mounts
+// this handler in the same process (`07-isletme/01-self-host`), so middleware mode is used: the
+// standalone adapter would start a second listener on import.
 export default defineConfig({
   output: "server",
-  adapter: node({ mode: "standalone" }),
+  adapter: node({ mode: "middleware" }),
   server: { port: 4321 },
   vite: { plugins: [tailwindcss()] },
 })

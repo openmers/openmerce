@@ -1,5 +1,6 @@
 import { useStore } from "@nanostores/react"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { adminHref } from "../../lib/basePath"
 import { $channel } from "../../lib/channel"
 import { type AdminMessage, listenBridge, sendBridge, withEmbedded } from "../../lib/hostBridge"
 import { $agentChanges } from "./agentChanges"
@@ -72,13 +73,13 @@ export function AdminTab({ initialPath }: { initialPath: string }) {
         onGo={go}
         onReload={reload}
         onBack={() => frame.current?.contentWindow?.history.back()}
-        openHref={path}
+        openHref={adminHref(path)}
       />
       <iframe
         key={load.key}
         ref={frame}
         title="Admin screen"
-        src={withEmbedded(load.src)}
+        src={withEmbedded(adminHref(load.src))}
         className="w-full flex-1 border-0"
       />
     </div>

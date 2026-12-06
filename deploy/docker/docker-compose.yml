@@ -2,6 +2,8 @@ services:
   openmers:
     image: ghcr.io/openmers/openmers:latest
     restart: unless-stopped
+    # Image defaults already serve all three from one process:
+    # OPENMERS_ADMIN_DIR=/app/admin, OPENMERS_STOREFRONT_DIR=/app/storefront, OPENMERS_API_ORIGIN=http://127.0.0.1:3000
     env_file: .env # OPENMERS_AUTH_SECRET, OPENMERS_KEK, LITESTREAM_REPLICA_URL, LITESTREAM_* anahtarları
     volumes:
       - openmers-data:/data

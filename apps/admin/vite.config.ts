@@ -8,6 +8,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, import.meta.dirname, "OPENMERS_")
   return {
     root: import.meta.dirname,
+    // The self-host Node entry serves the SPA under `/admin`; assets and the router share this base.
+    base: "/admin/",
     plugins: [tanstackRouter({ target: "react", autoCodeSplitting: true }), tailwindcss(), react()],
     server: {
       proxy: {

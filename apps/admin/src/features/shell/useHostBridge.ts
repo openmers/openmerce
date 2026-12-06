@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useLocation, useRouter } from "@tanstack/react-router"
 import { useEffect } from "react"
+import { stripAdminBase } from "../../lib/basePath"
 import {
   type HostMessage,
   listenBridge,
@@ -34,7 +35,10 @@ export function useHostBridge(enabled: boolean) {
 
   useEffect(() => {
     if (enabled && window.parent !== window) {
-      sendBridge(window.parent, { type: "routeChanged", path: withoutEmbedded(href) })
+      sendBridge(window.parent, {
+        type: "routeChanged",
+        path: stripAdminBase(withoutEmbedded(href)),
+      })
     }
   }, [enabled, href])
 }

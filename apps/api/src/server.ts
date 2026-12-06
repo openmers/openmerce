@@ -1,5 +1,6 @@
 import { lookup } from "node:dns/promises"
-import { serve } from "@hono/node-server"
+import { createServer } from "node:http"
+import { getRequestListener } from "@hono/node-server"
 import {
   catalogIndexHandlers,
   createChannelRegistry,
@@ -16,6 +17,7 @@ import { createNodePlatform } from "./platform/node"
 import { applyPendingMigrations } from "./platform/node/migrate"
 import { createPinnedWebhookFetch } from "./platform/node/pinnedFetch"
 import { openNodeSqlite } from "./platform/node/sqlite"
+import { createStaticSites } from "./platform/node/staticSites"
 import { storageFromEnv } from "./platform/node/storage"
 import { createPoller } from "./worker/poller"
 
@@ -63,24 +65,37 @@ const channels = createChannelRegistry({
   checkEveryMs: 30_000,
 })
 
+// One process serves API + admin + storefront (self-host, roadmap 7 item 55). API prefixes stay
+// with Hono; site paths are answered from the build directories, which the image sets. Without
+// either directory the Node entry stays API-only (`--worker`, tests, or sites served elsewhere).
+const app = createApp({
+  platform,
+  channels,
+  commerce,
+  authSecret: env.OPENMERS_AUTH_SECRET,
+  publicUrl: env.OPENMERS_PUBLIC_URL,
+  localStorage: local,
+  agent: agentRuntimeFromEnv(env),
+  webhookAllowPrivate: env.OPENMERS_WEBHOOK_ALLOW_PRIVATE,
+})
+const sites = createStaticSites({
+  adminDir: env.OPENMERS_ADMIN_DIR,
+  storefrontDir: env.OPENMERS_STOREFRONT_DIR,
+})
+const apiListener = getRequestListener(app.fetch)
 const server = workerOnly
   ? undefined
-  : serve(
-      {
-        fetch: createApp({
-          platform,
-          channels,
-          commerce,
-          authSecret: env.OPENMERS_AUTH_SECRET,
-          publicUrl: env.OPENMERS_PUBLIC_URL,
-          localStorage: local,
-          agent: agentRuntimeFromEnv(env),
-          webhookAllowPrivate: env.OPENMERS_WEBHOOK_ALLOW_PRIVATE,
-        }).fetch,
-        port: env.PORT,
-      },
-      (info) => console.log(`openmers api http://localhost:${info.port}`),
-    )
+  : createServer((incoming, outgoing) => {
+      if (sites?.handles(incoming.url ?? "/")) {
+        void sites.handle(incoming, outgoing).catch((error) => {
+          console.error("statik site hatası:", error)
+          if (!outgoing.headersSent) outgoing.writeHead(500)
+          outgoing.end()
+        })
+        return
+      }
+      void apiListener(incoming, outgoing)
+    }).listen(env.PORT, () => console.log(`openmers api http://localhost:${env.PORT}`))
 
 if (workerOnly) console.log("openmers iş tüketicisi (--worker)")
 

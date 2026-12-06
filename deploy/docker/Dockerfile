@@ -11,13 +11,15 @@ COPY . .
 RUN pnpm install --frozen-lockfile \
  && pnpm --filter @openmers/api-app --filter @openmers/storefront-app --filter @openmers/admin-app build
 
-# The API bundle keeps better-sqlite3 (native), undici (CommonJS, pinned webhook fetch) and @hono/node-server external, so the runtime image
-# installs only those packages. better-sqlite3 ships prebuilt binaries for linux; no compiler needed.
+# The API bundle keeps better-sqlite3 (native), undici (CommonJS, pinned webhook fetch) and @hono/node-server external; the
+# storefront server bundle keeps @orpc/client and zod external. The runtime image installs those packages. better-sqlite3
+# ships prebuilt binaries for linux; no compiler needed.
 FROM node:22-slim AS deps
 WORKDIR /deps
 RUN npm init -y >/dev/null \
  && npm install --omit=dev --ignore-scripts --no-audit --no-fund \
-      better-sqlite3@13.1.1 @hono/node-server@2.1.8 hono@4.13.18 undici@8.12.4
+      better-sqlite3@13.1.1 @hono/node-server@2.1.8 hono@4.13.18 undici@8.12.4 \
+      @orpc/client@2.0.0-beta.50 zod@4.6.7
 
 FROM node:22-slim
 COPY --from=litestream/litestream:0.3 /usr/local/bin/litestream /usr/local/bin/litestream
@@ -36,6 +38,9 @@ ENV NODE_ENV=production \
     OPENMERS_DB=/data/openmers.sqlite \
     OPENMERS_MIGRATIONS_DIR=/app/migrations \
     OPENMERS_STORAGE_DIR=/data/uploads \
+    OPENMERS_ADMIN_DIR=/app/admin \
+    OPENMERS_STOREFRONT_DIR=/app/storefront \
+    OPENMERS_API_ORIGIN=http://127.0.0.1:3000 \
     PORT=3000
 VOLUME /data
 EXPOSE 3000

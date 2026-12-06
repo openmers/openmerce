@@ -17,6 +17,10 @@ export const envSchema = z.object({
     .min(32, "OPENMERS_AUTH_SECRET en az 32 karakter olmalı (ör. `openssl rand -base64 32`)"),
   /** Public origin of the API (e.g. `https://shop.example.com`), Better Auth `baseURL`; unset = inferred per request. */
   OPENMERS_PUBLIC_URL: z.string().url().optional(),
+  /** Admin SPA build directory (Vite `dist`); unset = `/admin` is not served by the Node entry. */
+  OPENMERS_ADMIN_DIR: z.string().min(1).optional(),
+  /** Storefront build directory (`@astrojs/node` `dist`); unset = the storefront is not served. */
+  OPENMERS_STOREFRONT_DIR: z.string().min(1).optional(),
   OPENMERS_KEK: z
     .string()
     .min(32, "OPENMERS_KEK en az 32 karakter olmalı (ör. `openssl rand -base64 32`)")

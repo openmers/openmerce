@@ -21,4 +21,26 @@ describe("readEnv", () => {
   it("still rejects a missing required value", () => {
     expect(() => readEnv({ OPENMERS_DB: "x", OPENMERS_AUTH_SECRET: "" })).toThrow(EnvError)
   })
+
+  it("leaves the static site directories disabled unless set", () => {
+    const env = readEnv({
+      OPENMERS_DB: "data/dev.sqlite",
+      OPENMERS_AUTH_SECRET: SECRET,
+      OPENMERS_ADMIN_DIR: "",
+      OPENMERS_STOREFRONT_DIR: "",
+    })
+    expect(env.OPENMERS_ADMIN_DIR).toBeUndefined()
+    expect(env.OPENMERS_STOREFRONT_DIR).toBeUndefined()
+  })
+
+  it("reads the admin and storefront build directories", () => {
+    const env = readEnv({
+      OPENMERS_DB: "data/dev.sqlite",
+      OPENMERS_AUTH_SECRET: SECRET,
+      OPENMERS_ADMIN_DIR: "/app/admin",
+      OPENMERS_STOREFRONT_DIR: "/app/storefront",
+    })
+    expect(env.OPENMERS_ADMIN_DIR).toBe("/app/admin")
+    expect(env.OPENMERS_STOREFRONT_DIR).toBe("/app/storefront")
+  })
 })

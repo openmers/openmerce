@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query"
 import { createRouter, type RouterHistory } from "@tanstack/react-router"
+import { ADMIN_BASE } from "./lib/basePath"
 import { routeTree } from "./routeTree.gen"
 
 export function createQueryClient() {
@@ -8,7 +9,14 @@ export function createQueryClient() {
 }
 
 export function createAppRouter(queryClient: QueryClient, history?: RouterHistory) {
-  return createRouter({ routeTree, context: { queryClient }, history, defaultPreload: "intent" })
+  return createRouter({
+    routeTree,
+    // Follows Vite `base` ("/admin/" in the self-host build, "/" under Vitest).
+    basepath: ADMIN_BASE || "/",
+    context: { queryClient },
+    history,
+    defaultPreload: "intent",
+  })
 }
 
 declare module "@tanstack/react-router" {

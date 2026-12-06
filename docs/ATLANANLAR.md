@@ -23,7 +23,7 @@ Her çalışma sonunda buraya eklenir: ne atlandı, ne doğrulanmadı, hangi kar
 | İYS API'si | 05-ticaret/11-musteriler.md | Doğrulanmadı |
 | Referans platform olay listesi ve modüller arası bağlar | 05-ticaret/11-musteriler.md | Okunan sayfalarda yoktu, kendi tasarımımız |
 | Müşteri modülü sınırları (20 adres, 20 akıllı grup, 12 koşul, 50 ticari grup) | 05-ticaret/11-musteriler.md | Ölçümsüz varsayılan |
-| Self-host tek süreç düzeni: Dockerfile/compose gerçekten tek imajda API + storefront + `/admin` sunuyor mu | 08-isletme/01-self-host.md | Ölçüldü 2026-12-07: imaj açılışta çöküyordu (düzeltildi); `/admin` ve storefront imajda sunulmuyor (açık, brif W) |
+| Self-host tek süreç düzeni: Dockerfile/compose gerçekten tek imajda API + storefront + `/admin` sunuyor mu | 08-isletme/01-self-host.md | Ölçüldü 2026-12-07: imaj açılışta çöküyordu (düzeltildi); `/admin` ve storefront tek süreçte sunuluyor (düzeltildi, `staticSites.ts`); Litestream dosya hedefiyle sınandı, S3 ve geri yükleme sınanmadı |
 
 ## Kullanıcıda bekleyen kararlar
 

@@ -13,7 +13,8 @@ import {
 } from "./statements"
 import { auditActorOf, type CatalogCtx, type UpdateProductInput } from "./types"
 
-const PATCH_FIELDS = [
+/** Patch fields of a product write; the import path reuses the list to hash the same content. */
+export const PRODUCT_PATCH_FIELDS = [
   "status",
   "robots",
   "personalization",
@@ -27,7 +28,7 @@ const PATCH_FIELDS = [
 function productPatch(input: UpdateProductInput["patch"]): Partial<typeof products.$inferInsert> {
   const patch: Partial<typeof products.$inferInsert> = {}
   const target = patch as Record<string, unknown>
-  for (const field of PATCH_FIELDS) {
+  for (const field of PRODUCT_PATCH_FIELDS) {
     const value = input[field]
     if (value !== undefined) target[field] = value
   }

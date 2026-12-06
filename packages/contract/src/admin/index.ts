@@ -114,6 +114,7 @@ export {
   adminProductsGet,
   adminProductsList,
   adminProductsUpdate,
+  adminProductsUpsertMany,
   adminVariantsCreate,
   adminVariantsRemove,
   adminVariantsUpdate,

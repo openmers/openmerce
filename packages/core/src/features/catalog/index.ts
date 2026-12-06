@@ -1,4 +1,10 @@
 export { catalogEvents, PRODUCT_CHANGED } from "./events"
+export {
+  type ProductUpsertResult,
+  type ProductUpsertStatus,
+  UPSERT_MAX_ENTRIES,
+  upsertMany,
+} from "./import/upsertMany"
 export { assertHasVariant } from "./products/assertHasVariant"
 export { assertOptionCombinations } from "./products/assertOptionCombinations"
 export { createProduct } from "./products/createProduct"

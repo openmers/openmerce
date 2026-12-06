@@ -1,3 +1,4 @@
+import { z } from "zod"
 import { adminProcedure } from "../shared/adminProcedure"
 import { agentTool } from "../shared/agentTool"
 import { bulkInput, bulkResults } from "../shared/bulk"
@@ -27,3 +28,25 @@ export const adminProductsDeleteMany = adminProcedure("products:delete")
   )
   .input(bulkInput(productRefSchema))
   .output(bulkResults(writeResultSchema))
+
+/** One upsert entry's value: what happened and which product it hit. */
+export const productUpsertResultSchema = z.object({
+  status: z.enum(["created", "updated", "unchanged"]),
+  publicId: z.string(),
+  version: z.number().int(),
+})
+
+/**
+ * `admin.products.upsertMany`: up to 500 idempotent upserts keyed by the first variant's SKU; an
+ * unchanged entry writes nothing, so the same import can run twice.
+ */
+export const adminProductsUpsertMany = adminProcedure("products:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary:
+        "Upsert up to 500 products by primary variant SKU; per-entry created/updated/unchanged results.",
+    }),
+  )
+  .input(bulkInput(productCreateInputSchema))
+  .output(bulkResults(productUpsertResultSchema))

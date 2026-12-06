@@ -10,6 +10,12 @@ export function enforceDraft(
 ): { input: unknown } | { error: "DRAFT_ONLY" } {
   const args = (input ?? {}) as Json
   if (name === "products_create") return { input: { ...args, status: "draft" } }
+  if (name === "products_upsertMany") {
+    // Forcing `draft` would unpublish an existing live product; a new one is a draft by default.
+    const items = Array.isArray(args.items) ? (args.items as Json[]) : []
+    if (items.some((item) => item.status === "active")) return { error: "DRAFT_ONLY" }
+    return { input }
+  }
   if (name === "products_createMany") {
     const items = Array.isArray(args.items) ? (args.items as Json[]) : []
     return { input: { ...args, items: items.map((item) => ({ ...item, status: "draft" })) } }

@@ -45,6 +45,7 @@ describe("agent tool registry", () => {
       "products_get",
       "products_list",
       "products_update",
+      "products_upsertMany",
       "products_variants_create",
       "products_variants_remove",
       "products_variants_update",
@@ -62,7 +63,7 @@ describe("agent tool registry", () => {
       "themes_saveDraftSettings",
       "themes_state",
     ])
-    expect(tools.filter((t) => t.risk === "write")).toHaveLength(17)
+    expect(tools.filter((t) => t.risk === "write")).toHaveLength(18)
     const risky = (risk: string) => tools.filter((t) => t.risk === risk).map((t) => t.name)
     expect({ destructive: risky("destructive"), money: risky("money") }).toEqual({
       destructive: [

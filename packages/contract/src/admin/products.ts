@@ -2,7 +2,11 @@ import { z } from "zod"
 import { adminProcedure } from "../shared/adminProcedure"
 import { agentTool } from "../shared/agentTool"
 import { cursorInputSchema, pageSchema } from "../shared/pagination"
-import { adminProductsCreateMany, adminProductsDeleteMany } from "./productBulk"
+import {
+  adminProductsCreateMany,
+  adminProductsDeleteMany,
+  adminProductsUpsertMany,
+} from "./productBulk"
 import {
   productCreateInputSchema,
   productRefSchema,
@@ -119,7 +123,7 @@ export const adminProductsDelete = adminProcedure("products:delete")
   .input(productRefSchema)
   .output(writeResultSchema)
 
-export { adminProductsCreateMany, adminProductsDeleteMany }
+export { adminProductsCreateMany, adminProductsDeleteMany, adminProductsUpsertMany }
 
 export const adminVariantsCreate = adminProcedure("products:write")
   .meta(agentTool({ risk: "write", summary: "Add a variant to a product." }))
@@ -154,6 +158,7 @@ export const adminProducts = {
   get: adminProductsGet,
   create: adminProductsCreate,
   createMany: adminProductsCreateMany,
+  upsertMany: adminProductsUpsertMany,
   update: adminProductsUpdate,
   delete: adminProductsDelete,
   deleteMany: adminProductsDeleteMany,

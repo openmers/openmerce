@@ -35,6 +35,7 @@ describe("agent parity", () => {
 
   it("bulk and removal tools carry the risky flags", () => {
     expect(getAgentTool(admin.products.createMany as never)).toMatchObject({ risk: "write" })
+    expect(getAgentTool(admin.products.upsertMany as never)).toMatchObject({ risk: "write" })
     expect(getAgentTool(admin.products.deleteMany as never)).toMatchObject({ risk: "destructive" })
     expect(getAgentTool(admin.products.variants.remove as never)).toMatchObject({
       risk: "destructive",

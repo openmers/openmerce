@@ -1,6 +1,8 @@
 import { auditAnchors, auditLog } from "@openmers/db"
 import { and, asc, desc, eq, gte, isNotNull, lte } from "drizzle-orm"
-import type { Db, Platform } from "../../platform"
+import type { Db, Platform, Storage } from "../../platform"
+import type { AuditArchive } from "./archive"
+import { archiveMonthKeys, descriptorMatches, findArchiveContent } from "./archiveProof"
 import { canonicalJson } from "./chain"
 
 /**
@@ -27,6 +29,10 @@ export type VerifyAnchorsInput = {
   /** Inclusive `seq` bounds over `last_seq`. */
   from?: number
   to?: number
+  /** Storage holding monthly archives; an anchor inside a pruned range is checked there. */
+  storage?: Storage
+  /** Archive descriptors from the archive job; when given, SHA-256 and header must match too. */
+  archives?: readonly AuditArchive[]
 }
 
 export type VerifyAnchorsResult = {
@@ -160,12 +166,34 @@ export async function writeAnchor(
   return { status: row.signature === signature ? "written" : "exists", anchor: row }
 }
 
+/** Archived row hash for an anchor whose row was pruned; `found` means an archive covers its seq. */
+async function archivedAnchorHash(
+  input: VerifyAnchorsInput,
+  anchor: AnchorRow,
+): Promise<{ found: boolean; rowHash?: string }> {
+  if (input.storage === undefined) return { found: false }
+  const keys =
+    input.archives && input.archives.length > 0
+      ? input.archives.map((archive) => archive.key)
+      : archiveMonthKeys(anchor.day)
+
+  const found = await findArchiveContent(input.storage, keys, (content, key) => {
+    if (!descriptorMatches(input.archives, key, content)) return false
+    return content.header.firstSeq <= anchor.lastSeq && anchor.lastSeq <= content.header.lastSeq
+  })
+  if (!found) return { found: false }
+  const row = found.content.rows.find((entry) => entry.seq === anchor.lastSeq)
+  return { found: true, rowHash: row?.rowHash }
+}
+
 /**
  * Recomputes every anchor whose `last_seq` falls in the range:
  * - a wrong HMAC is a forged anchor (someone with database write access, but not the KEK);
  * - a chain whose last sealed seq is below an anchor's seq means the tail was deleted;
  * - a different row hash at the anchored seq means rows were rewritten and re-sealed
- *   (SHA-256 alone cannot stop that; the anchor can).
+ *   (SHA-256 alone cannot stop that; the anchor can);
+ * - an anchor whose row was pruned is compared with the row hash stored in its archive, so a
+ *   changed hash is still caught while a correctly archived row is not reported as missing.
  */
 export async function verifyAnchors(
   db: Db,
@@ -206,7 +234,13 @@ export async function verifyAnchors(
       .from(auditLog)
       .where(and(eq(auditLog.seq, anchor.lastSeq), isNotNull(auditLog.rowHash)))
       .limit(1)
-    if (row === undefined || row.rowHash === null) return fail("missing-row")
+    if (row === undefined || row.rowHash === null) {
+      const archived = await archivedAnchorHash(input, anchor)
+      if (!archived.found || archived.rowHash === undefined) return fail("missing-row")
+      if (archived.rowHash !== anchor.lastHash) return fail("changed-hash")
+      checked += 1
+      continue
+    }
     if (row.rowHash !== anchor.lastHash) return fail("changed-hash")
     checked += 1
   }

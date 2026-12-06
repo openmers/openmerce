@@ -1,4 +1,11 @@
-import { sealAuditLog, writeAnchor } from "../features/audit"
+import {
+  type AuditArchive,
+  archiveExpiredAudit,
+  DEFAULT_AUDIT_RETENTION_DAYS,
+  retainExpiredAudit,
+  sealAuditLog,
+  writeAnchor,
+} from "../features/audit"
 import { reconcileJob, sweepExpired } from "../features/checkout"
 import { purgeExpired } from "../features/idempotency"
 import { sweepCartUploads, sweepPending } from "../features/media"
@@ -7,6 +14,7 @@ import { OUTBOX_LIMITS, type OutboxLimits } from "../features/outbox/types"
 import type { PaymentRegistry } from "../features/payments"
 import { claimRun } from "../features/scheduled"
 import { finishRun } from "../features/scheduled/queries/finishRun"
+import { getSettings, resolveSetting } from "../features/settings"
 import type { Platform } from "../platform"
 
 /** 04-olaylar-isler-outbox "5 min sweep": the period key is also 5 minutes. */
@@ -19,6 +27,8 @@ export const MAINTENANCE_TASKS = {
   sweepPendingMedia: "media.sweep_pending",
   sweepCartUploads: "media.sweep_cart_uploads",
   sealAudit: "audit.seal",
+  archiveAudit: "audit.archive",
+  retainAudit: "audit.retain",
 } as const
 
 /** Checkout jobs (05-sepet §4, §6); they run only when a payment registry is given. */
@@ -54,8 +64,9 @@ function describeError(error: unknown): string {
 
 /**
  * Sweep jobs: requeue stuck `sending` rows, delete old `sent` rows, delete expired
- * idempotency keys, stale uploads and abandoned cart images; seal the audit chain and write the
- * daily anchor; with a payment registry also the manual-method checkout sweep and
+ * idempotency keys, stale uploads and abandoned cart images; seal the audit chain, write the
+ * daily anchor, archive sealed rows older than `audit.retention_days` and prune only what the
+ * archives proved; with a payment registry also the manual-method checkout sweep and
  * reconciliation. Each job runs **once per period** via `claimRun`; even if two
  * consumers trigger at the same time only one takes the row. One job's failure does not stop the others.
  */
@@ -104,12 +115,30 @@ export async function runMaintenanceOnce(
     return sealed
   })
 
+  // Archive then retention: the delete step receives only the archives this run produced (and
+  // re-read); a failed archive leaves `archives` empty, so retention deletes nothing.
+  let archives: AuditArchive[] = []
+  const archive = await run(MAINTENANCE_TASKS.archiveAudit, async () => {
+    const settings = await getSettings(platform.db, [{ scope: "global", scopeId: 0 }])
+    const days = resolveSetting("audit.retention_days", settings, null)
+    const retentionDays = typeof days === "number" ? days : DEFAULT_AUDIT_RETENTION_DAYS
+    archives = await archiveExpiredAudit(platform, { now: input.now, retentionDays })
+    return archives.length
+  })
+  const retain = await run(MAINTENANCE_TASKS.retainAudit, async () => {
+    if (archive.error !== undefined) throw new Error(`archive failed: ${archive.error}`)
+    const result = await retainExpiredAudit(platform, { archives })
+    return result.deleted
+  })
+
   const media = { platform, now: input.now }
   const tasks: MaintenanceResult["tasks"] = {
     requeueStuck: requeue,
     purgeSent: sent,
     purgeIdempotency: idempotency,
     sealAudit: seal,
+    archiveAudit: archive,
+    retainAudit: retain,
     sweepPendingMedia: await run(MAINTENANCE_TASKS.sweepPendingMedia, () => sweepPending(media)),
     sweepCartUploads: await run(MAINTENANCE_TASKS.sweepCartUploads, () => sweepCartUploads(media)),
   }

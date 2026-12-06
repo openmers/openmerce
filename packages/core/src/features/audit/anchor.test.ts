@@ -3,12 +3,17 @@ import { describeOnTargets } from "@openmers/test-utils"
 import { asc, eq } from "drizzle-orm"
 import { expect, it } from "vitest"
 import { sqlitePlatform } from "../__testing__/sqlitePlatform"
-import { anchorDay, verifyAnchors, writeAnchor } from "./anchor"
+import { anchorDay, anchorSignature, verifyAnchors, writeAnchor } from "./anchor"
+import { archiveExpiredAudit } from "./archive"
 import { auditStatement } from "./auditStatement"
 import { auditRowHash } from "./chain"
+import { retainExpiredAudit } from "./retention"
 import { verifyChain } from "./verifyChain"
 
 const NOW = 1_700_000_000_000
+const LATER = Date.UTC(2026, 11, 6, 12)
+const OLD = Date.UTC(2023, 0, 15, 12)
+const RECENT = Date.UTC(2026, 11, 1, 12)
 const KEK = "test-kek-0123456789abcdef0123456789abcdef"
 
 type Platform = ReturnType<typeof sqlitePlatform>
@@ -155,6 +160,60 @@ describeOnTargets("audit anchors", (getDb) => {
       ok: true,
       checked: 2,
       anchors: { ok: true, checked: 0 },
+    })
+  })
+
+  it("checks an anchor inside a pruned range against its archive", async () => {
+    const p = platform()
+    await p.atomic([
+      auditStatement(
+        p.db,
+        { publicId: "aud_old_1", actor: { type: "system" }, action: "test:old:1" },
+        OLD,
+      ),
+      auditStatement(
+        p.db,
+        { publicId: "aud_old_2", actor: { type: "system" }, action: "test:old:2" },
+        OLD + 1,
+      ),
+      auditStatement(
+        p.db,
+        { publicId: "aud_new", actor: { type: "system" }, action: "test:new" },
+        RECENT,
+      ),
+    ])
+    await reseal(p)
+
+    const [first] = await p.db.select().from(auditLog).where(eq(auditLog.seq, 1))
+    if (!first?.rowHash) throw new Error("first row was not sealed")
+    const day = anchorDay(OLD)
+    const signature = await anchorSignature(KEK, { day, lastSeq: 1, lastHash: first.rowHash })
+    await p.db.insert(auditAnchors).values({
+      day,
+      lastSeq: 1,
+      lastHash: first.rowHash,
+      signature,
+      createdAt: OLD,
+    })
+
+    const archives = await archiveExpiredAudit(p, { now: LATER })
+    await retainExpiredAudit(p, { archives })
+    expect((await p.db.select().from(auditLog)).map((row) => row.seq)).toEqual([2, 3])
+
+    await expect(verifyChain(p.db, { kek: KEK, storage: p.storage })).resolves.toMatchObject({
+      ok: true,
+      anchors: { ok: true, checked: 1 },
+    })
+
+    const changed = "f".repeat(64)
+    const changedSig = await anchorSignature(KEK, { day, lastSeq: 1, lastHash: changed })
+    await p.db
+      .update(auditAnchors)
+      .set({ lastHash: changed, signature: changedSig })
+      .where(eq(auditAnchors.day, day))
+    await expect(verifyAnchors(p.db, { kek: KEK, storage: p.storage })).resolves.toMatchObject({
+      ok: false,
+      firstBad: { day, lastSeq: 1, reason: "changed-hash" },
     })
   })
 })

@@ -1,8 +1,16 @@
 #!/usr/bin/env node
 import { pathToFileURL } from "node:url"
-import { type Db, isDemoMode, type Kek, requireKek, verifyChain } from "@openmers/core"
+import {
+  type Db,
+  isDemoMode,
+  type Kek,
+  requireKek,
+  type Storage,
+  verifyChain,
+} from "@openmers/core"
 import { envSchema } from "../platform/env"
 import { openNodeSqlite } from "../platform/node/sqlite"
+import { storageFromEnv } from "../platform/node/storage"
 
 export type AuditVerifyArgs = { from?: number; to?: number }
 
@@ -45,8 +53,9 @@ export async function runAuditVerify(
   args: AuditVerifyArgs = {},
   log: (line: string) => void = console.log,
   kek?: Kek,
+  storage?: Storage,
 ): Promise<number> {
-  const result = await verifyChain(db, { ...args, kek })
+  const result = await verifyChain(db, { ...args, kek, storage })
   const range =
     args.from === undefined && args.to === undefined
       ? ""
@@ -90,12 +99,30 @@ function kekFromEnv(): Kek | undefined {
   return isDemoMode({ secrets }) ? undefined : requireKek({ secrets })
 }
 
+/**
+ * Storage for archive proof. The CLI is not the server: unrelated required variables (the session
+ * secret) fall back to a fixed non-secret value because reading an archive never signs a URL.
+ */
+function storageFromCliEnv(): Storage | undefined {
+  const source: Record<string, string | undefined> = { ...process.env }
+  source.OPENMERS_DB ??= "cli"
+  source.OPENMERS_AUTH_SECRET ??= "openmers-cli-archive-read-000000000000"
+  const parsed = envSchema.safeParse(source)
+  if (!parsed.success) return undefined
+  try {
+    return storageFromEnv(parsed.data).storage
+  } catch {
+    return undefined
+  }
+}
+
 export async function main(
   argv: readonly string[] = process.argv.slice(2),
   log: (line: string) => void = console.log,
   error: (line: string) => void = console.error,
 ): Promise<number> {
-  // One-shot operator command: only the database path and the vault KEK are needed.
+  // One-shot operator command: only the database path and the vault KEK are required. Storage is
+  // optional: without it an unpruned chain still verifies, but a pruned head has no archive proof.
   const path = process.env.OPENMERS_DB
   if (!path) {
     error("OPENMERS_DB is not set")
@@ -104,9 +131,11 @@ export async function main(
 
   let args: AuditVerifyArgs
   let kek: Kek | undefined
+  let storage: Storage | undefined
   try {
     args = parseAuditVerifyArgs(argv)
     kek = kekFromEnv()
+    storage = storageFromCliEnv()
   } catch (cause) {
     error(cause instanceof Error ? cause.message : String(cause))
     return 2
@@ -114,7 +143,7 @@ export async function main(
 
   const sqlite = openNodeSqlite(path)
   try {
-    return await runAuditVerify(sqlite.db, args, log, kek)
+    return await runAuditVerify(sqlite.db, args, log, kek, storage)
   } finally {
     sqlite.close()
   }

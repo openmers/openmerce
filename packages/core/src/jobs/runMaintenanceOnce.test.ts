@@ -40,12 +40,14 @@ describeOnTargets("runMaintenanceOnce", (getDb) => {
       purgeSent: { ran: false, affected: 0 },
       purgeIdempotency: { ran: false, affected: 0 },
       sealAudit: { ran: false, affected: 0 },
+      archiveAudit: { ran: false, affected: 0 },
+      retainAudit: { ran: false, affected: 0 },
       sweepPendingMedia: { ran: false, affected: 0 },
       sweepCartUploads: { ran: false, affected: 0 },
     })
 
     const runs = await p.db.select().from(scheduledRuns)
-    expect(runs).toHaveLength(6)
+    expect(runs).toHaveLength(8)
     expect(runs.map((row) => row.task).sort()).toEqual(Object.values(MAINTENANCE_TASKS).sort())
     expect(runs.every((row) => row.status === "done" && row.finishedAt !== null)).toBe(true)
   })
@@ -56,7 +58,7 @@ describeOnTargets("runMaintenanceOnce", (getDb) => {
     const next = await runMaintenanceOnce(p, { now: NOW + MAINTENANCE_PERIOD_MS })
     expect(next.period).toBe(NOW + MAINTENANCE_PERIOD_MS)
     expect(next.tasks.purgeSent.ran).toBe(true)
-    expect(await p.db.select().from(scheduledRuns)).toHaveLength(12)
+    expect(await p.db.select().from(scheduledRuns)).toHaveLength(16)
   })
 
   it("seals the audit chain and writes the daily anchor in the same tick", async () => {
@@ -83,6 +85,70 @@ describeOnTargets("runMaintenanceOnce", (getDb) => {
       checked: 1,
       anchors: { ok: true, checked: 1 },
     })
+  })
+
+  it("archives and prunes inside the maintenance tick, then full verify passes", async () => {
+    const p = platform()
+    p.secrets = { kek: KEK }
+    const OLD = Date.UTC(2020, 0, 15, 12)
+    await p.atomic([
+      auditStatement(
+        p.db,
+        { publicId: "aud_old_1", actor: { type: "system" }, action: "test:old:1" },
+        OLD,
+      ),
+      auditStatement(
+        p.db,
+        { publicId: "aud_old_2", actor: { type: "system" }, action: "test:old:2" },
+        OLD + 1,
+      ),
+      auditStatement(
+        p.db,
+        { publicId: "aud_new", actor: { type: "system" }, action: "test:new" },
+        NOW,
+      ),
+    ])
+
+    const result = await runMaintenanceOnce(p, { now: NOW })
+    expect(result.tasks.sealAudit).toEqual({ ran: true, affected: 3 })
+    expect(result.tasks.archiveAudit).toEqual({ ran: true, affected: 1 })
+    expect(result.tasks.retainAudit).toEqual({ ran: true, affected: 1 })
+    expect((await p.db.select().from(auditLog)).map((row) => row.seq)).toEqual([2, 3])
+    await expect(verifyChain(p.db, { kek: KEK, storage: p.storage })).resolves.toMatchObject({
+      ok: true,
+      anchors: { ok: true, checked: 1 },
+    })
+  })
+
+  it("keeps every row when the archive write fails", async () => {
+    const p = platform()
+    p.secrets = { kek: KEK }
+    const OLD = Date.UTC(2020, 0, 15, 12)
+    await p.atomic([
+      auditStatement(
+        p.db,
+        { publicId: "aud_old_1", actor: { type: "system" }, action: "test:old:1" },
+        OLD,
+      ),
+      auditStatement(
+        p.db,
+        { publicId: "aud_old_2", actor: { type: "system" }, action: "test:old:2" },
+        OLD + 1,
+      ),
+      auditStatement(
+        p.db,
+        { publicId: "aud_new", actor: { type: "system" }, action: "test:new" },
+        NOW,
+      ),
+    ])
+    p.storage.put = async () => {
+      throw new Error("storage down")
+    }
+
+    const result = await runMaintenanceOnce(p, { now: NOW })
+    expect(result.tasks.archiveAudit.error).toBe("storage down")
+    expect(result.tasks.retainAudit.affected).toBe(0)
+    expect(await p.db.select().from(auditLog)).toHaveLength(3)
   })
 
   it("requeues a stuck sending row", async () => {

@@ -37,12 +37,10 @@ export type RetainAuditResult = {
  *   latest anchor still finds its `last_hash`;
  * - the newest archived row (`max(archive.lastSeq)`), the pruned head link.
  *
- * `verifyChain` starts a full scan from `expectedPrev = null`; the row after a pruned prefix points
- * at a deleted `prev_hash`, so a scan without `from` reports a break at that seq. Verify a pruned
- * chain with `from = max(archive.lastSeq) + 1`: `latestSealedBefore` then finds the retained head
- * link and the rest of the chain verifies. Anchors whose `last_seq` falls in the pruned range are
- * outside that `from` range and are not checked; this module never deletes `audit_anchors`, and the
- * archive file carries them, so re-pointing anchors at archives stays a separate job.
+ * `verifyChain` accepts the retained head only when a monthly archive proves the link (the archive's
+ * SHA-256, count and seq bounds must hold, and its tail hash must equal the head's `prev_hash`); a
+ * full scan without `storage` still reports a break. `verifyAnchors` reads anchors whose `last_seq`
+ * falls in the pruned range from the archive. This module never deletes `audit_anchors`.
  */
 export async function retainExpiredAudit(
   p: Pick<Platform, "db" | "storage">,

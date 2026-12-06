@@ -104,6 +104,7 @@ describe("edgeCache middleware", () => {
 
     const hit = await h.app.request(`http://${HOST}/api/health`)
     expect(hit.headers.get("x-om-edge")).toBe("hit")
+    expect(hit.headers.get("cache-control")).toBe(miss.headers.get("cache-control"))
     expect(await hit.text()).toBe("cached")
   })
 

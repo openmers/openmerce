@@ -1,7 +1,7 @@
 import type { Context, Next } from "hono"
 import type { AppEnv } from "../http/env"
 import { type EdgeCache, isSharedCacheable } from "../platform/cloudflare/edgeCache"
-import { anonymousSegment } from "./cacheHeaders"
+import { anonymousSegment, responseCacheHeaders } from "./cacheHeaders"
 
 export type EdgeCacheOptions = {
   /** Segment-aware adapter over the runtime Cache API (`createEdgeCache(caches.default)`). */
@@ -28,6 +28,10 @@ export function edgeCache(opts: EdgeCacheOptions) {
       // Cache API responses have immutable headers; rebuild so the marker can be added.
       const headers = new Headers(hit.headers)
       headers.set("x-om-edge", "hit")
+      // The edge rewrites `max-age` on a stored copy (measured: 14400 s), which would let a browser keep
+      // a purged entry for hours; restore the policy's own `Cache-Control` for the client.
+      const policy = responseCacheHeaders({ method: "GET", path: c.req.path, segment })
+      headers.set("cache-control", policy["Cache-Control"])
       c.res = new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers })
       return
     }

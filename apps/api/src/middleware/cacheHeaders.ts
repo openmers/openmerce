@@ -102,6 +102,7 @@ export function cacheHeaders() {
       method: c.req.method,
       path: c.req.path,
       segment: anonymousSegment(c),
+      params: c.get("apiContext")?.cacheParams,
     })
     for (const [name, value] of Object.entries(headers)) c.res.headers.set(name, value)
   }

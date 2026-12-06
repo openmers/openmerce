@@ -63,4 +63,22 @@ describe("cacheHeaders", () => {
     const list = cacheHeaders(cachePolicy("/api/catalog/list"), "s")
     expect(list["Cache-Tag"]).toBeUndefined()
   })
+
+  it("tags each product public id a catalog page returns, deduplicated", () => {
+    const headers = cacheHeaders(cachePolicy("/api/catalog/list"), "s", {
+      products: ["prd_1", "prd_2", "prd_1", "  "],
+    })
+    expect(headers["Cache-Tag"]).toBe("product:prd_1,product:prd_2")
+  })
+
+  it("refuses to share a page with more distinct products than the tag budget", () => {
+    const allowed = Array.from({ length: 200 }, (_, i) => `prd_${i}`)
+    expect(
+      cacheHeaders(cachePolicy("/api/catalog/list"), "s", { products: allowed })["Cache-Control"],
+    ).toMatch(/^public,/)
+    const tooMany = [...allowed, "prd_200"]
+    expect(cacheHeaders(cachePolicy("/api/catalog/list"), "s", { products: tooMany })).toEqual({
+      "Cache-Control": PRIVATE_NO_STORE,
+    })
+  })
 })

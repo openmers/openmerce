@@ -87,7 +87,9 @@ async function harness() {
     // biome-ignore lint/suspicious/noExplicitAny: test reads nested response fields loosely
     return { status: res.status, json: ((await res.json()) as { json: any }).json }
   }
-  return { call, setStatus, product: product.publicId, platform, prepared }
+  const get = (path: string, headers: Record<string, string> = {}) =>
+    app.request(`http://${HOST}/api/catalog/${path}`, { headers })
+  return { app, call, get, setStatus, product: product.publicId, platform, prepared }
 }
 
 describe("shop catalog", () => {
@@ -148,5 +150,42 @@ describe("shop catalog", () => {
     expect(await loadCartData(h.platform, { cartPublicId: "cart_missing" })).toBeNull()
     expect(h.prepared.write).toBeGreaterThan(0)
     expect(h.prepared.read).toBe(0)
+  })
+
+  it("GET /api/catalog/list is public and tagged with every returned product", async () => {
+    const h = await harness()
+    const res = await h.get("list?limit=2")
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get("cache-control")).toBe("public, max-age=60, s-maxage=300")
+    expect(res.headers.get("cache-tag")).toContain(`product:${h.product}`)
+    const body = (await res.json()) as { items: { product: string }[] }
+    expect(body.items.map((item) => item.product)).toEqual([h.product])
+
+    const search = await h.get("search?q=lam&limit=2")
+    expect(search.status).toBe(200)
+    expect(search.headers.get("cache-tag")).toContain(`product:${h.product}`)
+
+    const page = await h.get("product?slug=desk-lamp")
+    expect(page.status).toBe(200)
+    expect(page.headers.get("cache-tag")).toContain(`product:${h.product}`)
+
+    const facets = await h.get("facets?facets[]=color:red")
+    expect(facets.status).toBe(200)
+  })
+
+  it("a session-bearing GET stays private even on an allow-listed catalog route", async () => {
+    const h = await harness()
+    const res = await h.get("list?limit=2", { cookie: "om_s=test-session" })
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get("cache-control")).toBe("private, no-store")
+    expect(res.headers.get("cache-tag")).toBeNull()
+  })
+
+  it("GET /rpc/shop/catalog/list stays rejected", async () => {
+    const h = await harness()
+    const res = await h.app.request(`http://${HOST}/rpc/shop/catalog/list`)
+    expect(res.status).toBeGreaterThanOrEqual(400)
   })
 })

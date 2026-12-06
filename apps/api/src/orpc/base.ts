@@ -20,6 +20,12 @@ import { loadShopCustomer } from "./customerSession"
 import { toOrpcError } from "./errors"
 import { type AdminGuardResult, requirePermission } from "./requirePermission"
 
+/** Public ids a cacheable handler collected for the response `Cache-Tag` (mutable per request). */
+export type CacheParams = {
+  /** Product public ids (`prd_...`) returned by the handler; never internal integer ids. */
+  products: string[]
+}
+
 /**
  * oRPC root (`02-api-ve-istek-baglami` §6). The middleware that builds `Ctx` is added **only here**
  * (`ctxLoaded` flag); procedures only add the permission middleware, so the middleware runs once
@@ -53,6 +59,8 @@ export type ApiInitialContext = {
   webhookAllowPrivate?: boolean
   /** LLM runtime of the admin agent; absent = not configured. */
   agent?: AgentRuntime
+  /** Cacheable handlers append the public ids they returned so `cacheHeaders` can tag the response. */
+  cacheParams: CacheParams
 } & ResponseHeadersHandlerPluginContext
 
 export type ApiContext = ApiInitialContext & {

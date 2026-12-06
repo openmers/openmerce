@@ -129,6 +129,8 @@ describe("API shell", () => {
   it("GET is rejected on /rpc, POST works", async () => {
     const get = await h.app.request(`http://${HOST}/rpc/shop/health`)
     expect(get.status).toBeGreaterThanOrEqual(400)
+    const catalogGet = await h.app.request(`http://${HOST}/rpc/shop/catalog/list`)
+    expect(catalogGet.status).toBeGreaterThanOrEqual(400)
 
     const post = await h.app.request(`http://${HOST}/rpc/shop/health`, {
       method: "POST",
@@ -140,10 +142,24 @@ describe("API shell", () => {
     expect(await post.json()).toEqual({ json: { ok: true, channel: "main" } })
   })
 
-  it("/api/openapi.json contains the health path as GET", async () => {
+  it("/api/openapi.json exposes the public reads as GET paths", async () => {
     const res = await h.app.request(`http://${HOST}/api/openapi.json`)
     expect(res.status).toBe(200)
-    const doc = (await res.json()) as { paths: Record<string, Record<string, unknown>> }
+    const doc = (await res.json()) as {
+      paths: Record<string, Record<string, { parameters?: { name: string; in: string }[] }>>
+    }
     expect(doc.paths["/health"]?.get).toBeDefined()
+    for (const path of [
+      "/catalog/list",
+      "/catalog/facets",
+      "/catalog/search",
+      "/catalog/product",
+    ]) {
+      expect(doc.paths[path]?.get, path).toBeDefined()
+    }
+    const listParameters = doc.paths["/catalog/list"]?.get?.parameters ?? []
+    expect(listParameters.some((p) => p.name === "limit" && p.in === "query")).toBe(true)
+    const productParameters = doc.paths["/catalog/product"]?.get?.parameters ?? []
+    expect(productParameters.some((p) => p.name === "slug" && p.in === "query")).toBe(true)
   })
 })

@@ -8,6 +8,8 @@ export type CacheTagParams = {
   category?: string
   /** Price list public ids the segment was built from. */
   priceLists?: readonly string[]
+  /** Product public ids the response contains; each becomes a `product:` tag. */
+  products?: readonly string[]
 }
 
 export type CachePolicy = {
@@ -23,6 +25,9 @@ function catalogTags(params: CacheTagParams): string[] {
   if (params.product) tags.push(productTag(params.product))
   if (params.category) tags.push(categoryTag(params.category))
   for (const priceList of params.priceLists ?? []) tags.push(priceListTag(priceList))
+  for (const product of new Set(params.products ?? [])) {
+    if (product.trim().length > 0) tags.push(productTag(product))
+  }
   return tags
 }
 
@@ -37,8 +42,8 @@ const HEALTH: CachePolicy = {
  * shared cache. Cart, checkout, account, order and admin routes are deliberately absent, so they fall
  * through to `private, no-store`.
  *
- * `/health` is the only GET path the contract exposes today; the catalog paths mirror the catalog
- * router reads and are the ones item 8.6 exposes as GET.
+ * The catalog paths mirror the catalog router reads exposed as GET by the contract; a handler passes
+ * the product public ids it returned so the response carries one `product:` tag per product.
  */
 const PUBLIC_ROUTES: Readonly<Record<string, CachePolicy>> = {
   "/health": HEALTH,

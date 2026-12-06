@@ -8,5 +8,7 @@ export const getCatalogProduct = base.shop.catalog.product.handler(async ({ inpu
   const ctx = { ...context.ctx, platform: readOnlyPlatform(context.platform) }
   const product = await getProductView(ctx, input.slug)
   if (!product) throw new ORPCError("NOT_FOUND", { message: "ürün bulunamadı" })
+  const publicId = product.product
+  if (typeof publicId === "string") context.cacheParams.products.push(publicId)
   return { product }
 })

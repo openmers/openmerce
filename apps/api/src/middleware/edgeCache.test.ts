@@ -37,6 +37,19 @@ function snapshot(channels: readonly Channel[]): ChannelSnapshot {
   return { channels: [...channels], byDomain: indexDomains(channels), version: 1 }
 }
 
+/** Stands in for the zone purge API: drops entries whose `Cache-Tag` carries a purged tag. */
+function tagPurgeFetch(entries: Map<string, Response>) {
+  const fetchImpl = async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { tags = [] } = JSON.parse(String(init?.body)) as { tags?: string[] }
+    for (const [key, response] of entries) {
+      const stored = new Set((response.headers.get("cache-tag") ?? "").split(","))
+      if (tags.some((tag) => stored.has(tag))) entries.delete(key)
+    }
+    return new Response(null, { status: 204 })
+  }
+  return { fetch: fetchImpl }
+}
+
 /** In-memory stand-in for `caches.default`; no Workers runtime involved. */
 function fakeCache() {
   const entries = new Map<string, Response>()
@@ -66,6 +79,7 @@ function harness(channels: readonly Channel[]) {
       snapshot: table,
       host: new URL(c.req.url).host,
       channelHeader: c.req.header("x-openmers-channel") ?? null,
+      cacheParams: { products: [] },
     } as unknown as ApiInitialContext)
     c.set("requestId", "req_test")
     c.set("channel", "main")
@@ -75,6 +89,10 @@ function harness(channels: readonly Channel[]) {
   app.use("*", cacheHeaders())
 
   app.get("/api/health", (c) => c.text(c.req.header("x-test-body") ?? "ok"))
+  app.get("/api/catalog/list", (c) => {
+    c.get("apiContext").cacheParams.products.push("prd_test")
+    return c.json({ items: [{ product: "prd_test" }], nextCursor: null })
+  })
   app.get("/api/cookie", (c) => {
     c.header("Set-Cookie", "om_s=abc; HttpOnly")
     c.header("Cache-Control", "public, max-age=60, s-maxage=120")
@@ -205,5 +223,25 @@ describe("edgeCache middleware", () => {
 
     const miss = await h.app.request(url)
     expect(miss.headers.get("x-om-edge")).toBe("miss")
+  })
+
+  it("tags a catalog list with its products and a product tag purge evicts it", async () => {
+    const h = harness([channel({ publicId: "chn_1", code: "main" })])
+    const url = `http://${HOST}/api/catalog/list?limit=2`
+
+    const miss = await h.app.request(url)
+    expect(miss.headers.get("cache-control")).toBe("public, max-age=60, s-maxage=300")
+    expect(miss.headers.get("cache-tag")).toBe("product:prd_test")
+    await h.flush()
+    expect(h.entries.size).toBe(1)
+
+    const purge = await purgeTags(["product:prd_test"], {
+      zoneId: "zone",
+      apiToken: "token",
+      fetch: tagPurgeFetch(h.entries).fetch,
+    })
+    expect(purge).toEqual({ ok: true })
+    expect(h.entries.size).toBe(0)
+    expect((await h.app.request(url)).headers.get("x-om-edge")).toBe("miss")
   })
 })

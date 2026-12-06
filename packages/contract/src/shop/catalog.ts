@@ -1,4 +1,5 @@
 import { oc } from "@orpc/contract"
+import { openapi } from "@orpc/openapi"
 import { z } from "zod"
 
 // Storefront catalog (02-katalog §4): reads only the read model (`catalog_index`, `product_view`).
@@ -41,6 +42,7 @@ const filters = {
 
 export const shopCatalog = {
   list: oc
+    .meta(openapi({ method: "GET", path: "/catalog/list" }))
     .input(
       z.object({
         ...filters,
@@ -50,16 +52,21 @@ export const shopCatalog = {
       }),
     )
     .output(shopCatalogPage),
-  facets: oc.input(z.object(filters)).output(
-    z.object({
-      items: z.array(z.object({ facet: z.string(), value: z.string(), count: z.number().int() })),
-    }),
-  ),
+  facets: oc
+    .meta(openapi({ method: "GET", path: "/catalog/facets" }))
+    .input(z.object(filters))
+    .output(
+      z.object({
+        items: z.array(z.object({ facet: z.string(), value: z.string(), count: z.number().int() })),
+      }),
+    ),
   search: oc
+    .meta(openapi({ method: "GET", path: "/catalog/search" }))
     .input(z.object({ q: z.string().trim().min(1).max(200), cursor, limit }))
     .output(shopCatalogPage),
   /** The ready product page model (`product_view.data`); unknown slug 404. */
   product: oc
+    .meta(openapi({ method: "GET", path: "/catalog/product" }))
     .input(z.object({ slug: z.string().min(1).max(200) }))
     .output(z.object({ product: z.record(z.string(), z.unknown()) })),
 }

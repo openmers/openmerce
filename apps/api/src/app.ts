@@ -159,6 +159,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
       cartSigner,
       agent: opts.agent,
       webhookAllowPrivate: opts.webhookAllowPrivate,
+      cacheParams: { products: [] },
     }
     c.set("apiContext", context)
     c.set("channel", resolved.channel.code)

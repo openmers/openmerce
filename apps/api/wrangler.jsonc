@@ -1,0 +1,55 @@
+// Cloudflare Workers deploy config for apps/api (`01-platform-arayuzu` §11).
+// Build first: `pnpm --filter @openmers/api-app build:worker` writes dist/worker.js.
+// Secrets are never in this file; set them with `wrangler secret put`:
+//   OPENMERS_AUTH_SECRET, OPENMERS_KEK, CF_API_TOKEN
+// Optional signed media links (all four together): vars OPENMERS_S3_ENDPOINT / OPENMERS_S3_BUCKET
+// and secrets OPENMERS_S3_ACCESS_KEY_ID / OPENMERS_S3_SECRET_ACCESS_KEY.
+// Replace every REPLACE_ME value before a real deploy.
+{
+  "name": "REPLACE_ME-openmers-api",
+  "main": "dist/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "OPENMERS_PUBLIC_URL": "https://REPLACE_ME.example.com",
+    "OPENMERS_MEDIA_URL": "https://REPLACE_ME-media.example.com",
+    "CF_ZONE_ID": "REPLACE_ME_ZONE_ID"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "REPLACE_ME-openmers",
+      "database_id": "REPLACE_ME_D1_DATABASE_ID",
+      "migrations_dir": "../../packages/db/migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "KV",
+      "id": "REPLACE_ME_KV_NAMESPACE_ID"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "REPLACE_ME-media"
+    }
+  ],
+  "queues": {
+    "producers": [
+      {
+        "binding": "JOBS",
+        "queue": "REPLACE_ME-openmers-jobs"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "REPLACE_ME-openmers-jobs",
+        "max_batch_size": 1
+      }
+    ]
+  },
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  }
+}

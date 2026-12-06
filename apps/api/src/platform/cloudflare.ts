@@ -4,6 +4,7 @@ import type {
   D1Binding,
   KvBinding,
   QueueBinding,
+  R2Bucket,
   RateLimitBinding,
   WaitUntil,
 } from "./cloudflare/bindings"
@@ -20,6 +21,8 @@ export type CloudflareEnv = {
   DB?: D1Binding
   /** KV namespace behind `cache`; without it the cache is request-scoped memory only. */
   KV?: KvBinding
+  /** R2 bucket behind `storage`; without it every storage call fails loudly. */
+  MEDIA?: R2Bucket
   /** Queues producer behind `enqueue`; without it `waitUntil` nudges the consumer. */
   JOBS?: QueueBinding
   /** Rate Limiting binding behind `rateLimit`; without it every request passes. */
@@ -36,7 +39,7 @@ export type CloudflarePlatformOptions = {
   waitUntil?: WaitUntil
   /** Consumer tick for the `waitUntil` fallback (one outbox batch). */
   run?: () => Promise<void>
-  /** R2 or S3 driver; there is no R2 binding adapter yet, so storage is left to the caller. */
+  /** R2 (`r2Storage(env.MEDIA)`) or another driver; without one every storage call fails loudly. */
   storage?: Storage
   /** Local Cache API handle for URL-shaped purge tags. */
   edge?: EdgeCacheStorage
@@ -59,7 +62,7 @@ export type CloudflarePlatform = Platform & {
 function missingStorage(): Storage {
   const fail = (): never => {
     throw new Error(
-      "no storage driver configured for Cloudflare: pass `storage` (R2 or S3 driver); the R2 binding adapter is not implemented",
+      "no storage driver configured for Cloudflare: pass `storage` (r2Storage(env.MEDIA) or an S3 driver)",
     )
   }
   const failAsync = async (): Promise<never> => fail()

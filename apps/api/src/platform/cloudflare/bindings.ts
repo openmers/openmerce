@@ -24,6 +24,8 @@ export type D1PreparedStatement = {
   first<T = Record<string, unknown>>(column?: string): Promise<T | null>
   all<T = Record<string, unknown>>(): Promise<D1Result & { results: T[] }>
   run(): Promise<D1Result>
+  /** Rows as value arrays; Drizzle's D1 driver reads every query through this. */
+  raw(options?: { columnNames?: boolean }): Promise<unknown[][]>
 }
 
 /**
@@ -62,4 +64,39 @@ export type WaitUntil = (promise: Promise<unknown>) => void
 /** Workers Rate Limiting binding (a single fixed-window counter per key). */
 export type RateLimitBinding = {
   limit(input: { key: string }): Promise<{ success: boolean }>
+}
+
+/** `ctx` in a Worker request; only the members this adapter may call are declared. */
+export type ExecutionContext = {
+  waitUntil?(promise: Promise<unknown>): void
+  passThroughOnException?(): void
+}
+
+/** Subset of R2's `httpMetadata` that the `Storage` port exposes. */
+export type R2HttpMetadata = {
+  contentType?: string
+  cacheControl?: string
+}
+
+export type R2Object = {
+  key: string
+  size: number
+  etag?: string
+  /** Quoted ETag suitable for an `If-None-Match` response header. */
+  httpEtag?: string
+  httpMetadata?: R2HttpMetadata
+}
+
+export type R2ObjectBody = R2Object & { body: ReadableStream<Uint8Array> }
+
+/** The R2 bucket surface behind `Storage`; the binding cannot presign URLs. */
+export type R2Bucket = {
+  put(
+    key: string,
+    value: ReadableStream<Uint8Array> | ArrayBuffer | ArrayBufferView | string,
+    options?: { httpMetadata?: R2HttpMetadata },
+  ): Promise<unknown>
+  get(key: string): Promise<R2ObjectBody | null>
+  delete(key: string | string[]): Promise<void>
+  head(key: string): Promise<R2Object | null>
 }

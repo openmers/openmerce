@@ -15,6 +15,8 @@ export type FakeD1Options = {
   failSql?: RegExp
   /** Statements matching this SQL report `success: false` instead of throwing. */
   reportFailure?: RegExp
+  /** Already-migrated database (e.g. `openTestDb()`); without it a fresh two-table in-memory one is made. */
+  database?: Database.Database
 }
 
 export type FakeD1State = {
@@ -33,6 +35,26 @@ export type FakeD1 = {
 }
 
 type FakeStatement = D1PreparedStatement & { readonly sql: string; execute(): D1Result }
+
+/** D1's `raw()` returns value arrays; Drizzle's D1 driver reads every SELECT through it. */
+function executeRaw(
+  sqlite: Database.Database,
+  sql: string,
+  params: readonly unknown[],
+  opts: FakeD1Options,
+  columnNames: boolean,
+): unknown[][] {
+  if (opts.failSql?.test(sql)) throw new Error(`fake D1: statement failed: ${sql}`)
+  if (opts.reportFailure?.test(sql)) return []
+  const statement = sqlite.prepare(sql)
+  if (!statement.reader) {
+    statement.run(...(params as never[]))
+    return []
+  }
+  const rows = statement.raw().all(...(params as never[])) as unknown[][]
+  if (!columnNames) return rows
+  return [statement.columns().map((column) => column.name), ...rows]
+}
 
 function executeStatement(
   sqlite: Database.Database,
@@ -77,6 +99,9 @@ function prepareStatement(
     async run() {
       return execute()
     },
+    async raw(options) {
+      return executeRaw(sqlite, sql, params, opts, options?.columnNames === true)
+    },
     execute,
   }
 }
@@ -103,13 +128,15 @@ function createSession(
 
 /** In-memory database with two small tables so tests can prove writes, rollbacks and `meta.changes`. */
 export function createFakeD1(opts: FakeD1Options = {}): FakeD1 {
-  const sqlite = new Database(":memory:")
+  const sqlite = opts.database ?? new Database(":memory:")
   sqlite.pragma("foreign_keys = ON")
-  sqlite.exec(`
-    create table widget (id integer primary key autoincrement, name text not null);
-    create table counter (id integer primary key, hits integer not null);
-    insert into counter (id, hits) values (1, 0);
-  `)
+  if (!opts.database) {
+    sqlite.exec(`
+      create table widget (id integer primary key autoincrement, name text not null);
+      create table counter (id integer primary key, hits integer not null);
+      insert into counter (id, hits) values (1, 0);
+    `)
+  }
   const state: FakeD1State = { batchCalls: [], sessionConstraints: [], bookmarkReads: 0 }
   const session = createSession(sqlite, state, opts)
   const binding: D1Binding = { ...session }

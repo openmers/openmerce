@@ -1,0 +1,164 @@
+import {
+  catalogIndexHandlers,
+  createChannelRegistry,
+  defineHandlers,
+  getSettingsVersion,
+  type JobHandlers,
+  loadChannels,
+  runMaintenanceOnce,
+  runOutboxOnce,
+} from "@openmers/core"
+import { createApp } from "./app"
+import { createCommerceConfig } from "./commerce/config"
+import {
+  type CloudflareEnv,
+  type CloudflarePlatform,
+  createCloudflarePlatform,
+} from "./platform/cloudflare"
+import { r2Storage } from "./platform/cloudflare/r2"
+import { r2S3Credentials, readWorkerEnv, type WorkerConfig, WorkerConfigError } from "./worker/env"
+
+/**
+ * Cloudflare Workers entry point (`01-platform-arayuzu` §11): the same `createApp` as the Node
+ * server, built per request over D1/R2/KV/Queues. `fetch` serves HTTP, `queue` nudges the outbox
+ * consumer and `scheduled` runs one outbox tick plus one maintenance tick.
+ *
+ * Webhook delivery has no handler here: its SSRF guard needs DNS resolution, and Workers exposes no
+ * DNS lookup API (`cloudflare:sockets` connects but does not return the resolved address). Rather
+ * than weaken the guard, `webhook` jobs are left unregistered on this target; Node keeps the
+ * `node:dns` resolver. Wiring a Worker-safe resolver (for example DNS over HTTPS) is a follow-up.
+ */
+
+export const BOOKMARK_HEADER = "x-d1-bookmark"
+export const BOOKMARK_COOKIE = "om_bm"
+
+/** Worker `env` is the binding set plus plain vars and secrets; only strings are configuration. */
+export type WorkerEnv = CloudflareEnv & Record<string, unknown>
+
+export type ScheduledController = { scheduledTime: number; cron?: string }
+export type QueueBatch = { messages: readonly unknown[]; queue?: string }
+
+const JOB_HANDLERS: JobHandlers = defineHandlers({ ...catalogIndexHandlers })
+
+function isConfigError(error: unknown): error is WorkerConfigError {
+  return error instanceof WorkerConfigError
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function configErrorResponse(error: WorkerConfigError): Response {
+  // Names only (missing binding/variable); no values, no stack.
+  return Response.json({ error: "CONFIGURATION", message: error.message }, { status: 500 })
+}
+
+/**
+ * Builds the request-scoped platform. A missing/invalid binding becomes a configuration error so the
+ * fetch path can answer with a clear 500 JSON instead of an opaque runtime crash.
+ */
+function platformFor(env: WorkerEnv, config: WorkerConfig, bookmark?: string): CloudflarePlatform {
+  try {
+    return createCloudflarePlatform(env, {
+      bookmark,
+      kek: config.OPENMERS_KEK,
+      storage: env.MEDIA
+        ? r2Storage(env.MEDIA, {
+            publicBaseUrl: config.OPENMERS_MEDIA_URL,
+            s3: r2S3Credentials(config),
+          })
+        : undefined,
+    })
+  } catch (error) {
+    throw new WorkerConfigError(errorMessage(error))
+  }
+}
+
+function readBookmark(request: Request): string | undefined {
+  const header = request.headers.get(BOOKMARK_HEADER)
+  if (header) return header
+  const cookies = request.headers.get("cookie")
+  if (!cookies) return undefined
+  for (const part of cookies.split(";")) {
+    const [name, ...rest] = part.trim().split("=")
+    if (name !== BOOKMARK_COOKIE) continue
+    try {
+      return decodeURIComponent(rest.join("="))
+    } catch {
+      return undefined
+    }
+  }
+  return undefined
+}
+
+function bookmarkCookie(bookmark: string, request: Request): string {
+  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : ""
+  return `${BOOKMARK_COOKIE}=${encodeURIComponent(bookmark)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=300${secure}`
+}
+
+/** Hands the read-session bookmark to the next request as both a header and a cookie. */
+function withBookmark(
+  response: Response,
+  bookmark: string | undefined,
+  request: Request,
+): Response {
+  if (!bookmark) return response
+  const headers = new Headers(response.headers)
+  headers.set(BOOKMARK_HEADER, bookmark)
+  headers.append("set-cookie", bookmarkCookie(bookmark, request))
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  })
+}
+
+async function handleRequest(request: Request, env: WorkerEnv): Promise<Response> {
+  try {
+    const config = readWorkerEnv(env)
+    const platform = platformFor(env, config, readBookmark(request))
+    const app = createApp({
+      platform,
+      // Request-scoped: a module-level snapshot would go stale and be shared across isolates.
+      channels: createChannelRegistry({
+        load: () => loadChannels(platform),
+        // shortcut: the channel table version is the global settings version for now (item 14).
+        version: () => getSettingsVersion(platform.db),
+        checkEveryMs: 30_000,
+      }),
+      authSecret: config.OPENMERS_AUTH_SECRET,
+      publicUrl: config.OPENMERS_PUBLIC_URL,
+    })
+    const response = await app.fetch(request)
+    return withBookmark(response, platform.collectBookmark(), request)
+  } catch (error) {
+    if (isConfigError(error)) return configErrorResponse(error)
+    console.error("worker fetch failed", error)
+    return Response.json({ error: "INTERNAL" }, { status: 500 })
+  }
+}
+
+async function tick(kind: "scheduled" | "queue", env: WorkerEnv, now: number): Promise<void> {
+  try {
+    const config = readWorkerEnv(env)
+    const platform = platformFor(env, config)
+    const counters = await runOutboxOnce(platform, JOB_HANDLERS, { now, limit: 20 })
+    if (kind === "queue") return
+    const commerce = createCommerceConfig({ platform })
+    await runMaintenanceOnce(platform, { now, payments: (await commerce.get(now)).payments })
+    console.log("scheduled tick", counters)
+  } catch (error) {
+    // The outbox row stays pending and the cron sweep retries; a poison message must not loop.
+    console.error(`${kind} tick failed`, error)
+  }
+}
+
+export default {
+  fetch: handleRequest,
+  async scheduled(controller: ScheduledController, env: WorkerEnv): Promise<void> {
+    await tick("scheduled", env, controller.scheduledTime || Date.now())
+  },
+  async queue(_batch: QueueBatch, env: WorkerEnv): Promise<void> {
+    await tick("queue", env, Date.now())
+  },
+}

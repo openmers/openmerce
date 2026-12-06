@@ -1,4 +1,20 @@
 export {
+  AccessPolicyError,
+  type AccessPolicyErrorCode,
+  allowAllScope,
+  type CompiledScope,
+  compilePolicy,
+  MAX_LIST_VALUES,
+  POLICY_OPERATORS,
+  type PolicyOperator,
+  type PolicyResource,
+  SCOPE_FIELDS,
+  type ScopedQuery,
+  type ScopeField,
+  type ScopeTarget,
+  withScope,
+} from "./accessPolicies"
+export {
   type ExchangeHandoffResult,
   exchangeHandoff,
   HANDOFF_TOKEN_PREFIX,

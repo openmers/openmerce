@@ -4,6 +4,13 @@ export * from "./errors"
 export * from "./events"
 export * from "./features/agent"
 export * from "./features/apps"
+export {
+  auditRowHash,
+  auditStatement,
+  type VerifyChainInput,
+  type VerifyChainResult,
+  verifyChain,
+} from "./features/audit"
 export * from "./features/auth"
 export * from "./features/cache"
 export * from "./features/cart"

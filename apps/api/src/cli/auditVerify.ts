@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { pathToFileURL } from "node:url"
-import { type Db, verifyChain } from "@openmers/core"
+import { type Db, isDemoMode, type Kek, requireKek, verifyChain } from "@openmers/core"
+import { envSchema } from "../platform/env"
 import { openNodeSqlite } from "../platform/node/sqlite"
 
 export type AuditVerifyArgs = { from?: number; to?: number }
@@ -32,29 +33,61 @@ export function parseAuditVerifyArgs(argv: readonly string[]): AuditVerifyArgs {
   return args
 }
 
-const ANCHORS_NOTE = "anchors not verified (anchor.ts is not implemented)"
+const NO_KEK = "anchors not verified: vault asleep (no KEK)"
 
-/** Prints the result; 0 when intact, 1 on the first break. */
+function dayLabel(day: number): string {
+  return new Date(day).toISOString().slice(0, 10)
+}
+
+/** Prints the result; 0 when chain and anchors are intact, 1 on the first break. */
 export async function runAuditVerify(
   db: Db,
   args: AuditVerifyArgs = {},
   log: (line: string) => void = console.log,
+  kek?: Kek,
 ): Promise<number> {
-  const result = await verifyChain(db, args)
+  const result = await verifyChain(db, { ...args, kek })
   const range =
     args.from === undefined && args.to === undefined
       ? ""
       : ` (seq ${args.from ?? "first"}..${args.to ?? "last"})`
 
   if (result.ok) {
-    log(`audit chain ok: ${result.checked} row(s) verified${range}; ${ANCHORS_NOTE}`)
+    const anchors =
+      result.anchors === undefined
+        ? NO_KEK
+        : `anchors ok: ${result.anchors.checked} anchor(s) verified`
+    log(`audit chain ok: ${result.checked} row(s) verified${range}; ${anchors}`)
     return 0
   }
+
+  const bad = result.anchors?.firstBad
+  if (result.firstBadSeq === undefined && bad !== undefined) {
+    log(
+      `audit anchor broken for day ${dayLabel(bad.day)} at seq ${bad.lastSeq}: ${bad.reason}; ` +
+        `chain ok: ${result.checked} row(s) verified${range}`,
+    )
+    return 1
+  }
+
+  const anchors = kek === undefined || kek === "" ? NO_KEK : "anchors not verified: chain is broken"
   log(
     `audit chain broken at seq ${result.firstBadSeq}: ` +
-      `${result.checked} row(s) verified first${range}; ${ANCHORS_NOTE}`,
+      `${result.checked} row(s) verified first${range}; ${anchors}`,
   )
   return 1
+}
+
+/**
+ * The CLI is the composition root: it validates the KEK and hands it to `features/secrets`, which
+ * owns the demo-mode rule. Core code never reads the environment.
+ */
+function kekFromEnv(): Kek | undefined {
+  const raw = process.env.OPENMERS_KEK === "" ? undefined : process.env.OPENMERS_KEK
+  const parsed = envSchema.pick({ OPENMERS_KEK: true }).safeParse({ OPENMERS_KEK: raw })
+  if (!parsed.success) throw new Error("OPENMERS_KEK is invalid (minimum 32 characters)")
+  const secrets = { kek: parsed.data.OPENMERS_KEK }
+  return isDemoMode({ secrets }) ? undefined : requireKek({ secrets })
 }
 
 export async function main(
@@ -62,7 +95,7 @@ export async function main(
   log: (line: string) => void = console.log,
   error: (line: string) => void = console.error,
 ): Promise<number> {
-  // One-shot operator command: it reads only the database path, so unrelated startup secrets are not required.
+  // One-shot operator command: only the database path and the vault KEK are needed.
   const path = process.env.OPENMERS_DB
   if (!path) {
     error("OPENMERS_DB is not set")
@@ -70,8 +103,10 @@ export async function main(
   }
 
   let args: AuditVerifyArgs
+  let kek: Kek | undefined
   try {
     args = parseAuditVerifyArgs(argv)
+    kek = kekFromEnv()
   } catch (cause) {
     error(cause instanceof Error ? cause.message : String(cause))
     return 2
@@ -79,7 +114,7 @@ export async function main(
 
   const sqlite = openNodeSqlite(path)
   try {
-    return await runAuditVerify(sqlite.db, args, log)
+    return await runAuditVerify(sqlite.db, args, log, kek)
   } finally {
     sqlite.close()
   }

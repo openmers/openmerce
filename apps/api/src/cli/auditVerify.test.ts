@@ -1,6 +1,6 @@
 import { auditRowHash, auditStatement } from "@openmers/core"
 import * as schema from "@openmers/db"
-import { auditLog } from "@openmers/db"
+import { auditAnchors, auditLog } from "@openmers/db"
 import { openTestDb } from "@openmers/test-utils"
 import type Database from "better-sqlite3"
 import { asc, eq } from "drizzle-orm"
@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { parseAuditVerifyArgs, runAuditVerify } from "./auditVerify"
 
 const NOW = 1_700_000_000_000
+const DAY = Math.floor(NOW / 86_400_000) * 86_400_000
+const KEK = "test-kek-0123456789abcdef0123456789abcdef"
 
 let conn: Database.Database
 let db: BetterSQLite3Database<typeof schema>
@@ -75,5 +77,38 @@ describe("runAuditVerify", () => {
     const lines: string[] = []
     await expect(runAuditVerify(db, {}, (line) => lines.push(line))).resolves.toBe(1)
     expect(lines.join("\n")).toMatch(/broken at seq 2/)
+  })
+
+  it("reports anchors as asleep without a KEK", async () => {
+    await sealedChain()
+    const lines: string[] = []
+    await expect(runAuditVerify(db, {}, (line) => lines.push(line), "")).resolves.toBe(0)
+    expect(lines.join("\n")).toMatch(/anchors not verified: vault asleep/)
+  })
+
+  it("checks anchors with a KEK and exits 1 on a forged anchor", async () => {
+    await sealedChain()
+    const [row] = await db
+      .select({ rowHash: auditLog.rowHash })
+      .from(auditLog)
+      .where(eq(auditLog.seq, 3))
+    await db.insert(auditAnchors).values({
+      day: DAY,
+      lastSeq: 3,
+      lastHash: row?.rowHash ?? "",
+      signature: "00".repeat(32),
+      createdAt: NOW,
+    })
+
+    const lines: string[] = []
+    await expect(runAuditVerify(db, {}, (line) => lines.push(line), KEK)).resolves.toBe(1)
+    expect(lines.join("\n")).toMatch(/audit anchor broken .*: forged-signature/)
+  })
+
+  it("reports the anchor count with a KEK when no anchors exist", async () => {
+    await sealedChain()
+    const lines: string[] = []
+    await expect(runAuditVerify(db, {}, (line) => lines.push(line), KEK)).resolves.toBe(0)
+    expect(lines.join("\n")).toMatch(/anchors ok: 0 anchor\(s\) verified/)
   })
 })

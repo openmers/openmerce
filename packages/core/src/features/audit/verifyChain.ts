@@ -1,10 +1,16 @@
 import { auditLog } from "@openmers/db"
 import { and, asc, desc, gte, isNotNull, lt, lte } from "drizzle-orm"
 import type { Db } from "../../platform"
+import { type AnchorKek, type VerifyAnchorsResult, verifyAnchors } from "./anchor"
 import { auditRowHash } from "./chain"
 
 /** `from`/`to` are inclusive `seq` bounds, not timestamps. */
-export type VerifyChainInput = { from?: number; to?: number }
+export type VerifyChainInput = {
+  from?: number
+  to?: number
+  /** Vault KEK; anchors are verified only when given (without it the vault is asleep). */
+  kek?: AnchorKek
+}
 
 export type VerifyChainResult = {
   ok: boolean
@@ -12,6 +18,8 @@ export type VerifyChainResult = {
   checked: number
   /** Seq of the first break: missing, reordered or tampered row. */
   firstBadSeq?: number
+  /** Present only when a KEK was given; anchors are checked in the same seq range. */
+  anchors?: VerifyAnchorsResult
 }
 
 async function latestSealedBefore(
@@ -32,9 +40,9 @@ async function latestSealedBefore(
  *
  * Only rows with a `row_hash` are checked: the sealing job writes the chain in `seq` order, so a
  * pending (unsealed) tail is not a break. A gap in the middle means a deleted or unsealed row and is
- * reported at the missing seq. Deleting the last sealed rows is invisible here; that needs
- * `audit_anchors` (anchor.ts does not exist yet, so anchors are not verified). A `from` bound also
- * pins the row below it, so a deleted head is detected at `from`.
+ * reported at the missing seq. Deleting the last sealed rows is invisible here; with a KEK,
+ * `verifyAnchors` closes that hole through the signed daily anchors. A `from` bound also pins the
+ * row below it, so a deleted head is detected at `from`.
  */
 export async function verifyChain(
   db: Db,
@@ -71,5 +79,8 @@ export async function verifyChain(
     prevSeq = row.seq
   }
 
-  return { ok: true, checked }
+  if (input.kek === undefined || input.kek === "") return { ok: true, checked }
+
+  const anchors = await verifyAnchors(db, { kek: input.kek, from: input.from, to: input.to })
+  return { ok: anchors.ok, checked, anchors }
 }

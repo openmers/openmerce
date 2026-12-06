@@ -1,3 +1,16 @@
+export {
+  type AnchorFailureReason,
+  type AnchorKek,
+  type AnchorRow,
+  anchorDay,
+  anchorPayload,
+  anchorSignature,
+  type VerifyAnchorsInput,
+  type VerifyAnchorsResult,
+  verifyAnchors,
+  type WriteAnchorResult,
+  writeAnchor,
+} from "./anchor"
 export { auditStatement } from "./auditStatement"
 export {
   type AuditRow,

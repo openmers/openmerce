@@ -385,7 +385,7 @@
      - Paket: `dist/worker.js` 3,63 MB ham, 664 KB gzip -9; dağıtım kabul edildi.
      - Gecikme (istemci Türkiye → Worker, ağ dahil, n=30): `/healthz` p50 93 ms p95 417 ms; katalog listesi p50 117 ms p95 688 ms. Worker içi D1 okuma 25–56 ms.
      - DoH çözümleyici (cloudflare-dns.com, Worker içinden): `example.com` genel adreslere çözüldü ve koruma geçti (14 ms); `localtest.me` 127.0.0.1/::1 döndü ve koruma reddetti; var olmayan ad `status 3` ile hata verdi (kapalı kalır).
-     - **Ölçülemedi:** `purge_cache` (etiketle, 30/31 etiket sınırı, URL ile). Girişteki `wrangler` OAuth jetonunda önbellek temizleme izni yok (`401 Authentication error`); alan adı planı Free. Bunun için "Cache Purge" izinli bir API jetonu gerekir.
+     - **`purge_cache` (2026-12-06, Free plan, kapsamı yalnız Cache Purge olan özel jetonla):** etiketle temizleme Free planda çalışıyor; 1, 30, 31 ve 100 etiket kabul edildi, 101 etiket reddedildi (kod 1101). URL ile temizleme 100 dosyayı kabul etti, 101 dosya reddedildi (kod 1094). Yani çağrı başına sınır 100'dür; `purge.ts` 30'dan 100'e çıkarıldı. Girişteki `wrangler` OAuth jetonunda bu izin yok (`401`), bu yüzden özel jeton gerekti. Adaptör kodunu canlı jetonla çalıştırmadım, yalnız ham API'yi ölçtüm.
      - **Doğrulanmayan varsayım:** DNS rebinding penceresi (çözülen adres bağlantıda sabitlenmiyor) hâlâ açık, 64.1.'de duruyor.
   4. `-` Mobil (Expo) için `DESKTOP-MOBILE-AND-LOCAL-IPC.md` bölümü denetime eklenir.
 - **Kabul ölçütü:** iki doğrulayıcı (`validate-findings`, `validate-coverage-ledger`) geçer; `confirmed` bulgu kalmaz ya da her biri kabul edilmiş risk olarak belgelenir.

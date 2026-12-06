@@ -17,9 +17,9 @@ export type PurgeOptions = {
   maxTagsPerRequest?: number
 }
 
-// shortcut: the 30-tag limit for one `purge_cache` call is UNVERIFIED against the live API; larger lists
-// are split so a request never exceeds it.
-const MAX_TAGS_PER_REQUEST = 30
+// Measured on the live API (Free plan, 2026-12-06): 100 tags per call are accepted, 101 are rejected
+// (code 1101). Larger lists are split so a request never exceeds it.
+const MAX_TAGS_PER_REQUEST = 100
 
 const PURGE_URL = "https://api.cloudflare.com/client/v4/zones"
 

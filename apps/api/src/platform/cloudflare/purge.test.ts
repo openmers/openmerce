@@ -43,9 +43,9 @@ describe("purgeTags", () => {
     expect(JSON.parse(String(init.body))).toEqual({ tags: ["product:1", "product:2"] })
   })
 
-  it("splits tag lists into requests of at most 30", async () => {
+  it("splits tag lists into requests of at most 100", async () => {
     const fetchFn = vi.fn<typeof fetch>(async () => jsonResponse())
-    const tags = Array.from({ length: 31 }, (_, i) => `tag:${i}`)
+    const tags = Array.from({ length: 101 }, (_, i) => `tag:${i}`)
     expect(await purgeTags(tags, { zoneId: "z", apiToken: "t", fetch: fetchFn })).toEqual({
       ok: true,
     })
@@ -53,7 +53,7 @@ describe("purgeTags", () => {
     const bodies = fetchFn.mock.calls.map(
       (call) => JSON.parse(String((call[1] as RequestInit).body)).tags as string[],
     )
-    expect(bodies.map((b) => b.length)).toEqual([30, 1])
+    expect(bodies.map((b) => b.length)).toEqual([100, 1])
   })
 
   it("evicts URL-shaped tags from the local cache with the segment key", async () => {

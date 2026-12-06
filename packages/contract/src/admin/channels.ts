@@ -48,6 +48,7 @@ export const adminChannelsList = adminProcedure("channels:read")
 
 /** `admin.channels.get`: settings and domains of one channel, 404 if unknown. */
 export const adminChannelsGet = adminProcedure("channels:read")
+  .meta(agentTool({ risk: "read", summary: "Read one channel's settings and domains." }))
   .input(z.object({ id: channelIdSchema }))
   .output(channelDetailSchema)
 
@@ -64,6 +65,12 @@ export const channelUpdateInputSchema = z.object({
 
 /** `admin.channels.update`: conditional on `version`; 409 `CONFLICT` on conflict. */
 export const adminChannelsUpdate = adminProcedure("channels:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Update a channel's default currency, languages and timezone.",
+    }),
+  )
   .input(channelUpdateInputSchema)
   .output(z.object({ ok: z.literal(true), id: z.string(), version: z.number().int() }))
 
@@ -72,6 +79,7 @@ const okSchema = z.object({ ok: z.literal(true) })
 
 /** `admin.channels.domains.add`: 409 `CONFLICT` if any channel already has the domain. */
 export const adminChannelDomainsAdd = adminProcedure("channels:write")
+  .meta(agentTool({ risk: "write", summary: "Add a domain to a channel." }))
   .input(domainInputSchema)
   .output(okSchema)
 
@@ -80,11 +88,18 @@ export const adminChannelDomainsAdd = adminProcedure("channels:write")
  * domain while it is still needed (other domains left, or the default channel's last one).
  */
 export const adminChannelDomainsRemove = adminProcedure("channels:write")
+  .meta(agentTool({ risk: "destructive", summary: "Remove a domain from a channel." }))
   .input(domainInputSchema)
   .output(okSchema)
 
 /** `admin.channels.domains.setPrimary`: the old primary becomes a secondary that serves. */
 export const adminChannelDomainsSetPrimary = adminProcedure("channels:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Make one of a channel's domains its primary address.",
+    }),
+  )
   .input(domainInputSchema)
   .output(okSchema)
 

@@ -10,6 +10,10 @@ export function enforceDraft(
 ): { input: unknown } | { error: "DRAFT_ONLY" } {
   const args = (input ?? {}) as Json
   if (name === "products_create") return { input: { ...args, status: "draft" } }
+  if (name === "products_createMany") {
+    const items = Array.isArray(args.items) ? (args.items as Json[]) : []
+    return { input: { ...args, items: items.map((item) => ({ ...item, status: "draft" })) } }
+  }
   if (name === "products_update") {
     const patch = (args.patch ?? {}) as Json
     if (patch.status === "active") return { error: "DRAFT_ONLY" }

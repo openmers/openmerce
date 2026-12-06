@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { adminProcedure } from "../shared/adminProcedure"
+import { agentTool } from "../shared/agentTool"
 import { bulkInput, bulkResults } from "../shared/bulk"
 
 // Admin pricing surface (roadmap 16): list CRUD + reading/writing variant prices.
@@ -36,10 +37,12 @@ const okResult = z.object({ ok: z.literal(true), publicId: z.string() })
 
 /** `admin.priceLists.list`: lists of `ctx.channel`. */
 export const adminPriceListsList = adminProcedure("prices:read")
+  .meta(agentTool({ risk: "read", summary: "List the channel's price lists." }))
   .input(z.object({}))
   .output(z.array(priceListSchema))
 
 export const adminPriceListsCreate = adminProcedure("prices:write")
+  .meta(agentTool({ risk: "write", summary: "Create a price list." }))
   .input(
     z.object({
       name: z.string().trim().min(1).max(200),
@@ -55,11 +58,15 @@ export const adminPriceListsCreate = adminProcedure("prices:write")
 
 /** `currency` and `type` are immutable. */
 export const adminPriceListsUpdate = adminProcedure("prices:write")
+  .meta(agentTool({ risk: "write", summary: "Update a price list's name, priority or dates." }))
   .input(z.object({ publicId: publicIdSchema, patch: patchSchema }))
   .output(okResult)
 
 /** A `base` list cannot be deleted (409). */
 export const adminPriceListsDelete = adminProcedure("prices:write")
+  .meta(
+    agentTool({ risk: "destructive", summary: "Delete a price list that is not the base list." }),
+  )
   .input(z.object({ publicId: publicIdSchema }))
   .output(okResult)
 
@@ -79,6 +86,7 @@ const priceRowSchema = z.object({
 
 /** `admin.prices.get`: price rows of the variant(s); without a list, all of the channel's lists. */
 export const adminPricesGet = adminProcedure("prices:read")
+  .meta(agentTool({ risk: "read", summary: "Read variant price rows across price lists." }))
   .input(
     z.object({
       variantPublicIds: z.array(publicIdSchema).min(1).max(100),
@@ -89,6 +97,12 @@ export const adminPricesGet = adminProcedure("prices:read")
 
 /** `admin.prices.set` (`prices.setMany`): upsert, per-entry result, idempotent. */
 export const adminPricesSet = adminProcedure("prices:write")
+  .meta(
+    agentTool({
+      risk: "destructive",
+      summary: "Set up to 500 variant prices in one list; per-entry results.",
+    }),
+  )
   .input(
     z.object({
       priceListPublicId: publicIdSchema,

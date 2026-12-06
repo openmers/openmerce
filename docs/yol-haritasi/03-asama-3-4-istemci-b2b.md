@@ -222,6 +222,7 @@ Yapı kuralları (`.claude/skills/*/openmers-*`): dosya ≤150 satır hedef, 250
 
 ### 36. `docs/07-istemciler/05-agentic-builder.md` — Agentic builder
 
+- **Eşdeğerlik (2026-12-06):** `±` Her Admin prosedürü `agentTool` meta taşır ya da `agentExempt.ts`'te gerekçesiyle listelenir; `agentParity.test.ts` iki yönü de denetler. Toplu uçlar `products.createMany`/`deleteMany` (≤500, giriş başına sonuç) eklendi; toplu fiyat (`prices.set`) ve ürün/varyant silme `destructive`, banka havalesi onayı `money` riskiyle ajana açıldı.
 - **Kaynak kararlar:**
   - Ajanın araçları = Admin API prosedürleri; araç çağrısı kullanıcının `Ctx`'iyle çalışır. Sözleşmede `agent` meta alanı olmayan prosedür ajana kapalı (izin listesi).
   - Risk sınıfları: `read`, `write` (doğrudan, checkpoint'e girer), `destructive`/`money`/`external` (onay kartı; `money` her çağrıda ayrı onay). Onayı araç tanımı belirler, model değil.

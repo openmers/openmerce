@@ -108,7 +108,9 @@ export {
 export {
   adminProducts,
   adminProductsCreate,
+  adminProductsCreateMany,
   adminProductsDelete,
+  adminProductsDeleteMany,
   adminProductsGet,
   adminProductsList,
   adminProductsUpdate,

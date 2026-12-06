@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { adminProcedure } from "../shared/adminProcedure"
+import { agentTool } from "../shared/agentTool"
 
 // Admin stock surface (roadmap 17): warehouse list/create, reading/adjusting variant stock.
 // Reservation lives in checkout's `atomic()`; there is no endpoint here.
@@ -18,11 +19,13 @@ const locationSchema = z.object({
 })
 
 export const adminStockLocationsList = adminProcedure("stock:read")
+  .meta(agentTool({ risk: "read", summary: "List stock locations (warehouses)." }))
   .input(z.object({}))
   .output(z.array(locationSchema))
 
 /** Creates a warehouse; if `channelPriority` is given, also links it to `ctx.channel`. */
 export const adminStockLocationsCreate = adminProcedure("stock:write")
+  .meta(agentTool({ risk: "write", summary: "Create a stock location and optionally link it." }))
   .input(
     z.object({
       name: z.string().trim().min(1).max(200),
@@ -44,6 +47,7 @@ export const adminStockLocationsCreate = adminProcedure("stock:write")
   .output(z.object({ ok: z.literal(true), publicId: z.string() }))
 
 export const adminStockLevelsGet = adminProcedure("stock:read")
+  .meta(agentTool({ risk: "read", summary: "Read a variant's stock at each location." }))
   .input(z.object({ variantPublicId: publicIdSchema }))
   .output(
     z.array(
@@ -60,6 +64,12 @@ export const adminStockLevelsGet = adminProcedure("stock:read")
 
 /** Manual adjustment: signed delta; 400 if the result is negative. */
 export const adminStockLevelsAdjust = adminProcedure("stock:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Adjust a variant's stock at one location by a signed delta.",
+    }),
+  )
   .input(
     z.object({
       variantPublicId: publicIdSchema,

@@ -75,6 +75,8 @@ Self-host'ta LLM anahtarı kullanıcınındır (BYOK; sağlayıcı ayarı bölü
 
 Araç tanımı oRPC sözleşmesinden ([packages/contract](../02-genel-mimari/04-monorepo-klasor-yapisi.md)) **üretilir**; elle tekrar yazılmaz. Her prosedür sözleşmede isteğe bağlı bir `agent` meta alanı taşır; meta alanı olmayan prosedür ajana açık değildir (izin listesi).
 
+**Eşdeğerlik kuralı (2026-12-06, kullanıcı kararı):** klasik admin panelinde yapılan her iş sohbetten de yapılabilir. Her Admin prosedürü ya `agentTool` meta alanı taşır ya da `packages/contract/src/admin/agentExempt.ts` listesinde gerekçesiyle yer alır (giriş, kurulum, davet kabulü, ajanın kendi oturum uçları gibi). Bir sözleşme testi iki durumun dışında kalan prosedürde kırmızı olur; yeni admin uçları bu yüzden ajana açılmadan birleşemez. Toplu işler (çok ürün oluşturma/silme/fiyat/stok) tek tek çağrı değil toplu uç üzerinden gider ve onay kartı önizlemeyle gelir (aşağıdaki risk tablosu).
+
 ```ts
 // packages/contract/src/admin/products.ts
 export const createProduct = oc

@@ -27,6 +27,7 @@ export const adminOrdersGet = adminProcedure("orders:read")
 
 /** Cancellation has its own endpoint (stock release + refunds). */
 export const adminOrdersTransition = adminProcedure("orders:write")
+  .meta(agentTool({ risk: "write", summary: "Mark an order as completed." }))
   .input(z.object({ id, to: z.literal("completed") }))
   .output(z.object({ ok }))
 
@@ -55,6 +56,12 @@ export const adminPaymentsRefund = adminProcedure("orders:write")
 
 /** Bank transfer received: settles the pending reservation; repeating returns the same order. */
 export const adminPaymentsConfirmTransfer = adminProcedure("orders:write")
+  .meta(
+    agentTool({
+      risk: "money",
+      summary: "Confirm a bank transfer and settle its reserved order.",
+    }),
+  )
   .input(z.object({ reservation: id }))
   .output(z.object({ order: z.string(), number: z.string(), created: z.boolean() }))
 

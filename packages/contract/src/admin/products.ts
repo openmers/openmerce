@@ -2,79 +2,25 @@ import { z } from "zod"
 import { adminProcedure } from "../shared/adminProcedure"
 import { agentTool } from "../shared/agentTool"
 import { cursorInputSchema, pageSchema } from "../shared/pagination"
+import { adminProductsCreateMany, adminProductsDeleteMany } from "./productBulk"
+import {
+  productCreateInputSchema,
+  productRefSchema,
+  productStatusSchema,
+  productUpdateInputSchema,
+  variantInputSchema,
+  variantPatchSchema,
+  writeResultSchema,
+} from "./productSchemas"
+
+export {
+  productCreateInputSchema,
+  productStatusSchema,
+  productUpdateInputSchema,
+} from "./productSchemas"
 
 // Admin catalog surface (roadmap 15.3, 15.11): product + variant writes and normalized reads.
 // The read model (`catalog_index`, `product_view`) and shop endpoints are out of scope for this file.
-
-const langSchema = z.string().trim().min(2).max(10)
-const codeSchema = z.string().trim().min(1).max(100)
-const slugSchema = z.string().trim().min(1).max(200)
-const nameSchema = z.string().trim().min(1).max(300)
-const intOrNull = z.number().int().min(0).nullish()
-const jsonObject = z.record(z.string(), z.unknown()).nullish()
-/** Only `active` products are visible to the shop; create defaults to `draft`. */
-export const productStatusSchema = z.enum(["draft", "active", "archived"])
-
-const translationSchema = z.object({
-  lang: langSchema,
-  name: nameSchema,
-  slug: slugSchema,
-  description: z.string().max(50_000).nullish(),
-  seoTitle: z.string().max(200).nullish(),
-  seoDescription: z.string().max(500).nullish(),
-})
-
-const optionSchema = z.object({
-  code: codeSchema,
-  name: nameSchema,
-  position: z.number().int().min(0).optional(),
-  values: z
-    .array(
-      z.object({
-        code: codeSchema,
-        name: nameSchema,
-        position: z.number().int().min(0).optional(),
-      }),
-    )
-    .min(1)
-    .max(100),
-})
-
-const variantInputSchema = z.object({
-  sku: z.string().trim().min(1).max(200),
-  taxCategoryCode: codeSchema,
-  barcode: z.string().trim().max(100).nullish(),
-  weight: intOrNull,
-  length: intOrNull,
-  width: intOrNull,
-  height: intOrNull,
-  trackInventory: z.boolean().optional(),
-  allowBackorder: z.boolean().optional(),
-  backorderFloor: z.number().int().max(0).nullish(),
-  minOrderQty: intOrNull,
-  orderMultiple: intOrNull,
-  fulfillmentType: z.enum(["physical", "digital"]).optional(),
-  leadTimeDays: intOrNull,
-  optionValues: z
-    .array(z.object({ option: codeSchema, value: codeSchema }))
-    .max(20)
-    .optional(),
-})
-
-const productPatchSchema = z.object({
-  status: productStatusSchema.optional(),
-  robots: z.string().max(200).nullish(),
-  personalization: jsonObject,
-  withdrawalExemptKind: z.string().max(50).nullish(),
-  customFields: jsonObject,
-  metadata: jsonObject,
-  privateMetadata: jsonObject,
-})
-
-const variantPatchSchema = variantInputSchema
-  .omit({ optionValues: true })
-  .partial()
-  .extend({ taxCategoryCode: codeSchema.optional() })
 
 const productListItemSchema = z.object({
   publicId: z.string(),
@@ -141,12 +87,6 @@ const productDetailSchema = z.object({
   channels: z.array(z.string()),
 })
 
-const writeResultSchema = z.object({
-  ok: z.literal(true),
-  publicId: z.string(),
-  version: z.number().int(),
-})
-
 /** `admin.products.list`: cursor-paginated, `updated_at` descending; only `public_id` is exposed. */
 export const adminProductsList = adminProcedure("products:read")
   .meta(agentTool({ risk: "read", summary: "List products, most recently updated first." }))
@@ -158,23 +98,6 @@ export const adminProductsGet = adminProcedure("products:read")
   .meta(agentTool({ risk: "read", summary: "Read one product with translations and variants." }))
   .input(z.object({ publicId: z.string().min(1).max(64) }))
   .output(productDetailSchema)
-
-/** Input of `admin.products.create`; exported so clients validate forms with the same rules. */
-export const productCreateInputSchema = z.object({
-  publicId: z.string().min(1).max(64).optional(),
-  translations: z.array(translationSchema).min(1).max(50),
-  options: z.array(optionSchema).max(20).optional(),
-  variants: z.array(variantInputSchema).min(1).max(500),
-  ...productPatchSchema.shape,
-})
-
-/** Input of `admin.products.update`; exported so clients validate forms with the same rules. */
-export const productUpdateInputSchema = z.object({
-  publicId: z.string().min(1).max(64),
-  version: z.number().int().min(0),
-  translations: z.array(translationSchema).min(1).max(50).optional(),
-  patch: productPatchSchema,
-})
 
 /** `admin.products.create`: product + translations + options + variants in one `atomic()`; no price/stock. */
 export const adminProductsCreate = adminProcedure("products:write")
@@ -193,8 +116,10 @@ export const adminProductsUpdate = adminProcedure("products:write")
 /** `admin.products.delete`: soft delete; conditional on `version`. */
 export const adminProductsDelete = adminProcedure("products:delete")
   .meta(agentTool({ risk: "destructive", summary: "Delete a product and its variants." }))
-  .input(z.object({ publicId: z.string().min(1).max(64), version: z.number().int().min(0) }))
+  .input(productRefSchema)
   .output(writeResultSchema)
+
+export { adminProductsCreateMany, adminProductsDeleteMany }
 
 export const adminVariantsCreate = adminProcedure("products:write")
   .meta(agentTool({ risk: "write", summary: "Add a variant to a product." }))
@@ -214,6 +139,7 @@ export const adminVariantsUpdate = adminProcedure("products:write")
   .output(writeResultSchema)
 
 export const adminVariantsRemove = adminProcedure("products:delete")
+  .meta(agentTool({ risk: "destructive", summary: "Remove one variant from a product." }))
   .input(
     z.object({
       publicId: z.string().min(1).max(64),
@@ -227,8 +153,10 @@ export const adminProducts = {
   list: adminProductsList,
   get: adminProductsGet,
   create: adminProductsCreate,
+  createMany: adminProductsCreateMany,
   update: adminProductsUpdate,
   delete: adminProductsDelete,
+  deleteMany: adminProductsDeleteMany,
   variants: {
     create: adminVariantsCreate,
     update: adminVariantsUpdate,

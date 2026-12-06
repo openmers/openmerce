@@ -1,5 +1,7 @@
 import { createProductRoute } from "./create"
+import { createProductsRoute } from "./createMany"
 import { deleteProductRoute } from "./delete"
+import { deleteProductsRoute } from "./deleteMany"
 import { getProductRoute } from "./get"
 import { listProductsRoute } from "./list"
 import { updateProductRoute } from "./update"
@@ -12,8 +14,10 @@ export const productsRouter = {
   list: listProductsRoute,
   get: getProductRoute,
   create: createProductRoute,
+  createMany: createProductsRoute,
   update: updateProductRoute,
   delete: deleteProductRoute,
+  deleteMany: deleteProductsRoute,
   variants: {
     create: createVariantRoute,
     update: updateVariantRoute,

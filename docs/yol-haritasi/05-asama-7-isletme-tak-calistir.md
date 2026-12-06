@@ -23,6 +23,7 @@
 
 - **Kaynak kararlar:**
   - Tek süreç: Hono API, Astro storefront (Node adaptörü), admin (Vite/React statik, `/admin` altında Hono'dan), kuyruk tüketicisi ve zamanlayıcı aynı Node sürecinde. Redis, PostgreSQL ve ayrı worker yok. Kopya sayısı bir.
+  - **Ölçülecek (2026-12-07, kullanıcı kararı):** Dockerfile ve compose gerçekten tek imajda/tek süreçte API + storefront + `/admin` sunuyor mu; imaj derlenip `docker compose up` ile `/healthz`, `/admin` ve storefront ana sayfası denenecek, sonuç buraya yazılacak. Bkz. `docs/ATLANANLAR.md`.
   - Açılışta migration'lar otomatik uygulanır; başarısızsa süreç başlamaz. `PRAGMA journal_mode = WAL` ayarlanır, WAL değilse başlamayı reddeder; uygulama kendi checkpoint'ini zorlamaz.
   - Litestream zorunlu ve varsayılan açık: `litestream replicate -exec "node dist/server.js"`. Yerel DB yoksa ve yedek tanımlıysa önce `litestream restore`. Yedek tanımlı değilse açılışta uyarı ve admin'de kalıcı "Yedekleme yapılandırılmadı" bandı. Bilinçli kapatma `OPENMERS_BACKUP=off`.
   - Saklama 7 gün (`retention: 168h`). Admin'de son başarılı kopya zamanı ve gecikme gösterilir, eşik aşılınca bildirim gider.

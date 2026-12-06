@@ -18,6 +18,11 @@ export interface RpcClientOptions {
    * Defaults to `/rpc/shop` for `createShopClient` and `/rpc/admin` for `createAdminClient`.
    */
   url?: `/${string}`
+  /**
+   * OpenAPI base for cacheable catalog reads (`GET /catalog/...`), without a trailing slash.
+   * Defaults to `/api`; the RPC `url` above never affects it.
+   */
+  apiUrl?: `/${string}`
   /** Custom fetch; useful for tests, a proxy, or a runtime without a global fetch. */
   fetch?: FetchLike
   /** Headers merged into every request (channel, locale, bearer token, ...). */

@@ -1,9 +1,11 @@
-import type { ClientContext } from "@orpc/client"
+import type { ClientContext, ClientLink } from "@orpc/client"
 import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
-import type { ContractRouterClient } from "@orpc/contract"
+import type { ContractRouterClient, RouterContract } from "@orpc/contract"
+import { OpenAPILink } from "@orpc/openapi/fetch"
 import type { admin } from "../admin"
 import type { shop } from "../shop"
+import { shopCatalog } from "../shop/catalog"
 import type { RpcClientOptions } from "./types"
 
 /** Shop surface only: the storefront and the mobile app cannot reach admin procedures. */
@@ -14,33 +16,62 @@ export type AdminClient = ContractRouterClient<typeof admin>
 
 const SHOP_URL = "/rpc/shop"
 const ADMIN_URL = "/rpc/admin"
+const CATALOG_URL = "/api"
+
+/**
+ * Catalog sub-contract for the OpenAPI link: `meta.path` is already `/catalog/...`, so the link only
+ * needs the procedure lookups. Keeping it to the reads avoids shipping the whole shop contract.
+ */
+const CATALOG_CONTRACT = { catalog: shopCatalog } satisfies RouterContract
 
 /**
  * One fetch/header/credential configuration for web and mobile. `createORPCClient` returns a proxy, so a
  * procedure named exactly `apply`, `call` or `bind` would be shadowed by `Function.prototype`; the contract
  * uses names like `applyCoupon`, which the proxy resolves normally.
  */
-function createLink(defaultUrl: `/${string}`, options: RpcClientOptions): RPCLink<ClientContext> {
-  const { origin, url = defaultUrl, fetch: customFetch, headers, credentials } = options
+function transport(options: RpcClientOptions) {
+  const { fetch: customFetch, headers, credentials } = options
 
-  return new RPCLink<ClientContext>({
-    origin,
-    url,
+  return {
     headers: typeof headers === "function" ? () => headers() : headers,
-    fetch: (requestUrl, init) => {
+    fetch: (requestUrl: string, init: RequestInit) => {
       const requestInit = credentials ? { ...init, credentials } : init
       const fetchImpl = customFetch ?? ((input: string, next: RequestInit) => fetch(input, next))
       return fetchImpl(requestUrl, requestInit)
     },
+  }
+}
+
+function createRpcLink(
+  defaultUrl: `/${string}`,
+  options: RpcClientOptions,
+): RPCLink<ClientContext> {
+  return new RPCLink<ClientContext>({
+    origin: options.origin,
+    url: options.url ?? defaultUrl,
+    ...transport(options),
   })
 }
 
 /** Typed Shop API client for the storefront (SSR/browser) and the mobile app. */
 export function createShopClient(options: RpcClientOptions = {}): ShopClient {
-  return createORPCClient<ShopClient>(createLink(SHOP_URL, options))
+  const rpc = createRpcLink(SHOP_URL, options)
+  // Cacheable catalog reads go over `/api` GET so the edge cache can answer them.
+  const catalog = new OpenAPILink<ClientContext>(CATALOG_CONTRACT, {
+    origin: options.origin,
+    url: options.apiUrl ?? CATALOG_URL,
+    ...transport(options),
+  })
+  // One typed surface, two transports: the first path segment picks the link.
+  const link: ClientLink<ClientContext> = {
+    call: (path, input, callOptions) =>
+      (path[0] === "catalog" ? catalog : rpc).call(path, input, callOptions),
+  }
+
+  return createORPCClient<ShopClient>(link)
 }
 
 /** Typed Admin API client for the admin SPA and tools, with the same factory options as the shop. */
 export function createAdminClient(options: RpcClientOptions = {}): AdminClient {
-  return createORPCClient<AdminClient>(createLink(ADMIN_URL, options))
+  return createORPCClient<AdminClient>(createRpcLink(ADMIN_URL, options))
 }

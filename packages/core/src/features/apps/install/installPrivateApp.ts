@@ -48,7 +48,7 @@ async function normalizeWebhooks(input: InstallPrivateAppInput): Promise<Install
     if (!TOPIC.test(topic)) throw new AppError("INVALID_APP", `geçersiz webhook konusu: ${topic}`)
     const url = (
       await assertPublicHttps(entry.url, { allowPrivate: input.allowPrivateWebhooks })
-    ).toString()
+    ).url.toString()
     const key = `${topic} ${url}`
     if (seen.has(key)) continue
     seen.add(key)

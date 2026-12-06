@@ -194,7 +194,7 @@
   - ⚙️ başlık adları, kayıt gövdesi, JWKS adresi, hız sınırı değerleri öneri (ATLANANLAR satır 41).
   - Uygulama dizini, ücretli app faturalaması, çok mağazalı app'in kanal ayrımı tasarlanmadı (satır 42).
   - Senkron kanca zaman aşımı sayısı belgede yok ("sıkı").
-  - DNS rebinding: çözümleme ile bağlantı arasında adres değişirse SSRF süzgeci atlatılabilir; Workers `fetch`'inde IP sabitleme mümkün mü doğrulanmadı.
+  - DNS rebinding: çözümleme ile bağlantı arasında adres değişirse SSRF süzgeci atlatılabilir. (2026-12-06: Node yolunda `assertPublicHttps` doğrulanan adresleri döndürüyor ve `apps/api/src/platform/node/pinnedFetch.ts` bağlantıyı `undici` `Agent` + `connect.lookup` ile yalnız bu adrese sabitliyor; Worker `fetch`'inde IP sabitleme yolu yok, orada risk açık.)
 
 ### 48. `docs/04-genisletme/05-tak-calistir-app-gelistirme.md` — `create-openmers-app` ve geliştirici akışı
 

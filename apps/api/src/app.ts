@@ -22,6 +22,7 @@ import { isHttps, type SecureOptions, secureResponse } from "./http/secure"
 import { mountLocalStorage } from "./http/storageRoute"
 import { cacheHeaders } from "./middleware/cacheHeaders"
 import { csrfOrigin } from "./middleware/csrfOrigin"
+import { type EdgeCacheOptions, edgeCache } from "./middleware/edgeCache"
 import { firstChannel } from "./middleware/firstChannel"
 import { rateLimit } from "./middleware/rateLimit"
 import type { ApiInitialContext } from "./orpc/base"
@@ -50,6 +51,8 @@ export type AppOptions = SecureOptions & {
   agent?: AgentRuntime
   /** Dev/test only: allow localhost/private webhook URLs (`OPENMERS_WEBHOOK_ALLOW_PRIVATE=1`). */
   webhookAllowPrivate?: boolean
+  /** Edge HTTP cache + `ctx.waitUntil`; omitted on Node/self-host, where the reverse proxy caches. */
+  edge?: EdgeCacheOptions
 }
 
 /** `Host`: a header on a real server, taken from the URL in `app.request` tests. */
@@ -162,10 +165,13 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
     await next()
   })
 
-  // 4) Cache headers: allow-listed `/api` GETs are public; everything else is private, no-store.
+  // 4) Edge cache: anonymous GETs with a segment; before `cacheHeaders` so a miss is already classified.
+  if (opts.edge) app.use("*", edgeCache(opts.edge))
+
+  // 5) Cache headers: allow-listed `/api` GETs are public; everything else is private, no-store.
   app.use("*", cacheHeaders())
 
-  // 5) Rate limit: bucket = channel + route group + client; passes if the limiter crashes.
+  // 6) Rate limit: bucket = channel + route group + client; passes if the limiter crashes.
   app.use("*", rateLimit({ platform: opts.platform, log: opts.log }))
 
   app.post(

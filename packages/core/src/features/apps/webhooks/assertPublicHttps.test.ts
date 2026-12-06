@@ -26,18 +26,28 @@ describe("assertPublicHttps", () => {
   })
 
   it("accepts a public https URL", async () => {
-    await expect(assertPublicHttps("https://example.com/hooks")).resolves.toBeInstanceOf(URL)
+    await expect(assertPublicHttps("https://example.com/hooks")).resolves.toMatchObject({
+      url: expect.any(URL),
+      addresses: [],
+    })
   })
 
   it("checks resolved addresses at delivery time", async () => {
     await expect(
       assertPublicHttps("https://hooks.example.com/x", { resolve: publicResolve }),
-    ).resolves.toBeInstanceOf(URL)
+    ).resolves.toMatchObject({ url: expect.any(URL), addresses: ["93.184.216.34"] })
     for (const address of ["10.0.0.5", "::1", "::ffff:192.168.0.1", "169.254.169.254"]) {
       await expect(
         assertPublicHttps("https://hooks.example.com/x", { resolve: async () => [address] }),
       ).rejects.toMatchObject({ code: "INVALID_WEBHOOK_URL" })
     }
+  })
+
+  it("hands back exactly the addresses the resolver returned", async () => {
+    const resolved = ["93.184.216.34", "2606:2800:220:1:248:1893:25c8:1946"]
+    await expect(
+      assertPublicHttps("https://hooks.example.com/x", { resolve: async () => resolved }),
+    ).resolves.toEqual({ url: new URL("https://hooks.example.com/x"), addresses: resolved })
   })
 
   it("fails closed when the host cannot be resolved", async () => {
@@ -49,12 +59,12 @@ describe("assertPublicHttps", () => {
   it("allows localhost and private targets only with the dev flag", async () => {
     await expect(
       assertPublicHttps("https://localhost:8443/hooks", { allowPrivate: true }),
-    ).resolves.toBeInstanceOf(URL)
+    ).resolves.toMatchObject({ url: expect.any(URL) })
     await expect(
       assertPublicHttps("https://127.0.0.1/hooks", {
         allowPrivate: true,
         resolve: async () => ["127.0.0.1"],
       }),
-    ).resolves.toBeInstanceOf(URL)
+    ).resolves.toMatchObject({ url: expect.any(URL), addresses: ["127.0.0.1"] })
   })
 })

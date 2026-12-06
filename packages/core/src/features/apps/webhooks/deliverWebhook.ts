@@ -11,10 +11,17 @@ import { webhookUrlsForTopic } from "./subscriptionIndex"
 
 /** Retry schedule is the outbox's: `min(2^n · 30 s, 1 h)`, `dead` after 10 attempts (`OUTBOX_LIMITS`). */
 
-export type WebhookFetch = (url: string, init: RequestInit) => Promise<Response>
+/** Validated addresses for one delivery; the Node path pins the connection to them. */
+export type WebhookResolution = { addresses: readonly string[] }
+
+export type WebhookFetch = (
+  url: string,
+  init: RequestInit,
+  resolution?: WebhookResolution,
+) => Promise<Response>
 
 export type WebhookDeliveryOptions = {
-  /** Tests inject a fake; the Node worker passes the global fetch. */
+  /** Tests inject a fake; the Node worker passes the pinned fetch, the default is the global one. */
   fetch?: WebhookFetch
   /** DNS check at delivery; omitted = syntax check only. */
   resolve?: HostResolver
@@ -108,19 +115,25 @@ async function postWebhook(
     typeof AbortSignal.timeout === "function"
       ? AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS)
       : undefined
-  const response = await fetcher(target.toString(), {
-    method: "POST",
-    // 3xx is a failure, never followed (SSRF): the redirect target was not checked.
-    redirect: "manual",
-    signal,
-    headers: {
-      "content-type": "application/json",
-      [EVENT_HEADER]: job.topic,
-      [EVENT_ID_HEADER]: job.publicId,
-      [SIGNATURE_HEADER]: signed.header,
+  const response = await fetcher(
+    target.url.toString(),
+    {
+      method: "POST",
+      // 3xx is a failure, never followed (SSRF): the redirect target was not checked.
+      redirect: "manual",
+      signal,
+      headers: {
+        "content-type": "application/json",
+        [EVENT_HEADER]: job.topic,
+        [EVENT_ID_HEADER]: job.publicId,
+        [SIGNATURE_HEADER]: signed.header,
+      },
+      body,
     },
-    body,
-  })
+    // The checked addresses travel with the request so a Node fetch can pin the connection to
+    // one of them; a fake in tests and the Worker (no pinning hook) ignore this argument.
+    { addresses: target.addresses },
+  )
   if (response.status < 200 || response.status >= 300) {
     throw new Error(`webhook delivery failed: HTTP ${response.status}`)
   }

@@ -7,6 +7,7 @@ import {
 import { sql } from "drizzle-orm"
 import type { JobHandler } from "../../../jobs/types"
 import { type AtomicStatement, type Db, type Platform, sqlStatement } from "../../../platform"
+import { productTag } from "../../cache"
 import { buildIndex } from "../build/buildProductView"
 import type { BuiltIndex } from "../build/types"
 import { loadProductSource } from "../load/loadProductSource"
@@ -89,7 +90,7 @@ export async function reindexProduct(platform: Platform, productPublicId: string
     }
   }
   await platform.atomic([...clearStatements(loaded.id), ...writeStatements(platform.db, built)])
-  await platform.purge([`prod:${productPublicId}`])
+  await platform.purge([productTag(productPublicId)])
 }
 
 /** Outbox handler of the `reindex` job (`product.changed`); duplicates are merged by the outbox `dedupe_key`. */

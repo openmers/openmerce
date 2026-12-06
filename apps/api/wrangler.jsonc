@@ -2,6 +2,9 @@
 // Build first: `pnpm --filter @openmers/api-app build:worker` writes dist/worker.js.
 // Secrets are never in this file; set them with `wrangler secret put`:
 //   OPENMERS_AUTH_SECRET, OPENMERS_KEK, CF_API_TOKEN
+// Cache purge (`platform/cloudflare/purge.ts`): `CF_ZONE_ID` is the placeholder var below and
+// `CF_API_TOKEN` is the secret above; without both, named-tag purge is a no-op. URL-shaped tags still
+// evict the local Cache API (`caches.default`), so edge entries self-heal on TTL either way.
 // Optional signed media links (all four together): vars OPENMERS_S3_ENDPOINT / OPENMERS_S3_BUCKET
 // and secrets OPENMERS_S3_ACCESS_KEY_ID / OPENMERS_S3_SECRET_ACCESS_KEY.
 // Replace every REPLACE_ME value before a real deploy.

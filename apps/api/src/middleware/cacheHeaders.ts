@@ -36,14 +36,17 @@ export function responseCacheHeaders(input: ResponseCacheInput): CacheHeaders {
   return policyHeaders(cachePolicy(input.path), input.segment, input.params)
 }
 
-/** `om_s` is the customer session cookie; an Authorization header is a customer or machine token. */
+/**
+ * `om_s` is the customer session cookie and `om_a` the admin one; an Authorization header is a customer
+ * or machine token. None of them may ever share an edge entry.
+ */
 function hasSession(c: Context<AppEnv>): boolean {
   if (c.req.header("authorization")) return true
-  return /(?:^|;\s*)om_s=/.test(c.req.header("cookie") ?? "")
+  return /(?:^|;\s*)(?:om_s|om_a)=/.test(c.req.header("cookie") ?? "")
 }
 
 /** The anonymous segment (channel + default language/currency + no price lists) or `undefined`. */
-function anonymousSegment(c: Context<AppEnv>): string | undefined {
+export function anonymousSegment(c: Context<AppEnv>): string | undefined {
   if (hasSession(c)) return undefined
   const context = c.get("apiContext")
   if (!context) return undefined

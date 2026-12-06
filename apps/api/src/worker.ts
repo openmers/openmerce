@@ -16,6 +16,7 @@ import {
   type CloudflarePlatform,
   createCloudflarePlatform,
 } from "./platform/cloudflare"
+import { createEdgeCache, type EdgeCacheStorage } from "./platform/cloudflare/edgeCache"
 import { r2Storage } from "./platform/cloudflare/r2"
 import { createDohResolver } from "./worker/doh"
 import { r2S3Credentials, readWorkerEnv, type WorkerConfig, WorkerConfigError } from "./worker/env"
@@ -41,6 +42,12 @@ export type WorkerEnv = CloudflareEnv & Record<string, unknown>
 export type ScheduledController = { scheduledTime: number; cron?: string }
 export type QueueBatch = { messages: readonly unknown[]; queue?: string }
 
+/** The fetch handler's third argument; only `waitUntil` is used here. */
+export type RequestContext = { waitUntil(promise: Promise<unknown>): void }
+
+/** The Workers global Cache API shape this entry point reads (`caches.default`). */
+type CachesLike = { default?: EdgeCacheStorage }
+
 const JOB_HANDLERS: JobHandlers = defineHandlers({
   ...catalogIndexHandlers,
   // No `allowPrivate` on the Worker: the delivery guard always checks resolved addresses.
@@ -64,10 +71,16 @@ function configErrorResponse(error: WorkerConfigError): Response {
  * Builds the request-scoped platform. A missing/invalid binding becomes a configuration error so the
  * fetch path can answer with a clear 500 JSON instead of an opaque runtime crash.
  */
-function platformFor(env: WorkerEnv, config: WorkerConfig, bookmark?: string): CloudflarePlatform {
+function platformFor(
+  env: WorkerEnv,
+  config: WorkerConfig,
+  bookmark?: string,
+  edge?: EdgeCacheStorage,
+): CloudflarePlatform {
   try {
     return createCloudflarePlatform(env, {
       bookmark,
+      edge,
       kek: config.OPENMERS_KEK,
       storage: env.MEDIA
         ? r2Storage(env.MEDIA, {
@@ -120,10 +133,16 @@ function withBookmark(
   })
 }
 
-async function handleRequest(request: Request, env: WorkerEnv): Promise<Response> {
+async function handleRequest(
+  request: Request,
+  env: WorkerEnv,
+  ctx?: RequestContext,
+): Promise<Response> {
   try {
     const config = readWorkerEnv(env)
-    const platform = platformFor(env, config, readBookmark(request))
+    // The same handle serves the HTTP cache and URL-shaped purge tags; absent outside Workers.
+    const cache = (globalThis as unknown as { caches?: CachesLike }).caches?.default
+    const platform = platformFor(env, config, readBookmark(request), cache)
     const app = createApp({
       platform,
       // Request-scoped: a module-level snapshot would go stale and be shared across isolates.
@@ -135,6 +154,13 @@ async function handleRequest(request: Request, env: WorkerEnv): Promise<Response
       }),
       authSecret: config.OPENMERS_AUTH_SECRET,
       publicUrl: config.OPENMERS_PUBLIC_URL,
+      edge: cache
+        ? {
+            cache: createEdgeCache(cache),
+            // Without a context (Node tests) the store still runs, just not under `waitUntil`.
+            waitUntil: (promise) => (ctx ? ctx.waitUntil(promise) : void promise),
+          }
+        : undefined,
     })
     const response = await app.fetch(request)
     return withBookmark(response, platform.collectBookmark(), request)

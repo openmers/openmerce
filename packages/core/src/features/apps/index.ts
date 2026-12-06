@@ -29,12 +29,14 @@ export {
   type AssertPublicHttpsOptions,
   assertPublicHttps,
   type HostResolver,
+  type PublicHttpsTarget,
 } from "./webhooks/assertPublicHttps"
 export {
   createDeliverWebhook,
   SUSPEND_AFTER_FAILURES,
   type WebhookDeliveryOptions,
   type WebhookFetch,
+  type WebhookResolution,
 } from "./webhooks/deliverWebhook"
 export {
   type EnqueueWebhookInput,

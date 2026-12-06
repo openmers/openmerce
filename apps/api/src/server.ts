@@ -14,6 +14,7 @@ import { agentRuntimeFromEnv } from "./features/agent/runtime"
 import { readEnv } from "./platform/env"
 import { createNodePlatform } from "./platform/node"
 import { applyPendingMigrations } from "./platform/node/migrate"
+import { createPinnedWebhookFetch } from "./platform/node/pinnedFetch"
 import { openNodeSqlite } from "./platform/node/sqlite"
 import { storageFromEnv } from "./platform/node/storage"
 import { createPoller } from "./worker/poller"
@@ -47,6 +48,8 @@ const poller = createPoller({
       allowPrivate: env.OPENMERS_WEBHOOK_ALLOW_PRIVATE,
       resolve: async (hostname) =>
         (await lookup(hostname, { all: true })).map((entry) => entry.address),
+      // Node can pin; the Worker runtime cannot, so only this path gets the pinned transport.
+      fetch: createPinnedWebhookFetch(),
     }),
   }),
   onError: (error) => console.error("iş turu hatası:", error),

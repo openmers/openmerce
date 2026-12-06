@@ -11,6 +11,16 @@ export type AssertPublicHttpsOptions = {
   resolve?: HostResolver
 }
 
+/** A checked webhook URL plus the addresses that passed the check (empty when no resolver ran). */
+export type PublicHttpsTarget = {
+  url: URL
+  /**
+   * Exactly the addresses `resolve` returned and this guard accepted. Delivery hands them to a
+   * pinned fetch so the connection goes to one of them instead of resolving the name again.
+   */
+  addresses: readonly string[]
+}
+
 function reject(message: string): never {
   throw new AppError("INVALID_WEBHOOK_URL", message)
 }
@@ -22,7 +32,7 @@ function reject(message: string): never {
 export async function assertPublicHttps(
   raw: string,
   options: AssertPublicHttpsOptions = {},
-): Promise<URL> {
+): Promise<PublicHttpsTarget> {
   let url: URL
   try {
     url = new URL(raw)
@@ -51,10 +61,11 @@ export async function assertPublicHttps(
     if (!options.allowPrivate && addresses.some(isBlockedAddress)) {
       return reject("webhook adresi özel ağa çözümleniyor")
     }
+    return { url, addresses }
   }
-  return url
+  return { url, addresses: [] }
 }
 
-// shortcut: DNS rebinding (roadmap 47, open risk 197) — the address is checked before `fetch`, but fetch resolves
-// again, so a TTL-0 record can swap the IP between the two. Workers/Node fetch cannot pin the IP; revisit when the
-// platform exposes a dispatcher or an IP-pinned request option.
+// The Node delivery path pins the connection to `addresses` through a custom `lookup`
+// (`apps/api/src/platform/node/pinnedFetch.ts`), so the address cannot change between this check and
+// the socket. The Worker target has no such hook and keeps the DNS-over-HTTPS check only (roadmap 64.1).

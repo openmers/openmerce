@@ -61,9 +61,9 @@ describe("createDohResolver", () => {
     const resolve = createDohResolver({ fetch: fake.fetch, endpoint: ENDPOINT })
 
     await expect(resolve(HOST)).resolves.toEqual(["2606:4700:4700::1111"])
-    await expect(assertPublicHttps(`https://${HOST}/hooks`, { resolve })).resolves.toBeInstanceOf(
-      URL,
-    )
+    await expect(assertPublicHttps(`https://${HOST}/hooks`, { resolve })).resolves.toMatchObject({
+      addresses: ["2606:4700:4700::1111"],
+    })
   })
 
   it.each([

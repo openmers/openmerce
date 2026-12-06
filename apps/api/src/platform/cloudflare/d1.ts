@@ -17,9 +17,10 @@ export type D1Handles = {
   collectBookmark(): string | undefined
 }
 
-// shortcut: the D1 Sessions API exposes bookmarks but, at the time of writing, no public call to resume
-// a session from one; the adapter therefore takes a bookmark in and hands the newest one out, and the
-// entry point carries it to the next request. Revisit when the binding grows a resume call.
+// `withSession` accepts either a constraint or a bookmark, so a bookmark from the previous request
+// resumes read-your-writes ordering. The bookmark comes from a client header/cookie: only the D1
+// shape (hex groups joined by dashes) is passed on, anything else falls back to the constraint.
+const BOOKMARK_SHAPE = /^[0-9a-f]{8}(?:-[0-9a-f]+){2,}$/i
 
 function drizzleFor(client: D1Binding | D1Session): Db {
   // Drizzle's D1 driver is typed against the Workers globals; the structural binding is equivalent.
@@ -32,7 +33,8 @@ function drizzleFor(client: D1Binding | D1Session): Db {
  * within one request. The session is created once here, i.e. once per request-scoped platform.
  */
 export function createD1(binding: D1Binding, opts: { bookmark?: string } = {}): D1Handles {
-  const session = binding.withSession?.(READ_CONSTRAINT)
+  const resume = opts.bookmark && BOOKMARK_SHAPE.test(opts.bookmark) ? opts.bookmark : undefined
+  const session = binding.withSession?.(resume ?? READ_CONSTRAINT)
   const db = drizzleFor(binding)
   return {
     db,

@@ -27,12 +27,20 @@ describe("createD1", () => {
   it("opens a read session when the binding has the Sessions API and reports its bookmark", async () => {
     const { binding, state } = fakeD1({ withSession: true })
     const handles = createD1(binding, { bookmark: "bm-from-previous" })
+    // A malformed bookmark (client-controlled) never reaches `withSession`.
     expect(state.sessionConstraints).toEqual(["first-unconstrained"])
     expect(handles.bookmark).toBe("bm-from-previous")
 
     const rows = await handles.readDb.all<{ hits: number }>(sql`select hits from counter`)
     expect(rows).toEqual([{ hits: 0 }])
     expect(handles.collectBookmark()).toBe("bm-1")
+  })
+
+  it("resumes the read session from a well-formed bookmark", () => {
+    const { binding, state } = fakeD1({ withSession: true })
+    const bookmark = "00000085-0000024c-00004c6d-8e61117bf38d7adb71b934ebbf891683"
+    createD1(binding, { bookmark })
+    expect(state.sessionConstraints).toEqual([bookmark])
   })
 
   it("falls back to the primary handle when the binding has no Sessions API", async () => {

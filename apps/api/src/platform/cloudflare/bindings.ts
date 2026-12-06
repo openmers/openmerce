@@ -44,7 +44,7 @@ export type D1Session = {
  * on older runtimes; the adapter then reads from the primary handle instead.
  */
 export type D1Binding = D1Session & {
-  withSession?(constraint?: "first-primary" | "first-unconstrained"): D1Session
+  withSession?(constraintOrBookmark?: string): D1Session
 }
 
 /** Every KV value here is JSON text written by `kv-cache.ts`. */

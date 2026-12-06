@@ -1,3 +1,4 @@
+import { sealAuditLog, writeAnchor } from "../features/audit"
 import { reconcileJob, sweepExpired } from "../features/checkout"
 import { purgeExpired } from "../features/idempotency"
 import { sweepCartUploads, sweepPending } from "../features/media"
@@ -17,6 +18,7 @@ export const MAINTENANCE_TASKS = {
   purgeIdempotency: "idempotency.purge_expired",
   sweepPendingMedia: "media.sweep_pending",
   sweepCartUploads: "media.sweep_cart_uploads",
+  sealAudit: "audit.seal",
 } as const
 
 /** Checkout jobs (05-sepet §4, §6); they run only when a payment registry is given. */
@@ -52,7 +54,8 @@ function describeError(error: unknown): string {
 
 /**
  * Sweep jobs: requeue stuck `sending` rows, delete old `sent` rows, delete expired
- * idempotency keys, stale uploads and abandoned cart images; with a payment registry also the manual-method checkout sweep and
+ * idempotency keys, stale uploads and abandoned cart images; seal the audit chain and write the
+ * daily anchor; with a payment registry also the manual-method checkout sweep and
  * reconciliation. Each job runs **once per period** via `claimRun`; even if two
  * consumers trigger at the same time only one takes the row. One job's failure does not stop the others.
  */
@@ -93,12 +96,20 @@ export async function runMaintenanceOnce(
   const idempotency = await run(MAINTENANCE_TASKS.purgeIdempotency, () =>
     purgeExpired(platform, input.now),
   )
+  // Chain first, anchor second: the daily anchor must point at a sealed tail. The KEK comes from the
+  // platform (audit does not read the vault); without it the anchor is skipped in demo mode.
+  const seal = await run(MAINTENANCE_TASKS.sealAudit, async () => {
+    const { sealed } = await sealAuditLog(platform)
+    await writeAnchor({ db: platform.db, secrets: { kek: platform.secrets.kek } }, input.now)
+    return sealed
+  })
 
   const media = { platform, now: input.now }
   const tasks: MaintenanceResult["tasks"] = {
     requeueStuck: requeue,
     purgeSent: sent,
     purgeIdempotency: idempotency,
+    sealAudit: seal,
     sweepPendingMedia: await run(MAINTENANCE_TASKS.sweepPendingMedia, () => sweepPending(media)),
     sweepCartUploads: await run(MAINTENANCE_TASKS.sweepCartUploads, () => sweepCartUploads(media)),
   }

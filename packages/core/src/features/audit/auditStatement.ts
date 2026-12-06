@@ -1,10 +1,14 @@
 import { auditLog } from "@openmers/db"
 import type { SQL } from "drizzle-orm"
 import { type AtomicStatement, type Db, guardedInsertStatement } from "../../platform"
+import { maskAuditValue } from "./mask"
 import { newAuditPublicId } from "./publicId"
 import type { AuditEntry } from "./types"
 
-/** Values of the audit row; `auditStatement` and the conditional write use the same mapping. */
+/**
+ * Values of the audit row; `auditStatement` and the conditional write use the same mapping.
+ * `before`/`after` are masked here, so callers keep passing the raw summary.
+ */
 export function auditValues(entry: AuditEntry, now: number): typeof auditLog.$inferInsert {
   return {
     publicId: entry.publicId ?? newAuditPublicId(),
@@ -16,8 +20,8 @@ export function auditValues(entry: AuditEntry, now: number): typeof auditLog.$in
     entityType: entry.entityType,
     entityPublicId: entry.entityPublicId,
     channelId: entry.channelId,
-    before: entry.before,
-    after: entry.after,
+    before: maskAuditValue(entry.before),
+    after: maskAuditValue(entry.after),
     requestId: entry.requestId,
     createdAt: now,
   }

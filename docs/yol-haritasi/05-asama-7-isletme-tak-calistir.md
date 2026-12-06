@@ -374,7 +374,7 @@
      - `payment.duplicate` olayının tüketicisi yok.
      - Değişmezlerdeki A3 (yönetici oturum sürümü) ve B1 (B2B kredi limiti).
   2. `-` Öncelikli sınıflar: kanallar arası sızıntı (sorgu, benzersiz indeks, outbox, önbellek anahtarı), Host güveni ve önbellek zehirlenmesi (`edgeCache`, `purgeContent`), IDOR, SSRF, hesap kurtarma, yönetici ajanında araç çıktısıyla dolaylı enjeksiyon.
-  3. `-` Cloudflare doğrulaması (yerel skill'ler limit vermiyor, canlı belgeden): `db.batch()` atomikliği ve `meta.changes`, D1/KV/Workers limitleri, read replication ve Sessions API, Cache API'nin `Set-Cookie` davranışı ve purge, KV'nin eventual consistency'si nedeniyle oturum iptalinin D1'e dayanması, ortam başına binding ve `wrangler secret`, gerçek Workers runtime'ında test.
+  3. `-` Cloudflare doğrulaması (yerel skill'ler limit vermiyor, canlı belgeden): `db.batch()` atomikliği ve `meta.changes`, D1/KV/Workers limitleri, read replication ve Sessions API, Cache API'nin `Set-Cookie` davranışı ve purge, KV'nin eventual consistency'si nedeniyle oturum iptalinin D1'e dayanması, ortam başına binding ve `wrangler secret`, gerçek Workers runtime'ında test. Denetim mühürleme işi (`audit.seal`) ve arşiv/silme için D1 doğrulaması: `seq` sırası, `changes` sayısı, `atomic()` içinde 100 ifadelik parti sınırı, `notInArray` parametre limiti (testler yalnız SQLite hedefinde koştu).
   4. `-` Mobil (Expo) için `DESKTOP-MOBILE-AND-LOCAL-IPC.md` bölümü denetime eklenir.
 - **Kabul ölçütü:** iki doğrulayıcı (`validate-findings`, `validate-coverage-ledger`) geçer; `confirmed` bulgu kalmaz ya da her biri kabul edilmiş risk olarak belgelenir.
 

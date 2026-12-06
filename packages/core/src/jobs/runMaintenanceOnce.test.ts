@@ -1,13 +1,15 @@
-import { outbox, scheduledRuns } from "@openmers/db"
+import { auditAnchors, auditLog, outbox, scheduledRuns } from "@openmers/db"
 import { describeOnTargets } from "@openmers/test-utils"
 import { eq } from "drizzle-orm"
 import { expect, it } from "vitest"
 import { sqlitePlatform } from "../features/__testing__/sqlitePlatform"
+import { anchorDay, auditStatement, verifyChain } from "../features/audit"
 import { enqueueStatement } from "../features/outbox"
 import { MAINTENANCE_PERIOD_MS, MAINTENANCE_TASKS, runMaintenanceOnce } from "./runMaintenanceOnce"
 
 // Period boundary (an exact multiple of 5 min): keeps the period key computation stable in tests.
 const NOW = 1_700_000_100_000
+const KEK = "test-kek-0123456789abcdef0123456789abcdef"
 
 describeOnTargets("runMaintenanceOnce", (getDb) => {
   const platform = () => sqlitePlatform(getDb())
@@ -37,12 +39,13 @@ describeOnTargets("runMaintenanceOnce", (getDb) => {
       requeueStuck: { ran: false, affected: 0 },
       purgeSent: { ran: false, affected: 0 },
       purgeIdempotency: { ran: false, affected: 0 },
+      sealAudit: { ran: false, affected: 0 },
       sweepPendingMedia: { ran: false, affected: 0 },
       sweepCartUploads: { ran: false, affected: 0 },
     })
 
     const runs = await p.db.select().from(scheduledRuns)
-    expect(runs).toHaveLength(5)
+    expect(runs).toHaveLength(6)
     expect(runs.map((row) => row.task).sort()).toEqual(Object.values(MAINTENANCE_TASKS).sort())
     expect(runs.every((row) => row.status === "done" && row.finishedAt !== null)).toBe(true)
   })
@@ -53,7 +56,33 @@ describeOnTargets("runMaintenanceOnce", (getDb) => {
     const next = await runMaintenanceOnce(p, { now: NOW + MAINTENANCE_PERIOD_MS })
     expect(next.period).toBe(NOW + MAINTENANCE_PERIOD_MS)
     expect(next.tasks.purgeSent.ran).toBe(true)
-    expect(await p.db.select().from(scheduledRuns)).toHaveLength(10)
+    expect(await p.db.select().from(scheduledRuns)).toHaveLength(12)
+  })
+
+  it("seals the audit chain and writes the daily anchor in the same tick", async () => {
+    const p = platform()
+    p.secrets = { kek: KEK }
+    await p.atomic([
+      auditStatement(
+        p.db,
+        { publicId: "aud_1", actor: { type: "admin", id: 1 }, action: "settings:write" },
+        NOW,
+      ),
+    ])
+
+    const result = await runMaintenanceOnce(p, { now: NOW })
+    expect(result.tasks.sealAudit).toEqual({ ran: true, affected: 1 })
+
+    const [row] = await p.db.select().from(auditLog)
+    expect(row?.rowHash).toMatch(/^[0-9a-f]{64}$/)
+    const anchors = await p.db.select().from(auditAnchors)
+    expect(anchors).toHaveLength(1)
+    expect(anchors[0]).toMatchObject({ day: anchorDay(NOW), lastSeq: 1, lastHash: row?.rowHash })
+    await expect(verifyChain(p.db, { kek: KEK })).resolves.toMatchObject({
+      ok: true,
+      checked: 1,
+      anchors: { ok: true, checked: 1 },
+    })
   })
 
   it("requeues a stuck sending row", async () => {

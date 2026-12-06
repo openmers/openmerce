@@ -60,15 +60,20 @@ describe("cacheHeaders", () => {
   it("duplicate tags are written once and an untagged policy omits the header", () => {
     const product = cacheHeaders(cachePolicy("/api/catalog/product"), "s", { product: "prd_1" })
     expect(product["Cache-Tag"]).toBe("product:prd_1")
-    const list = cacheHeaders(cachePolicy("/api/catalog/list"), "s")
-    expect(list["Cache-Tag"]).toBeUndefined()
+    const health = cacheHeaders(cachePolicy("/api/health"), "s")
+    expect(health["Cache-Tag"]).toBe("shell")
+  })
+
+  it("tags an empty listing with the catalog tag so a first product evicts it", () => {
+    expect(cacheHeaders(cachePolicy("/api/catalog/list"), "s")["Cache-Tag"]).toBe("catalog")
+    expect(cacheHeaders(cachePolicy("/api/catalog/product"), "s")["Cache-Tag"]).toBeUndefined()
   })
 
   it("tags each product public id a catalog page returns, deduplicated", () => {
     const headers = cacheHeaders(cachePolicy("/api/catalog/list"), "s", {
       products: ["prd_1", "prd_2", "prd_1", "  "],
     })
-    expect(headers["Cache-Tag"]).toBe("product:prd_1,product:prd_2")
+    expect(headers["Cache-Tag"]).toBe("catalog,product:prd_1,product:prd_2")
   })
 
   it("refuses to share a page with more distinct products than the tag budget", () => {

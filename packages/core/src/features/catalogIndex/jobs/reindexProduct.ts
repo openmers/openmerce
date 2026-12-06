@@ -7,7 +7,7 @@ import {
 import { sql } from "drizzle-orm"
 import type { JobHandler } from "../../../jobs/types"
 import { type AtomicStatement, type Db, type Platform, sqlStatement } from "../../../platform"
-import { productTag } from "../../cache"
+import { CATALOG_LISTINGS, productTag } from "../../cache"
 import { buildIndex } from "../build/buildProductView"
 import type { BuiltIndex } from "../build/types"
 import { loadProductSource } from "../load/loadProductSource"
@@ -76,7 +76,7 @@ export function writeStatements(db: Db, built: BuiltIndex): AtomicStatement[] {
 
 /**
  * 15.7: rewrites every `(channel, language)` row of the product in one `atomic()` (idempotent; a deleted
- * or unassigned product ends with no rows). Purges the product's cache tag afterwards.
+ * or unassigned product ends with no rows). Purges the product's cache tag and the catalog listings tag afterwards.
  */
 export async function reindexProduct(platform: Platform, productPublicId: string): Promise<void> {
   const loaded = await loadProductSource(platform.db, productPublicId)
@@ -90,7 +90,7 @@ export async function reindexProduct(platform: Platform, productPublicId: string
     }
   }
   await platform.atomic([...clearStatements(loaded.id), ...writeStatements(platform.db, built)])
-  await platform.purge([productTag(productPublicId)])
+  await platform.purge([productTag(productPublicId), CATALOG_LISTINGS])
 }
 
 /** Outbox handler of the `reindex` job (`product.changed`); duplicates are merged by the outbox `dedupe_key`. */

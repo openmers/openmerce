@@ -13,6 +13,13 @@ function tagPart(name: string, value: string): string {
   return trimmed
 }
 
+/**
+ * Carried by catalog listings (list, facets, search): which products a listing contains changes when a
+ * product is created, activated or edited, which a per-product tag cannot evict from a listing that did
+ * not contain the product yet (an empty listing included).
+ */
+export const CATALOG_LISTINGS = "catalog"
+
 export function productTag(publicId: string): string {
   return `product:${tagPart("product public id", publicId)}`
 }

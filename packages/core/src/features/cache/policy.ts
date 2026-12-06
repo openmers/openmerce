@@ -1,4 +1,4 @@
-import { categoryTag, priceListTag, productTag, SHELL } from "./tags"
+import { CATALOG_LISTINGS, categoryTag, priceListTag, productTag, SHELL } from "./tags"
 
 /** Values the handler knows about the response; a missing value simply produces no tag. */
 export type CacheTagParams = {
@@ -21,6 +21,15 @@ export type CachePolicy = {
 }
 
 function catalogTags(params: CacheTagParams): string[] {
+  return productTags(params)
+}
+
+/** Listings also carry the catalog-wide tag so a membership change evicts them (see `CATALOG_LISTINGS`). */
+function listingTags(params: CacheTagParams): string[] {
+  return [CATALOG_LISTINGS, ...productTags(params)]
+}
+
+function productTags(params: CacheTagParams): string[] {
   const tags: string[] = []
   if (params.product) tags.push(productTag(params.product))
   if (params.category) tags.push(categoryTag(params.category))
@@ -47,9 +56,9 @@ const HEALTH: CachePolicy = {
  */
 const PUBLIC_ROUTES: Readonly<Record<string, CachePolicy>> = {
   "/health": HEALTH,
-  "/catalog/list": { maxAge: 60, sMaxAge: 300, tags: catalogTags },
-  "/catalog/facets": { maxAge: 120, sMaxAge: 600, tags: catalogTags },
-  "/catalog/search": { maxAge: 30, sMaxAge: 60, tags: catalogTags },
+  "/catalog/list": { maxAge: 60, sMaxAge: 300, tags: listingTags },
+  "/catalog/facets": { maxAge: 120, sMaxAge: 600, tags: listingTags },
+  "/catalog/search": { maxAge: 30, sMaxAge: 60, tags: listingTags },
   "/catalog/product": { maxAge: 60, sMaxAge: 300, tags: catalogTags },
 }
 

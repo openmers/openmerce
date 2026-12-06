@@ -231,7 +231,7 @@ describe("edgeCache middleware", () => {
 
     const miss = await h.app.request(url)
     expect(miss.headers.get("cache-control")).toBe("public, max-age=60, s-maxage=300")
-    expect(miss.headers.get("cache-tag")).toBe("product:prd_test")
+    expect(miss.headers.get("cache-tag")).toBe("catalog,product:prd_test")
     await h.flush()
     expect(h.entries.size).toBe(1)
 

@@ -1,6 +1,6 @@
 import { products, productTranslations } from "@openmers/db"
 import { and, desc, eq, inArray, isNull, lt, or, type SQL } from "drizzle-orm"
-import type { Db } from "../../../../platform"
+import { type Db, inChunks } from "../../../../platform"
 import { allowAllScope, type CompiledScope, withScope } from "../../../auth"
 import type { CatalogCtx, ProductStatus } from "../types"
 import { decodeProductCursor, encodeProductCursor } from "./cursor"
@@ -75,15 +75,17 @@ export async function listProducts(
   const rows = await listProductsQuery(db, input)
   const page = rows.slice(0, limit)
   const ids = page.map((row) => row.id)
-  const translations = ids.length
-    ? await db
-        .select()
-        .from(productTranslations)
-        .where(
-          and(inArray(productTranslations.productId, ids), isNull(productTranslations.channelId)),
-        )
-        .orderBy(productTranslations.lang)
-    : []
+  // The page is capped at PRODUCT_PAGE_MAX, but chunk anyway: the bound-list helper keeps this
+  // correct if the page size grows and matches every other id-list read.
+  const translations = await inChunks(ids, (chunk) =>
+    db
+      .select()
+      .from(productTranslations)
+      .where(
+        and(inArray(productTranslations.productId, chunk), isNull(productTranslations.channelId)),
+      )
+      .orderBy(productTranslations.lang),
+  )
 
   const items = page.map((row) => {
     const forProduct = translations.filter((t) => t.productId === row.id)

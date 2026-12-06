@@ -9,8 +9,11 @@ import { type PolicyResource, SCOPE_FIELDS, type ScopeField } from "./scopeField
 export const POLICY_OPERATORS = ["eq", "ne", "in", "not_in", "is_null", "is_not_null"] as const
 export type PolicyOperator = (typeof POLICY_OPERATORS)[number]
 
-/** Guard against absurd policies; a list longer than this also stresses SQLite's parameter limit. */
-export const MAX_LIST_VALUES = 100
+/**
+ * Guard against absurd policies. D1 allows 100 bound parameters per statement (measured 2026-12-06),
+ * and every list value is one parameter next to the endpoint's own filters, so stay well below it.
+ */
+export const MAX_LIST_VALUES = 50
 
 /**
  * A compiled scope. `allowAll` exists only when the admin has no policy for the resource (the

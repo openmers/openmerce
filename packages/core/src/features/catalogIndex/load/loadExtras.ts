@@ -14,7 +14,7 @@ import {
   productOptionTranslations,
 } from "@openmers/db"
 import { and, eq, inArray, isNull } from "drizzle-orm"
-import type { Db } from "../../../platform"
+import { type Db, inChunks } from "../../../platform"
 import type { Names, SourceAsset, SourceFacetValue, SourceOption } from "../build/types"
 
 // Option, facet, asset and collection reads of the reindex loader (job path, not the storefront).
@@ -30,29 +30,30 @@ export async function loadOptions(db: Db, productId: number): Promise<SourceOpti
     .where(eq(productOptions.productId, productId))
   if (options.length === 0) return []
   const optionIds = options.map((o) => o.id)
-  const values = await db
-    .select()
-    .from(optionValues)
-    .where(inArray(optionValues.optionId, optionIds))
+  const values = await inChunks(optionIds, (chunk) =>
+    db.select().from(optionValues).where(inArray(optionValues.optionId, chunk)),
+  )
   const valueIds = values.map((v) => v.id)
-  const optionNames = await db
-    .select({
-      key: productOptionTranslations.optionId,
-      lang: productOptionTranslations.lang,
-      name: productOptionTranslations.name,
-    })
-    .from(productOptionTranslations)
-    .where(inArray(productOptionTranslations.optionId, optionIds))
-  const valueNames = valueIds.length
-    ? await db
-        .select({
-          key: optionValueTranslations.optionValueId,
-          lang: optionValueTranslations.lang,
-          name: optionValueTranslations.name,
-        })
-        .from(optionValueTranslations)
-        .where(inArray(optionValueTranslations.optionValueId, valueIds))
-    : []
+  const optionNames = await inChunks(optionIds, (chunk) =>
+    db
+      .select({
+        key: productOptionTranslations.optionId,
+        lang: productOptionTranslations.lang,
+        name: productOptionTranslations.name,
+      })
+      .from(productOptionTranslations)
+      .where(inArray(productOptionTranslations.optionId, chunk)),
+  )
+  const valueNames = await inChunks(valueIds, (chunk) =>
+    db
+      .select({
+        key: optionValueTranslations.optionValueId,
+        lang: optionValueTranslations.lang,
+        name: optionValueTranslations.name,
+      })
+      .from(optionValueTranslations)
+      .where(inArray(optionValueTranslations.optionValueId, chunk)),
+  )
   return options.map((o) => ({
     id: o.id,
     code: o.code,
@@ -71,34 +72,40 @@ export async function loadOptions(db: Db, productId: number): Promise<SourceOpti
 
 export async function loadFacetValues(db: Db, ids: number[]): Promise<SourceFacetValue[]> {
   if (ids.length === 0) return []
-  const rows = await db
-    .select({
-      id: facetValues.id,
-      code: facetValues.code,
-      facetId: facets.id,
-      facetCode: facets.code,
-      private: facets.private,
-    })
-    .from(facetValues)
-    .innerJoin(facets, eq(facets.id, facetValues.facetId))
-    .where(inArray(facetValues.id, ids))
+  const rows = await inChunks(ids, (chunk) =>
+    db
+      .select({
+        id: facetValues.id,
+        code: facetValues.code,
+        facetId: facets.id,
+        facetCode: facets.code,
+        private: facets.private,
+      })
+      .from(facetValues)
+      .innerJoin(facets, eq(facets.id, facetValues.facetId))
+      .where(inArray(facetValues.id, chunk)),
+  )
   const facetIds = [...new Set(rows.map((r) => r.facetId))]
-  const facetNames = await db
-    .select({
-      key: facetTranslations.facetId,
-      lang: facetTranslations.lang,
-      name: facetTranslations.name,
-    })
-    .from(facetTranslations)
-    .where(inArray(facetTranslations.facetId, facetIds))
-  const valueNames = await db
-    .select({
-      key: facetValueTranslations.facetValueId,
-      lang: facetValueTranslations.lang,
-      name: facetValueTranslations.name,
-    })
-    .from(facetValueTranslations)
-    .where(inArray(facetValueTranslations.facetValueId, ids))
+  const facetNames = await inChunks(facetIds, (chunk) =>
+    db
+      .select({
+        key: facetTranslations.facetId,
+        lang: facetTranslations.lang,
+        name: facetTranslations.name,
+      })
+      .from(facetTranslations)
+      .where(inArray(facetTranslations.facetId, chunk)),
+  )
+  const valueNames = await inChunks(ids, (chunk) =>
+    db
+      .select({
+        key: facetValueTranslations.facetValueId,
+        lang: facetValueTranslations.lang,
+        name: facetValueTranslations.name,
+      })
+      .from(facetValueTranslations)
+      .where(inArray(facetValueTranslations.facetValueId, chunk)),
+  )
   return rows.map((r) => ({
     id: r.id,
     facetCode: r.facetCode,
@@ -140,22 +147,17 @@ export async function loadAssets(db: Db, productId: number): Promise<SourceAsset
 
 /** Variant → collections (not deleted) and collection → visible channels. */
 export async function loadCollections(db: Db, variantIds: number[]) {
-  const memberships = variantIds.length
-    ? await db
-        .select({ variantId: collectionVariants.variantId, collectionId: collections.id })
-        .from(collectionVariants)
-        .innerJoin(collections, eq(collections.id, collectionVariants.collectionId))
-        .where(
-          and(inArray(collectionVariants.variantId, variantIds), isNull(collections.deletedAt)),
-        )
-    : []
+  const memberships = await inChunks(variantIds, (chunk) =>
+    db
+      .select({ variantId: collectionVariants.variantId, collectionId: collections.id })
+      .from(collectionVariants)
+      .innerJoin(collections, eq(collections.id, collectionVariants.collectionId))
+      .where(and(inArray(collectionVariants.variantId, chunk), isNull(collections.deletedAt))),
+  )
   const ids = [...new Set(memberships.map((m) => m.collectionId))]
-  const links = ids.length
-    ? await db
-        .select()
-        .from(collectionChannels)
-        .where(inArray(collectionChannels.collectionId, ids))
-    : []
+  const links = await inChunks(ids, (chunk) =>
+    db.select().from(collectionChannels).where(inArray(collectionChannels.collectionId, chunk)),
+  )
   const channels: Record<number, number[]> = {}
   for (const l of links)
     channels[l.collectionId] = [...(channels[l.collectionId] ?? []), l.channelId]

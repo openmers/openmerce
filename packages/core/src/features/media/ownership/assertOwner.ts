@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm"
-import { type Platform, sqlStatement } from "../../../platform"
+import { chunked, type Platform, sqlStatement } from "../../../platform"
 
 export type MediaOwner = { kind: "cart" | "order"; id: number }
 
@@ -16,20 +16,23 @@ export async function ownedMedia(
 ): Promise<Map<string, OwnedMedia>> {
   const out = new Map<string, OwnedMedia>()
   if (ids.length === 0) return out
-  const list = sql.join(
-    ids.map((id) => sql`${id}`),
-    sql`, `,
-  )
-  const [rows = []] = await platform.batch([
-    sqlStatement(sql`SELECT "public_id", "mime", "bytes" FROM "media"
+  const queries = chunked(ids).map((chunk) => {
+    const list = sql.join(
+      chunk.map((id) => sql`${id}`),
+      sql`, `,
+    )
+    return sqlStatement(sql`SELECT "public_id", "mime", "bytes" FROM "media"
       WHERE "public_id" IN (${list}) AND "owner_kind" = ${owner.kind} AND "owner_id" = ${owner.id}
-        AND "status" = 'ready'`),
-  ])
-  for (const r of rows) {
-    out.set(String(r.public_id), {
-      mime: r.mime === null ? null : String(r.mime),
-      bytes: r.bytes === null ? null : Number(r.bytes),
-    })
+        AND "status" = 'ready'`)
+  })
+  const results = await platform.batch(queries)
+  for (const rows of results) {
+    for (const r of rows) {
+      out.set(String(r.public_id), {
+        mime: r.mime === null ? null : String(r.mime),
+        bytes: r.bytes === null ? null : Number(r.bytes),
+      })
+    }
   }
   return out
 }

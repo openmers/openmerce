@@ -1,6 +1,6 @@
 import { priceLists, prices, productVariants } from "@openmers/db"
 import { and, asc, eq, inArray, isNull, type SQL } from "drizzle-orm"
-import type { Db } from "../../../platform"
+import { chunked, type Db } from "../../../platform"
 import type { PriceCandidate } from "../resolve/resolvePrice"
 import type { PricingCtx } from "../types"
 
@@ -63,5 +63,19 @@ export async function getPrices(
 ): Promise<PriceRow[]> {
   if (input.variantPublicIds.length === 0) return []
   if (input.priceListPublicIds?.length === 0) return []
-  return getPricesQuery(ctx.platform.db, ctx.channel.id, input)
+  // Each public-id list is bound inside a subquery, so both sides are chunked; the cross product
+  // keeps the same rows as one query while every statement stays under D1's parameter limit.
+  const listChunks = input.priceListPublicIds ? chunked(input.priceListPublicIds) : [undefined]
+  const rows: PriceRow[] = []
+  for (const variants of chunked(input.variantPublicIds)) {
+    for (const priceListPublicIds of listChunks) {
+      rows.push(
+        ...(await getPricesQuery(ctx.platform.db, ctx.channel.id, {
+          variantPublicIds: variants,
+          priceListPublicIds,
+        })),
+      )
+    }
+  }
+  return rows
 }

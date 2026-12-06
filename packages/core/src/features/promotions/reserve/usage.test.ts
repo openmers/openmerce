@@ -1,4 +1,4 @@
-import { describeOnTargets } from "@openmers/test-utils"
+import { describeOnTargets, withD1ParamLimit } from "@openmers/test-utils"
 import type Database from "better-sqlite3"
 import { expect, it } from "vitest"
 import { sqlitePlatform } from "../../__testing__/sqlitePlatform"
@@ -123,6 +123,20 @@ describeOnTargets("promotion usage statements", (getDb) => {
     expect(st.expected).toBe(2)
     expect(await p.atomic(st.statements)).toEqual([0, 0])
     expect(used(open)).toBe(0)
+  })
+
+  it("more than 100 effective promotions use one JSON parameter, not one per id", async () => {
+    const p = sqlitePlatform(withD1ParamLimit(getDb()))
+    const s = seed(getDb())
+    const ids = Array.from({ length: 120 }, () => s.promotion(null))
+    const st = buildUsageStatements({
+      results: ids.map((promotionId) => ({ promotionId, effective: true })),
+      reservationId: s.reservation(),
+      customerId: null,
+      now: NOW,
+    })
+    expect(st.expected).toBe(120)
+    expect(await p.atomic(st.statements)).toEqual([120, 120])
   })
 
   it("the inverse statement rolls back the counter; a second release has no effect", async () => {

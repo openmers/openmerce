@@ -1,9 +1,11 @@
 import type { AtomicResult, AtomicStatement, BatchRows } from "@openmers/core"
 import type { D1Session } from "./bindings"
 
-// shortcut: the per-batch statement cap is UNVERIFIED against the real D1 runtime. 100 matches the
-// audit sealing batch size (SEAL_LIMITS.batchSize); check the live limit before raising it.
-export const D1_BATCH_LIMIT = 100
+// Measured on a real D1 database (2026-12-06): a batch of 5000 statements ran and rolled back as one
+// unit, so this cap follows that measurement. The D1 limit that does bite is 100 bound parameters per
+// statement (`platform/chunk.ts`), not the number of statements.
+// shortcut: raise it only after measuring latency and the plan's limits for larger batches.
+export const D1_BATCH_LIMIT = 5000
 
 function assertWithinLimit(count: number): void {
   if (count > D1_BATCH_LIMIT) {

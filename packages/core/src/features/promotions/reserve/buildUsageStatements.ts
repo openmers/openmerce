@@ -47,10 +47,7 @@ export function buildUsageStatements(input: UsageInput): UsageStatements {
   if (input.customerId !== null) assertId(input.customerId, "müşteri kimliği")
   if (ids.length === 0) return { statements: [], expected: 0, guard: sql`1 = 1` }
 
-  const idList = sql.join(
-    ids.map((id) => sql`${id}`),
-    sql`, `,
-  )
+  const idSet = sql`(SELECT CAST("value" AS INTEGER) FROM json_each(${JSON.stringify(ids)}))`
   const res = input.reservationId
   const customer = input.customerId
   const perCustomer =
@@ -58,17 +55,19 @@ export function buildUsageStatements(input: UsageInput): UsageStatements {
       ? sql`1 = 1`
       : sql`(g."per_customer_limit" IS NULL OR (SELECT count(*) FROM "promotion_usage" u
           WHERE u."promotion_id" = g."id" AND u."customer_id" = ${customer}) < g."per_customer_limit")`
+  // The id list travels as one JSON parameter and is expanded with `json_each`, so the guard and both
+  // statements stay far below D1's 100-bound-parameter limit even with many effective promotions.
   const guard = sql`EXISTS (SELECT 1 FROM "checkout_reservations" r
       WHERE r."id" = ${res} AND r."status" = 'active')
-    AND (SELECT count(*) FROM "promotions" g WHERE g."id" IN (${idList})
+    AND (SELECT count(*) FROM "promotions" g WHERE g."id" IN ${idSet}
       AND (g."usage_limit" IS NULL OR g."used" < g."usage_limit") AND ${perCustomer}) = ${ids.length}`
 
   const insert = sqlStatement(sql`INSERT INTO "promotion_usage"
       ("promotion_id", "customer_id", "reservation_id", "created_at")
       SELECT src."id", ${customer}, ${res}, ${input.now} FROM "promotions" src
-      WHERE src."id" IN (${idList}) AND ${guard}`)
+      WHERE src."id" IN ${idSet} AND ${guard}`)
   const update = sqlStatement(sql`UPDATE "promotions" SET "used" = "used" + 1
-      WHERE "id" IN (${idList}) AND EXISTS (SELECT 1 FROM "promotion_usage" u
+      WHERE "id" IN ${idSet} AND EXISTS (SELECT 1 FROM "promotion_usage" u
         WHERE u."promotion_id" = "promotions"."id" AND u."reservation_id" = ${res})`)
   return { statements: [insert, update], expected: ids.length, guard }
 }

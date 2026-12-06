@@ -1,6 +1,7 @@
 // Counterpart of the upstream integration test runner: same test body, fresh database per target.
 // Only the SQLite target exists for now (runner.ts); D1 and Platform (item 5) come later.
 export { type CapturedLogs, captureLogs } from "./captureLogs"
+export { TEST_D1_MAX_PARAMS, withD1ParamLimit } from "./d1ParamLimit"
 export {
   FAKE_SIGNATURE_HEADER,
   type FakeRefundMode,

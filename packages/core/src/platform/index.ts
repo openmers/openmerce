@@ -1,4 +1,5 @@
 export { type AtomicResult, type AtomicStatement, affected, allAffected } from "./atomic"
+export { CHUNK, chunked, D1_MAX_PARAMS, inChunks } from "./chunk"
 export { createFixedWindow, type FixedWindow } from "./memory/fixedWindow"
 export { createLru, type Lru } from "./memory/lru"
 export type * from "./ports"

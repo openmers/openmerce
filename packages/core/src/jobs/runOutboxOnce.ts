@@ -2,7 +2,7 @@ import { outbox } from "@openmers/db"
 import { and, eq, inArray } from "drizzle-orm"
 import { claimBatch, isDead, markFailed, markSent } from "../features/outbox"
 import { OUTBOX_LIMITS, type OutboxLimits } from "../features/outbox/types"
-import type { Db, Platform } from "../platform"
+import { type Db, inChunks, type Platform } from "../platform"
 import { handlerFor, topicOf } from "./registry"
 import type { JobHandlers, OutboxJob, OutboxRunCounters } from "./types"
 
@@ -21,20 +21,22 @@ function describeError(error: unknown): string {
   return message.length > MAX_ERROR_LENGTH ? message.slice(0, MAX_ERROR_LENGTH) : message
 }
 
-/** Fetches the claimed rows in a single read; the order is `claimBatch`'s priority order. */
+/** Fetches the claimed rows in chunks (D1 parameter limit); the order is `claimBatch`'s priority order. */
 async function loadClaimed(db: Db, ids: readonly number[]): Promise<OutboxJob[]> {
-  const rows = await db
-    .select({
-      id: outbox.id,
-      publicId: outbox.publicId,
-      kind: outbox.kind,
-      event: outbox.event,
-      payload: outbox.payload,
-      appInstallationId: outbox.appInstallationId,
-      attempts: outbox.attempts,
-    })
-    .from(outbox)
-    .where(and(inArray(outbox.id, [...ids]), eq(outbox.status, "sending")))
+  const rows = await inChunks(ids, (chunk) =>
+    db
+      .select({
+        id: outbox.id,
+        publicId: outbox.publicId,
+        kind: outbox.kind,
+        event: outbox.event,
+        payload: outbox.payload,
+        appInstallationId: outbox.appInstallationId,
+        attempts: outbox.attempts,
+      })
+      .from(outbox)
+      .where(and(inArray(outbox.id, chunk), eq(outbox.status, "sending"))),
+  )
 
   const byId = new Map(rows.map((row) => [Number(row.id), row]))
   return ids.flatMap((id) => {

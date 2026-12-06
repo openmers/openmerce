@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm"
-import { type BatchRows, type Platform, sqlStatement } from "../../../platform"
+import { type BatchRows, chunked, type Platform, sqlStatement } from "../../../platform"
 import { type CompiledPromotion, collectRequirements } from "../../promotions"
 import type { PersonalizationValue } from "../personalization/schema"
 import type { CartData, CartLineData, CartRow } from "./cartData"
@@ -82,24 +82,36 @@ export async function loadCartData(
     return { cart, lines, prices: [], stock: [], promoData: {} }
   }
 
-  const ids = sql.join(
-    (lines.length > 0 ? lines : [{ variantId: 0 }]).map((l) => sql`${l.variantId}`),
-    sql`, `,
-  )
-  const [priceRows = [], stockRows = [], ...reqRows] = await p.batch([
+  const variantIds = [...new Set(lines.map((l) => l.variantId))]
+  const chunks = chunked(variantIds)
+  const idList = (chunk: number[]) =>
+    sql.join(
+      chunk.map((id) => sql`${id}`),
+      sql`, `,
+    )
+  // One price/stock statement per chunk, all in the same `batch()`: the two-round budget holds even
+  // when a cart has more variants than D1's per-statement parameter limit.
+  const priceQueries = chunks.map((chunk) =>
     sqlStatement(sql`SELECT pr."variant_id", l."public_id" AS price_list, l."type", l."priority",
         l."starts_at", l."ends_at", l."status", l."includes_tax", pr."min_qty", pr."amount",
         pr."compare_at_amount", pr."currency"
       FROM "prices" pr JOIN "price_lists" l ON l."id" = pr."price_list_id"
       WHERE l."channel_id" = ${cart.channelId} AND pr."currency" = ${cart.currency}
-        AND pr."variant_id" IN (${ids})`),
+        AND pr."variant_id" IN (${idList(chunk)})`),
+  )
+  const stockQueries = chunks.map((chunk) =>
     sqlStatement(sql`SELECT s."variant_id", s."location_id",
         s."on_hand" - s."reserved" - s."safety" AS sellable, c."priority"
       FROM "stock_levels" s JOIN "channel_stock_locations" c
         ON c."location_id" = s."location_id" AND c."channel_id" = ${cart.channelId}
-      WHERE s."variant_id" IN (${ids}) ORDER BY c."priority", s."location_id"`),
-    ...requirements.queries,
-  ])
+      WHERE s."variant_id" IN (${idList(chunk)}) ORDER BY c."priority", s."location_id"`),
+  )
+  const batchRows = await p.batch([...priceQueries, ...stockQueries, ...requirements.queries])
+  const priceRows = batchRows.slice(0, priceQueries.length).flat()
+  const stockRows = batchRows
+    .slice(priceQueries.length, priceQueries.length + stockQueries.length)
+    .flat()
+  const reqRows = batchRows.slice(priceQueries.length + stockQueries.length)
   return {
     cart,
     lines,

@@ -13,6 +13,7 @@ import {
   variantOptionValues,
 } from "@openmers/db"
 import { and, eq, inArray, isNull } from "drizzle-orm"
+import { inChunks } from "../../../../platform"
 import { allowAllScope, type CompiledScope, withScope } from "../../../auth"
 import type { CatalogCtx, ProductStatus } from "../types"
 
@@ -101,26 +102,26 @@ export async function getProduct(
     .where(eq(productOptions.productId, row.id))
     .orderBy(productOptions.position)
   const optionIds = options.map((option) => option.id)
-  const values = optionIds.length
-    ? await db
-        .select()
-        .from(optionValues)
-        .where(inArray(optionValues.optionId, optionIds))
-        .orderBy(optionValues.position)
-    : []
+  const values = await inChunks(optionIds, (chunk) =>
+    db
+      .select()
+      .from(optionValues)
+      .where(inArray(optionValues.optionId, chunk))
+      .orderBy(optionValues.position),
+  )
   const valueIds = values.map((value) => value.id)
-  const optionNames = optionIds.length
-    ? await db
-        .select()
-        .from(productOptionTranslations)
-        .where(inArray(productOptionTranslations.optionId, optionIds))
-    : []
-  const valueNames = valueIds.length
-    ? await db
-        .select()
-        .from(optionValueTranslations)
-        .where(inArray(optionValueTranslations.optionValueId, valueIds))
-    : []
+  const optionNames = await inChunks(optionIds, (chunk) =>
+    db
+      .select()
+      .from(productOptionTranslations)
+      .where(inArray(productOptionTranslations.optionId, chunk)),
+  )
+  const valueNames = await inChunks(valueIds, (chunk) =>
+    db
+      .select()
+      .from(optionValueTranslations)
+      .where(inArray(optionValueTranslations.optionValueId, chunk)),
+  )
   const variants = await db
     .select()
     .from(productVariants)
@@ -128,39 +129,39 @@ export async function getProduct(
     .orderBy(productVariants.id)
   const variantIds = variants.map((variant) => variant.id)
 
-  const combos = variantIds.length
-    ? await db
-        .select({
-          variantId: variantOptionValues.variantId,
-          option: productOptions.code,
-          value: optionValues.code,
-        })
-        .from(variantOptionValues)
-        .innerJoin(productOptions, eq(productOptions.id, variantOptionValues.optionId))
-        .innerJoin(optionValues, eq(optionValues.id, variantOptionValues.optionValueId))
-        .where(inArray(variantOptionValues.variantId, variantIds))
-    : []
+  const combos = await inChunks(variantIds, (chunk) =>
+    db
+      .select({
+        variantId: variantOptionValues.variantId,
+        option: productOptions.code,
+        value: optionValues.code,
+      })
+      .from(variantOptionValues)
+      .innerJoin(productOptions, eq(productOptions.id, variantOptionValues.optionId))
+      .innerJoin(optionValues, eq(optionValues.id, variantOptionValues.optionValueId))
+      .where(inArray(variantOptionValues.variantId, chunk)),
+  )
   const productChannelRows = await db
     .select({ publicId: channels.publicId })
     .from(productChannels)
     .innerJoin(channels, eq(channels.id, productChannels.channelId))
     .where(eq(productChannels.productId, row.id))
     .orderBy(channels.id)
-  const variantChannelRows = variantIds.length
-    ? await db
-        .select({ variantId: variantChannels.variantId, publicId: channels.publicId })
-        .from(variantChannels)
-        .innerJoin(channels, eq(channels.id, variantChannels.channelId))
-        .where(inArray(variantChannels.variantId, variantIds))
-        .orderBy(channels.id)
-    : []
+  const variantChannelRows = await inChunks(variantIds, (chunk) =>
+    db
+      .select({ variantId: variantChannels.variantId, publicId: channels.publicId })
+      .from(variantChannels)
+      .innerJoin(channels, eq(channels.id, variantChannels.channelId))
+      .where(inArray(variantChannels.variantId, chunk))
+      .orderBy(channels.id),
+  )
   const taxIds = [...new Set(variants.map((variant) => variant.taxCategoryId))]
-  const taxRows = taxIds.length
-    ? await db
-        .select({ id: taxCategories.id, code: taxCategories.code })
-        .from(taxCategories)
-        .where(inArray(taxCategories.id, taxIds))
-    : []
+  const taxRows = await inChunks(taxIds, (chunk) =>
+    db
+      .select({ id: taxCategories.id, code: taxCategories.code })
+      .from(taxCategories)
+      .where(inArray(taxCategories.id, chunk)),
+  )
   const taxCode = new Map(taxRows.map((tax) => [tax.id, tax.code]))
 
   return {

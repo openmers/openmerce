@@ -58,7 +58,9 @@ describe("d1Atomic", () => {
   it("refuses a batch above the statement cap before calling D1", async () => {
     const db = fakeD1()
     const statements = Array.from({ length: D1_BATCH_LIMIT + 1 }, (_, i) => widget(`w${i}`))
-    await expect(d1Atomic(db.binding)(statements)).rejects.toThrow(/at most 100 statements/)
+    await expect(d1Atomic(db.binding)(statements)).rejects.toThrow(
+      new RegExp(`at most ${D1_BATCH_LIMIT} statements`),
+    )
     expect(db.state.batchCalls).toEqual([])
   })
 

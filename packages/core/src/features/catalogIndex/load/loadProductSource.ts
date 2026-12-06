@@ -13,7 +13,7 @@ import {
   variantOptionValues,
 } from "@openmers/db"
 import { and, eq, inArray, isNull, sql } from "drizzle-orm"
-import type { Db } from "../../../platform"
+import { chunked, type Db, inChunks } from "../../../platform"
 import type { ProductSource, SourceChannel, SourcePrice } from "../build/types"
 import { loadAssets, loadCollections, loadFacetValues, loadOptions } from "./loadExtras"
 
@@ -49,28 +49,39 @@ async function loadPrices(
   variantIds: number[],
 ): Promise<SourcePrice[]> {
   if (channelIds.length === 0 || variantIds.length === 0) return []
-  return db
-    .select({
-      channelId: channels.id,
-      variantId: prices.variantId,
-      minQty: prices.minQty,
-      amount: prices.amount,
-    })
-    .from(channels)
-    .innerJoin(prices, eq(prices.priceListId, channels.defaultPriceListId))
-    .where(and(inArray(channels.id, channelIds), inArray(prices.variantId, variantIds)))
+  const out: SourcePrice[] = []
+  // Both sides are bound lists; nested chunks keep the same rows as one query under D1's limit.
+  for (const variantChunk of chunked(variantIds)) {
+    for (const channelChunk of chunked(channelIds)) {
+      out.push(
+        ...(await db
+          .select({
+            channelId: channels.id,
+            variantId: prices.variantId,
+            minQty: prices.minQty,
+            amount: prices.amount,
+          })
+          .from(channels)
+          .innerJoin(prices, eq(prices.priceListId, channels.defaultPriceListId))
+          .where(and(inArray(channels.id, channelChunk), inArray(prices.variantId, variantChunk)))),
+      )
+    }
+  }
+  return out
 }
 
 async function loadAvailable(db: Db, variantIds: number[]): Promise<Record<number, number>> {
   if (variantIds.length === 0) return {}
-  const rows = await db
-    .select({
-      variantId: stockLevels.variantId,
-      available: sql<number>`sum(${stockLevels.onHand} - ${stockLevels.reserved} - ${stockLevels.safety})`,
-    })
-    .from(stockLevels)
-    .where(inArray(stockLevels.variantId, variantIds))
-    .groupBy(stockLevels.variantId)
+  const rows = await inChunks(variantIds, (chunk) =>
+    db
+      .select({
+        variantId: stockLevels.variantId,
+        available: sql<number>`sum(${stockLevels.onHand} - ${stockLevels.reserved} - ${stockLevels.safety})`,
+      })
+      .from(stockLevels)
+      .where(inArray(stockLevels.variantId, chunk))
+      .groupBy(stockLevels.variantId),
+  )
   return Object.fromEntries(rows.map((r) => [r.variantId, Number(r.available)]))
 }
 
@@ -99,9 +110,15 @@ export async function loadProductSource(
   const [translations, channelRows, vChannels, vOptions, vFacets, pFacets] = await Promise.all([
     db.select().from(productTranslations).where(eq(productTranslations.productId, product.id)),
     loadChannels(db, product.id),
-    db.select().from(variantChannels).where(inArray(variantChannels.variantId, ids)),
-    db.select().from(variantOptionValues).where(inArray(variantOptionValues.variantId, ids)),
-    db.select().from(variantFacetValues).where(inArray(variantFacetValues.variantId, ids)),
+    inChunks(ids, (chunk) =>
+      db.select().from(variantChannels).where(inArray(variantChannels.variantId, chunk)),
+    ),
+    inChunks(ids, (chunk) =>
+      db.select().from(variantOptionValues).where(inArray(variantOptionValues.variantId, chunk)),
+    ),
+    inChunks(ids, (chunk) =>
+      db.select().from(variantFacetValues).where(inArray(variantFacetValues.variantId, chunk)),
+    ),
     db.select().from(productFacetValues).where(eq(productFacetValues.productId, product.id)),
   ])
   const bases = variants.flatMap((v) => (v.baseVariantId === null ? [] : [v.baseVariantId]))

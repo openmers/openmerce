@@ -11,13 +11,13 @@ COPY . .
 RUN pnpm install --frozen-lockfile \
  && pnpm --filter @openmers/api-app --filter @openmers/storefront-app --filter @openmers/admin-app build
 
-# The API bundle keeps better-sqlite3 (native) and @hono/node-server external, so the runtime image
+# The API bundle keeps better-sqlite3 (native), undici (CommonJS, pinned webhook fetch) and @hono/node-server external, so the runtime image
 # installs only those packages. better-sqlite3 ships prebuilt binaries for linux; no compiler needed.
 FROM node:22-slim AS deps
 WORKDIR /deps
 RUN npm init -y >/dev/null \
  && npm install --omit=dev --ignore-scripts --no-audit --no-fund \
-      better-sqlite3@13.1.1 @hono/node-server@2.1.8 hono@4.13.18
+      better-sqlite3@13.1.1 @hono/node-server@2.1.8 hono@4.13.18 undici@8.12.4
 
 FROM node:22-slim
 COPY --from=litestream/litestream:0.3 /usr/local/bin/litestream /usr/local/bin/litestream

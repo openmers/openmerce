@@ -27,7 +27,7 @@
     "tsx": "4.23.15"
   },
   "scripts": {
-    "build": "esbuild src/server.ts --bundle --platform=node --format=esm --target=node22 --sourcemap --outfile=dist/server.js --external:better-sqlite3 --external:@hono/node-server",
+    "build": "esbuild src/server.ts --bundle --platform=node --format=esm --target=node22 --sourcemap --outfile=dist/server.js --external:better-sqlite3 --external:@hono/node-server --external:undici",
     "build:worker": "esbuild src/worker.ts --bundle --platform=neutral --format=esm --target=es2022 --outfile=dist/worker.js --external:node:* --metafile=dist/worker.meta.json",
     "dev": "tsx --env-file-if-exists=../../.env src/server.ts"
   }

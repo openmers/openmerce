@@ -36,7 +36,7 @@
 
 - `-` Pazaryeri bağlayıcıları (madde 63) ücretli app olarak: hak `apps.paid.marketplace.*`; kod dağıtımı kararı aşağıda.
 - `-` Sonra: fiyat robotu, net kâr ve hakediş raporu, otomatik gönderim kuralları (pazaryeri belgesinde v1 dışı olanlar).
-- **Karar (2026-12-07):** bağlayıcılar, organizasyon katmanı ve ücretli app'ler **kapalı kaynaklı ayrı özel depoda** durur (öneri adı `openmers-cloud`); açık çekirdek yalnız `Entitlements` portunu ve uygulama sözleşmesini içerir, özel depo bunlara bağlanır. Açık depoda ücretli özelliğin kodu bulunmaz.
+- **Karar (2026-12-07):** bağlayıcılar, organizasyon katmanı ve ücretli app'ler **kapalı kaynaklı ayrı özel depoda** durur (`github.com/openmers/openmers-cloud`); açık çekirdek yalnız `Entitlements` portunu ve uygulama sözleşmesini içerir, özel depo bunlara bağlanır. Açık depoda ücretli özelliğin kodu bulunmaz.
 
 ### Bitti sayılır
 

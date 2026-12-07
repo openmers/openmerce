@@ -5,6 +5,13 @@ export {
   type StockBucket,
   stockBucket,
 } from "./bucket/stockBucket"
+export {
+  type AuditReservedCursor,
+  type AuditReservedInput,
+  type AuditReservedResult,
+  auditReserved,
+  type StockDrift,
+} from "./jobs/auditReserved"
 export { type AdjustStockInput, adjustStock } from "./levels/adjustStock"
 export {
   getStockLevels,

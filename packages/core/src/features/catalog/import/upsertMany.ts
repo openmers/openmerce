@@ -171,12 +171,17 @@ async function isUnchanged(
 async function upsertOne(
   ctx: CatalogCtx,
   entry: CreateProductInput,
+  mayUpdate?: (publicId: string) => Promise<boolean>,
 ): Promise<{ status: ProductUpsertStatus; publicId: string; version: number }> {
   const sku = entry.variants[0]?.sku.trim()
   if (!sku) throw new CatalogError("INVALID_INPUT", "en az bir varyant ve SKU gerekli")
 
   const row = await findBySku(ctx, sku)
   if (!row) return { status: "created", ...(await createProduct(ctx, entry)) }
+  // The caller's record-channel check; a product it may not write is reported as missing.
+  if (mayUpdate && !(await mayUpdate(row.publicId))) {
+    throw new CatalogError("NOT_FOUND", "product not found")
+  }
 
   const patch = patchOf(entry)
   const translations = await loadTranslations(ctx, row.id)
@@ -195,11 +200,13 @@ async function upsertOne(
 /**
  * Product upsert by primary variant SKU: missing -> `createProduct`, found and identical -> no write,
  * found and changed -> `updateProduct`. One request, one result per entry (same index order), and a
- * bad entry reports its typed code without aborting the rest of the batch.
+ * bad entry reports its typed code without aborting the rest of the batch. `mayUpdate` rejects a found
+ * product before it is compared or written.
  */
 export async function upsertMany(
   ctx: CatalogCtx,
   entries: readonly CreateProductInput[],
+  mayUpdate?: (publicId: string) => Promise<boolean>,
 ): Promise<ProductUpsertResult[]> {
   if (entries.length === 0 || entries.length > UPSERT_MAX_ENTRIES) {
     throw new CatalogError("INVALID_INPUT", `kayıt sayısı 1..${UPSERT_MAX_ENTRIES} olmalı`)
@@ -207,7 +214,7 @@ export async function upsertMany(
   const results: ProductUpsertResult[] = []
   for (const [index, entry] of entries.entries()) {
     try {
-      results.push({ index, ok: true, ...(await upsertOne(ctx, entry)) })
+      results.push({ index, ok: true, ...(await upsertOne(ctx, entry, mayUpdate)) })
     } catch (error) {
       if (!(error instanceof CatalogError)) throw error
       results.push({ index, ok: false, code: error.code, message: error.message })

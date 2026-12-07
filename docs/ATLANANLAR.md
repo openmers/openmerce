@@ -128,5 +128,8 @@ Ajan ticareti kararları (ödeme bağlantısı 30 dk + 5 dk tolerans, çekirdek 
 
 ## Kanal bağlama sonrası açık kalanlar (2026-12-07)
 
-- **Açık:** yazma uçları kaydın istek kanalında olup olmadığına bakmıyor. Promosyon, kargo ve ödeme yöntemi `get`/`update`/`delete`/`setChannels` public id ile çalışıyor; ürün güncellemede de kanal koşulu yok. Kanalla sınırlı bir rol, kimliği bilirse başka kanalın kaydını değiştirebilir. Kayıt düzeyi erişim politikalarının bunu kapatıp kapatmadığı denenmedi; sıradaki güvenlik işi.
+- **Kapandı (2026-12-07):** promosyon, kargo, ödeme yöntemi ve ürün (varyant ve toplu uçlar dahil) `get`/`update`/`delete`/`setChannels` artık kaydın kanallarına bakıyor (`apps/api/src/admin/accessScope.ts`): okuma için kanallardan birinde, yazma için hepsinde yetki; kanalsız kayıtta istek kanalı yeter. Yalnız ikinci kanalda yetkili admin gerçek sunucuda denendi: dört çağrı da NOT_FOUND. Sohbet ajanı araçları aynı yoldan geçtiği için kapsandı (testli).
+- **Açık, kayıt-kanal kontrolü olmayan yazma uçları:** media (confirm, delete), priceLists update/delete, prices.set, stock.levels.adjust, orders transition/cancel, payments capture/refund/confirmTransfer, tax presets/rates, channels update ve domains, themes. Kanal güncellemede kanal B yöneticisinin kanal A'yı düzenleyip düzenleyemediği denenmedi. Bugün kanala özel rol atayan ekran/uç olmadığı için yalnız elle veritabanına yazılırsa ulaşılır; rol yönetimi gelmeden önce kapanmalı.
+- `upsertMany` yetkisiz kaydı FORBIDDEN değil NOT_FOUND döndürür (`CatalogErrorCode` içinde FORBIDDEN yok).
+- Davet edilen yöneticiye rol atanmıyor (davet kabul edince hiçbir yetkisi olmuyor); rol yönetimi eksik.
 - Kanalsız (hiçbir kanala bağlı olmayan) promosyon, kargo ve ödeme yöntemi her kanalın admin listesinde görünür, vitrinde hiçbir yerde çalışmaz.

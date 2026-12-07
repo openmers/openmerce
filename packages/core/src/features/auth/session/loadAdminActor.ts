@@ -9,6 +9,8 @@ export type AdminActor = {
   name: string
   email: string
   permissions: Set<string>
+  /** Every role assignment, so a check can ask for a permission in a channel other than the request's. */
+  assignments: RoleAssignment[]
 }
 
 /**
@@ -58,11 +60,13 @@ export async function loadAdminActor(
     byAssignment.set(r.id, a)
   }
 
+  const assignments = [...byAssignment.values()]
   return {
     id: input.adminUserId,
     publicId: admin.publicId,
     name: admin.name,
     email: admin.email,
-    permissions: resolvePermissions([...byAssignment.values()], input.channelId),
+    permissions: resolvePermissions(assignments, input.channelId),
+    assignments,
   }
 }

@@ -123,3 +123,25 @@ describe("admin read paths must pass adminScope", () => {
     ])
   })
 })
+
+/** Routes over channel-linked records that do not address an existing record (lists, plain creates). */
+const NO_RECORD = new Set(["index.ts", "list.ts", "create.ts", "createMany.ts"])
+const CHANNEL_LINKED = ["payment-methods", "products", "promotions", "shipping-methods"]
+
+describe("admin routes over channel-linked records must check the record's channels", () => {
+  it("every get/update/delete/setChannels/bulk route calls assertRecordAccess or recordDenial", () => {
+    const files = CHANNEL_LINKED.flatMap((dir) => adminSources(join(ADMIN_ROOT, dir)))
+    const unchecked = files
+      .map((file) => relative(ADMIN_ROOT, file))
+      .filter((file) => !NO_RECORD.has(file.slice(file.indexOf("/") + 1)))
+      .filter((file) => !file.includes("__testing__"))
+      .filter(
+        (file) =>
+          !/\b(assertRecordAccess|recordDenial)\(/.test(
+            readFileSync(join(ADMIN_ROOT, file), "utf8"),
+          ),
+      )
+    expect(unchecked).toEqual([])
+    expect(files.some((file) => file.endsWith("variants/create.ts"))).toBe(true)
+  })
+})

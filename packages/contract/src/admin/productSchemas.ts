@@ -4,7 +4,8 @@ import { z } from "zod"
 
 const langSchema = z.string().trim().min(2).max(10)
 const codeSchema = z.string().trim().min(1).max(100)
-const slugSchema = z.string().trim().min(1).max(200)
+/** Optional: empty/missing means "keep the stored slug or generate one from the name". */
+const slugSchema = z.string().trim().max(200).optional()
 const nameSchema = z.string().trim().min(1).max(300)
 const intOrNull = z.number().int().min(0).nullish()
 const jsonObject = z.record(z.string(), z.unknown()).nullish()

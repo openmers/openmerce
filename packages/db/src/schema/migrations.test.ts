@@ -43,6 +43,7 @@ describe("migrations", () => {
       "0025_auth-invites-handoff.sql",
       "0026_superadmin-guard.sql",
       "0027_media-facet-channels.sql",
+      "0028_slug-history.sql",
     ])
   })
 
@@ -62,7 +63,10 @@ describe("migrations", () => {
           VALUES ('med_0000000001', 'ready', 'public', 'k1', 0, 0);
         INSERT INTO facets (code, created_at, updated_at) VALUES ('color', 0, 0);
         INSERT INTO facet_values (facet_id, code, created_at, updated_at) VALUES (1, 'red', 0, 0);`)
-      expect(applyMigrations(old)).toEqual(["0027_media-facet-channels.sql"])
+      expect(applyMigrations(old)).toEqual([
+        "0027_media-facet-channels.sql",
+        "0028_slug-history.sql",
+      ])
       const pairs = (table: string) =>
         old.prepare(`SELECT channel_id FROM ${table} ORDER BY channel_id`).pluck().all()
       expect(pairs("media_channels")).toEqual([1, 2])

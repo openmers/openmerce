@@ -19,6 +19,7 @@ import {
   insertVariantFacetValues,
   resolveFacetValueIds,
 } from "./facetValues"
+import { resolveCreateTranslations } from "./resolveSlug"
 import {
   assertUniqueLangs,
   assertUniqueOptionValues,
@@ -35,11 +36,8 @@ import {
 import { auditActorOf, type CatalogCtx, type CreateProductInput } from "./types"
 
 /**
- * New product: in one `atomic()`, product + translations + options + option values + variants +
- * `variant_option_values` + channel assignments + audit + `reindex` job (02-katalog §1, §3). Price and
- * stock are not written: the variant is born without price/stock (items 16/17).
- *
- * New rows' `id`s are resolved via subqueries (`public_id`/code); no interactive transaction.
+ * New product in one `atomic()`: product, translations, options, variants, channels, audit, reindex.
+ * Price and stock are not written: the variant is born without price/stock (items 16/17).
  */
 export async function createProduct(
   ctx: CatalogCtx,
@@ -56,6 +54,8 @@ export async function createProduct(
     input.facetValues === undefined
       ? null
       : await resolveFacetValueIds(p.db, input.facetValues, ctx.channel.id)
+  // Manual slugs are normalized; missing ones are generated from the name with a suffix.
+  const translations = await resolveCreateTranslations(p.db, input.translations)
   const variantFacetValueIds = await Promise.all(
     input.variants.map((variant) =>
       variant.facetValues === undefined
@@ -85,7 +85,7 @@ export async function createProduct(
         })
         .toSQL(),
     ]
-    for (const translation of input.translations) {
+    for (const translation of translations) {
       stmts.push(
         p.db
           .insert(productTranslations)
@@ -117,7 +117,7 @@ export async function createProduct(
           .toSQL(),
       )
       const optionId = optionIdByCode(productPublicId, option.code)
-      for (const translation of input.translations) {
+      for (const translation of translations) {
         stmts.push(
           p.db
             .insert(productOptionTranslations)
@@ -145,7 +145,7 @@ export async function createProduct(
             .toSQL(),
         )
         const valueId = optionValueIdByCode(productPublicId, option.code, value.code)
-        for (const translation of input.translations) {
+        for (const translation of translations) {
           stmts.push(
             p.db
               .insert(optionValueTranslations)
@@ -226,7 +226,7 @@ export async function createProduct(
           after: {
             publicId: productPublicId,
             variants: variantIds,
-            langs: input.translations.map((t) => t.lang),
+            langs: translations.map((t) => t.lang),
           },
           requestId: ctx.requestId,
         },

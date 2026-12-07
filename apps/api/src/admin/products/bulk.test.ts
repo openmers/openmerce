@@ -53,3 +53,46 @@ describe("admin product bulk endpoints", () => {
     expect((await h.call("products/get", { publicId: ids[0] }, cookie)).status).toBe(404)
   })
 })
+
+describe("admin product createMany slug generation", () => {
+  it("same-named entries in one call get distinct generated slugs", async () => {
+    const h = await harness()
+    const cookie = await setupAndLogin(h)
+    h.setup()
+    const created = await h.call(
+      "products/createMany",
+      {
+        items: [
+          {
+            translations: [{ lang: "en", name: "Twin" }],
+            variants: [{ sku: "TWIN-A", taxCategoryCode: "standard" }],
+          },
+          {
+            translations: [{ lang: "en", name: "Twin" }],
+            variants: [{ sku: "TWIN-B", taxCategoryCode: "standard" }],
+          },
+        ],
+      },
+      cookie,
+    )
+    expect(created.status).toBe(200)
+    const rows = (
+      (await created.json()) as {
+        json: { index: number; ok: boolean; value?: { publicId: string } }[]
+      }
+    ).json
+    expect(rows.map((row) => [row.index, row.ok])).toEqual([
+      [0, true],
+      [1, true],
+    ])
+    const slugs = await Promise.all(
+      rows.map(async (row) => {
+        const publicId = row.value?.publicId ?? ""
+        const got = await h.call("products/get", { publicId }, cookie)
+        const detail = (await got.json()) as { json: { translations: { slug: string }[] } }
+        return detail.json.translations[0]?.slug
+      }),
+    )
+    expect(slugs).toEqual(["twin", "twin-2"])
+  })
+})

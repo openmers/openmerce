@@ -1,0 +1,15 @@
+import { resolveSlug } from "@openmers/core"
+import { ORPCError } from "@orpc/server"
+import { base } from "../../orpc/base"
+import { readOnlyPlatform } from "./readOnlyPlatform"
+
+/** `shop.catalog.resolveSlug`: an old slug's current slug for a 301; unknown/unpublished 404. */
+export const resolveCatalogSlug = base.shop.catalog.resolveSlug.handler(
+  async ({ input, context }) => {
+    const ctx = { ...context.ctx, platform: readOnlyPlatform(context.platform) }
+    const resolved = await resolveSlug(ctx, input.slug)
+    if (!resolved) throw new ORPCError("NOT_FOUND", { message: "ürün bulunamadı" })
+    if (resolved.product) context.cacheParams.products.push(resolved.product)
+    return { slug: resolved.slug }
+  },
+)

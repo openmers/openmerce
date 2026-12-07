@@ -1,6 +1,11 @@
-import { products, productTranslations } from "@openmers/db"
-import { and, eq, inArray, isNull, sql } from "drizzle-orm"
-import { type AtomicStatement, affected, guardedInsertStatement } from "../../../platform"
+import { products, productTranslations, slugHistory } from "@openmers/db"
+import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm"
+import {
+  type AtomicStatement,
+  affected,
+  guardedInsertStatement,
+  sqlStatement,
+} from "../../../platform"
 import { auditStatement } from "../../audit"
 import { enqueueStatement } from "../../outbox"
 import {
@@ -8,6 +13,7 @@ import {
   replaceProductFacetValues,
   resolveFacetValueIds,
 } from "./facetValues"
+import { resolveUpdateSlug } from "./resolveSlug"
 import {
   assertUniqueLangs,
   classifyProductMiss,
@@ -16,7 +22,12 @@ import {
   productVersionGuard,
   reindexJob,
 } from "./statements"
-import { auditActorOf, type CatalogCtx, type UpdateProductInput } from "./types"
+import {
+  auditActorOf,
+  type CatalogCtx,
+  type ProductTranslationInput,
+  type UpdateProductInput,
+} from "./types"
 
 /** Patch fields of a product write; the import path reuses the list to hash the same content. */
 export const PRODUCT_PATCH_FIELDS = [
@@ -28,6 +39,30 @@ export const PRODUCT_PATCH_FIELDS = [
   "metadata",
   "privateMetadata",
 ] as const
+
+/** Old slug superseded by a new one; re-recording refreshes its timestamp. */
+function historyUpsert(
+  publicId: string,
+  lang: string,
+  slug: string,
+  now: number,
+  guard: SQL,
+): AtomicStatement {
+  return sqlStatement(sql`INSERT INTO ${slugHistory} (entity_type, entity_id, lang, slug, created_at)
+    SELECT 'product', (SELECT ${products.id} FROM ${products} WHERE ${products.publicId} = ${publicId}),
+      ${lang}, ${slug}, ${now}
+    WHERE ${guard}
+    ON CONFLICT (entity_type, lang, slug) DO UPDATE SET created_at = excluded.created_at`)
+}
+
+/** A slug that is current again is not a redirect source: drop this product's row for it. */
+function historyDelete(publicId: string, lang: string, slug: string, guard: SQL): AtomicStatement {
+  return sqlStatement(sql`DELETE FROM ${slugHistory}
+    WHERE entity_type = 'product'
+      AND entity_id = (SELECT ${products.id} FROM ${products} WHERE ${products.publicId} = ${publicId})
+      AND lang = ${lang} AND slug = ${slug}
+      AND ${guard}`)
+}
 
 /** Defined fields; a field not given does not enter the `UPDATE` (patch semantics). */
 function productPatch(input: UpdateProductInput["patch"]): Partial<typeof products.$inferInsert> {
@@ -69,7 +104,49 @@ export async function updateProduct(
         )
 
   const stmts: AtomicStatement[] = []
+  let resolvedTranslations: ProductTranslationInput[] | undefined
+  let storedSlugs: Map<string, string> | undefined
+  let productId: number | undefined
   if (input.translations) {
+    // The stored rows (and their order) decide "keep the URL" vs. normalize/generate; the batch below
+    // deletes all of the product's translations before reinserting them.
+    const found = (
+      await p.db
+        .select({ id: products.id })
+        .from(products)
+        .where(eq(products.publicId, input.publicId))
+        .limit(1)
+    )[0]
+    productId = found?.id
+    const stored =
+      productId === undefined
+        ? []
+        : await p.db
+            .select({ lang: productTranslations.lang, slug: productTranslations.slug })
+            .from(productTranslations)
+            .where(
+              and(
+                eq(productTranslations.productId, productId),
+                isNull(productTranslations.channelId),
+              ),
+            )
+    storedSlugs = new Map(stored.map((row) => [row.lang, row.slug]))
+    resolvedTranslations = await Promise.all(
+      input.translations.map(async (translation) => ({
+        ...translation,
+        slug: await resolveUpdateSlug(
+          p.db,
+          translation.lang,
+          translation.name,
+          translation.slug,
+          storedSlugs?.get(translation.lang),
+          productId,
+        ),
+      })),
+    )
+  }
+
+  if (resolvedTranslations) {
     const productIds = p.db
       .select({ id: products.id })
       .from(products)
@@ -80,7 +157,7 @@ export async function updateProduct(
         .where(inArray(productTranslations.productId, productIds))
         .toSQL(),
     )
-    for (const translation of input.translations) {
+    for (const translation of resolvedTranslations) {
       stmts.push(
         guardedInsertStatement(
           productTranslations,
@@ -88,7 +165,7 @@ export async function updateProduct(
             productId: productIdByPublicId(input.publicId),
             lang: translation.lang,
             name: translation.name,
-            slug: translation.slug,
+            slug: translation.slug as string,
             description: translation.description ?? null,
             seoTitle: translation.seoTitle ?? null,
             seoDescription: translation.seoDescription ?? null,
@@ -98,6 +175,14 @@ export async function updateProduct(
           guard,
         ),
       )
+    }
+    // A changed slug is remembered for a 301, under the same old-version guard as the writes above.
+    for (const translation of resolvedTranslations) {
+      const oldSlug = storedSlugs?.get(translation.lang)
+      const newSlug = translation.slug as string
+      if (oldSlug === undefined || oldSlug === newSlug) continue
+      stmts.push(historyUpsert(input.publicId, translation.lang, oldSlug, ctx.now, guard))
+      stmts.push(historyDelete(input.publicId, translation.lang, newSlug, guard))
     }
   }
 

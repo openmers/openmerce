@@ -27,7 +27,8 @@ export type FacetValueInput = { facetCode: string; code: string }
 export type ProductTranslationInput = {
   lang: string
   name: string
-  slug: string
+  /** Missing/empty means "keep the stored slug or generate one from the name". */
+  slug?: string
   description?: string | null
   seoTitle?: string | null
   seoDescription?: string | null

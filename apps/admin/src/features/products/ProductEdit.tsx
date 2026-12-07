@@ -45,9 +45,12 @@ function EditForm({ product }: { product: ProductDetail }) {
 
   const save = useMutation({
     mutationFn: (input: UpdateInput) => api.admin.products.update(input),
-    onSuccess: (result) => {
-      // Only the version matters: the edited fields are always taken from the form values.
-      setBase((current) => ({ ...current, version: result.version, facetValues }))
+    onSuccess: async () => {
+      // Reload so the form shows the stored slug (server may normalize or generate it).
+      const fresh = await api.admin.products.get({ publicId: product.publicId })
+      setBase(fresh)
+      setValues(toValues(fresh))
+      setFacetValues([...fresh.facetValues])
       setConflict(null)
       toast.success("Product saved")
       void queryClient.invalidateQueries({

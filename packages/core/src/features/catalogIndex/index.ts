@@ -23,6 +23,7 @@ export {
   listFiltered,
   listFilteredQuery,
 } from "./queries/listFiltered"
+export { resolveSlug, resolveSlugQuery } from "./queries/resolveSlug"
 export { type SearchInput, search, searchQuery } from "./queries/search"
 export {
   type CatalogCard,

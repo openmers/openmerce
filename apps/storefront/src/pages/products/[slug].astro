@@ -6,13 +6,24 @@ import NotFound from "../../themes/default/templates/404.astro"
 import Product from "../../themes/default/templates/product.astro"
 
 const slug = Astro.params.slug ?? ""
+let missing = false
 const product = await shopApi.catalog.product({ slug }).then(
   (res) => toProduct(res.product),
   (error: unknown) => {
-    if (error instanceof ORPCError && error.code === "NOT_FOUND") return null
+    if (error instanceof ORPCError && error.code === "NOT_FOUND") {
+      missing = true
+      return null
+    }
     throw error
   },
 )
+if (missing) {
+  // A renamed product keeps its old URL alive with a permanent redirect to the current slug.
+  const resolved = await shopApi.catalog.resolveSlug({ slug }).catch(() => null)
+  if (resolved && resolved.slug !== slug) {
+    return Astro.redirect(`/products/${encodeURIComponent(resolved.slug)}`, 301)
+  }
+}
 if (!product) Astro.response.status = 404
 ---
 

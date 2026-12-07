@@ -116,6 +116,41 @@ describe("upsertMany", () => {
     expect(rows("products")).toBe(2)
   })
 
+  it("generates a missing slug and a re-import stays unchanged", async () => {
+    const { ctx } = await prepare()
+    const payload: CreateProductInput = {
+      translations: [{ lang: "en", name: "Blue Mug" }],
+      variants: [{ sku: "MUG-1", taxCategoryCode: "standard" }],
+    }
+    const first = await upsertMany(ctx, [payload])
+    expect(statuses(first)).toEqual(["created"])
+    const publicId = first[0]?.ok ? first[0].publicId : ""
+    expect((await getProduct(ctx, publicId))?.translations[0]?.slug).toBe("blue-mug")
+
+    const second = await upsertMany(ctx, [payload])
+    expect(statuses(second)).toEqual(["unchanged"])
+  })
+
+  it("two same-named entries in one batch get distinct slugs", async () => {
+    const { ctx } = await prepare()
+    const results = await upsertMany(ctx, [
+      {
+        translations: [{ lang: "en", name: "Twin" }],
+        variants: [{ sku: "TWIN-1", taxCategoryCode: "standard" }],
+      },
+      {
+        translations: [{ lang: "en", name: "Twin" }],
+        variants: [{ sku: "TWIN-2", taxCategoryCode: "standard" }],
+      },
+    ])
+    expect(statuses(results)).toEqual(["created", "created"])
+    const ids = results.flatMap((result) => (result.ok ? [result.publicId] : []))
+    const slugs = await Promise.all(
+      ids.map(async (publicId) => (await getProduct(ctx, publicId))?.translations[0]?.slug),
+    )
+    expect(slugs).toEqual(["twin", "twin-2"])
+  })
+
   it("rejects an empty batch and more than 500 entries without writing", async () => {
     const { ctx, rows } = await prepare()
     await expect(upsertMany(ctx, [])).rejects.toMatchObject({ code: "INVALID_INPUT" })

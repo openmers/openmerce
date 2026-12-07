@@ -2,6 +2,7 @@ import { products, productTranslations, productVariants } from "@openmers/db"
 import { and, eq, isNull } from "drizzle-orm"
 import { createProduct } from "../products/createProduct"
 import { loadProductFacetValueRefs } from "../products/facetValues"
+import { resolveUpdateTranslations } from "../products/resolveSlug"
 import {
   type CatalogCtx,
   CatalogError,
@@ -14,8 +15,7 @@ import {
 } from "../products/types"
 import { PRODUCT_PATCH_FIELDS, updateProduct } from "../products/updateProduct"
 
-// Import path for the catalog (roadmap 02 stage 2 item 10): a CSV import or an admin/agent call sends
-// the same payload repeatedly; the second identical run must write nothing and bump no version.
+// Import path: the same CSV/agent payload can run repeatedly; an identical second run writes nothing.
 
 /** Upper bound for one upsert call (same number as the contract's `BULK_MAX_RECORDS`). */
 export const UPSERT_MAX_ENTRIES = 500
@@ -164,13 +164,15 @@ async function isUnchanged(
   patch: ProductPatch,
   row: LoadedProduct,
   translations: readonly LoadedTranslation[],
+  resolvedTranslations: readonly LoadedTranslation[],
   currentFacetValues: readonly FacetValueInput[],
 ): Promise<boolean> {
   const fields = PRODUCT_PATCH_FIELDS.filter((field) => field in patch)
   const facetValues =
     entry.facetValues === undefined ? null : canonicalFacetValues(entry.facetValues)
   const wanted = {
-    translations: canonicalTranslations(entry.translations),
+    // Resolved against the stored rows, so a re-import with the same data compares equal.
+    translations: canonicalTranslations(resolvedTranslations),
     patch: fields.map((field) => patch[field] ?? null),
     facetValues,
   }
@@ -199,15 +201,22 @@ async function upsertOne(
 
   const patch = patchOf(entry)
   const translations = await loadTranslations(ctx, row.id)
+  const storedSlugs = new Map(translations.map((t) => [t.lang, t.slug]))
+  const resolved = (await resolveUpdateTranslations(
+    ctx.platform.db,
+    entry.translations,
+    storedSlugs,
+    row.id,
+  )) as LoadedTranslation[]
   const currentFacetValues =
     entry.facetValues === undefined ? [] : await loadProductFacetValueRefs(ctx.platform.db, row.id)
-  if (await isUnchanged(entry, patch, row, translations, currentFacetValues)) {
+  if (await isUnchanged(entry, patch, row, translations, resolved, currentFacetValues)) {
     return { status: "unchanged", publicId: row.publicId, version: row.version }
   }
   const written = await updateProduct(ctx, {
     publicId: row.publicId,
     version: row.version,
-    translations: entry.translations,
+    translations: resolved,
     facetValues: entry.facetValues,
     patch,
   })

@@ -160,6 +160,8 @@ export function ProductForm({
                     <Hint id={`${field.name}-error`} variant="error">
                       {error}
                     </Hint>
+                  ) : field.name === "slug" ? (
+                    <Hint id="slug-hint">Generated from the title when left empty.</Hint>
                   ) : null}
                 </div>
               )

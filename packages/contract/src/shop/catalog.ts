@@ -69,4 +69,9 @@ export const shopCatalog = {
     .meta(openapi({ method: "GET", path: "/catalog/product" }))
     .input(z.object({ slug: z.string().min(1).max(200) }))
     .output(z.object({ product: z.record(z.string(), z.unknown()) })),
+  /** An old slug of a published product: the current slug (for a 301) or 404. */
+  resolveSlug: oc
+    .meta(openapi({ method: "GET", path: "/catalog/resolve-slug" }))
+    .input(z.object({ slug: z.string().min(1).max(200) }))
+    .output(z.object({ slug: z.string() })),
 }

@@ -44,6 +44,7 @@ export {
   type VariantPatch,
 } from "./products/types"
 export { updateProduct } from "./products/updateProduct"
+export { toSlug } from "./slug"
 export { addVariant } from "./variants/addVariant"
 export { removeVariant } from "./variants/removeVariant"
 export { updateVariant } from "./variants/updateVariant"

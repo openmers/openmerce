@@ -112,4 +112,20 @@ describe("agent tool registry", () => {
     const result = await runTool(tools, invoke, "products_list", "{}")
     expect(result.content).toContain("variants.0.sku: Required")
   })
+
+  it("keeps a domain error code in the tool result", async () => {
+    const invoke = async () => {
+      throw new ORPCError("ENTITLEMENT_EXCEEDED", {
+        message: "entitlement exceeded: orders.monthly",
+      })
+    }
+    const result = await runTool(tools, invoke, "products_list", "{}")
+    expect(result.ok).toBe(false)
+    expect(JSON.parse(result.content)).toEqual({
+      error: {
+        code: "ENTITLEMENT_EXCEEDED",
+        message: "entitlement exceeded: orders.monthly",
+      },
+    })
+  })
 })

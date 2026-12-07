@@ -3,10 +3,12 @@ import {
   createFixedWindow,
   createLru,
   type Enqueue,
+  type Entitlements,
   type Platform,
   type Purge,
   type RateLimit,
   type Storage,
+  selfHostEntitlements,
 } from "@openmers/core"
 import { nodeAtomic, nodeBatch } from "./node/atomic"
 import type { NodeSqlite } from "./node/sqlite"
@@ -22,6 +24,8 @@ export type NodePlatformOptions = {
   rateLimit?: { limit: number; windowMs: number }
   /** Selected at startup (`storageFromEnv`: local disk or S3-compatible); tests pass the memory driver. */
   storage?: Storage
+  /** Self-host default; a host with paid features passes its own port. */
+  entitlements?: Entitlements
 }
 
 export type NodePlatform = Platform & { close(): void }
@@ -87,6 +91,7 @@ export function createNodePlatform(opts: NodePlatformOptions): NodePlatform {
     purge,
     enqueue,
     rateLimit,
+    entitlements: opts.entitlements ?? selfHostEntitlements,
     secrets: { kek: opts.kek },
     close: sqlite.close,
   }

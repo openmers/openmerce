@@ -1,4 +1,5 @@
-import type { Platform, Storage } from "@openmers/core"
+import type { Entitlements, Platform, Storage } from "@openmers/core"
+import { selfHostEntitlements } from "@openmers/core"
 import { d1Atomic, d1Batch } from "./cloudflare/atomic"
 import type {
   D1Binding,
@@ -51,6 +52,8 @@ export type CloudflarePlatformOptions = {
   log?: (message: string, error: unknown) => void
   /** Injected for tests (purge REST call); defaults to the global `fetch`. */
   fetch?: typeof fetch
+  /** Self-host default for now; the paid control plane replaces it in the private repo. */
+  entitlements?: Entitlements
 }
 
 export type CloudflarePlatform = Platform & {
@@ -113,6 +116,7 @@ export function createCloudflarePlatform(
       windowSeconds: opts.rateLimitWindowSeconds,
       log,
     }),
+    entitlements: opts.entitlements ?? selfHostEntitlements,
     secrets: { kek: opts.kek },
     collectBookmark: d1.collectBookmark,
   }

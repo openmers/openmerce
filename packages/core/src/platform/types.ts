@@ -1,7 +1,7 @@
 import type * as schema from "@openmers/db"
 import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core"
 import type { AtomicResult, AtomicStatement } from "./atomic"
-import type { Cache, Enqueue, Images, Purge, RateLimit, Storage } from "./ports"
+import type { Cache, Enqueue, Entitlements, Images, Purge, RateLimit, Storage } from "./ports"
 
 /** Common type of the D1 (async) and better-sqlite3 (sync) Drizzle instances; core `await`s every call. */
 export type Db = BaseSQLiteDatabase<"sync" | "async", unknown, typeof schema>
@@ -24,6 +24,8 @@ export type Platform = {
   purge: Purge
   enqueue: Enqueue
   rateLimit: RateLimit
+  /** Feature and quota rights; self-host is permissive, a paid host plugs in its own. */
+  entitlements: Entitlements
   /** Without `kek` the vault is dormant (item 11). */
   secrets: { kek?: CryptoKey | string }
   /** Absent when there is no binding / `sharp`. */

@@ -1,4 +1,10 @@
-import { CartError, CatalogIndexError, domainStatus, TaxError } from "@openmers/core"
+import {
+  CartError,
+  CatalogIndexError,
+  domainStatus,
+  EntitlementError,
+  TaxError,
+} from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { describe, expect, it } from "vitest"
 import { errorStatusMap } from "./base"
@@ -37,5 +43,13 @@ describe("toOrpcError", () => {
     expect(domainStatus().VAULT_ASLEEP).toBe(503)
     expect(errorStatusMap.VAULT_ASLEEP).toBe(503)
     expect(errorStatusMap.NOT_FOUND).toBe(404)
+  })
+
+  it("maps entitlement refusals to 402 and keeps the code", () => {
+    const mapped = toOrpcError(new EntitlementError("ENTITLEMENT_EXCEEDED", "orders.monthly"))
+    expect(mapped.code).toBe("ENTITLEMENT_EXCEEDED")
+    expect(mapped.status).toBe(402)
+    expect(errorStatusMap.ENTITLEMENT_EXCEEDED).toBe(402)
+    expect(errorStatusMap.ENTITLEMENT_DISABLED).toBe(402)
   })
 })

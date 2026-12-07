@@ -5,10 +5,14 @@
 import * as schema from "@openmers/db"
 import type Database from "better-sqlite3"
 import { drizzle } from "drizzle-orm/better-sqlite3"
-import type { AtomicStatement, BatchRows, Platform } from "../../platform"
+import type { AtomicStatement, BatchRows, Entitlements, Platform } from "../../platform"
+import { selfHostEntitlements } from "../entitlements"
 import { memoryStorage } from "../media/storage/drivers/memory"
 
-export function sqlitePlatform(conn: Database.Database): Platform & {
+export function sqlitePlatform(
+  conn: Database.Database,
+  opts: { entitlements?: Entitlements } = {},
+): Platform & {
   batchCalls(): number
   storage: ReturnType<typeof memoryStorage>
 } {
@@ -40,6 +44,7 @@ export function sqlitePlatform(conn: Database.Database): Platform & {
     purge: async () => undefined,
     enqueue: async () => undefined,
     rateLimit: async () => ({ ok: true }),
+    entitlements: opts.entitlements ?? selfHostEntitlements,
     secrets: {},
     /** How many times `p.batch` was called (single round trip assertion). */
     batchCalls: () => batchCalls,

@@ -29,7 +29,7 @@
 
 - **Kaynak:** `08-isletme/05-cok-kiracili-saas.md` (`tenants.plan`), `ATLANANLAR.md` (ücretli app faturalaması).
 - **Yapılacaklar:**
-  1. `-` Açık çekirdekte `Entitlements` portu: `get(key) → hak`; anahtarlar `hub.enabled`, `hub.bindings.max` (merkezde bağlanabilen kanal sayısı), `organization.stores.max`, `orders.monthly`. Self-host varsayılanı: merkez ve organizasyon yok (`false`), diğer her şey sınırsız. **Site ve kanal sayısı için anahtar yoktur.**
+  1. `+` (2026-12-07: `platform/ports/entitlements.ts`, `features/entitlements/{selfHost,guard}.ts`; anahtarlara `organization.enabled` eklendi; `requireEnabled`/`requireWithin`, 402 `ENTITLEMENT_DISABLED|EXCEEDED`, ajan aracında aynı kod) Açık çekirdekte `Entitlements` portu: `get(key) → hak`; anahtarlar `hub.enabled`, `hub.bindings.max` (merkezde bağlanabilen kanal sayısı), `organization.stores.max`, `orders.monthly`. Self-host varsayılanı: merkez ve organizasyon yok (`false`), diğer her şey sınırsız. **Site ve kanal sayısı için anahtar yoktur.**
   2. `-` Uygulama sözleşmesi: tak-çalıştır app'in kurulumda tek bir `channel_id` ile bağlanması, merkezin çok bağlantıyı bu sözleşme üzerinden yönetebilmesi (açık, belgeli).
   3. `-` Cloud tarafı: kontrol düzlemi plan → hak eşlemesini yazar; kiracı çalışma anında önbellekten okur (istek başına sorgu yok); plan değişince etiket temizlenir. Aşımda tipli `ENTITLEMENT_EXCEEDED` hatası.
   4. `-` Ajan eşdeğerliği: limit hatası ajan aracında aynı kodla döner; planı ajan değiştiremez.

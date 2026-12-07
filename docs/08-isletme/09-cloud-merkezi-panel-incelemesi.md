@@ -33,7 +33,14 @@ Pazaryeri (22), kendi site altyapısı (9: ikas, Shopify, Ticimax, WooCommerce, 
 - **Faz 3:** fiyat robotu, kâr/hakediş raporu, otomatik gönderim kuralları, çoklu mağaza mobil.
 - Önce hak denetimi (entitlement) ve ücretli app faturalaması tasarlanmalı; bunlar olmadan "yalnız cloud" uygulanamaz.
 
-## 5. Karar (kullanıcıdan)
+## 5. Kararlar (2026-12-07)
+
+- Dış platformlar (Shopify, ikas, WooCommerce) **kapsam dışı**: OpenMers bir e-ticaret sistemidir. Bu belgenin Faz 2'deki dış site bağlayıcıları ve bulgu 3'ün ilgili kısmı geçersiz.
+- Çoklu site yalnız ücretli cloud'da satılır; hak denetimi ve organizasyon katmanı yapılacak. Hedef (b) dahil: birden çok ayrı mağaza.
+- Yeni aşama eklendi: `yol-haritasi/06-asama-8-cloud-plan-coklu-site.md` (madde 65-68).
+- Bekleyen: bağlayıcı kodunun kapalı depoda mı MIT'te mi olacağı; limitin "alan adlı site" sayısını saymasi; plan fiyatları.
+
+### Eski sorular (arşiv)
 
 1. Açık çekirdekte kalacaklar: kanallar ve çoklu site (self-host'ta ücretsiz) mi, yoksa kanal sayısı da planla mı sınırlansın?
 2. Bağlayıcılar (pazaryeri, dış site) kapalı kaynaklı ayrı depo mu olsun, MIT'te kalıp yalnız cloud'da barındırılıp mı satılsın?

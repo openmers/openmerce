@@ -1,6 +1,6 @@
 import { Alert, Button, Container, Hint, Input, Label, Switch } from "@openmers/ui"
 import type { FormEvent, ReactNode } from "react"
-import { type ChannelOption, ChannelsField } from "./ChannelsField"
+import { type ChannelOption, ChannelsField } from "../channels/ChannelsField"
 import type { FieldErrors, PromotionField, PromotionFormValues } from "./promotionsForm"
 import { ACTION_DEFS, CONDITION_DEFS } from "./promotionsRules"
 import { RuleEditor } from "./RuleEditor"
@@ -138,6 +138,7 @@ export function PromotionForm({
           <ChannelsField
             channels={channels}
             value={values.channelIds}
+            noun="promotion"
             disabled={!canSave}
             error={errors.channelIds}
             onChange={(channelIds) => onChange({ ...values, channelIds })}

@@ -1,11 +1,11 @@
 import { Container, Heading, toast } from "@openmers/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { api, orpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
-import { $channel } from "../../lib/channel"
 import { usePermissions } from "../../lib/permissions"
+import { useDefaultChannel } from "../channels/useDefaultChannel"
 import { PromotionForm } from "./PromotionForm"
 import {
   buildCreate,
@@ -28,22 +28,12 @@ export function PromotionCreate() {
     ...orpc.admin.channels.list.queryOptions(),
     enabled: canReadChannels,
   })
-  const channelsTouched = useRef(false)
-  const activeCode = $channel.get()
-
-  // Tick the active channel once options arrive; a user toggle above wins.
-  useEffect(() => {
-    const options = channels.data
-    if (!options || channelsTouched.current) return
-    // No stored choice: the API resolves the channel from Host, shown here as the default one.
-    const active = options.find((channel) =>
-      activeCode ? channel.code === activeCode : channel.isDefault,
-    )
-    if (!active) return
-    setValues((current) =>
-      current.channelIds.length === 0 ? { ...current, channelIds: [active.id] } : current,
-    )
-  }, [channels.data, activeCode])
+  const channelOptions = canReadChannels ? channels.data : undefined
+  const selection = useDefaultChannel({
+    channels: channelOptions,
+    value: values.channelIds,
+    onChange: (channelIds) => setValues((current) => ({ ...current, channelIds })),
+  })
 
   const create = useMutation({
     mutationFn: async ({ input, channelIds }: Submit) => {
@@ -60,10 +50,8 @@ export function PromotionCreate() {
     onError: (error) => setErrors({ form: toApiError(error).message }),
   })
 
-  const channelOptions = canReadChannels ? channels.data : undefined
-
   function changeValues(next: PromotionFormValues) {
-    if (next.channelIds !== values.channelIds) channelsTouched.current = true
+    if (next.channelIds !== values.channelIds) selection.markTouched()
     setValues(next)
   }
 
@@ -72,7 +60,7 @@ export function PromotionCreate() {
     setErrors(found)
     if (Object.keys(found).length > 0) return
     // Untouched: the API already linked the request channel, so do not replace that link.
-    const channelIds = channelOptions && channelsTouched.current ? values.channelIds : undefined
+    const channelIds = channelOptions && selection.isTouched() ? values.channelIds : undefined
     create.mutate({ input, channelIds })
   }
 

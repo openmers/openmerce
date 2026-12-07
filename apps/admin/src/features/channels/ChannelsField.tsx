@@ -1,17 +1,20 @@
 import { Checkbox, Hint, Text } from "@openmers/ui"
 
-export type ChannelOption = { id: string; code: string }
+export type ChannelOption = { id: string; code: string; isDefault?: boolean }
 
-/** Multi-select over every channel; an empty set means the promotion runs nowhere. */
+/** Multi-select over every channel; an empty set means the entity is offered nowhere. */
 export function ChannelsField({
   channels,
   value,
+  noun,
   disabled,
   error,
   onChange,
 }: {
   channels: ChannelOption[]
   value: string[]
+  /** Subject of the help text, e.g. "promotion" or "shipping method". */
+  noun: string
   disabled: boolean
   error?: string
   onChange: (channelIds: string[]) => void
@@ -24,7 +27,7 @@ export function ChannelsField({
     <fieldset className="flex flex-col gap-2" disabled={disabled}>
       <legend className="txt-compact-small-plus text-foreground">Channels</legend>
       <Text size="small" className="text-muted-foreground">
-        An empty selection means the promotion runs on no channel.
+        An empty selection means the {noun} is offered on no channel.
       </Text>
       {channels.length === 0 ? (
         <Text size="small" className="text-muted-foreground">

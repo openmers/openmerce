@@ -27,6 +27,9 @@ import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as HostSSessionIdRouteImport } from './routes/_host/s/$sessionId'
 import { Route as AppSettingsChannelsIndexRouteImport } from './routes/_app/settings/channels/index'
 import { Route as AppSettingsChannelsChannelIdRouteImport } from './routes/_app/settings/channels/$channelId'
+import { Route as AppSettingsShippingIndexRouteImport } from './routes/_app/settings/shipping/index'
+import { Route as AppSettingsShippingShippingMethodIdRouteImport } from './routes/_app/settings/shipping/$shippingMethodId'
+import { Route as AppSettingsShippingNewRouteImport } from './routes/_app/settings/shipping/new'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -119,6 +122,23 @@ const AppSettingsChannelsChannelIdRoute =
     path: '/settings/channels/$channelId',
     getParentRoute: () => AppRoute,
   } as any)
+const AppSettingsShippingIndexRoute =
+  AppSettingsShippingIndexRouteImport.update({
+    id: '/settings/shipping/',
+    path: '/settings/shipping/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSettingsShippingShippingMethodIdRoute =
+  AppSettingsShippingShippingMethodIdRouteImport.update({
+    id: '/settings/shipping/$shippingMethodId',
+    path: '/settings/shipping/$shippingMethodId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSettingsShippingNewRoute = AppSettingsShippingNewRouteImport.update({
+  id: '/settings/shipping/new',
+  path: '/settings/shipping/new',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof HostIndexRoute
@@ -136,7 +156,10 @@ export interface FileRoutesByFullPath {
   '/products/': typeof AppProductsIndexRoute
   '/promotions/': typeof AppPromotionsIndexRoute
   '/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
+  '/settings/shipping/$shippingMethodId': typeof AppSettingsShippingShippingMethodIdRoute
+  '/settings/shipping/new': typeof AppSettingsShippingNewRoute
   '/settings/channels/': typeof AppSettingsChannelsIndexRoute
+  '/settings/shipping/': typeof AppSettingsShippingIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof HostIndexRoute
@@ -154,7 +177,10 @@ export interface FileRoutesByTo {
   '/products': typeof AppProductsIndexRoute
   '/promotions': typeof AppPromotionsIndexRoute
   '/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
+  '/settings/shipping/$shippingMethodId': typeof AppSettingsShippingShippingMethodIdRoute
+  '/settings/shipping/new': typeof AppSettingsShippingNewRoute
   '/settings/channels': typeof AppSettingsChannelsIndexRoute
+  '/settings/shipping': typeof AppSettingsShippingIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -175,7 +201,10 @@ export interface FileRoutesById {
   '/_app/products/': typeof AppProductsIndexRoute
   '/_app/promotions/': typeof AppPromotionsIndexRoute
   '/_app/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
+  '/_app/settings/shipping/$shippingMethodId': typeof AppSettingsShippingShippingMethodIdRoute
+  '/_app/settings/shipping/new': typeof AppSettingsShippingNewRoute
   '/_app/settings/channels/': typeof AppSettingsChannelsIndexRoute
+  '/_app/settings/shipping/': typeof AppSettingsShippingIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -195,7 +224,10 @@ export interface FileRouteTypes {
     | '/products/'
     | '/promotions/'
     | '/settings/channels/$channelId'
+    | '/settings/shipping/$shippingMethodId'
+    | '/settings/shipping/new'
     | '/settings/channels/'
+    | '/settings/shipping/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -213,7 +245,10 @@ export interface FileRouteTypes {
     | '/products'
     | '/promotions'
     | '/settings/channels/$channelId'
+    | '/settings/shipping/$shippingMethodId'
+    | '/settings/shipping/new'
     | '/settings/channels'
+    | '/settings/shipping'
   id:
     | '__root__'
     | '/_app'
@@ -233,7 +268,10 @@ export interface FileRouteTypes {
     | '/_app/products/'
     | '/_app/promotions/'
     | '/_app/settings/channels/$channelId'
+    | '/_app/settings/shipping/$shippingMethodId'
+    | '/_app/settings/shipping/new'
     | '/_app/settings/channels/'
+    | '/_app/settings/shipping/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -371,6 +409,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsChannelsChannelIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/shipping/': {
+      id: '/_app/settings/shipping/'
+      path: '/settings/shipping'
+      fullPath: '/settings/shipping/'
+      preLoaderRoute: typeof AppSettingsShippingIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/shipping/$shippingMethodId': {
+      id: '/_app/settings/shipping/$shippingMethodId'
+      path: '/settings/shipping/$shippingMethodId'
+      fullPath: '/settings/shipping/$shippingMethodId'
+      preLoaderRoute: typeof AppSettingsShippingShippingMethodIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/shipping/new': {
+      id: '/_app/settings/shipping/new'
+      path: '/settings/shipping/new'
+      fullPath: '/settings/shipping/new'
+      preLoaderRoute: typeof AppSettingsShippingNewRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -386,7 +445,10 @@ interface AppRouteChildren {
   AppProductsIndexRoute: typeof AppProductsIndexRoute
   AppPromotionsIndexRoute: typeof AppPromotionsIndexRoute
   AppSettingsChannelsChannelIdRoute: typeof AppSettingsChannelsChannelIdRoute
+  AppSettingsShippingShippingMethodIdRoute: typeof AppSettingsShippingShippingMethodIdRoute
+  AppSettingsShippingNewRoute: typeof AppSettingsShippingNewRoute
   AppSettingsChannelsIndexRoute: typeof AppSettingsChannelsIndexRoute
+  AppSettingsShippingIndexRoute: typeof AppSettingsShippingIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -401,7 +463,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppProductsIndexRoute: AppProductsIndexRoute,
   AppPromotionsIndexRoute: AppPromotionsIndexRoute,
   AppSettingsChannelsChannelIdRoute: AppSettingsChannelsChannelIdRoute,
+  AppSettingsShippingShippingMethodIdRoute:
+    AppSettingsShippingShippingMethodIdRoute,
+  AppSettingsShippingNewRoute: AppSettingsShippingNewRoute,
   AppSettingsChannelsIndexRoute: AppSettingsChannelsIndexRoute,
+  AppSettingsShippingIndexRoute: AppSettingsShippingIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

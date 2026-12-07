@@ -25,11 +25,16 @@ import { Route as AppPromotionsPromotionIdRouteImport } from './routes/_app/prom
 import { Route as AppPromotionsNewRouteImport } from './routes/_app/promotions/new'
 import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as HostSSessionIdRouteImport } from './routes/_host/s/$sessionId'
+import { Route as AppSettingsAdminsIndexRouteImport } from './routes/_app/settings/admins/index'
+import { Route as AppSettingsAdminsAdminIdRouteImport } from './routes/_app/settings/admins/$adminId'
 import { Route as AppSettingsChannelsIndexRouteImport } from './routes/_app/settings/channels/index'
 import { Route as AppSettingsChannelsChannelIdRouteImport } from './routes/_app/settings/channels/$channelId'
 import { Route as AppSettingsPaymentsIndexRouteImport } from './routes/_app/settings/payments/index'
 import { Route as AppSettingsPaymentsPaymentMethodCodeRouteImport } from './routes/_app/settings/payments/$paymentMethodCode'
 import { Route as AppSettingsPaymentsNewRouteImport } from './routes/_app/settings/payments/new'
+import { Route as AppSettingsRolesIndexRouteImport } from './routes/_app/settings/roles/index'
+import { Route as AppSettingsRolesRoleIdRouteImport } from './routes/_app/settings/roles/$roleId'
+import { Route as AppSettingsRolesNewRouteImport } from './routes/_app/settings/roles/new'
 import { Route as AppSettingsShippingIndexRouteImport } from './routes/_app/settings/shipping/index'
 import { Route as AppSettingsShippingShippingMethodIdRouteImport } from './routes/_app/settings/shipping/$shippingMethodId'
 import { Route as AppSettingsShippingNewRouteImport } from './routes/_app/settings/shipping/new'
@@ -113,6 +118,17 @@ const HostSSessionIdRoute = HostSSessionIdRouteImport.update({
   path: '/s/$sessionId',
   getParentRoute: () => HostRoute,
 } as any)
+const AppSettingsAdminsIndexRoute = AppSettingsAdminsIndexRouteImport.update({
+  id: '/settings/admins/',
+  path: '/settings/admins/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsAdminsAdminIdRoute =
+  AppSettingsAdminsAdminIdRouteImport.update({
+    id: '/settings/admins/$adminId',
+    path: '/settings/admins/$adminId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSettingsChannelsIndexRoute =
   AppSettingsChannelsIndexRouteImport.update({
     id: '/settings/channels/',
@@ -140,6 +156,21 @@ const AppSettingsPaymentsPaymentMethodCodeRoute =
 const AppSettingsPaymentsNewRoute = AppSettingsPaymentsNewRouteImport.update({
   id: '/settings/payments/new',
   path: '/settings/payments/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRolesIndexRoute = AppSettingsRolesIndexRouteImport.update({
+  id: '/settings/roles/',
+  path: '/settings/roles/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRolesRoleIdRoute = AppSettingsRolesRoleIdRouteImport.update({
+  id: '/settings/roles/$roleId',
+  path: '/settings/roles/$roleId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRolesNewRoute = AppSettingsRolesNewRouteImport.update({
+  id: '/settings/roles/new',
+  path: '/settings/roles/new',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsShippingIndexRoute =
@@ -175,13 +206,18 @@ export interface FileRoutesByFullPath {
   '/orders/': typeof AppOrdersIndexRoute
   '/products/': typeof AppProductsIndexRoute
   '/promotions/': typeof AppPromotionsIndexRoute
+  '/settings/admins/$adminId': typeof AppSettingsAdminsAdminIdRoute
   '/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
   '/settings/payments/$paymentMethodCode': typeof AppSettingsPaymentsPaymentMethodCodeRoute
   '/settings/payments/new': typeof AppSettingsPaymentsNewRoute
+  '/settings/roles/$roleId': typeof AppSettingsRolesRoleIdRoute
+  '/settings/roles/new': typeof AppSettingsRolesNewRoute
   '/settings/shipping/$shippingMethodId': typeof AppSettingsShippingShippingMethodIdRoute
   '/settings/shipping/new': typeof AppSettingsShippingNewRoute
+  '/settings/admins/': typeof AppSettingsAdminsIndexRoute
   '/settings/channels/': typeof AppSettingsChannelsIndexRoute
   '/settings/payments/': typeof AppSettingsPaymentsIndexRoute
+  '/settings/roles/': typeof AppSettingsRolesIndexRoute
   '/settings/shipping/': typeof AppSettingsShippingIndexRoute
 }
 export interface FileRoutesByTo {
@@ -199,13 +235,18 @@ export interface FileRoutesByTo {
   '/orders': typeof AppOrdersIndexRoute
   '/products': typeof AppProductsIndexRoute
   '/promotions': typeof AppPromotionsIndexRoute
+  '/settings/admins/$adminId': typeof AppSettingsAdminsAdminIdRoute
   '/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
   '/settings/payments/$paymentMethodCode': typeof AppSettingsPaymentsPaymentMethodCodeRoute
   '/settings/payments/new': typeof AppSettingsPaymentsNewRoute
+  '/settings/roles/$roleId': typeof AppSettingsRolesRoleIdRoute
+  '/settings/roles/new': typeof AppSettingsRolesNewRoute
   '/settings/shipping/$shippingMethodId': typeof AppSettingsShippingShippingMethodIdRoute
   '/settings/shipping/new': typeof AppSettingsShippingNewRoute
+  '/settings/admins': typeof AppSettingsAdminsIndexRoute
   '/settings/channels': typeof AppSettingsChannelsIndexRoute
   '/settings/payments': typeof AppSettingsPaymentsIndexRoute
+  '/settings/roles': typeof AppSettingsRolesIndexRoute
   '/settings/shipping': typeof AppSettingsShippingIndexRoute
 }
 export interface FileRoutesById {
@@ -226,13 +267,18 @@ export interface FileRoutesById {
   '/_app/orders/': typeof AppOrdersIndexRoute
   '/_app/products/': typeof AppProductsIndexRoute
   '/_app/promotions/': typeof AppPromotionsIndexRoute
+  '/_app/settings/admins/$adminId': typeof AppSettingsAdminsAdminIdRoute
   '/_app/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
   '/_app/settings/payments/$paymentMethodCode': typeof AppSettingsPaymentsPaymentMethodCodeRoute
   '/_app/settings/payments/new': typeof AppSettingsPaymentsNewRoute
+  '/_app/settings/roles/$roleId': typeof AppSettingsRolesRoleIdRoute
+  '/_app/settings/roles/new': typeof AppSettingsRolesNewRoute
   '/_app/settings/shipping/$shippingMethodId': typeof AppSettingsShippingShippingMethodIdRoute
   '/_app/settings/shipping/new': typeof AppSettingsShippingNewRoute
+  '/_app/settings/admins/': typeof AppSettingsAdminsIndexRoute
   '/_app/settings/channels/': typeof AppSettingsChannelsIndexRoute
   '/_app/settings/payments/': typeof AppSettingsPaymentsIndexRoute
+  '/_app/settings/roles/': typeof AppSettingsRolesIndexRoute
   '/_app/settings/shipping/': typeof AppSettingsShippingIndexRoute
 }
 export interface FileRouteTypes {
@@ -252,13 +298,18 @@ export interface FileRouteTypes {
     | '/orders/'
     | '/products/'
     | '/promotions/'
+    | '/settings/admins/$adminId'
     | '/settings/channels/$channelId'
     | '/settings/payments/$paymentMethodCode'
     | '/settings/payments/new'
+    | '/settings/roles/$roleId'
+    | '/settings/roles/new'
     | '/settings/shipping/$shippingMethodId'
     | '/settings/shipping/new'
+    | '/settings/admins/'
     | '/settings/channels/'
     | '/settings/payments/'
+    | '/settings/roles/'
     | '/settings/shipping/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -276,13 +327,18 @@ export interface FileRouteTypes {
     | '/orders'
     | '/products'
     | '/promotions'
+    | '/settings/admins/$adminId'
     | '/settings/channels/$channelId'
     | '/settings/payments/$paymentMethodCode'
     | '/settings/payments/new'
+    | '/settings/roles/$roleId'
+    | '/settings/roles/new'
     | '/settings/shipping/$shippingMethodId'
     | '/settings/shipping/new'
+    | '/settings/admins'
     | '/settings/channels'
     | '/settings/payments'
+    | '/settings/roles'
     | '/settings/shipping'
   id:
     | '__root__'
@@ -302,13 +358,18 @@ export interface FileRouteTypes {
     | '/_app/orders/'
     | '/_app/products/'
     | '/_app/promotions/'
+    | '/_app/settings/admins/$adminId'
     | '/_app/settings/channels/$channelId'
     | '/_app/settings/payments/$paymentMethodCode'
     | '/_app/settings/payments/new'
+    | '/_app/settings/roles/$roleId'
+    | '/_app/settings/roles/new'
     | '/_app/settings/shipping/$shippingMethodId'
     | '/_app/settings/shipping/new'
+    | '/_app/settings/admins/'
     | '/_app/settings/channels/'
     | '/_app/settings/payments/'
+    | '/_app/settings/roles/'
     | '/_app/settings/shipping/'
   fileRoutesById: FileRoutesById
 }
@@ -433,6 +494,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HostSSessionIdRouteImport
       parentRoute: typeof HostRoute
     }
+    '/_app/settings/admins/': {
+      id: '/_app/settings/admins/'
+      path: '/settings/admins'
+      fullPath: '/settings/admins/'
+      preLoaderRoute: typeof AppSettingsAdminsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/admins/$adminId': {
+      id: '/_app/settings/admins/$adminId'
+      path: '/settings/admins/$adminId'
+      fullPath: '/settings/admins/$adminId'
+      preLoaderRoute: typeof AppSettingsAdminsAdminIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/channels/': {
       id: '/_app/settings/channels/'
       path: '/settings/channels'
@@ -466,6 +541,27 @@ declare module '@tanstack/react-router' {
       path: '/settings/payments/new'
       fullPath: '/settings/payments/new'
       preLoaderRoute: typeof AppSettingsPaymentsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/roles/': {
+      id: '/_app/settings/roles/'
+      path: '/settings/roles'
+      fullPath: '/settings/roles/'
+      preLoaderRoute: typeof AppSettingsRolesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/roles/$roleId': {
+      id: '/_app/settings/roles/$roleId'
+      path: '/settings/roles/$roleId'
+      fullPath: '/settings/roles/$roleId'
+      preLoaderRoute: typeof AppSettingsRolesRoleIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/roles/new': {
+      id: '/_app/settings/roles/new'
+      path: '/settings/roles/new'
+      fullPath: '/settings/roles/new'
+      preLoaderRoute: typeof AppSettingsRolesNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings/shipping/': {
@@ -503,13 +599,18 @@ interface AppRouteChildren {
   AppOrdersIndexRoute: typeof AppOrdersIndexRoute
   AppProductsIndexRoute: typeof AppProductsIndexRoute
   AppPromotionsIndexRoute: typeof AppPromotionsIndexRoute
+  AppSettingsAdminsAdminIdRoute: typeof AppSettingsAdminsAdminIdRoute
   AppSettingsChannelsChannelIdRoute: typeof AppSettingsChannelsChannelIdRoute
   AppSettingsPaymentsPaymentMethodCodeRoute: typeof AppSettingsPaymentsPaymentMethodCodeRoute
   AppSettingsPaymentsNewRoute: typeof AppSettingsPaymentsNewRoute
+  AppSettingsRolesRoleIdRoute: typeof AppSettingsRolesRoleIdRoute
+  AppSettingsRolesNewRoute: typeof AppSettingsRolesNewRoute
   AppSettingsShippingShippingMethodIdRoute: typeof AppSettingsShippingShippingMethodIdRoute
   AppSettingsShippingNewRoute: typeof AppSettingsShippingNewRoute
+  AppSettingsAdminsIndexRoute: typeof AppSettingsAdminsIndexRoute
   AppSettingsChannelsIndexRoute: typeof AppSettingsChannelsIndexRoute
   AppSettingsPaymentsIndexRoute: typeof AppSettingsPaymentsIndexRoute
+  AppSettingsRolesIndexRoute: typeof AppSettingsRolesIndexRoute
   AppSettingsShippingIndexRoute: typeof AppSettingsShippingIndexRoute
 }
 
@@ -524,15 +625,20 @@ const AppRouteChildren: AppRouteChildren = {
   AppOrdersIndexRoute: AppOrdersIndexRoute,
   AppProductsIndexRoute: AppProductsIndexRoute,
   AppPromotionsIndexRoute: AppPromotionsIndexRoute,
+  AppSettingsAdminsAdminIdRoute: AppSettingsAdminsAdminIdRoute,
   AppSettingsChannelsChannelIdRoute: AppSettingsChannelsChannelIdRoute,
   AppSettingsPaymentsPaymentMethodCodeRoute:
     AppSettingsPaymentsPaymentMethodCodeRoute,
   AppSettingsPaymentsNewRoute: AppSettingsPaymentsNewRoute,
+  AppSettingsRolesRoleIdRoute: AppSettingsRolesRoleIdRoute,
+  AppSettingsRolesNewRoute: AppSettingsRolesNewRoute,
   AppSettingsShippingShippingMethodIdRoute:
     AppSettingsShippingShippingMethodIdRoute,
   AppSettingsShippingNewRoute: AppSettingsShippingNewRoute,
+  AppSettingsAdminsIndexRoute: AppSettingsAdminsIndexRoute,
   AppSettingsChannelsIndexRoute: AppSettingsChannelsIndexRoute,
   AppSettingsPaymentsIndexRoute: AppSettingsPaymentsIndexRoute,
+  AppSettingsRolesIndexRoute: AppSettingsRolesIndexRoute,
   AppSettingsShippingIndexRoute: AppSettingsShippingIndexRoute,
 }
 

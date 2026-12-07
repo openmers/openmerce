@@ -15,7 +15,7 @@
   3. `-` Cloud tarafı: kontrol düzlemi plan → hak eşlemesini yazar, kiracı çalışma anında önbellekten okur (istek başına sorgu yok); plan değişince etiket temizlenir.
   4. `-` Ajan eşdeğerliği: limit hatası ajan aracında da aynı kodla döner; planı ajan değiştiremez.
 - **Testler:** sınırda yarış (iki eşzamanlı kanal oluşturma tek kazanan), plan düşürmede mevcut kanalların kapanmayıp yalnız yeni eklemenin engellenmesi, self-host varsayılanı.
-- **Açık soru:** B2B portalı ve mobil ayrı kanal olduğundan limit "kanal" değil "alan adlı site" sayısını mı saymalı? Öneri: siteyi say, vitrinsiz kanallar (mobil, pazaryeri) ayrı ücretli hakla.
+- **Karar (2026-12-07):** limit "kanal" değil **alan adlı site** sayısını sayar; B2B portalı de alan adı alıyorsa siteyse sayılır, vitrinsiz kanallar (mobil, pazaryeri) site sayılmaz ve ayrı hakla yönetilir.
 
 ### 66. Plan ve faturalama (cloud)
 
@@ -36,7 +36,7 @@
 
 - `-` Pazaryeri bağlayıcıları (madde 63) ücretli app olarak: hak `apps.paid.marketplace.*`; kod dağıtımı kararı aşağıda.
 - `-` Sonra: fiyat robotu, net kâr ve hakediş raporu, otomatik gönderim kuralları (pazaryeri belgesinde v1 dışı olanlar).
-- **Açık karar:** bağlayıcı kodu kapalı kaynaklı ayrı depoda mı, MIT'te mi kalsın? (Aşağıda açıklandı; öneri: kapalı.)
+- **Karar (2026-12-07):** bağlayıcılar, organizasyon katmanı ve ücretli app'ler **kapalı kaynaklı ayrı özel depoda** durur (öneri adı `openmers-cloud`); açık çekirdek yalnız `Entitlements` portunu ve uygulama sözleşmesini içerir, özel depo bunlara bağlanır. Açık depoda ücretli özelliğin kodu bulunmaz.
 
 ### Bitti sayılır
 

@@ -38,7 +38,7 @@ Pazaryeri (22), kendi site altyapısı (9: ikas, Shopify, Ticimax, WooCommerce, 
 - Dış platformlar (Shopify, ikas, WooCommerce) **kapsam dışı**: OpenMers bir e-ticaret sistemidir. Bu belgenin Faz 2'deki dış site bağlayıcıları ve bulgu 3'ün ilgili kısmı geçersiz.
 - Çoklu site yalnız ücretli cloud'da satılır; hak denetimi ve organizasyon katmanı yapılacak. Hedef (b) dahil: birden çok ayrı mağaza.
 - Yeni aşama eklendi: `yol-haritasi/06-asama-8-cloud-plan-coklu-site.md` (madde 65-68).
-- Bekleyen: bağlayıcı kodunun kapalı depoda mı MIT'te mi olacağı; limitin "alan adlı site" sayısını saymasi; plan fiyatları.
+- Karar: bağlayıcılar kapalı özel depoda; limit alan adlı site sayısını sayar. Bekleyen: plan fiyatları, ödeme sağlayıcısı, özel depo adı.
 
 ### Eski sorular (arşiv)
 

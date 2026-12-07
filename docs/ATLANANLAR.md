@@ -125,3 +125,8 @@ Ajan ticareti kararları (ödeme bağlantısı 30 dk + 5 dk tolerans, çekirdek 
 - Mevcut React yönetim ekranları Admin sekmesinde aynı kökenden iframe ile gömülü kipte açılır; konak ↔ admin iletişimi tipli `postMessage`, iki yönde köken denetimi. Ayrıntı: [07-istemciler/05-agentic-builder.md](07-istemciler/05-agentic-builder.md) bölüm 3.
 - `admin_users.ui_mode` sütunu kaldırıldı. Self-host'ta LLM anahtarı BYOK; anahtar yoksa sohbet kurulum notu gösterir, Mağaza ve Admin sekmeleri çalışır.
 - Doğrulanmadı: gömülü iframe'de TanStack Router geçmişi ile konak rota çubuğunun eşlenmesi, iç içe iframe'de (Admin sekmesi içinde uygulama iframe'i) `app-bridge` köken denetimi.
+
+## Kanal bağlama sonrası açık kalanlar (2026-12-07)
+
+- **Açık:** yazma uçları kaydın istek kanalında olup olmadığına bakmıyor. Promosyon, kargo ve ödeme yöntemi `get`/`update`/`delete`/`setChannels` public id ile çalışıyor; ürün güncellemede de kanal koşulu yok. Kanalla sınırlı bir rol, kimliği bilirse başka kanalın kaydını değiştirebilir. Kayıt düzeyi erişim politikalarının bunu kapatıp kapatmadığı denenmedi; sıradaki güvenlik işi.
+- Kanalsız (hiçbir kanala bağlı olmayan) promosyon, kargo ve ödeme yöntemi her kanalın admin listesinde görünür, vitrinde hiçbir yerde çalışmaz.

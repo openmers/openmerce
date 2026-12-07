@@ -23,8 +23,9 @@ export function shippingMethodPageSize(limit: number | undefined): number {
 }
 
 /**
- * Keyset page over shipping methods linked to the request channel (an unlinked method is offered
- * nowhere and is therefore not listed here), `(updated_at, public_id)` descending.
+ * Keyset page over shipping methods linked to the request channel plus unassigned methods (linked to
+ * no channel, so they are offered nowhere but stay editable here); methods linked only to other
+ * channels are hidden, `(updated_at, public_id)` descending.
  */
 export async function listShippingMethods(
   ctx: Pick<ShippingMethodAdminCtx, "platform" | "channel">,
@@ -33,9 +34,13 @@ export async function listShippingMethods(
   const db = ctx.platform.db
   const limit = shippingMethodPageSize(input.limit)
   const filters: SQL[] = [
-    sql`EXISTS (SELECT 1 FROM ${shippingMethodChannels}
-      WHERE ${shippingMethodChannels.shippingMethodId} = ${shippingMethods.id}
-        AND ${shippingMethodChannels.channelId} = ${ctx.channel.id})`,
+    or(
+      sql`EXISTS (SELECT 1 FROM ${shippingMethodChannels}
+        WHERE ${shippingMethodChannels.shippingMethodId} = ${shippingMethods.id}
+          AND ${shippingMethodChannels.channelId} = ${ctx.channel.id})`,
+      sql`NOT EXISTS (SELECT 1 FROM ${shippingMethodChannels}
+        WHERE ${shippingMethodChannels.shippingMethodId} = ${shippingMethods.id})`,
+    ) as SQL,
   ]
   if (input.cursor) {
     const cursor = decodeShippingMethodCursor(input.cursor)

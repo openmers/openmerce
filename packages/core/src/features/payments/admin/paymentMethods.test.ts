@@ -146,7 +146,7 @@ describeOnTargets("payment method admin", (getDb) => {
     ).rejects.toMatchObject({ code: "INVALID_INPUT" })
   })
 
-  it("list is scoped to the request channel and reports an invalid cursor", async () => {
+  it("lists the request channel and unassigned, but not other channels'", async () => {
     const s = await paymentMethodHarness(getDb())
     const onA = await createPaymentMethod(s.ctx, BANK)
     const onB = await createPaymentMethod(s.ctx, { ...BANK, code: "bank-b", name: "Bank B" })
@@ -154,11 +154,21 @@ describeOnTargets("payment method admin", (getDb) => {
       code: onB.code,
       channelIds: [s.channelB.publicId],
     })
+    const unassigned = await createPaymentMethod(s.ctx, {
+      ...BANK,
+      code: "bank-none",
+      name: "None",
+    })
+    await setPaymentMethodChannels(s.ctx, { code: unassigned.code, channelIds: [] })
 
     const listedA = await listPaymentMethods(s.ctx, { limit: 10 })
-    expect(listedA.items.map((item) => item.code)).toEqual([onA.code])
+    expect(listedA.items.map((item) => item.code).sort()).toEqual(
+      [onA.code, unassigned.code].sort(),
+    )
     const listedB = await listPaymentMethods({ platform: s.p, channel: s.channelB }, { limit: 10 })
-    expect(listedB.items.map((item) => item.code)).toEqual([onB.code])
+    expect(listedB.items.map((item) => item.code).sort()).toEqual(
+      [onB.code, unassigned.code].sort(),
+    )
     await expect(listPaymentMethods(s.ctx, { cursor: "bad" })).rejects.toMatchObject({
       code: "INVALID_INPUT",
     })

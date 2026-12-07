@@ -17,8 +17,9 @@ export function promotionPageSize(limit: number | undefined): number {
 }
 
 /**
- * Keyset page over promotions linked to the request channel (an unlinked promotion runs on no channel
- * and is therefore not listed here), `(updated_at, public_id)` descending.
+ * Keyset page over promotions linked to the request channel plus unassigned promotions (linked to no
+ * channel, so they run nowhere but stay editable here); promotions linked only to other channels are
+ * hidden, `(updated_at, public_id)` descending.
  */
 export async function listPromotions(
   ctx: Pick<PromotionAdminCtx, "platform" | "channel">,
@@ -27,9 +28,13 @@ export async function listPromotions(
   const db = ctx.platform.db
   const limit = promotionPageSize(input.limit)
   const filters: SQL[] = [
-    sql`EXISTS (SELECT 1 FROM ${promotionChannels}
-      WHERE ${promotionChannels.promotionId} = ${promotions.id}
-        AND ${promotionChannels.channelId} = ${ctx.channel.id})`,
+    or(
+      sql`EXISTS (SELECT 1 FROM ${promotionChannels}
+        WHERE ${promotionChannels.promotionId} = ${promotions.id}
+          AND ${promotionChannels.channelId} = ${ctx.channel.id})`,
+      sql`NOT EXISTS (SELECT 1 FROM ${promotionChannels}
+        WHERE ${promotionChannels.promotionId} = ${promotions.id})`,
+    ) as SQL,
   ]
   if (input.enabled !== undefined) filters.push(eq(promotions.enabled, input.enabled))
   if (input.cursor) {

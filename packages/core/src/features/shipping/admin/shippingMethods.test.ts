@@ -109,7 +109,7 @@ describeOnTargets("shipping method admin", (getDb) => {
     ).rejects.toMatchObject({ code: "INVALID_INPUT" })
   })
 
-  it("list is scoped to the request channel", async () => {
+  it("lists the request channel and unassigned, but not other channels'", async () => {
     const s = await shippingMethodHarness(getDb())
     const onA = await createShippingMethod(s.ctx, { ...BASE, name: "On A" })
     const onB = await createShippingMethod(s.ctx, { ...BASE, name: "On B" })
@@ -117,11 +117,17 @@ describeOnTargets("shipping method admin", (getDb) => {
       publicId: onB.publicId,
       channelIds: [s.channelB.publicId],
     })
+    const unassigned = await createShippingMethod(s.ctx, { ...BASE, name: "Nowhere" })
+    await setShippingMethodChannels(s.ctx, { publicId: unassigned.publicId, channelIds: [] })
 
     const listedA = await listShippingMethods(s.ctx, { limit: 10 })
-    expect(listedA.items.map((item) => item.publicId)).toEqual([onA.publicId])
+    expect(listedA.items.map((item) => item.publicId).sort()).toEqual(
+      [onA.publicId, unassigned.publicId].sort(),
+    )
     const listedB = await listShippingMethods({ platform: s.p, channel: s.channelB }, { limit: 10 })
-    expect(listedB.items.map((item) => item.publicId)).toEqual([onB.publicId])
+    expect(listedB.items.map((item) => item.publicId).sort()).toEqual(
+      [onB.publicId, unassigned.publicId].sort(),
+    )
   })
 
   it("list reports an invalid cursor as INVALID_INPUT", async () => {

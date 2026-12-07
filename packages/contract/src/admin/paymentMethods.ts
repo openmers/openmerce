@@ -59,13 +59,13 @@ const paymentMethodDetailSchema = paymentMethodBaseSchema.extend({
 
 const writeResultSchema = z.object({ ok: z.literal(true), code: z.string() })
 
-/** `admin.paymentMethods.list`: cursor-paginated methods linked to the request channel. */
+/** `admin.paymentMethods.list`: cursor-paginated methods linked to the request channel or to none. */
 export const adminPaymentMethodsList = adminProcedure("settings:read")
   .meta(
     agentTool({
       risk: "read",
       name: "payment_methods_list",
-      summary: "List payment methods of the current channel.",
+      summary: "List payment methods of the current channel and methods with no channel.",
     }),
   )
   .input(cursorInputSchema.extend({ enabled: z.boolean().optional() }))

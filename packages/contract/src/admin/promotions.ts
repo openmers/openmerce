@@ -81,9 +81,14 @@ const writeResultSchema = z.object({
   version: z.number().int(),
 })
 
-/** `admin.promotions.list`: cursor-paginated promotions linked to the request channel. */
+/** `admin.promotions.list`: cursor-paginated promotions linked to the request channel or to none. */
 export const adminPromotionsList = adminProcedure("promotions:read")
-  .meta(agentTool({ risk: "read", summary: "List promotions of the current channel." }))
+  .meta(
+    agentTool({
+      risk: "read",
+      summary: "List promotions of the current channel and promotions with no channel.",
+    }),
+  )
   .input(cursorInputSchema.extend({ enabled: z.boolean().optional() }))
   .output(pageSchema(promotionBaseSchema))
 

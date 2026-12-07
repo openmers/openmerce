@@ -17,8 +17,9 @@ export function paymentMethodPageSize(limit: number | undefined): number {
 }
 
 /**
- * Keyset page over payment methods linked to the request channel (an unlinked method is offered
- * nowhere and is therefore not listed here), `(updated_at, code)` descending.
+ * Keyset page over payment methods linked to the request channel plus unassigned methods (linked to
+ * no channel, so they are offered nowhere but stay editable here); methods linked only to other
+ * channels are hidden, `(updated_at, code)` descending.
  */
 export async function listPaymentMethods(
   ctx: Pick<PaymentMethodAdminCtx, "platform" | "channel">,
@@ -27,9 +28,13 @@ export async function listPaymentMethods(
   const db = ctx.platform.db
   const limit = paymentMethodPageSize(input.limit)
   const filters: SQL[] = [
-    sql`EXISTS (SELECT 1 FROM ${paymentMethodChannels}
-      WHERE ${paymentMethodChannels.paymentMethodId} = ${paymentMethods.id}
-        AND ${paymentMethodChannels.channelId} = ${ctx.channel.id})`,
+    or(
+      sql`EXISTS (SELECT 1 FROM ${paymentMethodChannels}
+        WHERE ${paymentMethodChannels.paymentMethodId} = ${paymentMethods.id}
+          AND ${paymentMethodChannels.channelId} = ${ctx.channel.id})`,
+      sql`NOT EXISTS (SELECT 1 FROM ${paymentMethodChannels}
+        WHERE ${paymentMethodChannels.paymentMethodId} = ${paymentMethods.id})`,
+    ) as SQL,
   ]
   if (input.enabled !== undefined) filters.push(eq(paymentMethods.enabled, input.enabled))
   if (input.cursor) {

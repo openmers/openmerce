@@ -63,13 +63,13 @@ const shippingMethodDetailSchema = shippingMethodBaseSchema.extend({
 
 const writeResultSchema = z.object({ ok: z.literal(true), publicId: z.string() })
 
-/** `admin.shippingMethods.list`: cursor-paginated methods linked to the request channel. */
+/** `admin.shippingMethods.list`: cursor-paginated methods linked to the request channel or to none. */
 export const adminShippingMethodsList = adminProcedure("settings:read")
   .meta(
     agentTool({
       risk: "read",
       name: "shipping_methods_list",
-      summary: "List shipping methods of the current channel.",
+      summary: "List shipping methods of the current channel and methods with no channel.",
     }),
   )
   .input(cursorInputSchema)

@@ -20,6 +20,9 @@ import { Route as AppOrdersOrderIdRouteImport } from './routes/_app/orders/$orde
 import { Route as AppProductsIndexRouteImport } from './routes/_app/products/index'
 import { Route as AppProductsProductIdRouteImport } from './routes/_app/products/$productId'
 import { Route as AppProductsNewRouteImport } from './routes/_app/products/new'
+import { Route as AppPromotionsIndexRouteImport } from './routes/_app/promotions/index'
+import { Route as AppPromotionsPromotionIdRouteImport } from './routes/_app/promotions/$promotionId'
+import { Route as AppPromotionsNewRouteImport } from './routes/_app/promotions/new'
 import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as HostSSessionIdRouteImport } from './routes/_host/s/$sessionId'
 import { Route as AppSettingsChannelsIndexRouteImport } from './routes/_app/settings/channels/index'
@@ -78,6 +81,22 @@ const AppProductsNewRoute = AppProductsNewRouteImport.update({
   path: '/products/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPromotionsIndexRoute = AppPromotionsIndexRouteImport.update({
+  id: '/promotions/',
+  path: '/promotions/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPromotionsPromotionIdRoute =
+  AppPromotionsPromotionIdRouteImport.update({
+    id: '/promotions/$promotionId',
+    path: '/promotions/$promotionId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppPromotionsNewRoute = AppPromotionsNewRouteImport.update({
+  id: '/promotions/new',
+  path: '/promotions/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsTaxRoute = AppSettingsTaxRouteImport.update({
   id: '/settings/tax',
   path: '/settings/tax',
@@ -109,10 +128,13 @@ export interface FileRoutesByFullPath {
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
   '/products/$productId': typeof AppProductsProductIdRoute
   '/products/new': typeof AppProductsNewRoute
+  '/promotions/$promotionId': typeof AppPromotionsPromotionIdRoute
+  '/promotions/new': typeof AppPromotionsNewRoute
   '/settings/tax': typeof AppSettingsTaxRoute
   '/s/$sessionId': typeof HostSSessionIdRoute
   '/orders/': typeof AppOrdersIndexRoute
   '/products/': typeof AppProductsIndexRoute
+  '/promotions/': typeof AppPromotionsIndexRoute
   '/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
   '/settings/channels/': typeof AppSettingsChannelsIndexRoute
 }
@@ -124,10 +146,13 @@ export interface FileRoutesByTo {
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
   '/products/$productId': typeof AppProductsProductIdRoute
   '/products/new': typeof AppProductsNewRoute
+  '/promotions/$promotionId': typeof AppPromotionsPromotionIdRoute
+  '/promotions/new': typeof AppPromotionsNewRoute
   '/settings/tax': typeof AppSettingsTaxRoute
   '/s/$sessionId': typeof HostSSessionIdRoute
   '/orders': typeof AppOrdersIndexRoute
   '/products': typeof AppProductsIndexRoute
+  '/promotions': typeof AppPromotionsIndexRoute
   '/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
   '/settings/channels': typeof AppSettingsChannelsIndexRoute
 }
@@ -142,10 +167,13 @@ export interface FileRoutesById {
   '/_app/orders/$orderId': typeof AppOrdersOrderIdRoute
   '/_app/products/$productId': typeof AppProductsProductIdRoute
   '/_app/products/new': typeof AppProductsNewRoute
+  '/_app/promotions/$promotionId': typeof AppPromotionsPromotionIdRoute
+  '/_app/promotions/new': typeof AppPromotionsNewRoute
   '/_app/settings/tax': typeof AppSettingsTaxRoute
   '/_host/s/$sessionId': typeof HostSSessionIdRoute
   '/_app/orders/': typeof AppOrdersIndexRoute
   '/_app/products/': typeof AppProductsIndexRoute
+  '/_app/promotions/': typeof AppPromotionsIndexRoute
   '/_app/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
   '/_app/settings/channels/': typeof AppSettingsChannelsIndexRoute
 }
@@ -159,10 +187,13 @@ export interface FileRouteTypes {
     | '/orders/$orderId'
     | '/products/$productId'
     | '/products/new'
+    | '/promotions/$promotionId'
+    | '/promotions/new'
     | '/settings/tax'
     | '/s/$sessionId'
     | '/orders/'
     | '/products/'
+    | '/promotions/'
     | '/settings/channels/$channelId'
     | '/settings/channels/'
   fileRoutesByTo: FileRoutesByTo
@@ -174,10 +205,13 @@ export interface FileRouteTypes {
     | '/orders/$orderId'
     | '/products/$productId'
     | '/products/new'
+    | '/promotions/$promotionId'
+    | '/promotions/new'
     | '/settings/tax'
     | '/s/$sessionId'
     | '/orders'
     | '/products'
+    | '/promotions'
     | '/settings/channels/$channelId'
     | '/settings/channels'
   id:
@@ -191,10 +225,13 @@ export interface FileRouteTypes {
     | '/_app/orders/$orderId'
     | '/_app/products/$productId'
     | '/_app/products/new'
+    | '/_app/promotions/$promotionId'
+    | '/_app/promotions/new'
     | '/_app/settings/tax'
     | '/_host/s/$sessionId'
     | '/_app/orders/'
     | '/_app/products/'
+    | '/_app/promotions/'
     | '/_app/settings/channels/$channelId'
     | '/_app/settings/channels/'
   fileRoutesById: FileRoutesById
@@ -285,6 +322,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProductsNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/promotions/': {
+      id: '/_app/promotions/'
+      path: '/promotions'
+      fullPath: '/promotions/'
+      preLoaderRoute: typeof AppPromotionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/promotions/$promotionId': {
+      id: '/_app/promotions/$promotionId'
+      path: '/promotions/$promotionId'
+      fullPath: '/promotions/$promotionId'
+      preLoaderRoute: typeof AppPromotionsPromotionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/promotions/new': {
+      id: '/_app/promotions/new'
+      path: '/promotions/new'
+      fullPath: '/promotions/new'
+      preLoaderRoute: typeof AppPromotionsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/tax': {
       id: '/_app/settings/tax'
       path: '/settings/tax'
@@ -321,9 +379,12 @@ interface AppRouteChildren {
   AppOrdersOrderIdRoute: typeof AppOrdersOrderIdRoute
   AppProductsProductIdRoute: typeof AppProductsProductIdRoute
   AppProductsNewRoute: typeof AppProductsNewRoute
+  AppPromotionsPromotionIdRoute: typeof AppPromotionsPromotionIdRoute
+  AppPromotionsNewRoute: typeof AppPromotionsNewRoute
   AppSettingsTaxRoute: typeof AppSettingsTaxRoute
   AppOrdersIndexRoute: typeof AppOrdersIndexRoute
   AppProductsIndexRoute: typeof AppProductsIndexRoute
+  AppPromotionsIndexRoute: typeof AppPromotionsIndexRoute
   AppSettingsChannelsChannelIdRoute: typeof AppSettingsChannelsChannelIdRoute
   AppSettingsChannelsIndexRoute: typeof AppSettingsChannelsIndexRoute
 }
@@ -333,9 +394,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppOrdersOrderIdRoute: AppOrdersOrderIdRoute,
   AppProductsProductIdRoute: AppProductsProductIdRoute,
   AppProductsNewRoute: AppProductsNewRoute,
+  AppPromotionsPromotionIdRoute: AppPromotionsPromotionIdRoute,
+  AppPromotionsNewRoute: AppPromotionsNewRoute,
   AppSettingsTaxRoute: AppSettingsTaxRoute,
   AppOrdersIndexRoute: AppOrdersIndexRoute,
   AppProductsIndexRoute: AppProductsIndexRoute,
+  AppPromotionsIndexRoute: AppPromotionsIndexRoute,
   AppSettingsChannelsChannelIdRoute: AppSettingsChannelsChannelIdRoute,
   AppSettingsChannelsIndexRoute: AppSettingsChannelsIndexRoute,
 }

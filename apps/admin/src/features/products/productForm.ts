@@ -4,6 +4,7 @@ import {
   productUpdateInputSchema,
 } from "@openmers/contract"
 import type { ContractRouterClient } from "@orpc/contract"
+import { type FacetValueRef, sameFacetValues } from "../facets/facetsForm"
 
 type Client = ContractRouterClient<typeof contract>
 export type ProductDetail = Awaited<ReturnType<Client["admin"]["products"]["get"]>>
@@ -76,13 +77,22 @@ function translation(values: ProductFormValues) {
   }
 }
 
-export function toUpdateInput(base: ProductDetail, values: ProductFormValues): UpdateInput {
-  return {
+/** `facetValues` is sent only when the product-level selection differs from the loaded product. */
+export function toUpdateInput(
+  base: ProductDetail,
+  values: ProductFormValues,
+  facetValues?: FacetValueRef[],
+): UpdateInput {
+  const input: UpdateInput = {
     publicId: base.publicId,
     version: base.version,
     translations: [translation(values), ...base.translations.slice(1)],
     patch: { robots: orNull(values.robots), status: values.status },
   }
+  if (facetValues && !sameFacetValues(facetValues, base.facetValues)) {
+    input.facetValues = facetValues
+  }
+  return input
 }
 
 export function toCreateInput(values: ProductFormValues): CreateInput {

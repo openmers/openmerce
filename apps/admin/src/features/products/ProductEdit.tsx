@@ -4,7 +4,10 @@ import { useState } from "react"
 import { api, orpc } from "../../lib/api"
 import { apiErrorCode, toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
+import type { FacetValueRef } from "../facets/facetsForm"
 import { ConflictPanel } from "./ConflictPanel"
+import { FacetValuesField } from "./FacetValuesField"
+import { useFacetValueOptions } from "./facetValueOptions"
 import { ProductForm } from "./ProductForm"
 import {
   type FieldErrors,
@@ -32,8 +35,11 @@ export function ProductEdit({ id }: { id: string }) {
 function EditForm({ product }: { product: ProductDetail }) {
   const queryClient = useQueryClient()
   const { can } = usePermissions()
+  const canSave = can("products:write")
+  const options = useFacetValueOptions()
   const [base, setBase] = useState(product)
   const [values, setValues] = useState(() => toValues(product))
+  const [facetValues, setFacetValues] = useState<FacetValueRef[]>(() => [...product.facetValues])
   const [errors, setErrors] = useState<FieldErrors>({})
   const [conflict, setConflict] = useState<ProductDetail | null>(null)
 
@@ -41,7 +47,7 @@ function EditForm({ product }: { product: ProductDetail }) {
     mutationFn: (input: UpdateInput) => api.admin.products.update(input),
     onSuccess: (result) => {
       // Only the version matters: the edited fields are always taken from the form values.
-      setBase((current) => ({ ...current, version: result.version }))
+      setBase((current) => ({ ...current, version: result.version, facetValues }))
       setConflict(null)
       toast.success("Product saved")
       void queryClient.invalidateQueries({
@@ -58,7 +64,7 @@ function EditForm({ product }: { product: ProductDetail }) {
   })
 
   function submit(against: ProductDetail) {
-    const input = toUpdateInput(against, values)
+    const input = toUpdateInput(against, values, facetValues)
     const found = validate(input, "edit")
     setErrors(found)
     if (Object.keys(found).length === 0) save.mutate(input)
@@ -78,6 +84,7 @@ function EditForm({ product }: { product: ProductDetail }) {
             onReload={() => {
               setBase(conflict)
               setValues(toValues(conflict))
+              setFacetValues([...conflict.facetValues])
               setConflict(null)
             }}
             onOverwrite={() => {
@@ -91,11 +98,19 @@ function EditForm({ product }: { product: ProductDetail }) {
         mode="edit"
         values={values}
         errors={errors}
-        canSave={can("products:write")}
+        canSave={canSave}
         pending={save.isPending}
         onChange={setValues}
         onSubmit={() => submit(base)}
       />
+      <Container>
+        <FacetValuesField
+          groups={options.groups}
+          value={facetValues}
+          disabled={!canSave}
+          onChange={setFacetValues}
+        />
+      </Container>
     </div>
   )
 }

@@ -49,6 +49,7 @@ const product = (version: number, name = "T-shirt") => ({
       channels: [],
     },
   ],
+  facetValues: [],
   channels: [],
 })
 

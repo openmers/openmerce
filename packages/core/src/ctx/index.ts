@@ -1,7 +1,8 @@
-export { type BuildCtxInput, type BuildCtxResult, buildCtx } from "./buildCtx"
+export { type BuildCtxInput, type BuildCtxResult, buildCtx, pickLang } from "./buildCtx"
 export {
   CHANNEL_HEADER,
   channelFromHeader,
+  LANG_HEADER,
   type ResolveRequestChannelInput,
   resolveRequestChannel,
 } from "./resolveChannel"

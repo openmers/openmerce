@@ -1,13 +1,32 @@
 ---
 import type { CardModel } from "../../../lib/present"
+import type { Alternate } from "../../../lib/routes"
 import ProductCard from "../components/ProductCard.astro"
 import Layout from "../Layout.astro"
 
-type Props = { cards: CardModel[] }
-const { cards } = Astro.props
+type Props = {
+  cards: CardModel[]
+  lang: string
+  defaultLang: string
+  alternates: Alternate[]
+  languages: string[]
+  canonicalPath: string
+  title: string
+  description: string
+}
+const { cards, lang, defaultLang, alternates, languages, canonicalPath, title, description } =
+  Astro.props
 ---
 
-<Layout title="Store">
+<Layout
+  title={title}
+  lang={lang}
+  defaultLang={defaultLang}
+  alternates={alternates}
+  languages={languages}
+  canonicalPath={canonicalPath}
+  description={description}
+>
   <h1 class="h2-webs mb-6">Products</h1>
   {
     cards.length === 0 ? (

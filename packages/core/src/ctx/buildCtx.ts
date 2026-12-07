@@ -33,7 +33,7 @@ export type BuildCtxInput = {
 /** A secondary domain returns 301 to the primary; no Ctx is built (`api/app.ts` writes the redirect). */
 export type BuildCtxResult = { kind: "ctx"; ctx: Ctx } | { kind: "redirect"; to: string }
 
-function pickLang(
+export function pickLang(
   requested: string | undefined,
   resolved: string,
   channel: Ctx["channel"],

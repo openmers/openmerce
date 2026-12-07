@@ -56,6 +56,7 @@ const HEALTH: CachePolicy = {
  */
 const PUBLIC_ROUTES: Readonly<Record<string, CachePolicy>> = {
   "/health": HEALTH,
+  "/catalog/channel-info": { maxAge: 60, sMaxAge: 300, tags: () => [] },
   "/catalog/list": { maxAge: 60, sMaxAge: 300, tags: listingTags },
   "/catalog/facets": { maxAge: 120, sMaxAge: 600, tags: listingTags },
   "/catalog/search": { maxAge: 30, sMaxAge: 60, tags: listingTags },

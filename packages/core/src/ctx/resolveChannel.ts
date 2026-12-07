@@ -9,6 +9,9 @@ import {
 /** Header name carrying the publishable channel key (lowercase; Hono gives headers this way). */
 export const CHANNEL_HEADER = "x-openmers-channel"
 
+/** Header name carrying the requested language (lowercase; Hono gives headers this way). */
+export const LANG_HEADER = "x-openmers-lang"
+
 export type ResolveRequestChannelInput = {
   /** In-memory channel table (`createChannelRegistry`); no query. */
   snapshot: ChannelSnapshot

@@ -1,20 +1,74 @@
 ---
 import "./theme.css"
+import { type Alternate, buildPath } from "../../lib/routes"
 
-type Props = { title: string }
-const { title } = Astro.props
+type Props = {
+  title: string
+  lang?: string
+  defaultLang?: string
+  description?: string | null
+  canonicalPath?: string
+  alternates?: Alternate[]
+  /** Every channel language, for the switcher (a language without a page links home). */
+  languages?: string[]
+}
+const {
+  title,
+  lang = "en",
+  defaultLang = "en",
+  description,
+  canonicalPath,
+  alternates = [],
+  languages = [],
+} = Astro.props
+
+const origin = Astro.url.origin
+const canonical = canonicalPath ? `${origin}${canonicalPath}` : null
+const xDefault =
+  alternates.find((a) => a.lang.toLowerCase() === defaultLang.toLowerCase()) ?? alternates[0]
+const others = languages
+  .filter((l) => l.toLowerCase() !== lang.toLowerCase())
+  .map((l) => ({
+    lang: l,
+    path:
+      alternates.find((a) => a.lang.toLowerCase() === l.toLowerCase())?.path ??
+      buildPath({ lang: l }, defaultLang),
+  }))
 ---
 
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    {
+      alternates.map((alternate) => (
+        <link rel="alternate" hreflang={alternate.lang} href={`${origin}${alternate.path}`} />
+      ))
+    }
+    {xDefault && <link rel="alternate" hreflang="x-default" href={`${origin}${xDefault.path}`} />}
   </head>
   <body class="min-h-screen bg-background font-sans text-foreground antialiased">
     <header class="border-b border-border">
       <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-        <a href="/" class="txt-compact-large-plus">Store</a>
+        <a href={buildPath({ lang }, defaultLang)} class="txt-compact-large-plus">Store</a>
+        {
+          others.length > 0 && (
+            <nav aria-label="Language" class="flex items-center gap-3">
+              {others.map((alternate) => (
+                <a
+                  href={alternate.path}
+                  hreflang={alternate.lang}
+                  class="txt-compact-small uppercase text-muted-foreground hover:text-foreground"
+                >
+                  {alternate.lang}
+                </a>
+              ))}
+            </nav>
+          )
+        }
       </div>
     </header>
     <main class="mx-auto max-w-6xl px-4 py-8">

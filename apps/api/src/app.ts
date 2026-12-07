@@ -2,6 +2,7 @@ import {
   CHANNEL_HEADER,
   type ChannelRegistry,
   type ChannelSnapshot,
+  LANG_HEADER,
   type PaymentHandler,
   type Platform,
   resolveRequestChannel,
@@ -132,6 +133,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
     let snapshot: ChannelSnapshot = await opts.channels.get(now)
     const host = hostOf(c)
     const channelHeader = c.req.header(CHANNEL_HEADER) ?? null
+    const lang = c.req.header(LANG_HEADER) ?? null
     let resolved = resolveOrNull({ snapshot, host, channelHeader })
     if (!resolved && snapshot.channels.length === 0 && c.req.path.startsWith("/rpc/admin/")) {
       snapshot = await ensureFirstChannel(host, now)
@@ -148,6 +150,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
       api: "shop",
       host,
       channelHeader,
+      lang,
       publicUrl: opts.publicUrl,
       now,
       requestId: c.get("requestId"),

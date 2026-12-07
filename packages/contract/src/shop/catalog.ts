@@ -41,6 +41,14 @@ const filters = {
 }
 
 export const shopCatalog = {
+  /** Resolved channel basics for building language-aware storefront URLs. */
+  channelInfo: oc.meta(openapi({ method: "GET", path: "/catalog/channel-info" })).output(
+    z.object({
+      code: z.string(),
+      defaultLang: z.string(),
+      langs: z.array(z.string()),
+    }),
+  ),
   list: oc
     .meta(openapi({ method: "GET", path: "/catalog/list" }))
     .input(

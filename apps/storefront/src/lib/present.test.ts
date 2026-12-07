@@ -28,7 +28,7 @@ describe("priceText", () => {
 
 describe("toCard", () => {
   it("builds an encoded product link and no image when the thumb is missing", () => {
-    const model = toCard(card)
+    const model = toCard(card, "en", "en")
     expect(model.href).toBe("/products/red%20shirt")
     expect(model.image).toBeNull()
     expect(model.priceText).toBe("$19.99")
@@ -36,11 +36,18 @@ describe("toCard", () => {
 
   it("passes the ready image src and srcset through", () => {
     const thumb = { url: "/i/a.jpg", width: 10, height: 10, srcset: "/i/a-1.jpg 1x" }
-    expect(toCard({ ...card, thumb }).image).toEqual({
+    expect(toCard({ ...card, thumb }, "en", "en").image).toEqual({
       src: "/i/a.jpg",
       srcset: "/i/a-1.jpg 1x",
       alt: "Red shirt",
     })
+  })
+})
+
+describe("toCard language", () => {
+  it("uses the localized section and prefix for a secondary language", () => {
+    expect(toCard(card, "tr", "tr").href).toBe("/urunler/red%20shirt")
+    expect(toCard(card, "en", "tr").href).toBe("/en/products/red%20shirt")
   })
 })
 
@@ -59,6 +66,8 @@ describe("toProduct", () => {
     })
     expect(model.priceText).toBe("From $10.00")
     expect(model.images).toEqual([])
+    expect(model.seo).toEqual({ title: null, description: null })
+    expect(model.hreflang).toEqual([])
     expect(model.variants).toEqual([
       { sku: "S-M", label: "Medium", priceText: "$12.00", inStock: false },
       { sku: "S-X", label: "S-X", priceText: "Price on request", inStock: true },

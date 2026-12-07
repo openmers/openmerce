@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest"
+import { buildPath, parsePath } from "./routes"
+
+const trDefault = { defaultLang: "tr", langs: ["tr", "en"] }
+
+describe("parsePath", () => {
+  it("parses home with and without a language prefix", () => {
+    expect(parsePath("/", trDefault)).toEqual({ lang: "tr" })
+    expect(parsePath("/en", trDefault)).toEqual({ lang: "en" })
+    expect(parsePath("/en/", trDefault)).toEqual({ lang: "en" })
+  })
+
+  it("redirects the default-language prefix to the prefix-less URL", () => {
+    expect(parsePath("/tr", trDefault)).toEqual({ redirect: "/" })
+    expect(parsePath("/tr/urunler/red-shirt", trDefault)).toEqual({
+      redirect: "/urunler/red-shirt",
+    })
+  })
+
+  it("parses a localized product section and decodes the slug", () => {
+    expect(parsePath("/urunler/kirmizi%20tisort", trDefault)).toEqual({
+      lang: "tr",
+      section: "products",
+      slug: "kirmizi tisort",
+    })
+    expect(parsePath("/en/products/red-shirt", trDefault)).toEqual({
+      lang: "en",
+      section: "products",
+      slug: "red-shirt",
+    })
+  })
+
+  it("redirects a wrong-language section name to the localized path", () => {
+    expect(parsePath("/en/urunler/x", trDefault)).toEqual({
+      redirect: "/en/products/x",
+    })
+    expect(parsePath("/products/x", trDefault)).toEqual({
+      redirect: "/urunler/x",
+    })
+  })
+
+  it("returns null for a language not offered by the channel and unknown sections", () => {
+    expect(parsePath("/de/produkte/x", trDefault)).toBeNull()
+    expect(parsePath("/nope/x", trDefault)).toBeNull()
+  })
+
+  it("decodes Turkish and CJK slugs", () => {
+    expect(parsePath("/urunler/%C3%A7ay%20barda%C4%9F%C4%B1", trDefault)).toEqual({
+      lang: "tr",
+      section: "products",
+      slug: "çay bardağı",
+    })
+    expect(parsePath("/en/products/%E7%8C%AB", trDefault)).toEqual({
+      lang: "en",
+      section: "products",
+      slug: "猫",
+    })
+  })
+
+  it("uses English section names for an unknown channel language", () => {
+    const pt = { defaultLang: "pt", langs: ["pt"] }
+    expect(parsePath("/products/x", pt)).toEqual({ lang: "pt", section: "products", slug: "x" })
+  })
+})
+
+describe("buildPath", () => {
+  it("omits the default-language prefix and encodes the slug", () => {
+    expect(buildPath({ lang: "tr" }, "tr")).toBe("/")
+    expect(buildPath({ lang: "tr", section: "products", slug: "çay bardağı" }, "tr")).toBe(
+      "/urunler/%C3%A7ay%20barda%C4%9F%C4%B1",
+    )
+  })
+
+  it("adds a prefix for a secondary language and localizes the section", () => {
+    expect(buildPath({ lang: "en" }, "tr")).toBe("/en")
+    expect(buildPath({ lang: "en", section: "products", slug: "red shirt" }, "tr")).toBe(
+      "/en/products/red%20shirt",
+    )
+  })
+
+  it("round-trips through parsePath", () => {
+    const path = buildPath({ lang: "en", section: "products", slug: "çay 猫" }, "tr")
+    expect(parsePath(path, trDefault)).toEqual({ lang: "en", section: "products", slug: "çay 猫" })
+  })
+})

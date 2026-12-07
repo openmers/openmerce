@@ -1,13 +1,32 @@
 ---
 import type { ProductModel } from "../../../lib/present"
+import type { Alternate } from "../../../lib/routes"
 import Layout from "../Layout.astro"
 
-type Props = { product: ProductModel }
-const { product } = Astro.props
+type Props = {
+  product: ProductModel
+  lang: string
+  defaultLang: string
+  alternates: Alternate[]
+  languages: string[]
+  canonicalPath: string
+  title: string
+  description: string
+}
+const { product, lang, defaultLang, alternates, languages, canonicalPath, title, description } =
+  Astro.props
 const [cover, ...rest] = product.images
 ---
 
-<Layout title={product.title}>
+<Layout
+  title={title}
+  lang={lang}
+  defaultLang={defaultLang}
+  alternates={alternates}
+  languages={languages}
+  canonicalPath={canonicalPath}
+  description={description}
+>
   <div class="grid gap-8 md:grid-cols-2">
     <div class="flex flex-col gap-4">
       {

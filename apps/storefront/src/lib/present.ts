@@ -1,5 +1,6 @@
 import { z } from "zod"
 import type { ShopClient } from "./api"
+import { buildPath } from "./routes"
 
 type Card = Awaited<ReturnType<ShopClient["catalog"]["list"]>>["items"][number]
 
@@ -8,10 +9,13 @@ type Card = Awaited<ReturnType<ShopClient["catalog"]["list"]>>["items"][number]
 export type ImageModel = { src: string; srcset: string | null; alt: string }
 export type CardModel = { href: string; name: string; priceText: string; image: ImageModel | null }
 export type VariantModel = { sku: string; label: string; priceText: string; inStock: boolean }
+export type ProductSeo = { title: string | null; description: string | null }
 export type ProductModel = {
   title: string
   priceText: string
   description: string | null
+  seo: ProductSeo
+  hreflang: { lang: string; slug: string }[]
   images: ImageModel[]
   variants: VariantModel[]
 }
@@ -38,9 +42,9 @@ function image(img: Card["thumb"], alt: string): ImageModel | null {
   return img ? { src: img.url, srcset: img.srcset, alt } : null
 }
 
-export function toCard(card: Card): CardModel {
+export function toCard(card: Card, lang: string, defaultLang: string): CardModel {
   return {
-    href: `/products/${encodeURIComponent(card.slug)}`,
+    href: buildPath({ lang, section: "products", slug: card.slug }, defaultLang),
     name: card.name,
     priceText: priceText(card.priceMin, card.priceMax, card.currency),
     image: image(card.thumb, card.name),
@@ -52,6 +56,13 @@ const imageSchema = z.object({ url: z.string(), srcset: z.string().nullable().ca
 const productViewSchema = z.object({
   name: z.string(),
   description: z.string().nullable().catch(null),
+  seo: z
+    .object({
+      title: z.string().nullable().catch(null),
+      description: z.string().nullable().catch(null),
+    })
+    .catch({ title: null, description: null }),
+  hreflang: z.array(z.object({ lang: z.string(), slug: z.string() })).catch([]),
   images: z.array(imageSchema).catch([]),
   options: z
     .array(
@@ -89,6 +100,8 @@ export function toProduct(data: Record<string, unknown>): ProductModel {
     title: view.name,
     priceText: priceText(view.price.min, view.price.max, currency),
     description: view.description,
+    seo: view.seo,
+    hreflang: view.hreflang,
     images: view.images.map((img) => ({ src: img.url, srcset: img.srcset, alt: view.name })),
     variants: view.variants.map((v) => {
       const amount = v.prices[0]?.amount ?? null

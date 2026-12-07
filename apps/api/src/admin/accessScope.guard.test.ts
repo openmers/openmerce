@@ -126,7 +126,7 @@ describe("admin read paths must pass adminScope", () => {
 
 /** Routes over channel-linked records that do not address an existing record (lists, plain creates). */
 const NO_RECORD = new Set(["index.ts", "list.ts", "create.ts", "createMany.ts"])
-const CHANNEL_LINKED = ["payment-methods", "products", "promotions", "shipping-methods"]
+const CHANNEL_LINKED = ["facets", "payment-methods", "products", "promotions", "shipping-methods"]
 
 describe("admin routes over channel-linked records must check the record's channels", () => {
   it("every get/update/delete/setChannels/bulk route calls assertRecordAccess or recordDenial", () => {

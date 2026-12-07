@@ -10,6 +10,7 @@ import {
   adminSetupTaxCountries,
 } from "./auth"
 import { adminChannels } from "./channels"
+import { adminFacets } from "./facets"
 import { adminInvites } from "./invites"
 import { adminMedia } from "./media"
 import { adminOrders, adminPayments } from "./orders"
@@ -34,6 +35,7 @@ export const admin = {
   roles: adminRoles,
   admins: adminAdmins,
   products: adminProducts,
+  facets: adminFacets,
   promotions: adminPromotions,
   shippingMethods: adminShippingMethods,
   priceLists: adminPriceLists,
@@ -86,6 +88,25 @@ export {
   adminChannelsUpdate,
   channelUpdateInputSchema,
 } from "./channels"
+export {
+  adminFacets,
+  adminFacetsCreate,
+  adminFacetsDelete,
+  adminFacetsGet,
+  adminFacetsList,
+  adminFacetsSetChannels,
+  adminFacetsUpdate,
+  adminFacetValuesCreate,
+  adminFacetValuesDelete,
+  adminFacetValuesSetChannels,
+  adminFacetValuesUpdate,
+  facetCreateInputSchema,
+  facetSetChannelsInputSchema,
+  facetUpdateInputSchema,
+  facetValueCreateInputSchema,
+  facetValueSetChannelsInputSchema,
+  facetValueUpdateInputSchema,
+} from "./facets"
 export { adminInvites } from "./invites"
 export {
   adminMedia,

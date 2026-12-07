@@ -8,6 +8,10 @@ import {
 import {
   channelStockLocations,
   channels,
+  facetChannels,
+  facets,
+  facetValueChannels,
+  facetValues,
   media,
   mediaChannels,
   paymentMethodChannels,
@@ -83,6 +87,30 @@ const RECORD_CHANNELS = {
       .from(mediaChannels)
       .innerJoin(media, eq(media.id, mediaChannels.mediaId))
       .where(eq(media.publicId, key)),
+  facets: (db: Db, key: string) =>
+    db
+      .select({ channelId: facetChannels.channelId })
+      .from(facetChannels)
+      .innerJoin(facets, eq(facets.id, facetChannels.facetId))
+      .where(eq(facets.code, key)),
+  facetValues: (db: Db, key: string) => {
+    const at = key.indexOf(FACET_VALUE_SEPARATOR)
+    const facetCode = at === -1 ? key : key.slice(0, at)
+    const code = at === -1 ? "" : key.slice(at + 1)
+    return db
+      .select({ channelId: facetValueChannels.channelId })
+      .from(facetValueChannels)
+      .innerJoin(facetValues, eq(facetValues.id, facetValueChannels.facetValueId))
+      .innerJoin(facets, eq(facets.id, facetValues.facetId))
+      .where(and(eq(facets.code, facetCode), eq(facetValues.code, code)))
+  },
+}
+
+/** Internal composite key for a facet value record check; codes are unique per facet, not globally. */
+const FACET_VALUE_SEPARATOR = "\u0000"
+
+export function facetValueKey(facetCode: string, code: string): string {
+  return `${facetCode}${FACET_VALUE_SEPARATOR}${code}`
 }
 
 export type Procedure = { "~orpc": { meta: Record<PropertyKey, unknown> } }
@@ -115,6 +143,8 @@ const IMPLICIT_DEFAULT_LINK = new Set<keyof typeof RECORD_CHANNELS>([
   "products",
   "variants",
   "media",
+  "facets",
+  "facetValues",
 ])
 
 async function withoutDefault(

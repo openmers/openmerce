@@ -25,6 +25,7 @@ export {
   type ProductListItem,
   productPageSize,
 } from "./products/queries/listProducts"
+export { reindexJob } from "./products/statements"
 export {
   type AddVariantInput,
   type CatalogCtx,

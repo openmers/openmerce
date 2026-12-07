@@ -5,6 +5,7 @@ import { acceptInvite } from "./auth/acceptInvite"
 import { login } from "./auth/login"
 import { logout } from "./auth/logout"
 import { channelsRouter } from "./channels"
+import { facetsRouter } from "./facets"
 import { invitesRouter } from "./invites"
 import { getMe } from "./me/get"
 import { mediaRouter } from "./media"
@@ -34,6 +35,7 @@ export const adminRouter = {
   roles: rolesRouter,
   admins: adminsRouter,
   products: productsRouter,
+  facets: facetsRouter,
   promotions: promotionsRouter,
   shippingMethods: shippingMethodsRouter,
   priceLists: priceListsRouter,

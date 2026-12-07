@@ -30,5 +30,11 @@ export function enforceDraft(
     const patch = (args.patch ?? {}) as Json
     if (patch.enabled === true) return { error: "DRAFT_ONLY" }
   }
+  // Payment methods: one the agent creates starts disabled; enabling it stays a human action.
+  if (name === "payment_methods_create") return { input: { ...args, enabled: false } }
+  if (name === "payment_methods_update") {
+    const patch = (args.patch ?? {}) as Json
+    if (patch.enabled === true) return { error: "DRAFT_ONLY" }
+  }
   return { input }
 }

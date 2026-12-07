@@ -4,6 +4,28 @@ export {
   refundPayment,
 } from "./admin/adminPayments"
 export { confirmBankTransfer } from "./admin/confirmTransfer"
+export { createPaymentMethod } from "./admin/createPaymentMethod"
+export { deletePaymentMethod } from "./admin/deletePaymentMethod"
+export { getPaymentMethod } from "./admin/getPaymentMethod"
+export {
+  type ListPaymentMethodsInput,
+  listPaymentMethods,
+  PAYMENT_METHOD_PAGE_DEFAULT,
+  PAYMENT_METHOD_PAGE_MAX,
+} from "./admin/listPaymentMethods"
+export { setPaymentMethodChannels } from "./admin/setPaymentMethodChannels"
+export {
+  type CreatePaymentMethodInput,
+  type PaymentMethodAdminCtx,
+  PaymentMethodAdminError,
+  type PaymentMethodAdminErrorCode,
+  type PaymentMethodDetail,
+  type PaymentMethodListItem,
+  type PaymentMethodPatch,
+  type SetPaymentMethodChannelsInput,
+  type UpdatePaymentMethodInput,
+} from "./admin/types"
+export { updatePaymentMethod } from "./admin/updatePaymentMethod"
 export { bankTransfer, bankTransferArgs } from "./handlers/bankTransfer"
 export { cashOnDelivery, cashOnDeliveryArgs } from "./handlers/cashOnDelivery"
 export type {
@@ -39,6 +61,12 @@ export {
   type UnknownRefundResult,
 } from "./refunds/resolveUnknownRefund"
 export { type SyncRefundInput, syncRefund } from "./refunds/syncRefund"
+export {
+  PAYMENT_CHECKERS,
+  PAYMENT_HANDLERS,
+  type PaymentCheckerDefinition,
+  type PaymentHandlerDefinition,
+} from "./registry/handlers"
 export {
   createPaymentRegistry,
   type PaymentMethod,

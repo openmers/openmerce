@@ -13,6 +13,7 @@ import { adminInvites } from "./invites"
 import { adminMedia } from "./media"
 import { adminOrders, adminPayments } from "./orders"
 import { adminOutbox } from "./outbox"
+import { adminPaymentMethods } from "./paymentMethods"
 import { adminPriceLists, adminPrices } from "./pricing"
 import { adminProducts } from "./products"
 import { adminPromotions } from "./promotions"
@@ -39,6 +40,7 @@ export const admin = {
   themes: adminThemes,
   orders: adminOrders,
   payments: adminPayments,
+  paymentMethods: adminPaymentMethods,
   outbox: adminOutbox,
   media: adminMedia,
   agent: adminAgent,
@@ -99,6 +101,18 @@ export {
   adminOutboxListDead,
   adminOutboxRequeue,
 } from "./outbox"
+export {
+  adminPaymentMethods,
+  adminPaymentMethodsCreate,
+  adminPaymentMethodsDelete,
+  adminPaymentMethodsGet,
+  adminPaymentMethodsList,
+  adminPaymentMethodsSetChannels,
+  adminPaymentMethodsUpdate,
+  paymentMethodCreateInputSchema,
+  paymentMethodSetChannelsInputSchema,
+  paymentMethodUpdateInputSchema,
+} from "./paymentMethods"
 export {
   adminPriceLists,
   adminPriceListsCreate,

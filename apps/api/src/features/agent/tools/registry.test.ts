@@ -55,6 +55,12 @@ describe("agent tool registry", () => {
       "promotions_list",
       "promotions_set_channels",
       "promotions_update",
+      "shipping_methods_create",
+      "shipping_methods_delete",
+      "shipping_methods_get",
+      "shipping_methods_list",
+      "shipping_methods_set_channels",
+      "shipping_methods_update",
       "stock_levels_adjust",
       "stock_levels_get",
       "stock_locations_create",
@@ -69,7 +75,7 @@ describe("agent tool registry", () => {
       "themes_saveDraftSettings",
       "themes_state",
     ])
-    expect(tools.filter((t) => t.risk === "write")).toHaveLength(20)
+    expect(tools.filter((t) => t.risk === "write")).toHaveLength(22)
     const risky = (risk: string) => tools.filter((t) => t.risk === risk).map((t) => t.name)
     expect({ destructive: risky("destructive"), money: risky("money") }).toEqual({
       destructive: [
@@ -85,6 +91,8 @@ describe("agent tool registry", () => {
         "products_variants_remove",
         "promotions_delete",
         "promotions_set_channels",
+        "shipping_methods_delete",
+        "shipping_methods_set_channels",
         "themes_publishBuild",
         "themes_publishSettings",
         "themes_rollback",

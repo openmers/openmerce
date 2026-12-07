@@ -16,6 +16,7 @@ import { adminOutbox } from "./outbox"
 import { adminPriceLists, adminPrices } from "./pricing"
 import { adminProducts } from "./products"
 import { adminPromotions } from "./promotions"
+import { adminShippingMethods } from "./shippingMethods"
 import { adminStock } from "./stock"
 import { adminTax } from "./tax"
 import { adminThemes } from "./themes"
@@ -30,6 +31,7 @@ export const admin = {
   invites: adminInvites,
   products: adminProducts,
   promotions: adminPromotions,
+  shippingMethods: adminShippingMethods,
   priceLists: adminPriceLists,
   prices: adminPrices,
   stock: adminStock,
@@ -136,6 +138,18 @@ export {
   promotionSetChannelsInputSchema,
   promotionUpdateInputSchema,
 } from "./promotions"
+export {
+  adminShippingMethods,
+  adminShippingMethodsCreate,
+  adminShippingMethodsDelete,
+  adminShippingMethodsGet,
+  adminShippingMethodsList,
+  adminShippingMethodsSetChannels,
+  adminShippingMethodsUpdate,
+  shippingMethodCreateInputSchema,
+  shippingMethodSetChannelsInputSchema,
+  shippingMethodUpdateInputSchema,
+} from "./shippingMethods"
 export {
   adminStock,
   adminStockLevelsAdjust,

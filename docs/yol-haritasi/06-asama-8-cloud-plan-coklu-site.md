@@ -1,45 +1,62 @@
-# Aşama 8: ücretli cloud planı, hak denetimi, çoklu site ve organizasyon katmanı (madde 65-68)
+# Aşama 8: ücretli cloud: çoklu site entegrasyon merkezi, hak denetimi ve organizasyon katmanı (madde 65-68)
 
-**Karar (kullanıcı, 2026-12-07):** OpenMers bir e-ticaret sistemidir; Shopify, ikas, WooCommerce gibi dış e-ticaret platformları kanal olarak **bağlanmayacak** (kapsam dışı). Çoklu site yalnız ücretli cloud sürümünde satılır; bunun için hak denetimi (plan limitleri) ve organizasyon katmanı (bir hesabın birden çok ayrı mağazayı tek girişle yönetmesi) gerekir. Pazaryeri bağlayıcıları (Trendyol, Hepsiburada, N11: `10-tak-calistir-apps/03-pazaryeri-entegrasyonu.md`) kapsamda kalır, ama cloud'a özgü ücretli app olarak satılır.
+**Karar (kullanıcı, 2026-12-07, son hâli):**
 
-**Bağımlılık:** aşama 2 kanallar (madde 14), aşama 7 çok kiracılı SaaS (madde 60) ve ücretli app faturalaması (`ATLANANLAR.md`: tasarlanmadı). 65 olmadan 66-68 başlamaz.
+1. OpenMers bir e-ticaret sistemidir; dış e-ticaret platformları (Shopify, ikas, WooCommerce) kanal olarak **bağlanmayacak** (kapsam dışı).
+2. **Çoklu site, tek panel, self-host'ta da ücretsizdir** (kanallar: `05-ticaret/01-kanallar.md`). Site sayısına limit **yoktur**.
+3. **Entegrasyon uygulamaları açık kaynaktır**: Trendyol, Hepsiburada, N11, Bizimhesap ve benzeri; bir sitede (kanalda) kullanılırken ücretsiz, self-host'ta da çalışır. Bunlar tak-çalıştır app'tir (`10-tak-calistir-apps/`).
+4. **Yalnız cloud'da ücretli olan:** aynı entegrasyonu **birden çok siteye birden bağlayan merkez** (çoklu site entegrasyon merkezi) ve birden çok ayrı mağazayı tek girişle yöneten organizasyon katmanı.
 
-**Dürüst sınır:** lisans MIT; self-host sahibi kendi kopyasında sınırı kaldırabilir. "Yalnız cloud" şu üçüyle sağlanır: (1) hakları cloud kontrol düzlemi verir, (2) organizasyon katmanı ve ücretli bağlayıcılar açık çekirdeğe girmez, (3) barındırma, ölçek ve destek hizmeti. Kodla kilitlemek hedef değildir.
+## Açık ve ücretli ayrımı
 
-### 65. Hak denetimi (entitlements)
+| Konu | Açık (MIT, self-host ücretsiz) | Ücretli cloud (`openmers-cloud`, kapalı) |
+|---|---|---|
+| Çoklu site (kanal + alan adı), tek panel, kanal seçici, kanal başına rol | ✔ | |
+| Trendyol, Hepsiburada, N11, Bizimhesap uygulamaları, **bir kanala bağlı** | ✔ | |
+| Aynı entegrasyon hesabını birden çok kanala bağlama ve **kanallar arası** kural (ortak stok havuzu dağıtımı, ortak sipariş kutusu, kanal başına fiyat/komisyon kuralı, toplu gönderim) | | ✔ merkez |
+| Birleşik raporlar: kanallar ve pazaryerleri arası net kâr, hakediş | | ✔ |
+| Fiyat robotu (buybox), otomatik gönderim kuralları | | ✔ |
+| Birden çok **ayrı mağaza** (ayrı veri), tek giriş, mağaza seçici, toplu görünüm | | ✔ organizasyon katmanı |
+| Barındırma, kiracı açma, yedek, ölçek, plan ve faturalama | | ✔ |
+
+**Teknik sınır:** açık entegrasyon uygulaması yapısı gereği **tek kanala bağlı bir örnektir** (kurulumda tek `channel_id`). Merkez, bu örneklerin üstünde birden çok bağlantıyı yöneten ve aralarında kural işleten ayrı bir uygulamadır; açık çekirdek yalnız bağlantı sözleşmesini (uygulama sözleşmesi ve `Entitlements` portu) sağlar, merkez kodu açık depoda bulunmaz.
+
+**Dürüst sınır:** lisans MIT; çekirdekte çoklu kanal açık olduğundan biri kendi merkezini yazabilir. Cloud'un değeri merkez kodu, barındırma, ölçek, destek ve bakımlı bağlantılardır; kod kilidi hedef değildir.
+
+**Bağımlılık:** aşama 2 kanallar (madde 14), aşama 5-6 uygulama mimarisi, aşama 7 çok kiracılı SaaS (madde 60), pazaryeri uygulaması (madde 63) ve ERP uygulaması (62). 65 olmadan 66-68 başlamaz.
+
+### 65. Hak denetimi (`Entitlements`) ve uygulama sözleşmesi
 
 - **Kaynak:** `08-isletme/05-cok-kiracili-saas.md` (`tenants.plan`), `ATLANANLAR.md` (ücretli app faturalaması).
 - **Yapılacaklar:**
-  1. `-` Açık çekirdekte `Entitlements` portu: `get(key) → limit`; anahtarlar `channels.max`, `sites.max` (alan adlı kanal), `apps.paid.<ad>`, `orders.monthly`. Self-host varsayılanı: bir site (varsayılan kanal) ve ücretsiz uygulamalar.
-  2. `-` Kanal oluşturma, alan adı ekleme ve ücretli app kurma yolları limiti `atomic()` içinde denetler; aşımda tipli `ENTITLEMENT_EXCEEDED` hatası, admin'de "planı yükselt" bağlantısı.
-  3. `-` Cloud tarafı: kontrol düzlemi plan → hak eşlemesini yazar, kiracı çalışma anında önbellekten okur (istek başına sorgu yok); plan değişince etiket temizlenir.
-  4. `-` Ajan eşdeğerliği: limit hatası ajan aracında da aynı kodla döner; planı ajan değiştiremez.
-- **Testler:** sınırda yarış (iki eşzamanlı kanal oluşturma tek kazanan), plan düşürmede mevcut kanalların kapanmayıp yalnız yeni eklemenin engellenmesi, self-host varsayılanı.
-- **Karar (2026-12-07):** limit "kanal" değil **alan adlı site** sayısını sayar; B2B portalı de alan adı alıyorsa siteyse sayılır, vitrinsiz kanallar (mobil, pazaryeri) site sayılmaz ve ayrı hakla yönetilir.
+  1. `-` Açık çekirdekte `Entitlements` portu: `get(key) → hak`; anahtarlar `hub.enabled`, `hub.bindings.max` (merkezde bağlanabilen kanal sayısı), `organization.stores.max`, `orders.monthly`. Self-host varsayılanı: merkez ve organizasyon yok (`false`), diğer her şey sınırsız. **Site ve kanal sayısı için anahtar yoktur.**
+  2. `-` Uygulama sözleşmesi: tak-çalıştır app'in kurulumda tek bir `channel_id` ile bağlanması, merkezin çok bağlantıyı bu sözleşme üzerinden yönetebilmesi (açık, belgeli).
+  3. `-` Cloud tarafı: kontrol düzlemi plan → hak eşlemesini yazar; kiracı çalışma anında önbellekten okur (istek başına sorgu yok); plan değişince etiket temizlenir. Aşımda tipli `ENTITLEMENT_EXCEEDED` hatası.
+  4. `-` Ajan eşdeğerliği: limit hatası ajan aracında aynı kodla döner; planı ajan değiştiremez.
+- **Testler:** sınırda yarış (iki eşzamanlı bağlantı, tek kazanan), self-host varsayılanında çoklu kanal ve tek-kanal entegrasyonunun **kısıtsız** çalışması, plan düşürmede mevcut bağlantıların kapanmadan yeni eklemenin engellenmesi.
 
 ### 66. Plan ve faturalama (cloud)
 
-- `-` Planlar (ör. Başlangıç, Büyüme, Mağaza grubu): site sayısı, bağlayıcı sayısı, sipariş kotası. Fiyatlar karar bekliyor.
-- `-` Kontrol düzleminde abonelik, kullanım sayacı, ücretli app faturalaması (app dizini). Ödeme sağlayıcısı kararı bekliyor.
-- `-` Askıya alma ve gecikmede davranış (`05-cok-kiracili-saas.md` §3 ile aynı: vitrin açık, yeni hak yok).
+- `-` Planlar: bağlanabilen kanal sayısı (merkez), mağaza sayısı (organizasyon), sipariş kotası. Fiyatlar karar bekliyor.
+- `-` Kontrol düzleminde abonelik, kullanım sayacı, ücretli app faturalaması. Ödeme sağlayıcısı kararı bekliyor.
+- `-` Askıya alma ve gecikmede davranış: vitrin açık, yeni hak yok (`05-cok-kiracili-saas.md` §3).
 
 ### 67. Organizasyon katmanı (birden çok ayrı mağaza, tek giriş)
 
-- **Kaynak karar:** kiracı = bir mağazanın tüm verisi, kiracı başına ayrı veritabanı; kontrol düzlemi kiracı verisine erişmez (`05-cok-kiracili-saas.md`).
+- **Kaynak karar:** kiracı = bir mağazanın tüm verisi, kiracı başına ayrı veritabanı; kontrol düzlemi kiracı verisine erişmez.
 - `-` Kontrol düzleminde `organizations` ve üyelik: bir kişi birden çok kiracıya üye; mağaza seçici ve tek oturum (kiracı başına ayrı yönetici hesabı, kimlik köprüsü, ortak parola değil).
-- `-` Toplu görünüm (sipariş, stok uyarısı, satış özeti): kontrol düzlemi veri çekmez; her kiracının kendi API'sine kullanıcının yetkisiyle sorulur, sonuçlar tarayıcıda birleşir. Kiracı verisi kontrol düzleminde saklanmaz.
-- `-` Destek erişimi mevcut kuralla: kiracı onaylı, süreli, denetim kayıtlı.
-- `-` Çoklu mağaza mobil geçişi (aşama 4 mobil ile).
-- **Testler:** bir mağazadaki yöneticinin diğerinin verisini göremediği; kiracı kapatılınca organizasyondan düşmesi; toplu görünümde bir kiracının yavaş/çökmüş olmasının diğerlerini bloklamaması.
+- `-` Toplu görünüm (sipariş, stok uyarısı, satış özeti): her kiracının kendi API'sine kullanıcının yetkisiyle sorulur, sonuçlar tarayıcıda birleşir; kiracı verisi kontrol düzleminde saklanmaz.
+- `-` Destek erişimi mevcut kuralla: kiracı onaylı, süreli, denetim kayıtlı. Çoklu mağaza mobil geçişi aşama 4 mobil ile.
+- **Testler:** bir mağazadaki yöneticinin diğerinin verisini göremediği; kiracı kapatılınca organizasyondan düşmesi; bir kiracının yavaşlığının diğerlerini bloklamaması.
 
-### 68. Cloud'a özgü ücretli uygulamalar
+### 68. Çoklu site entegrasyon merkezi (cloud)
 
-- `-` Pazaryeri bağlayıcıları (madde 63) ücretli app olarak: hak `apps.paid.marketplace.*`; kod dağıtımı kararı aşağıda.
-- `-` Sonra: fiyat robotu, net kâr ve hakediş raporu, otomatik gönderim kuralları (pazaryeri belgesinde v1 dışı olanlar).
-- **Karar (2026-12-07):** bağlayıcılar, organizasyon katmanı ve ücretli app'ler **kapalı kaynaklı ayrı özel depoda** durur (`github.com/openmers/openmers-cloud`); açık çekirdek yalnız `Entitlements` portunu ve uygulama sözleşmesini içerir, özel depo bunlara bağlanır. Açık depoda ücretli özelliğin kodu bulunmaz.
+- `-` Merkez uygulaması: bağlantı yönetimi (bir entegrasyon hesabı → N kanal), ortak stok havuzu ve kanala dağıtım kuralı, ortak sipariş kutusu, kanal başına fiyat/komisyon kuralı, toplu gönderim; açık entegrasyon uygulamalarını sözleşme üzerinden çağırır.
+- `-` Sonra: birleşik net kâr ve hakediş raporu, fiyat robotu, otomatik gönderim kuralları.
+- **Not:** merkezin yazdığı her şey admin'de de ajan aracında da bulunur (eşdeğerlik kuralı).
 
 ### Bitti sayılır
 
-- Self-host'ta tek site, ücretsiz; cloud'da plana göre birden çok site, aşımda tipli hata ve yükseltme yolu.
+- Self-host'ta çoklu site ve tek-kanal entegrasyonlar (Trendyol, Bizimhesap …) ücretsiz ve kısıtsız çalışıyor.
+- Cloud'da merkez, bir entegrasyonu birden çok siteye bağlıyor; aşımda tipli hata ve yükseltme yolu var.
 - Bir kullanıcı organizasyonundaki mağazalar arasında tek girişle geçiyor; kiracı yalıtımı bozulmuyor.
-- Her yeni cloud özelliği admin'de de, ajanda da var (eşdeğerlik kuralı).

@@ -46,3 +46,7 @@ Pazaryeri (22), kendi site altyapısı (9: ikas, Shopify, Ticimax, WooCommerce, 
 2. Bağlayıcılar (pazaryeri, dış site) kapalı kaynaklı ayrı depo mu olsun, MIT'te kalıp yalnız cloud'da barındırılıp mı satılsın?
 3. Hedef önce (a) tek mağazanın çok kanalı mı, (b) birden çok ayrı mağaza ve dış platform mı?
 4. Yol haritasına yeni aşama olarak eklensin mi (hak denetimi → organizasyon katmanı → bağlayıcılar)?
+
+## 6. Son karar (2026-12-07, önceki kararların yerine)
+
+Çoklu site tek panelde self-host'ta da **ücretsizdir**; site sayısı sınırlanmaz. Entegrasyon uygulamaları (Trendyol, Bizimhesap …) tek sitede açık ve ücretsizdir. Yalnız cloud'da ücretli: bir entegrasyonu birden çok siteye bağlayan merkez, birleşik raporlar, fiyat robotu ve organizasyon katmanı. Yukarıdaki "alan adlı site sayısını say" ve "bağlayıcılar kapalı depoda" kararları geçersizdir. Ayrıntı: `yol-haritasi/06-asama-8-cloud-plan-coklu-site.md`.

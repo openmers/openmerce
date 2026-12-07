@@ -11,7 +11,7 @@ Her belge için kaynak kararlar, bağımlılık, numaralı alt görevler (`+`/`-
 - [03-asama-3-4-istemci-b2b.md](yol-haritasi/03-asama-3-4-istemci-b2b.md): madde 31-42
 - [04-asama-5-6-genisletme-apps.md](yol-haritasi/04-asama-5-6-genisletme-apps.md): madde 43-54 + sağlayıcılar
 - [05-asama-7-isletme-tak-calistir.md](yol-haritasi/05-asama-7-isletme-tak-calistir.md): madde 55-64
-- [06-asama-8-cloud-plan-coklu-site.md](yol-haritasi/06-asama-8-cloud-plan-coklu-site.md): madde 65-68 (hak denetimi, plan, organizasyon katmanı, ücretli cloud app'ler)
+- [06-asama-8-cloud-plan-coklu-site.md](yol-haritasi/06-asama-8-cloud-plan-coklu-site.md): madde 65-68 (hak denetimi, plan, organizasyon katmanı, çoklu site entegrasyon merkezi)
 
 Bu listeler tasarım belgelerinden ve kodun bugünkü durumundan türetildi; yolların çoğu öneridir, kodda karşılığı yoktur.
 
@@ -122,11 +122,11 @@ Veritabanı kataloğu (173 tablo, migration sırası): [veritabani/00-genel.md](
 
 ## Aşama 8: ücretli cloud (yalnız cloud sürümünde satılır)
 
-65. Hak denetimi (`Entitlements` portu, plan limitleri)
+65. Hak denetimi (`Entitlements` portu) ve tek kanallı uygulama sözleşmesi
 66. Plan ve faturalama (kontrol düzlemi)
 67. Organizasyon katmanı: birden çok ayrı mağaza, tek giriş
-68. Cloud'a özgü ücretli app'ler (pazaryeri bağlayıcıları, fiyat robotu, kâr raporu)
-    Dış e-ticaret platformları (Shopify, ikas, WooCommerce) kanal olarak bağlanmayacak (karar 2026-12-07).
+68. Çoklu site entegrasyon merkezi (bir entegrasyonu N siteye bağlayan, kapalı)
+    Çoklu site ve tek kanallı entegrasyonlar (Trendyol, Bizimhesap …) açık ve ücretsiz; dış e-ticaret platformları kapsam dışı (karar 2026-12-07).
     Ayrıntı: `yol-haritasi/06-asama-8-cloud-plan-coklu-site.md`
 
 ## Aşama 6: built-in app'ler ve sağlayıcılar

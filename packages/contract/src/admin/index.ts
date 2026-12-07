@@ -1,3 +1,4 @@
+import { adminAdmins, adminRoles } from "./access"
 import { adminAgent } from "./agent"
 import { adminApps } from "./apps"
 import {
@@ -30,6 +31,8 @@ export const admin = {
   me: adminMe,
   channels: adminChannels,
   invites: adminInvites,
+  roles: adminRoles,
+  admins: adminAdmins,
   products: adminProducts,
   promotions: adminPromotions,
   shippingMethods: adminShippingMethods,
@@ -47,6 +50,13 @@ export const admin = {
   apps: adminApps,
 }
 
+export {
+  adminAdmins,
+  adminRoles,
+  roleAssignmentInputSchema,
+  roleCreateInputSchema,
+  roleUpdateInputSchema,
+} from "./access"
 export { adminAgent, adminAgentApprove, agentEventSchema } from "./agent"
 export {
   adminApps,

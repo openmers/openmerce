@@ -16,6 +16,7 @@ export {
   type ScopeTarget,
   withScope,
 } from "./accessPolicies"
+export * from "./admin"
 export {
   type ExchangeHandoffResult,
   exchangeHandoff,
@@ -60,6 +61,10 @@ export {
 } from "./permissions/registry"
 export { type RoleAssignment, resolvePermissions } from "./permissions/resolvePermissions"
 export { DEFAULT_REAUTH_WINDOW_MS, isRecentlyAuthenticated } from "./reauth"
+export {
+  bumpAdminSessionVersion,
+  type SessionBumpTarget,
+} from "./session/bumpSessionVersion"
 export { type AdminActor, loadAdminActor } from "./session/loadAdminActor"
 export { type CustomerActor, loadCustomerActor } from "./session/loadCustomerActor"
 export {

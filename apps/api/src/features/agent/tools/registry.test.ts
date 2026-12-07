@@ -8,6 +8,8 @@ const tools = agentTools(admin)
 describe("agent tool registry", () => {
   it("exposes read, write and risky tools generated from the contract", () => {
     expect(tools.map((t) => t.name)).toEqual([
+      "admins_get",
+      "admins_list",
       "apps_installPrivate",
       "apps_list",
       "apps_resumeWebhooks",
@@ -61,6 +63,9 @@ describe("agent tool registry", () => {
       "promotions_list",
       "promotions_set_channels",
       "promotions_update",
+      "roles_get",
+      "roles_list",
+      "roles_permissions",
       "shipping_methods_create",
       "shipping_methods_delete",
       "shipping_methods_get",

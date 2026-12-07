@@ -1,7 +1,14 @@
-import { adminInvites, adminUsers, outbox, PUBLIC_ID_PREFIXES } from "@openmers/db"
+import {
+  adminInvites,
+  adminRoleAssignments,
+  adminUsers,
+  outbox,
+  PUBLIC_ID_PREFIXES,
+} from "@openmers/db"
 import { and, eq, gt, isNull, sql } from "drizzle-orm"
 import type { AtomicStatement, Db, Platform } from "../../platform"
 import { generateToken, hashToken, newPublicId } from "../ids"
+import type { ResolvedGrant } from "./admin/types"
 
 /** One-time secret family; the plain token is shown once and only its digest is stored. */
 export const ADMIN_INVITE_TOKEN_PREFIX = "otk_"
@@ -31,6 +38,11 @@ export type CreateAdminInviteInput = {
   inviteUrl?: string
   ttlMs?: number
   requestId?: string
+  /**
+   * Role assignments written with the invite (escalation already checked by `resolveGrants`); the
+   * invited row cannot sign in, so they take effect when the invite is accepted.
+   */
+  assignments?: readonly ResolvedGrant[]
 }
 
 /** An existing active or suspended admin is never re-invited into an `invited` row. */
@@ -129,6 +141,15 @@ export async function createAdminInvite(
         .update(adminInvites)
         .set({ acceptedAt: now })
         .where(and(eq(adminInvites.adminUserId, existing.id), isNull(adminInvites.acceptedAt)))
+        .toSQL(),
+    )
+  }
+  for (const grant of input.assignments ?? []) {
+    statements.push(
+      p.db
+        .insert(adminRoleAssignments)
+        .values({ adminUserId: adminIdSql, ...grant, createdAt: now })
+        .onConflictDoNothing()
         .toSQL(),
     )
   }

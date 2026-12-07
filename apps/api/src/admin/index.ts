@@ -1,3 +1,4 @@
+import { adminsRouter } from "./admins"
 import { agentRouter } from "./agent"
 import { appsRouter } from "./apps"
 import { acceptInvite } from "./auth/acceptInvite"
@@ -15,6 +16,7 @@ import { priceListsRouter } from "./price-lists"
 import { pricesRouter } from "./prices"
 import { productsRouter } from "./products"
 import { promotionsRouter } from "./promotions"
+import { rolesRouter } from "./roles"
 import { createSetup } from "./setup/create"
 import { setupTaxCountries } from "./setup/taxCountries"
 import { shippingMethodsRouter } from "./shipping-methods"
@@ -29,6 +31,8 @@ export const adminRouter = {
   me: getMe,
   channels: channelsRouter,
   invites: invitesRouter,
+  roles: rolesRouter,
+  admins: adminsRouter,
   products: productsRouter,
   promotions: promotionsRouter,
   shippingMethods: shippingMethodsRouter,

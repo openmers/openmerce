@@ -23,4 +23,11 @@ export const AGENT_EXEMPT: Record<string, string> = {
   "agent.approve": "The human approval decision itself; a tool cannot approve tools.",
   // Granting admin access is deliberate privilege escalation, kept human-only.
   "invites.create": "Grants admin access and sends an invite mail; kept human-only.",
+  "roles.create": "Defines a permission set that can later be granted; kept human-only.",
+  "roles.update": "Changes an admin role definition; kept human-only.",
+  "roles.delete": "Removes an admin role definition; kept human-only.",
+  "roles.setPermissions": "Changes what every holder of a role may do; kept human-only.",
+  "admins.assign": "Grants a role to an admin; kept human-only.",
+  "admins.unassign": "Revokes an admin's role; kept human-only.",
+  "admins.setStatus": "Suspends or restores an admin's access; kept human-only.",
 }

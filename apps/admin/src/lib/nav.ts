@@ -16,4 +16,10 @@ export const navItems: NavItem[] = [
     permission: "settings:read",
     group: "Settings",
   },
+  {
+    to: "/settings/payments",
+    label: "Payments",
+    permission: "settings:read",
+    group: "Settings",
+  },
 ]

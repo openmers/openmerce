@@ -27,6 +27,9 @@ import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as HostSSessionIdRouteImport } from './routes/_host/s/$sessionId'
 import { Route as AppSettingsChannelsIndexRouteImport } from './routes/_app/settings/channels/index'
 import { Route as AppSettingsChannelsChannelIdRouteImport } from './routes/_app/settings/channels/$channelId'
+import { Route as AppSettingsPaymentsIndexRouteImport } from './routes/_app/settings/payments/index'
+import { Route as AppSettingsPaymentsPaymentMethodCodeRouteImport } from './routes/_app/settings/payments/$paymentMethodCode'
+import { Route as AppSettingsPaymentsNewRouteImport } from './routes/_app/settings/payments/new'
 import { Route as AppSettingsShippingIndexRouteImport } from './routes/_app/settings/shipping/index'
 import { Route as AppSettingsShippingShippingMethodIdRouteImport } from './routes/_app/settings/shipping/$shippingMethodId'
 import { Route as AppSettingsShippingNewRouteImport } from './routes/_app/settings/shipping/new'
@@ -122,6 +125,23 @@ const AppSettingsChannelsChannelIdRoute =
     path: '/settings/channels/$channelId',
     getParentRoute: () => AppRoute,
   } as any)
+const AppSettingsPaymentsIndexRoute =
+  AppSettingsPaymentsIndexRouteImport.update({
+    id: '/settings/payments/',
+    path: '/settings/payments/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSettingsPaymentsPaymentMethodCodeRoute =
+  AppSettingsPaymentsPaymentMethodCodeRouteImport.update({
+    id: '/settings/payments/$paymentMethodCode',
+    path: '/settings/payments/$paymentMethodCode',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSettingsPaymentsNewRoute = AppSettingsPaymentsNewRouteImport.update({
+  id: '/settings/payments/new',
+  path: '/settings/payments/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsShippingIndexRoute =
   AppSettingsShippingIndexRouteImport.update({
     id: '/settings/shipping/',
@@ -156,9 +176,12 @@ export interface FileRoutesByFullPath {
   '/products/': typeof AppProductsIndexRoute
   '/promotions/': typeof AppPromotionsIndexRoute
   '/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
+  '/settings/payments/$paymentMethodCode': typeof AppSettingsPaymentsPaymentMethodCodeRoute
+  '/settings/payments/new': typeof AppSettingsPaymentsNewRoute
   '/settings/shipping/$shippingMethodId': typeof AppSettingsShippingShippingMethodIdRoute
   '/settings/shipping/new': typeof AppSettingsShippingNewRoute
   '/settings/channels/': typeof AppSettingsChannelsIndexRoute
+  '/settings/payments/': typeof AppSettingsPaymentsIndexRoute
   '/settings/shipping/': typeof AppSettingsShippingIndexRoute
 }
 export interface FileRoutesByTo {
@@ -177,9 +200,12 @@ export interface FileRoutesByTo {
   '/products': typeof AppProductsIndexRoute
   '/promotions': typeof AppPromotionsIndexRoute
   '/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
+  '/settings/payments/$paymentMethodCode': typeof AppSettingsPaymentsPaymentMethodCodeRoute
+  '/settings/payments/new': typeof AppSettingsPaymentsNewRoute
   '/settings/shipping/$shippingMethodId': typeof AppSettingsShippingShippingMethodIdRoute
   '/settings/shipping/new': typeof AppSettingsShippingNewRoute
   '/settings/channels': typeof AppSettingsChannelsIndexRoute
+  '/settings/payments': typeof AppSettingsPaymentsIndexRoute
   '/settings/shipping': typeof AppSettingsShippingIndexRoute
 }
 export interface FileRoutesById {
@@ -201,9 +227,12 @@ export interface FileRoutesById {
   '/_app/products/': typeof AppProductsIndexRoute
   '/_app/promotions/': typeof AppPromotionsIndexRoute
   '/_app/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
+  '/_app/settings/payments/$paymentMethodCode': typeof AppSettingsPaymentsPaymentMethodCodeRoute
+  '/_app/settings/payments/new': typeof AppSettingsPaymentsNewRoute
   '/_app/settings/shipping/$shippingMethodId': typeof AppSettingsShippingShippingMethodIdRoute
   '/_app/settings/shipping/new': typeof AppSettingsShippingNewRoute
   '/_app/settings/channels/': typeof AppSettingsChannelsIndexRoute
+  '/_app/settings/payments/': typeof AppSettingsPaymentsIndexRoute
   '/_app/settings/shipping/': typeof AppSettingsShippingIndexRoute
 }
 export interface FileRouteTypes {
@@ -224,9 +253,12 @@ export interface FileRouteTypes {
     | '/products/'
     | '/promotions/'
     | '/settings/channels/$channelId'
+    | '/settings/payments/$paymentMethodCode'
+    | '/settings/payments/new'
     | '/settings/shipping/$shippingMethodId'
     | '/settings/shipping/new'
     | '/settings/channels/'
+    | '/settings/payments/'
     | '/settings/shipping/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -245,9 +277,12 @@ export interface FileRouteTypes {
     | '/products'
     | '/promotions'
     | '/settings/channels/$channelId'
+    | '/settings/payments/$paymentMethodCode'
+    | '/settings/payments/new'
     | '/settings/shipping/$shippingMethodId'
     | '/settings/shipping/new'
     | '/settings/channels'
+    | '/settings/payments'
     | '/settings/shipping'
   id:
     | '__root__'
@@ -268,9 +303,12 @@ export interface FileRouteTypes {
     | '/_app/products/'
     | '/_app/promotions/'
     | '/_app/settings/channels/$channelId'
+    | '/_app/settings/payments/$paymentMethodCode'
+    | '/_app/settings/payments/new'
     | '/_app/settings/shipping/$shippingMethodId'
     | '/_app/settings/shipping/new'
     | '/_app/settings/channels/'
+    | '/_app/settings/payments/'
     | '/_app/settings/shipping/'
   fileRoutesById: FileRoutesById
 }
@@ -409,6 +447,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsChannelsChannelIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/payments/': {
+      id: '/_app/settings/payments/'
+      path: '/settings/payments'
+      fullPath: '/settings/payments/'
+      preLoaderRoute: typeof AppSettingsPaymentsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/payments/$paymentMethodCode': {
+      id: '/_app/settings/payments/$paymentMethodCode'
+      path: '/settings/payments/$paymentMethodCode'
+      fullPath: '/settings/payments/$paymentMethodCode'
+      preLoaderRoute: typeof AppSettingsPaymentsPaymentMethodCodeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/payments/new': {
+      id: '/_app/settings/payments/new'
+      path: '/settings/payments/new'
+      fullPath: '/settings/payments/new'
+      preLoaderRoute: typeof AppSettingsPaymentsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/shipping/': {
       id: '/_app/settings/shipping/'
       path: '/settings/shipping'
@@ -445,9 +504,12 @@ interface AppRouteChildren {
   AppProductsIndexRoute: typeof AppProductsIndexRoute
   AppPromotionsIndexRoute: typeof AppPromotionsIndexRoute
   AppSettingsChannelsChannelIdRoute: typeof AppSettingsChannelsChannelIdRoute
+  AppSettingsPaymentsPaymentMethodCodeRoute: typeof AppSettingsPaymentsPaymentMethodCodeRoute
+  AppSettingsPaymentsNewRoute: typeof AppSettingsPaymentsNewRoute
   AppSettingsShippingShippingMethodIdRoute: typeof AppSettingsShippingShippingMethodIdRoute
   AppSettingsShippingNewRoute: typeof AppSettingsShippingNewRoute
   AppSettingsChannelsIndexRoute: typeof AppSettingsChannelsIndexRoute
+  AppSettingsPaymentsIndexRoute: typeof AppSettingsPaymentsIndexRoute
   AppSettingsShippingIndexRoute: typeof AppSettingsShippingIndexRoute
 }
 
@@ -463,10 +525,14 @@ const AppRouteChildren: AppRouteChildren = {
   AppProductsIndexRoute: AppProductsIndexRoute,
   AppPromotionsIndexRoute: AppPromotionsIndexRoute,
   AppSettingsChannelsChannelIdRoute: AppSettingsChannelsChannelIdRoute,
+  AppSettingsPaymentsPaymentMethodCodeRoute:
+    AppSettingsPaymentsPaymentMethodCodeRoute,
+  AppSettingsPaymentsNewRoute: AppSettingsPaymentsNewRoute,
   AppSettingsShippingShippingMethodIdRoute:
     AppSettingsShippingShippingMethodIdRoute,
   AppSettingsShippingNewRoute: AppSettingsShippingNewRoute,
   AppSettingsChannelsIndexRoute: AppSettingsChannelsIndexRoute,
+  AppSettingsPaymentsIndexRoute: AppSettingsPaymentsIndexRoute,
   AppSettingsShippingIndexRoute: AppSettingsShippingIndexRoute,
 }
 

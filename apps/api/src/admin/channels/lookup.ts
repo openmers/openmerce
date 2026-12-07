@@ -1,11 +1,23 @@
 import type { Channel } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import type { ApiContext } from "../../orpc/base"
+import { assertChannelAccess, type Procedure } from "../accessScope"
 
 /** Channel by public id from the request's channel snapshot; 404 if unknown. */
 export function channelOr404(context: Pick<ApiContext, "snapshot">, id: string): Channel {
   const channel = context.snapshot.channels.find((c) => c.publicId === id)
   if (!channel) throw new ORPCError("NOT_FOUND", { message: "kanal bulunamadı" })
+  return channel
+}
+
+/** `channelOr404` for routes that change the named channel: the procedure's permission must hold there. */
+export function targetChannelOr404(
+  context: Pick<ApiContext, "snapshot" | "admin">,
+  procedure: Procedure,
+  id: string,
+): Channel {
+  const channel = channelOr404(context, id)
+  assertChannelAccess(context, procedure, channel.id)
   return channel
 }
 

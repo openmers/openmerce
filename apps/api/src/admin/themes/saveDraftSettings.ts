@@ -4,11 +4,11 @@ import { themeActor, themeChannelId } from "./channel"
 
 /** `admin.themes.saveDraftSettings`: draft only; published settings and the build stay live. */
 export const saveDraftSettingsRoute = base.admin.themes.saveDraftSettings.handler(
-  async ({ input, context }) =>
+  async ({ input, context, procedure }) =>
     saveDraft(
       context.ctx.platform,
       {
-        channelId: await themeChannelId(context, input.channelId),
+        channelId: await themeChannelId(context, procedure, input.channelId),
         themePublicId: input.themeId,
         settings: input.settings,
         expectedVersion: input.expectedVersion,

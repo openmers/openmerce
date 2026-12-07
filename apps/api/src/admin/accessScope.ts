@@ -6,7 +6,10 @@ import {
   resolvePermissions,
 } from "@openmers/core"
 import {
+  channelStockLocations,
   channels,
+  media,
+  mediaChannels,
   paymentMethodChannels,
   paymentMethods,
   productChannels,
@@ -16,9 +19,10 @@ import {
   promotions,
   shippingMethodChannels,
   shippingMethods,
+  stockLocations,
 } from "@openmers/db"
 import { ORPCError } from "@orpc/server"
-import { eq, inArray } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 import type { ApiContext } from "../orpc/base"
 
 /**
@@ -67,9 +71,64 @@ const RECORD_CHANNELS = {
       .from(productChannels)
       .innerJoin(productVariants, eq(productVariants.productId, productChannels.productId))
       .where(eq(productVariants.publicId, key)),
+  locations: (db: Db, key: string) =>
+    db
+      .select({ channelId: channelStockLocations.channelId })
+      .from(channelStockLocations)
+      .innerJoin(stockLocations, eq(stockLocations.id, channelStockLocations.locationId))
+      .where(eq(stockLocations.publicId, key)),
+  media: (db: Db, key: string) =>
+    db
+      .select({ channelId: mediaChannels.channelId })
+      .from(mediaChannels)
+      .innerJoin(media, eq(media.id, mediaChannels.mediaId))
+      .where(eq(media.publicId, key)),
 }
 
-type Procedure = { "~orpc": { meta: Record<PropertyKey, unknown> } }
+export type Procedure = { "~orpc": { meta: Record<PropertyKey, unknown> } }
+
+/** Whether the admin holds the procedure's permission in one channel; `null` when it declares none. */
+function channelPermission(context: Pick<ApiContext, "admin">, procedure: Procedure) {
+  if (!context.admin) throw new ORPCError("UNAUTHENTICATED")
+  const permission = getAdminAccess(procedure)
+  if (!permission) return null
+  const { assignments } = context.admin
+  return {
+    permission,
+    holds: (channelId: number) => resolvePermissions(assignments, channelId).has(permission),
+  }
+}
+
+/**
+ * For routes that act on a named channel instead of the request's (channel settings, domains,
+ * themes): the guard checked the request channel, so the permission must also be held in the target.
+ */
+export function assertChannelAccess(
+  context: Pick<ApiContext, "admin">,
+  procedure: Procedure,
+  channelId: number,
+): void {
+  if (!channelPermission(context, procedure)?.holds(channelId)) throw new ORPCError("FORBIDDEN")
+}
+
+const IMPLICIT_DEFAULT_LINK = new Set<keyof typeof RECORD_CHANNELS>([
+  "products",
+  "variants",
+  "media",
+])
+
+async function withoutDefault(
+  context: Pick<ApiContext, "platform">,
+  linked: number[],
+): Promise<number[]> {
+  if (linked.length < 2) return linked
+  const rows = await context.platform.db
+    .select({ id: channels.id })
+    .from(channels)
+    .where(and(inArray(channels.id, linked), eq(channels.isDefault, true)))
+  const defaults = new Set(rows.map((r) => r.id))
+  return linked.filter((id) => !defaults.has(id))
+}
 
 /**
  * The guard resolves permissions for the request channel only; this checks the record's own channels
@@ -87,16 +146,20 @@ export async function recordDenial(
   key: string,
   targetChannels: readonly string[] = [],
 ): Promise<"NOT_FOUND" | "FORBIDDEN" | null> {
-  if (!context.admin) throw new ORPCError("UNAUTHENTICATED")
-  const permission = getAdminAccess(procedure)
-  if (!permission) return "FORBIDDEN"
-  const { assignments } = context.admin
-  const holds = (channelId: number) => resolvePermissions(assignments, channelId).has(permission)
+  const access = channelPermission(context, procedure)
+  if (!access) return "FORBIDDEN"
+  const { permission, holds } = access
 
   const linked = (await RECORD_CHANNELS[record](context.platform.db, key)).map((r) => r.channelId)
   if (linked.length > 0 && !linked.some(holds)) return "NOT_FOUND"
   if (permission.endsWith(":read")) return null
-  if (!linked.every(holds)) return "FORBIDDEN"
+  // Catalog records are always also linked to the default channel (01-kanallar §2); that implicit link
+  // alone must not lock a sub-channel admin out of their own record, so it counts only when it is the
+  // sole link.
+  const required = IMPLICIT_DEFAULT_LINK.has(record)
+    ? await withoutDefault(context, linked)
+    : linked
+  if (!(required.length > 0 ? required : linked).every(holds)) return "FORBIDDEN"
   if (targetChannels.length === 0) return null
   // Unknown channel ids are left to the core call, which rejects them as invalid input.
   const targets = await context.platform.db

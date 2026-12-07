@@ -1,16 +1,19 @@
 import { ensureDefaultTheme, type ThemeActor } from "@openmers/core"
 import type { ApiContext } from "../../orpc/base"
-import { channelOr404 } from "../channels/lookup"
+import type { Procedure } from "../accessScope"
+import { targetChannelOr404 } from "../channels/lookup"
 
 /**
  * Channel internal id: the requested channel, or the request's channel when omitted. Channels
- * created before themes existed get the built-in theme here (idempotent).
+ * created before themes existed get the built-in theme here (idempotent). The admin needs the
+ * procedure's permission in that channel.
  */
 export async function themeChannelId(
-  context: Pick<ApiContext, "snapshot" | "ctx">,
+  context: Pick<ApiContext, "snapshot" | "ctx" | "admin">,
+  procedure: Procedure,
   publicId: string | undefined,
 ): Promise<number> {
-  const channel = channelOr404(context, publicId ?? context.ctx.channel.publicId)
+  const channel = targetChannelOr404(context, procedure, publicId ?? context.ctx.channel.publicId)
   await ensureDefaultTheme(context.ctx.platform, channel.publicId, context.ctx.now)
   return channel.id
 }

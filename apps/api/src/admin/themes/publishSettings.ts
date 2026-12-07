@@ -4,11 +4,11 @@ import { themeActor, themeChannelId } from "./channel"
 
 /** `admin.themes.publishSettings`: copies the draft over the published settings. */
 export const publishSettingsRoute = base.admin.themes.publishSettings.handler(
-  async ({ input, context }) =>
+  async ({ input, context, procedure }) =>
     publishSettings(
       context.ctx.platform,
       {
-        channelId: await themeChannelId(context, input.channelId),
+        channelId: await themeChannelId(context, procedure, input.channelId),
         themePublicId: input.themeId,
         expectedVersion: input.expectedVersion,
         actor: themeActor(context),

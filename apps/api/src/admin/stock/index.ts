@@ -6,6 +6,7 @@ import {
   listLocations,
 } from "@openmers/core"
 import { base } from "../../orpc/base"
+import { assertRecordAccess } from "../accessScope"
 
 const listLocationsRoute = base.admin.stock.locations.list.handler(({ context }) =>
   listLocations(context.ctx),
@@ -30,11 +31,18 @@ const getLevelsRoute = base.admin.stock.levels.get.handler(({ input, context }) 
   getStockLevels(context.ctx, input.variantPublicId),
 )
 
-/** `admin.stock.levels.adjust`: level + movement in one `atomic()`; negative result 400. */
-const adjustRoute = base.admin.stock.levels.adjust.handler(async ({ input, context }) => {
-  await adjustStock(context.ctx, input)
-  return { ok: true as const }
-})
+/**
+ * `admin.stock.levels.adjust`: level + movement in one `atomic()`; negative result 400. Both the
+ * variant's product channels and the location's linked channels must grant the permission.
+ */
+const adjustRoute = base.admin.stock.levels.adjust.handler(
+  async ({ input, context, procedure }) => {
+    await assertRecordAccess(context, procedure, "variants", input.variantPublicId)
+    await assertRecordAccess(context, procedure, "locations", input.locationPublicId)
+    await adjustStock(context.ctx, input)
+    return { ok: true as const }
+  },
+)
 
 export const stockRouter = {
   locations: { list: listLocationsRoute, create: createLocationRoute },

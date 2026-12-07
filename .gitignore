@@ -4,7 +4,8 @@ dist
 *.sqlite
 .env*
 !.env.example
-.claude
+.claude/*
+!.claude/settings.json
 .playwright-mcp
 graphify-out
 .e2e

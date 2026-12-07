@@ -41,7 +41,7 @@ export function FocusModalHeader({
     <div className={cn(focusModalHeaderVariants(), className)}>
       <div className="flex items-center gap-x-2">
         <DialogPrimitive.Close asChild>
-          <IconButton size="small" type="button" variant="transparent" aria-label="Kapat">
+          <IconButton size="small" type="button" variant="transparent" aria-label="Close">
             <X />
           </IconButton>
         </DialogPrimitive.Close>

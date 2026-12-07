@@ -35,7 +35,7 @@ describe("FocusModal", () => {
 
     await openModal(user)
 
-    expect(screen.getByRole("button", { name: "Kapat" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument()
     expect(screen.getByText("esc")).toHaveClass("txt-compact-xsmall-plus", "min-w-[20px]")
     expect(screen.getByText("Zorunlu alanları doldurun.")).toHaveClass("txt-small")
   })
@@ -45,7 +45,7 @@ describe("FocusModal", () => {
     render(<FocusModalExample />)
 
     await openModal(user)
-    await user.click(screen.getByRole("button", { name: "Kapat" }))
+    await user.click(screen.getByRole("button", { name: "Close" }))
     await waitFor(() => expect(dialog()).toBeNull())
 
     await openModal(user)

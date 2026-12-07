@@ -36,7 +36,7 @@ describe("Drawer", () => {
     await openDrawer(user)
 
     expect(screen.getByText("esc")).toHaveClass("txt-compact-xsmall-plus", "h-5", "border")
-    expect(screen.getByRole("button", { name: "Kapat" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument()
     expect(screen.getByText("#1042 numaralı sipariş")).toHaveClass("txt-small")
   })
 
@@ -45,7 +45,7 @@ describe("Drawer", () => {
     render(<DrawerExample />)
 
     await openDrawer(user)
-    await user.click(screen.getByRole("button", { name: "Kapat" }))
+    await user.click(screen.getByRole("button", { name: "Close" }))
 
     await waitFor(() => expect(dialog()).toBeNull())
   })

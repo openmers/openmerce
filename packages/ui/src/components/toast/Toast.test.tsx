@@ -78,13 +78,13 @@ describe("Toast", () => {
   it("hides the dismiss button when not dismissable", () => {
     render(<Toast id="t1" title="Bildirim" dismissable={false} />)
 
-    expect(screen.queryByRole("button", { name: "Bildirimi kapat" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Dismiss notification" })).not.toBeInTheDocument()
   })
 
   it("shows a dismiss button by default", () => {
     render(<Toast id="t1" title="Bildirim" />)
 
-    expect(screen.getByRole("button", { name: "Bildirimi kapat" })).toHaveClass("h-5", "w-5")
+    expect(screen.getByRole("button", { name: "Dismiss notification" })).toHaveClass("h-5", "w-5")
   })
 })
 

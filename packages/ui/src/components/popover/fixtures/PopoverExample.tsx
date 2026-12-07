@@ -13,7 +13,7 @@ export function PopoverExample({
       <PopoverContent className={contentClass}>
         <span>Durum: aktif</span>
         <PopoverSeparator />
-        <PopoverClose>Kapat</PopoverClose>
+        <PopoverClose>Close</PopoverClose>
       </PopoverContent>
     </Popover>
   )

@@ -32,7 +32,7 @@ describe("Popover", () => {
     await user.click(screen.getByRole("button", { name: "Filtreler" }))
     await waitFor(() => expect(content()).not.toBeNull())
 
-    await user.click(screen.getByText("Kapat"))
+    await user.click(screen.getByText("Close"))
     await waitFor(() => expect(content()).toBeNull())
   })
 

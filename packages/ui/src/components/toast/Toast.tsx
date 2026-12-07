@@ -71,7 +71,7 @@ export function Toast({
           size="2xsmall"
           variant="transparent"
           type="button"
-          aria-label="Bildirimi kapat"
+          aria-label="Dismiss notification"
           onClick={() => sonnerToast.dismiss(id)}
         >
           <X />

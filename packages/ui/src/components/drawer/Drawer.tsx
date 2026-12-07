@@ -43,7 +43,7 @@ export function DrawerHeader({
       <div className="flex items-center gap-x-2">
         <kbd className={drawerKbdVariants()}>esc</kbd>
         <DialogPrimitive.Close asChild>
-          <IconButton size="small" type="button" variant="transparent" aria-label="Kapat">
+          <IconButton size="small" type="button" variant="transparent" aria-label="Close">
             <X />
           </IconButton>
         </DialogPrimitive.Close>

@@ -4,6 +4,11 @@ import { type AtomicStatement, affected } from "../../../platform"
 import { auditStatement } from "../../audit"
 import { enqueueStatement } from "../../outbox"
 import {
+  replaceVariantFacetValues,
+  resolveFacetValueIds,
+  variantAttachedFacetValueIds,
+} from "../products/facetValues"
+import {
   classifyVariantMiss,
   mapWriteError,
   reindexJob,
@@ -52,6 +57,16 @@ export async function updateVariant(
   const next = input.version + 1
   const guard = variantOfProductGuard(input.productPublicId, input.publicId, input.version)
   const patch = variantPatch(input.patch)
+  // Validate before the batch so an unknown/other-channel value writes nothing.
+  const facetValueIds =
+    input.patch.facetValues === undefined
+      ? null
+      : await resolveFacetValueIds(
+          p.db,
+          input.patch.facetValues,
+          ctx.channel.id,
+          await variantAttachedFacetValueIds(p.db, input.publicId),
+        )
 
   const stmts: AtomicStatement[] = [
     auditStatement(
@@ -69,6 +84,9 @@ export async function updateVariant(
       guard,
     ),
     enqueueStatement(p.db, reindexJob(input.productPublicId, ctx.requestId), ctx.now, guard),
+    ...(facetValueIds !== null
+      ? replaceVariantFacetValues(p.db, input.publicId, facetValueIds, ctx.now, guard)
+      : []),
     p.db
       .update(productVariants)
       .set({

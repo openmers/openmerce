@@ -15,6 +15,11 @@ import { enqueueStatement } from "../../outbox"
 import { assertHasVariant } from "./assertHasVariant"
 import { assertOptionCombinations } from "./assertOptionCombinations"
 import {
+  insertProductFacetValues,
+  insertVariantFacetValues,
+  resolveFacetValueIds,
+} from "./facetValues"
+import {
   assertUniqueLangs,
   assertUniqueOptionValues,
   mapWriteError,
@@ -46,6 +51,18 @@ export async function createProduct(
   const options = input.options ?? []
   assertOptionCombinations(options, input.variants)
   for (const variant of input.variants) assertUniqueOptionValues(variant.optionValues)
+  // Validate all facet values before any write; a new product has no attached values to keep.
+  const productFacetValueIds =
+    input.facetValues === undefined
+      ? null
+      : await resolveFacetValueIds(p.db, input.facetValues, ctx.channel.id)
+  const variantFacetValueIds = await Promise.all(
+    input.variants.map((variant) =>
+      variant.facetValues === undefined
+        ? Promise.resolve(null)
+        : resolveFacetValueIds(p.db, variant.facetValues, ctx.channel.id),
+    ),
+  )
 
   const build = (productPublicId: string): AtomicStatement[] => {
     const variantIds = input.variants.map(() => newPublicId(PUBLIC_ID_PREFIXES.product_variants))
@@ -187,9 +204,16 @@ export async function createProduct(
         )
       }
       stmts.push(...variantChannelStatements(variantPublicId, ctx.channel.id, ctx.now))
+      const facetValueIds = variantFacetValueIds[vi]
+      if (facetValueIds?.length) {
+        stmts.push(...insertVariantFacetValues(variantPublicId, facetValueIds, ctx.now))
+      }
     })
 
     stmts.push(...productChannelStatements(productPublicId, ctx.channel.id, ctx.now))
+    if (productFacetValueIds?.length) {
+      stmts.push(...insertProductFacetValues(productPublicId, productFacetValueIds, ctx.now))
+    }
     stmts.push(
       auditStatement(
         p.db,

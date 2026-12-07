@@ -4,6 +4,7 @@ import { auditStatement } from "../../audit"
 import { newPublicId, PUBLIC_ID_PREFIXES } from "../../ids"
 import { enqueueStatement } from "../../outbox"
 import { assertHasVariant } from "../products/assertHasVariant"
+import { insertVariantFacetValues, resolveFacetValueIds } from "../products/facetValues"
 import {
   assertUniqueOptionValues,
   mapWriteError,
@@ -41,6 +42,11 @@ export async function addVariant(
   assertHasVariant([variant])
   assertUniqueOptionValues(variant.optionValues)
   const publicId = newPublicId(PUBLIC_ID_PREFIXES.product_variants)
+  // Validate before the batch; a new variant has no attached values to keep.
+  const facetValueIds =
+    variant.facetValues === undefined
+      ? null
+      : await resolveFacetValueIds(ctx.platform.db, variant.facetValues, ctx.channel.id)
   const exists = productExistsGuard(input.productPublicId)
   const variantGuard = variantExistsGuard(publicId)
 
@@ -86,6 +92,9 @@ export async function addVariant(
     )
   }
   stmts.push(...variantChannelStatements(publicId, ctx.channel.id, ctx.now, variantGuard))
+  if (facetValueIds?.length) {
+    stmts.push(...insertVariantFacetValues(publicId, facetValueIds, ctx.now, variantGuard))
+  }
   stmts.push(
     auditStatement(
       p.db,

@@ -36,6 +36,8 @@ const productListItemSchema = z.object({
   slug: z.string(),
 })
 
+const facetValueDetailSchema = z.object({ facetCode: z.string(), code: z.string() })
+
 const variantDetailSchema = z.object({
   publicId: z.string(),
   sku: z.string(),
@@ -54,6 +56,7 @@ const variantDetailSchema = z.object({
   leadTimeDays: z.number().int().nullable(),
   version: z.number().int(),
   optionValues: z.array(z.object({ option: z.string(), value: z.string() })),
+  facetValues: z.array(facetValueDetailSchema),
   channels: z.array(z.string()),
 })
 
@@ -88,6 +91,7 @@ const productDetailSchema = z.object({
     }),
   ),
   variants: z.array(variantDetailSchema),
+  facetValues: z.array(facetValueDetailSchema),
   channels: z.array(z.string()),
 })
 
@@ -106,7 +110,10 @@ export const adminProductsGet = adminProcedure("products:read")
 /** `admin.products.create`: product + translations + options + variants in one `atomic()`; no price/stock. */
 export const adminProductsCreate = adminProcedure("products:write")
   .meta(
-    agentTool({ risk: "write", summary: "Create a draft product with translations and variants." }),
+    agentTool({
+      risk: "write",
+      summary: "Create a draft product with translations, variants and facet values.",
+    }),
   )
   .input(productCreateInputSchema)
   .output(writeResultSchema)
@@ -126,12 +133,12 @@ export const adminProductsDelete = adminProcedure("products:delete")
 export { adminProductsCreateMany, adminProductsDeleteMany, adminProductsUpsertMany }
 
 export const adminVariantsCreate = adminProcedure("products:write")
-  .meta(agentTool({ risk: "write", summary: "Add a variant to a product." }))
+  .meta(agentTool({ risk: "write", summary: "Add a variant with facet values to a product." }))
   .input(z.object({ productPublicId: z.string().min(1).max(64), variant: variantInputSchema }))
   .output(writeResultSchema)
 
 export const adminVariantsUpdate = adminProcedure("products:write")
-  .meta(agentTool({ risk: "write", summary: "Update a product variant." }))
+  .meta(agentTool({ risk: "write", summary: "Update a product variant or its facet values." }))
   .input(
     z.object({
       publicId: z.string().min(1).max(64),

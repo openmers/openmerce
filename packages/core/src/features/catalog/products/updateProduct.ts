@@ -4,6 +4,11 @@ import { type AtomicStatement, affected, guardedInsertStatement } from "../../..
 import { auditStatement } from "../../audit"
 import { enqueueStatement } from "../../outbox"
 import {
+  productAttachedFacetValueIds,
+  replaceProductFacetValues,
+  resolveFacetValueIds,
+} from "./facetValues"
+import {
   assertUniqueLangs,
   classifyProductMiss,
   mapWriteError,
@@ -52,6 +57,16 @@ export async function updateProduct(
   const next = input.version + 1
   const guard = productVersionGuard(input.publicId, input.version)
   const patch = productPatch(input.patch)
+  // Validate before the batch so an unknown/other-channel value writes nothing.
+  const facetValueIds =
+    input.facetValues === undefined
+      ? null
+      : await resolveFacetValueIds(
+          p.db,
+          input.facetValues,
+          ctx.channel.id,
+          await productAttachedFacetValueIds(p.db, input.publicId),
+        )
 
   const stmts: AtomicStatement[] = []
   if (input.translations) {
@@ -84,6 +99,10 @@ export async function updateProduct(
         ),
       )
     }
+  }
+
+  if (facetValueIds !== null) {
+    stmts.push(...replaceProductFacetValues(p.db, input.publicId, facetValueIds, ctx.now, guard))
   }
 
   stmts.push(

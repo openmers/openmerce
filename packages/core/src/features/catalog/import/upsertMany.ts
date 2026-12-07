@@ -1,11 +1,13 @@
 import { products, productTranslations, productVariants } from "@openmers/db"
 import { and, eq, isNull } from "drizzle-orm"
 import { createProduct } from "../products/createProduct"
+import { loadProductFacetValueRefs } from "../products/facetValues"
 import {
   type CatalogCtx,
   CatalogError,
   type CatalogErrorCode,
   type CreateProductInput,
+  type FacetValueInput,
   type ProductPatch,
   type ProductStatus,
   type ProductTranslationInput,
@@ -110,6 +112,13 @@ async function loadTranslations(ctx: CatalogCtx, productId: number): Promise<Loa
     .where(and(eq(productTranslations.productId, productId), isNull(productTranslations.channelId)))
 }
 
+/** Facet value pairs in a stable order so a different row order is not a content change. */
+function canonicalFacetValues(list: readonly FacetValueInput[]): FacetValueInput[] {
+  return list
+    .map((ref) => ({ facetCode: ref.facetCode.trim(), code: ref.code.trim() }))
+    .sort((a, b) => a.facetCode.localeCompare(b.facetCode) || a.code.localeCompare(b.code))
+}
+
 /** Sorted by language so a different row order is not a content change. */
 function canonicalTranslations(list: readonly LoadedTranslation[]) {
   return [...list]
@@ -155,15 +164,20 @@ async function isUnchanged(
   patch: ProductPatch,
   row: LoadedProduct,
   translations: readonly LoadedTranslation[],
+  currentFacetValues: readonly FacetValueInput[],
 ): Promise<boolean> {
   const fields = PRODUCT_PATCH_FIELDS.filter((field) => field in patch)
+  const facetValues =
+    entry.facetValues === undefined ? null : canonicalFacetValues(entry.facetValues)
   const wanted = {
     translations: canonicalTranslations(entry.translations),
     patch: fields.map((field) => patch[field] ?? null),
+    facetValues,
   }
   const current = {
     translations: canonicalTranslations(translations),
     patch: fields.map((field) => row[field] ?? null),
+    facetValues: facetValues === null ? null : canonicalFacetValues(currentFacetValues),
   }
   return (await digest(wanted)) === (await digest(current))
 }
@@ -185,13 +199,16 @@ async function upsertOne(
 
   const patch = patchOf(entry)
   const translations = await loadTranslations(ctx, row.id)
-  if (await isUnchanged(entry, patch, row, translations)) {
+  const currentFacetValues =
+    entry.facetValues === undefined ? [] : await loadProductFacetValueRefs(ctx.platform.db, row.id)
+  if (await isUnchanged(entry, patch, row, translations, currentFacetValues)) {
     return { status: "unchanged", publicId: row.publicId, version: row.version }
   }
   const written = await updateProduct(ctx, {
     publicId: row.publicId,
     version: row.version,
     translations: entry.translations,
+    facetValues: entry.facetValues,
     patch,
   })
   return { status: "updated", ...written }

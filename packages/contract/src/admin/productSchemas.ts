@@ -8,6 +8,10 @@ const slugSchema = z.string().trim().min(1).max(200)
 const nameSchema = z.string().trim().min(1).max(300)
 const intOrNull = z.number().int().min(0).nullish()
 const jsonObject = z.record(z.string(), z.unknown()).nullish()
+const facetValuesSchema = z
+  .array(z.object({ facetCode: codeSchema, code: codeSchema }))
+  .max(100)
+  .optional()
 
 /** Only `active` products are visible to the shop; create defaults to `draft`. */
 export const productStatusSchema = z.enum(["draft", "active", "archived"])
@@ -56,6 +60,8 @@ export const variantInputSchema = z.object({
     .array(z.object({ option: codeSchema, value: codeSchema }))
     .max(20)
     .optional(),
+  /** Omitted = unchanged, given = replace the whole set, `[]` clears. */
+  facetValues: facetValuesSchema,
 })
 
 const productPatchSchema = z.object({
@@ -79,6 +85,7 @@ export const productCreateInputSchema = z.object({
   translations: z.array(translationSchema).min(1).max(50),
   options: z.array(optionSchema).max(20).optional(),
   variants: z.array(variantInputSchema).min(1).max(500),
+  facetValues: facetValuesSchema,
   ...productPatchSchema.shape,
 })
 
@@ -87,6 +94,8 @@ export const productUpdateInputSchema = z.object({
   publicId: z.string().min(1).max(64),
   version: z.number().int().min(0),
   translations: z.array(translationSchema).min(1).max(50).optional(),
+  /** Omitted = unchanged, given = replace the whole set, `[]` clears. */
+  facetValues: facetValuesSchema,
   patch: productPatchSchema,
 })
 

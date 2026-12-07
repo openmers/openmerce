@@ -16,6 +16,11 @@ import { and, eq, inArray, isNull } from "drizzle-orm"
 import { inChunks } from "../../../../platform"
 import { allowAllScope, type CompiledScope, withScope } from "../../../auth"
 import type { CatalogCtx, ProductStatus } from "../types"
+import {
+  loadProductFacetValues,
+  loadVariantFacetValues,
+  type ProductFacetValueDetail,
+} from "./facetValues"
 
 export type ProductTranslationDetail = {
   lang: string
@@ -32,6 +37,8 @@ export type ProductOptionDetail = {
   name: string
   values: Array<{ code: string; position: number; name: string }>
 }
+
+export type { ProductFacetValueDetail }
 
 export type ProductVariantDetail = {
   publicId: string
@@ -51,6 +58,7 @@ export type ProductVariantDetail = {
   leadTimeDays: number | null
   version: number
   optionValues: Array<{ option: string; value: string }>
+  facetValues: ProductFacetValueDetail[]
   channels: string[]
 }
 
@@ -69,6 +77,7 @@ export type ProductDetail = {
   translations: ProductTranslationDetail[]
   options: ProductOptionDetail[]
   variants: ProductVariantDetail[]
+  facetValues: ProductFacetValueDetail[]
   channels: string[]
 }
 
@@ -147,6 +156,10 @@ export async function getProduct(
     .innerJoin(channels, eq(channels.id, productChannels.channelId))
     .where(eq(productChannels.productId, row.id))
     .orderBy(channels.id)
+  const [productFacetRows, variantFacetRows] = await Promise.all([
+    loadProductFacetValues(db, row.id),
+    loadVariantFacetValues(db, variantIds),
+  ])
   const variantChannelRows = await inChunks(variantIds, (chunk) =>
     db
       .select({ variantId: variantChannels.variantId, publicId: channels.publicId })
@@ -224,10 +237,12 @@ export async function getProduct(
       optionValues: combos
         .filter((combo) => combo.variantId === variant.id)
         .map((combo) => ({ option: combo.option, value: combo.value })),
+      facetValues: variantFacetRows.get(variant.id) ?? [],
       channels: variantChannelRows
         .filter((channel) => channel.variantId === variant.id)
         .map((channel) => channel.publicId),
     })),
+    facetValues: productFacetRows,
     channels: productChannelRows.map((channel) => channel.publicId),
   }
 }

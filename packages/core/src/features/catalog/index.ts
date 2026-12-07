@@ -12,6 +12,7 @@ export { deleteProduct } from "./products/deleteProduct"
 export {
   getProduct,
   type ProductDetail,
+  type ProductFacetValueDetail,
   type ProductOptionDetail,
   type ProductTranslationDetail,
   type ProductVariantDetail,
@@ -32,6 +33,7 @@ export {
   CatalogError,
   type CatalogErrorCode,
   type CreateProductInput,
+  type FacetValueInput,
   type ProductOptionInput,
   type ProductPatch,
   type ProductStatus,

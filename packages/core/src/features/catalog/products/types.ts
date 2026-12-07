@@ -21,6 +21,9 @@ export class CatalogError extends DomainError<CatalogErrorCode> {
   }
 }
 
+/** A facet value link by external codes; the internal ids stay behind the write boundary. */
+export type FacetValueInput = { facetCode: string; code: string }
+
 export type ProductTranslationInput = {
   lang: string
   name: string
@@ -60,6 +63,8 @@ export type ProductVariantInput = {
   leadTimeDays?: number | null
   /** Option **codes**; the combination must be complete and not repeated (02-katalog §1). */
   optionValues?: Array<{ option: string; value: string }>
+  /** Omitted = unchanged, given = replace the whole set, `[]` clears. */
+  facetValues?: FacetValueInput[]
 }
 
 /** Write fields; `patch` semantics for translations and variants (fields not given stay unchanged). */
@@ -82,6 +87,8 @@ export type CreateProductInput = ProductPatch & {
   translations: ProductTranslationInput[]
   options?: ProductOptionInput[]
   variants: ProductVariantInput[]
+  /** Product-level facet values; omitted/`[]` mean none on create. */
+  facetValues?: FacetValueInput[]
 }
 
 export type UpdateProductInput = {
@@ -89,6 +96,8 @@ export type UpdateProductInput = {
   /** The version the client saw; a concurrent write returns a `CONFLICT`. */
   version: number
   translations?: ProductTranslationInput[]
+  /** Omitted = unchanged, given = replace the whole set, `[]` clears. */
+  facetValues?: FacetValueInput[]
   patch: ProductPatch
 }
 

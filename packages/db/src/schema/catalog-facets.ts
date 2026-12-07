@@ -1,5 +1,6 @@
 import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core"
 import { products, productVariants } from "./catalog-products"
+import { channels } from "./channels"
 import { createdAt, updatedAt } from "./columns"
 
 // 02-ticaret.md section 2 (`facets`, `facet_values`, their translations, product/variant–value link), 0006.
@@ -91,5 +92,39 @@ export const variantFacetValues = sqliteTable(
   (t) => [
     primaryKey({ name: "variant_facet_values_pk", columns: [t.variantId, t.facetValueId] }),
     index("variant_facet_values_value_idx").on(t.facetValueId, t.variantId),
+  ],
+)
+
+export const facetChannels = sqliteTable(
+  "facet_channels",
+  {
+    facetId: integer("facet_id")
+      .notNull()
+      .references(() => facets.id),
+    channelId: integer("channel_id")
+      .notNull()
+      .references(() => channels.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ name: "facet_channels_pk", columns: [t.facetId, t.channelId] }),
+    index("facet_channels_channel_idx").on(t.channelId, t.facetId),
+  ],
+)
+
+export const facetValueChannels = sqliteTable(
+  "facet_value_channels",
+  {
+    facetValueId: integer("facet_value_id")
+      .notNull()
+      .references(() => facetValues.id),
+    channelId: integer("channel_id")
+      .notNull()
+      .references(() => channels.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ name: "facet_value_channels_pk", columns: [t.facetValueId, t.channelId] }),
+    index("facet_value_channels_channel_idx").on(t.channelId, t.facetValueId),
   ],
 )

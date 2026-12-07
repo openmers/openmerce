@@ -72,4 +72,45 @@ describe("uploads", () => {
     expect(h.storage.keys()).toEqual([])
     expect((await h.client().call("admin/media/list", {})).status).toBe(401)
   })
+
+  it("admin: media uploaded in a sub-channel joins the default channel, hidden from a sibling", async () => {
+    const h = await commerceHarness(closers)
+    const channel = (code: string) =>
+      h.run(
+        `INSERT INTO channels (public_id, code, default_currency, currencies, default_lang, langs,
+           created_at, updated_at) VALUES (?, ?, 'USD', '["USD"]', 'en', '["en"]', ?, ?)`,
+        `chn_${code}00000000`.slice(0, 14),
+        code,
+        0,
+        0,
+      )
+    channel("sub")
+    channel("sibling")
+    const a = await admin(h)
+    const sub = { "x-openmers-channel": "sub" }
+    const sibling = { "x-openmers-channel": "sibling" }
+    const image = png(300, 200)
+    const t = await a.call(
+      "admin/media/create",
+      { mime: "image/png", bytes: image.byteLength },
+      sub,
+    )
+    expect(t.status).toBe(200)
+    await putTo(h, t.json.uploadUrl, image)
+    expect((await a.call("admin/media/confirm", { id: t.json.id }, sibling)).status).toBe(404)
+    expect((await a.call("admin/media/confirm", { id: t.json.id }, sub)).json.status).toBe("ready")
+
+    const ids = async (headers: Record<string, string>) =>
+      ((await a.call("admin/media/list", {}, headers)).json.items as { id: string }[]).map(
+        (i) => i.id,
+      )
+    expect(await ids(sub)).toEqual([t.json.id])
+    expect(await ids({})).toEqual([t.json.id])
+    expect(await ids(sibling)).toEqual([])
+
+    expect((await a.call("admin/media/delete", { id: t.json.id }, sibling)).status).toBe(404)
+    expect((await a.call("admin/media/delete", { id: t.json.id }, sub)).json).toEqual({ ok: true })
+    expect(h.one<number>("SELECT count(*) FROM media_channels")).toBe(0)
+    expect(await ids({})).toEqual([])
+  })
 })

@@ -1,6 +1,9 @@
-import type Database from "better-sqlite3"
+import { copyFileSync, mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import Database from "better-sqlite3"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { openMigratedDb } from "../testing/sqlite"
+import { applyMigrations, MIGRATIONS_DIR, migrationFiles, openMigratedDb } from "../testing/sqlite"
 
 let db: Database.Database
 beforeEach(() => {
@@ -39,6 +42,35 @@ describe("migrations", () => {
       "0024_password-reset.sql",
       "0025_auth-invites-handoff.sql",
       "0026_superadmin-guard.sql",
+      "0027_media-facet-channels.sql",
     ])
+  })
+
+  it("0027 attaches existing media, facets and facet values to every channel", () => {
+    const dir = mkdtempSync(join(tmpdir(), "om-mig-"))
+    const old = new Database(":memory:")
+    try {
+      for (const f of migrationFiles().filter((f) => f < "0027")) {
+        copyFileSync(join(MIGRATIONS_DIR, f), join(dir, f))
+      }
+      applyMigrations(old, dir)
+      old.exec(`INSERT INTO channels (public_id, code, default_currency, currencies, default_lang,
+          langs, is_default, created_at, updated_at) VALUES
+          ('chn_a000000001', 'a', 'USD', '["USD"]', 'en', '["en"]', 1, 0, 0),
+          ('chn_b000000001', 'b', 'USD', '["USD"]', 'en', '["en"]', 0, 0, 0);
+        INSERT INTO media (public_id, status, bucket, key, created_at, updated_at)
+          VALUES ('med_0000000001', 'ready', 'public', 'k1', 0, 0);
+        INSERT INTO facets (code, created_at, updated_at) VALUES ('color', 0, 0);
+        INSERT INTO facet_values (facet_id, code, created_at, updated_at) VALUES (1, 'red', 0, 0);`)
+      expect(applyMigrations(old)).toEqual(["0027_media-facet-channels.sql"])
+      const pairs = (table: string) =>
+        old.prepare(`SELECT channel_id FROM ${table} ORDER BY channel_id`).pluck().all()
+      expect(pairs("media_channels")).toEqual([1, 2])
+      expect(pairs("facet_channels")).toEqual([1, 2])
+      expect(pairs("facet_value_channels")).toEqual([1, 2])
+    } finally {
+      old.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

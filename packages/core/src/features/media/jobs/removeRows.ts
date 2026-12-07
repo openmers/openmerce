@@ -1,6 +1,6 @@
 import { type SQL, sql } from "drizzle-orm"
 import { sqlStatement } from "../../../platform"
-import { notUsed, objectKeys } from "../delete/deleteMedia"
+import { notUsed, objectKeys, unlinkChannels } from "../delete/deleteMedia"
 import type { MediaCtx } from "../types"
 
 export const SWEEP_LIMIT = 100
@@ -18,13 +18,13 @@ export async function removeRows(
   if (rows.length === 0) return 0
   const p = ctx.platform
   const result = await p.atomic(
-    rows.map((r) =>
-      sqlStatement(
-        sql`DELETE FROM "media" WHERE "id" = ${Number(r.id)} AND ${guard} AND ${notUsed}`,
-      ),
-    ),
+    rows.flatMap((r) => {
+      const where = sql`"id" = ${Number(r.id)} AND ${guard} AND ${notUsed}`
+      return [unlinkChannels(where), sqlStatement(sql`DELETE FROM "media" WHERE ${where}`)]
+    }),
   )
-  const gone = rows.filter((_, i) => (result[i] ?? 0) > 0)
+  // two statements per row: the channel unlink, then the row delete
+  const gone = rows.filter((_, i) => (result[2 * i + 1] ?? 0) > 0)
   await Promise.allSettled(
     gone.flatMap((r) => objectKeys(String(r.key), r.sizes)).map((k) => p.storage.delete(k)),
   )

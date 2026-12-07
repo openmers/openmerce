@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import { affected, type Storage, sqlStatement } from "../../../platform"
+import { inChannel } from "../delete/deleteMedia"
 import { generateLadder } from "../images/port"
 import { type MediaCtx, MediaError, type UploadPolicy } from "../types"
 import { SNIFF_BYTES, sniffMagic } from "./sniffMagic"
@@ -59,9 +60,10 @@ export async function confirmUpload(
   const owner = input.owner
     ? sql`AND "owner_kind" = ${input.owner.kind} AND "owner_id" = ${input.owner.id}`
     : sql``
+  const channel = ctx.channel ? sql`AND ${inChannel(ctx.channel.id)}` : sql``
   const [rows = []] = await p.batch([
     sqlStatement(sql`SELECT "id", "status", "bucket", "key", "mime", "bytes", "width", "height"
-      FROM "media" WHERE "public_id" = ${input.id} ${owner}`),
+      FROM "media" WHERE "public_id" = ${input.id} ${owner} ${channel}`),
   ])
   const row = rows[0]
   if (!row) throw new MediaError("NOT_FOUND", "upload not found")

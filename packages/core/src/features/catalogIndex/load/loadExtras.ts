@@ -2,8 +2,10 @@ import {
   collectionChannels,
   collections,
   collectionVariants,
+  facetChannels,
   facets,
   facetTranslations,
+  facetValueChannels,
   facetValues,
   facetValueTranslations,
   media,
@@ -96,6 +98,20 @@ export async function loadFacetValues(db: Db, ids: number[]): Promise<SourceFace
       .from(facetTranslations)
       .where(inArray(facetTranslations.facetId, chunk)),
   )
+  const valueChannels = await inChunks(ids, (chunk) =>
+    db
+      .select({ id: facetValueChannels.facetValueId, channelId: facetValueChannels.channelId })
+      .from(facetValueChannels)
+      .innerJoin(facetValues, eq(facetValues.id, facetValueChannels.facetValueId))
+      .innerJoin(
+        facetChannels,
+        and(
+          eq(facetChannels.facetId, facetValues.facetId),
+          eq(facetChannels.channelId, facetValueChannels.channelId),
+        ),
+      )
+      .where(inArray(facetValueChannels.facetValueId, chunk)),
+  )
   const valueNames = await inChunks(ids, (chunk) =>
     db
       .select({
@@ -111,6 +127,7 @@ export async function loadFacetValues(db: Db, ids: number[]): Promise<SourceFace
     facetCode: r.facetCode,
     code: r.code,
     private: r.private,
+    channelIds: valueChannels.filter((c) => c.id === r.id).map((c) => c.channelId),
     facetNames: namesOf(facetNames, r.facetId),
     names: namesOf(valueNames, r.id),
   }))

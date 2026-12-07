@@ -51,14 +51,19 @@ export function priceRange(
   return { min: Math.min(...amounts), max: Math.max(...amounts) }
 }
 
-/** Public facet values of the product and the given variants (private facets excluded). */
+/** Public facet values of the product and the given variants attached to the channel (private facets excluded). */
 export function publicFacetValueIds(
   source: ProductSource,
+  channelId: number,
   variants: readonly SourceVariant[],
 ): number[] {
-  const hidden = new Set(source.facetValues.filter((f) => f.private).map((f) => f.id))
+  const shown = new Set(
+    source.facetValues
+      .filter((f) => !f.private && f.channelIds.includes(channelId))
+      .map((f) => f.id),
+  )
   const ids = new Set([...source.productFacetValueIds, ...variants.flatMap((v) => v.facetValueIds)])
-  return [...ids].filter((id) => !hidden.has(id)).sort((a, b) => a - b)
+  return [...ids].filter((id) => shown.has(id)).sort((a, b) => a - b)
 }
 
 function channelCollectionIds(
@@ -94,7 +99,7 @@ export function buildIndexRows(
   const variants = channelVariants(source, channel.id)
   const first = variants[0]
   if (!first) return { rows: [], facets: [], collections: [] }
-  const productFacets = publicFacetValueIds(source, variants)
+  const productFacets = publicFacetValueIds(source, channel.id, variants)
   const productCollections = channelCollectionIds(source, channel.id, variants)
   const range = priceRange(
     source,
@@ -128,7 +133,7 @@ export function buildIndexRows(
         collectionIds: groupFirst
           ? productCollections
           : channelCollectionIds(source, channel.id, [v]),
-        facetValueIds: groupFirst ? productFacets : publicFacetValueIds(source, [v]),
+        facetValueIds: groupFirst ? productFacets : publicFacetValueIds(source, channel.id, [v]),
         priceMin: groupFirst ? range.min : own.min,
         priceMax: groupFirst ? range.max : own.max,
         currency: channel.currency,

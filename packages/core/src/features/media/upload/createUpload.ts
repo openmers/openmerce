@@ -1,4 +1,6 @@
 import { media } from "@openmers/db"
+import { sql } from "drizzle-orm"
+import { sqlStatement } from "../../../platform"
 import { newPublicId } from "../../ids"
 import {
   EXTENSIONS,
@@ -31,7 +33,7 @@ export type CreatedUpload = {
 /**
  * Step 1 of an upload (12-medya): checks the declared type/size against the policy, writes a
  * `pending` media row and returns a 15-minute signed `PUT` URL. The key is random, never reused,
- * so objects are immutable and safe to cache for a year.
+ * so objects are immutable and safe to cache for a year. The row joins `ctx.channel` and the default channel.
  */
 export async function createUpload(
   ctx: MediaCtx,
@@ -69,6 +71,15 @@ export async function createUpload(
         updatedAt: ctx.now,
       })
       .toSQL(),
+    // the caller's channel and the default channel, like a product assignment (01-kanallar §2)
+    ...(ctx.channel
+      ? [
+          sqlStatement(sql`INSERT INTO "media_channels" ("media_id", "channel_id", "created_at")
+            SELECT m."id", c."id", ${ctx.now} FROM "media" m
+            JOIN "channels" c ON c."id" = ${ctx.channel.id} OR c."is_default" = 1
+            WHERE m."public_id" = ${publicId}`),
+        ]
+      : []),
   ])
   const uploadUrl = await p.storage.signedUrl(key, {
     method: "PUT",

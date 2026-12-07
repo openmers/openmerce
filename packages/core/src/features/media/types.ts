@@ -2,7 +2,8 @@ import { DomainError, registerDomainStatus } from "../../errors"
 import type { Platform } from "../../platform"
 import type { SniffedMime } from "./upload/sniffMagic"
 
-export type MediaCtx = { platform: Platform; now: number }
+/** `channel`: the caller's channel; library rows are visible only in channels they are attached to. */
+export type MediaCtx = { platform: Platform; now: number; channel?: { id: number } }
 
 export type MediaErrorCode =
   | "INVALID_INPUT"

@@ -108,6 +108,10 @@ describeOnTargets("media", (getDb) => {
             updated_at) VALUES (?, 'ready', 'public', ?, 'image/png', '[320]', ?, ?)`)
           .run(publicId, key, NOW, NOW).lastInsertRowid,
       )
+    const channel = {
+      id: s.db.prepare("SELECT id FROM channels WHERE is_default = 1").pluck().get() as number,
+    }
+    const ctx = { ...s.ctx, channel }
     const used = insert("med_USED000001", "public/media/used.png")
     insert("med_FREE000001", "public/media/free.png")
     await s.p.storage.put("public/media/free.png", png(400, 400))
@@ -117,15 +121,19 @@ describeOnTargets("media", (getDb) => {
       .prepare(`INSERT INTO product_assets (product_id, asset_id, position, created_at)
         VALUES (?, ?, 0, ?)`)
       .run(productId, used, NOW)
+    s.db
+      .prepare(`INSERT INTO media_channels (media_id, channel_id, created_at)
+        SELECT id, ?, ? FROM media`)
+      .run(channel.id, NOW)
 
-    await expect(deleteMedia(s.ctx, { id: "med_USED000001" })).rejects.toMatchObject({
+    await expect(deleteMedia(ctx, { id: "med_USED000001" })).rejects.toMatchObject({
       code: "IN_USE",
     })
     expect(s.status("med_USED000001")).toBe("ready")
-    await deleteMedia(s.ctx, { id: "med_FREE000001" })
+    await deleteMedia(ctx, { id: "med_FREE000001" })
     expect(s.status("med_FREE000001")).toBeUndefined()
     expect(s.p.storage.keys()).toEqual([])
-    await expect(deleteMedia(s.ctx, { id: "med_NONE000001" })).rejects.toMatchObject({
+    await expect(deleteMedia(ctx, { id: "med_NONE000001" })).rejects.toMatchObject({
       code: "NOT_FOUND",
     })
   })

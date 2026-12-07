@@ -89,7 +89,17 @@ async function harness() {
   }
   const get = (path: string, headers: Record<string, string> = {}) =>
     app.request(`http://${HOST}/api/catalog/${path}`, { headers })
-  return { app, call, get, setStatus, product: product.publicId, platform, prepared }
+  return {
+    app,
+    call,
+    get,
+    setStatus,
+    product: product.publicId,
+    platform,
+    prepared,
+    sqlite,
+    channel,
+  }
 }
 
 describe("shop catalog", () => {
@@ -110,6 +120,37 @@ describe("shop catalog", () => {
     expect(page.json.product).toMatchObject({ product: h.product, name: "Desk Lamp" })
     expect((await h.call("product", { slug: "nope" })).status).toBe(404)
     expect((await h.call("list", { cursor: "garbage" })).status).toBe(400)
+  })
+
+  it("facet values reach the read model only in channels where value and facet are attached", async () => {
+    const h = await harness()
+    const run = (sql: string, ...args: unknown[]) => h.sqlite.write.prepare(sql).run(...args)
+    run("INSERT INTO facets (id, code, created_at, updated_at) VALUES (1, 'color', 0, 0)")
+    run(
+      "INSERT INTO facet_values (id, facet_id, code, created_at, updated_at) VALUES (1, 1, 'red', 0, 0)",
+    )
+    run(
+      `INSERT INTO product_facet_values (product_id, facet_value_id, created_at)
+       VALUES ((SELECT id FROM products WHERE public_id = ?), 1, 0)`,
+      h.product,
+    )
+    const read = async () => {
+      await reindexProduct(h.platform, h.product)
+      const counts = (await h.call("facets", {})).json.items as { facet: string; value: string }[]
+      const page = (await h.call("product", { slug: "desk-lamp" })).json.product
+      return { counts: counts.map((c) => `${c.facet}:${c.value}`), page: page.facets.length }
+    }
+    expect(await read()).toEqual({ counts: [], page: 0 })
+    run(
+      "INSERT INTO facet_value_channels (facet_value_id, channel_id, created_at) VALUES (1, ?, 0)",
+      h.channel.id,
+    )
+    expect(await read()).toEqual({ counts: [], page: 0 })
+    run(
+      "INSERT INTO facet_channels (facet_id, channel_id, created_at) VALUES (1, ?, 0)",
+      h.channel.id,
+    )
+    expect(await read()).toEqual({ counts: ["color:red"], page: 1 })
   })
 
   it("draft and archived products are hidden from list, search and product page", async () => {

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import { type Platform, sqlStatement } from "../../../platform"
+import { inChannel } from "../delete/deleteMedia"
 import { type ImageView, imageView } from "../links/mediaUrl"
 
 export type MediaListItem = {
@@ -15,11 +16,12 @@ export type MediaListItem = {
 export const MEDIA_PAGE_MAX = 100
 
 /**
- * Admin library: ready items not owned by a cart/order, newest first, keyset on the id.
+ * Admin library: ready items of the caller's channel not owned by a cart/order, newest first,
+ * keyset on the id.
  * shortcut: no index on `(owner_kind, id)`; the PK walk filters the rows, add one if libraries grow.
  */
 export async function listMedia(
-  ctx: { platform: Pick<Platform, "batch" | "storage"> },
+  ctx: { platform: Pick<Platform, "batch" | "storage">; channel: { id: number } },
   input: { cursor?: number; limit?: number },
 ): Promise<{ items: MediaListItem[]; nextCursor: number | null }> {
   const limit = Math.min(Math.max(1, input.limit ?? 50), MEDIA_PAGE_MAX)
@@ -27,7 +29,7 @@ export async function listMedia(
   const [rows = []] = await ctx.platform.batch([
     sqlStatement(sql`SELECT "id", "public_id", "bucket", "key", "mime", "bytes", "width", "height",
         "sizes", "created_at" FROM "media"
-      WHERE "status" = 'ready' AND "owner_kind" IS NULL ${after}
+      WHERE "status" = 'ready' AND "owner_kind" IS NULL AND ${inChannel(ctx.channel.id)} ${after}
       ORDER BY "id" DESC LIMIT ${limit + 1}`),
   ])
   const page = rows.slice(0, limit)

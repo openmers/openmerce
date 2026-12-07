@@ -40,6 +40,8 @@ export type SourceFacetValue = {
   code: string
   /** Private facets never reach the read model. */
   private: boolean
+  /** Channels where both the value and its facet are attached (`facet_value_channels` ∩ `facet_channels`). */
+  channelIds: number[]
   facetNames: Names
   names: Names
 }

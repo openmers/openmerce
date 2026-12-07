@@ -30,7 +30,7 @@ export function buildProductView(
   for (const o of source.options) {
     for (const v of o.values) valueCodes.set(v.id, { option: o.code, value: v.code })
   }
-  const facetIds = new Set(publicFacetValueIds(source, variants))
+  const facetIds = new Set(publicFacetValueIds(source, channel.id, variants))
   const range = priceRange(
     source,
     channel.id,

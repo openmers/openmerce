@@ -4,11 +4,13 @@ import {
   check,
   index,
   integer,
+  primaryKey,
   sqliteTable,
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core"
 import { productVariants } from "./catalog-products"
+import { channels } from "./channels"
 import { createdAt, publicId, updatedAt } from "./columns"
 
 // 02-ticaret.md section 13 (`media`) and 11 (`digital_assets`), 0007. Delete is a single statement:
@@ -65,5 +67,23 @@ export const digitalAssets = sqliteTable(
   (t) => [
     index("digital_assets_variant_idx").on(t.variantId, t.version),
     index("digital_assets_media_idx").on(t.mediaId),
+  ],
+)
+
+// Roadmap 14.12: media is channel-bound like products; the default channel holds every row.
+export const mediaChannels = sqliteTable(
+  "media_channels",
+  {
+    mediaId: integer("media_id")
+      .notNull()
+      .references(() => media.id),
+    channelId: integer("channel_id")
+      .notNull()
+      .references(() => channels.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ name: "media_channels_pk", columns: [t.mediaId, t.channelId] }),
+    index("media_channels_channel_idx").on(t.channelId, t.mediaId),
   ],
 )

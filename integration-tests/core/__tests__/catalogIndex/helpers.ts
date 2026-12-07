@@ -75,14 +75,26 @@ export async function seedCatalog(conn: Database.Database) {
         NOW,
       )
       facets.set(facet, facetId)
+      run(
+        "INSERT INTO facet_channels (facet_id, channel_id, created_at) SELECT ?, id, ? FROM channels",
+        facetId,
+        NOW,
+      )
     }
-    return run(
+    const valueId = run(
       "INSERT INTO facet_values (facet_id, code, created_at, updated_at) VALUES (?, ?, ?, ?)",
       facetId,
       value,
       NOW,
       NOW,
     )
+    // attached to every channel, like the 0027 backfill
+    run(
+      "INSERT INTO facet_value_channels (facet_value_id, channel_id, created_at) SELECT ?, id, ? FROM channels",
+      valueId,
+      NOW,
+    )
+    return valueId
   }
   const tag = (productPublicId: string, facetValueId: number) =>
     run(

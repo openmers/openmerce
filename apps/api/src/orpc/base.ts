@@ -53,6 +53,8 @@ export type ApiInitialContext = {
   https: boolean
   /** Promotions, shipping, tax, payment methods in memory (cart and checkout). */
   commerce: CommerceConfigSource
+  /** Drops the cached commerce configuration after a promotion write. */
+  invalidateCommerce?: () => void
   /** Signs/verifies the guest cart cookie (`om_c`). */
   cartSigner: CartSigner
   /** Dev/test only: private/localhost webhook URLs are allowed (`OPENMERS_WEBHOOK_ALLOW_PRIVATE`). */

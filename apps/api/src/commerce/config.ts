@@ -28,7 +28,11 @@ export type CommerceConfig = {
   priceLists: PriceListRow[]
 }
 
-export type CommerceConfigSource = { get(now: number): Promise<CommerceConfig> }
+export type CommerceConfigSource = {
+  get(now: number): Promise<CommerceConfig>
+  /** Drops the cached configuration so the next `get` reloads (after an admin promotion write). */
+  invalidate?: () => void
+}
 
 /** Built-in manual handlers; apps and tests add theirs (`handlers` option). */
 export const BUILT_IN_PAYMENT_HANDLERS: Readonly<Record<string, PaymentHandler>> = {
@@ -67,8 +71,8 @@ async function load(
  * Loads promotions, shipping methods, tax tables, payment methods and price lists once and keeps
  * them for `ttlMs`; concurrent requests share one load.
  */
-// shortcut: time-based refresh only (no settings version for these tables yet); switch to a
-// version check like the channel registry once admin writes bump one.
+// shortcut: time-based refresh plus an explicit `invalidate()` after admin promotion writes; switch to
+// a settings-version check like the channel registry if more commerce tables gain admin writes.
 export function createCommerceConfig(opts: {
   platform: Platform
   handlers?: Readonly<Record<string, PaymentHandler>>
@@ -87,6 +91,9 @@ export function createCommerceConfig(opts: {
         })
       }
       return cached.value
+    },
+    invalidate() {
+      cached = undefined
     },
   }
 }

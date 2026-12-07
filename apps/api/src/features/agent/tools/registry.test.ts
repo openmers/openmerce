@@ -49,6 +49,12 @@ describe("agent tool registry", () => {
       "products_variants_create",
       "products_variants_remove",
       "products_variants_update",
+      "promotions_create",
+      "promotions_delete",
+      "promotions_get",
+      "promotions_list",
+      "promotions_set_channels",
+      "promotions_update",
       "stock_levels_adjust",
       "stock_levels_get",
       "stock_locations_create",
@@ -63,7 +69,7 @@ describe("agent tool registry", () => {
       "themes_saveDraftSettings",
       "themes_state",
     ])
-    expect(tools.filter((t) => t.risk === "write")).toHaveLength(18)
+    expect(tools.filter((t) => t.risk === "write")).toHaveLength(20)
     const risky = (risk: string) => tools.filter((t) => t.risk === risk).map((t) => t.name)
     expect({ destructive: risky("destructive"), money: risky("money") }).toEqual({
       destructive: [
@@ -77,6 +83,8 @@ describe("agent tool registry", () => {
         "products_delete",
         "products_deleteMany",
         "products_variants_remove",
+        "promotions_delete",
+        "promotions_set_channels",
         "themes_publishBuild",
         "themes_publishSettings",
         "themes_rollback",

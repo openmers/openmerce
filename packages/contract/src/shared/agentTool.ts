@@ -8,6 +8,8 @@ export type AgentToolMeta = {
   risk: "read" | "write" | "destructive" | "money" | "external"
   /** One line for the model: what the tool does. */
   summary: string
+  /** Tool name override; by default it is the procedure path joined with `_`. */
+  name?: string
 }
 
 const [agentToolMeta, readAgentToolMeta] = defineMeta(

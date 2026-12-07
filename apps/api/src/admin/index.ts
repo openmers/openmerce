@@ -13,6 +13,7 @@ import { paymentsRouter } from "./payments"
 import { priceListsRouter } from "./price-lists"
 import { pricesRouter } from "./prices"
 import { productsRouter } from "./products"
+import { promotionsRouter } from "./promotions"
 import { createSetup } from "./setup/create"
 import { setupTaxCountries } from "./setup/taxCountries"
 import { stockRouter } from "./stock"
@@ -27,6 +28,7 @@ export const adminRouter = {
   channels: channelsRouter,
   invites: invitesRouter,
   products: productsRouter,
+  promotions: promotionsRouter,
   priceLists: priceListsRouter,
   prices: pricesRouter,
   stock: stockRouter,

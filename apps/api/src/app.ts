@@ -156,6 +156,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
       reqHeaders: c.req.raw.headers,
       https: isHttps(c, opts.https),
       commerce,
+      invalidateCommerce: () => commerce.invalidate?.(),
       cartSigner,
       agent: opts.agent,
       webhookAllowPrivate: opts.webhookAllowPrivate,

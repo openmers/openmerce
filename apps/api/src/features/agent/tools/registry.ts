@@ -31,7 +31,7 @@ export function agentTools(admin: object): AgentTool[] {
     if ("~orpc" in node) {
       const meta = getAgentTool(node as Proc)
       if (!meta) return
-      const name = path.join("_")
+      const name = meta.name ?? path.join("_")
       const parameters = toolParameters((node as Proc)["~orpc"].inputSchemas?.at(-1))
       const def: ToolDef = {
         type: "function",

@@ -24,5 +24,11 @@ export function enforceDraft(
     const patch = (args.patch ?? {}) as Json
     if (patch.status === "active") return { error: "DRAFT_ONLY" }
   }
+  // Promotions: a promotion the agent creates starts disabled; enabling one stays a human action.
+  if (name === "promotions_create") return { input: { ...args, enabled: false } }
+  if (name === "promotions_update") {
+    const patch = (args.patch ?? {}) as Json
+    if (patch.enabled === true) return { error: "DRAFT_ONLY" }
+  }
   return { input }
 }

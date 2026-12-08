@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { openMigratedDb } from "../testing/sqlite"
 import { PUBLIC_ID_PREFIXES } from "./public-id-prefixes"
@@ -7,8 +7,9 @@ import { PUBLIC_ID_PREFIXES } from "./public-id-prefixes"
 // verifies the map matches the catalog and that every table with a `public_id` column is in the map.
 // Catalog row: 01-cekirdek-isletme.md "`public_id` prefixes", 02-ticaret.md `channels`.
 
-const doc = (name: string) =>
-  readFileSync(new URL(`../../../../docs/veritabani/${name}`, import.meta.url), "utf8")
+// docs/ is local only (not in git), so the catalog comparison is skipped where it is absent (CI).
+const DOCS = new URL("../../../../docs/veritabani/", import.meta.url)
+const doc = (name: string) => readFileSync(new URL(name, DOCS), "utf8")
 
 /** "`adm_` admin_users, `rol_` roles, ..." → { admin_users: "adm_", ... } */
 function catalogPrefixes(): Record<string, string> {
@@ -38,7 +39,7 @@ function tablesWithPublicId(): string[] {
 }
 
 describe("public_id prefixes", () => {
-  it("prefixes match the catalog", () => {
+  it.skipIf(!existsSync(DOCS))("prefixes match the catalog", () => {
     const catalog = catalogPrefixes()
     for (const [table, prefix] of Object.entries(PUBLIC_ID_PREFIXES)) {
       if (table === "channels") {

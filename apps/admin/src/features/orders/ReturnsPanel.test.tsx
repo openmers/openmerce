@@ -98,6 +98,17 @@ describe("ReturnsPanel", () => {
     })
   })
 
+  it("rejects an approved return", async () => {
+    const api = mockApi({
+      ...handlers("approved"),
+      "admin.returns.reject": () => ({ ok: true }),
+    })
+    renderApp("/orders/ord_1?embedded=1")
+
+    await userEvent.click(await screen.findByRole("button", { name: "Reject" }))
+    await waitFor(() => expect(api.callsTo("admin.returns.reject")).toHaveLength(1))
+  })
+
   it("starts a return with the picked line and options", async () => {
     const api = mockApi({
       ...handlers("approved"),

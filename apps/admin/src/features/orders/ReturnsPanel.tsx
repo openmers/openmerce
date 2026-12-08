@@ -205,16 +205,28 @@ function ReturnItem({
         </div>
       ) : null}
 
-      {canWrite && item.state === "requested" ? (
+      {canWrite && (item.state === "requested" || item.state === "approved") ? (
         <div className="flex gap-2">
-          <Button
-            type="button"
-            size="small"
-            isLoading={action.isPending}
-            onClick={() => action.mutate("approve")}
-          >
-            Approve
-          </Button>
+          {item.state === "requested" ? (
+            <Button
+              type="button"
+              size="small"
+              isLoading={action.isPending}
+              onClick={() => action.mutate("approve")}
+            >
+              Approve
+            </Button>
+          ) : null}
+          {item.state === "approved" && detail.data ? (
+            <Button
+              type="button"
+              size="small"
+              isLoading={action.isPending}
+              onClick={() => action.mutate("receive")}
+            >
+              Receive
+            </Button>
+          ) : null}
           <Button
             type="button"
             size="small"
@@ -223,19 +235,6 @@ function ReturnItem({
             onClick={() => action.mutate("reject")}
           >
             Reject
-          </Button>
-        </div>
-      ) : null}
-
-      {canWrite && item.state === "approved" && detail.data ? (
-        <div>
-          <Button
-            type="button"
-            size="small"
-            isLoading={action.isPending}
-            onClick={() => action.mutate("receive")}
-          >
-            Receive
           </Button>
         </div>
       ) : null}

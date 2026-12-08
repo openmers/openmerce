@@ -185,6 +185,23 @@ describe("iyzico handler", () => {
     ).rejects.toThrow("fetch failed")
   })
 
+  it("uses basketId when payment detail omits conversationId", async () => {
+    const { fetch } = recorder([
+      {
+        status: "success",
+        paymentId: "123",
+        paymentStatus: "SUCCESS",
+        paidPrice: "10.50",
+        currency: "TRY",
+        basketId: "res_1",
+      },
+    ])
+    const handler = createIyzicoPaymentHandler({ fetch })
+
+    const normalized = await method(handler.fetchStatus, "fetchStatus")({ now: 0 }, "123", ARGS)
+    expect(normalized).toMatchObject({ kind: "paid", reservationPublicId: "res_1" })
+  })
+
   it("re-reads the truth from payment detail", async () => {
     const { fetch } = recorder([
       {

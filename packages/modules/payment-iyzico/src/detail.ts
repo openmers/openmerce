@@ -25,6 +25,8 @@ export type PaymentDetail = IyzicoResponse & {
   refundedPrice?: string | number
   currency?: string
   conversationId?: string
+  /** Checkout form returns the merchant order id here; detail may omit conversationId. */
+  basketId?: string
   itemTransactions?: ItemTransaction[]
 }
 
@@ -51,7 +53,7 @@ export function normalizeDetail(detail: PaymentDetail, fallbackReference: string
   const currency = detail.currency ?? "TRY"
   const paymentStatus = detail.paymentStatus ?? ""
   const eventId = `iyzico:${reference}:${paymentStatus || "UNKNOWN"}`
-  const reservationPublicId = detail.conversationId ?? ""
+  const reservationPublicId = detail.conversationId ?? detail.basketId ?? ""
 
   const refunded = refundedMinor(detail, currency)
   if (refunded > 0) {

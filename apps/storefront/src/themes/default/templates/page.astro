@@ -1,0 +1,35 @@
+---
+import type { PageModel } from "../../../lib/present"
+import type { Alternate } from "../../../lib/routes"
+import Layout from "../Layout.astro"
+
+type Props = {
+  page: PageModel
+  lang: string
+  defaultLang: string
+  alternates: Alternate[]
+  languages: string[]
+  canonicalPath: string
+  title: string
+  description: string
+}
+const { page, lang, defaultLang, alternates, languages, canonicalPath, title, description } =
+  Astro.props
+---
+
+<Layout
+  title={title}
+  lang={lang}
+  defaultLang={defaultLang}
+  alternates={alternates}
+  languages={languages}
+  canonicalPath={canonicalPath}
+  description={description}
+  robots={page.robots}
+>
+  <h1 class="mb-6 text-3xl font-semibold text-foreground">{page.title}</h1>
+  <div
+    class="space-y-4 text-base leading-relaxed [&_a]:underline [&_a]:text-foreground [&_blockquote]:border-l [&_blockquote]:border-border [&_blockquote]:pl-4 [&_code]:font-mono [&_code]:text-sm [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-semibold [&_h3]:mt-6 [&_h3]:text-xl [&_h3]:font-semibold [&_hr]:border-border [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-border [&_pre]:p-4 [&_ul]:list-disc [&_ul]:pl-6"
+    set:html={page.html}
+  />
+</Layout>

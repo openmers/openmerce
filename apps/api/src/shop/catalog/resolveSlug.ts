@@ -1,4 +1,4 @@
-import { resolveCollectionSlug, resolveSlug } from "@openmers/core"
+import { resolveCollectionSlug, resolvePageSlug, resolveSlug } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
 import { readOnlyPlatform } from "./readOnlyPlatform"
@@ -7,6 +7,11 @@ import { readOnlyPlatform } from "./readOnlyPlatform"
 export const resolveCatalogSlug = base.shop.catalog.resolveSlug.handler(
   async ({ input, context }) => {
     const ctx = { ...context.ctx, platform: readOnlyPlatform(context.platform) }
+    if (input.kind === "page") {
+      const resolved = await resolvePageSlug(ctx, input.slug)
+      if (!resolved) throw new ORPCError("NOT_FOUND", { message: "page not found" })
+      return { slug: resolved.slug }
+    }
     if ((input.kind ?? "product") === "collection") {
       const resolved = await resolveCollectionSlug(ctx, input.slug)
       if (!resolved) throw new ORPCError("NOT_FOUND", { message: "koleksiyon bulunamadı" })

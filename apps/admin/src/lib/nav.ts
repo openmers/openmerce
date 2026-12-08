@@ -7,6 +7,7 @@ export const navItems: NavItem[] = [
   { to: "/home", label: "Home" },
   { to: "/products", label: "Products", permission: "products:read" },
   { to: "/collections", label: "Collections", permission: "products:read" },
+  { to: "/pages", label: "Pages", permission: "pages:read" },
   { to: "/promotions", label: "Promotions", permission: "promotions:read" },
   { to: "/orders", label: "Orders", permission: "orders:read" },
   { to: "/settings/channels", label: "Channels", permission: "channels:read", group: "Settings" },

@@ -20,6 +20,9 @@ import { Route as AppCollectionsCollectionIdRouteImport } from './routes/_app/co
 import { Route as AppCollectionsNewRouteImport } from './routes/_app/collections/new'
 import { Route as AppOrdersIndexRouteImport } from './routes/_app/orders/index'
 import { Route as AppOrdersOrderIdRouteImport } from './routes/_app/orders/$orderId'
+import { Route as AppPagesIndexRouteImport } from './routes/_app/pages/index'
+import { Route as AppPagesPageIdRouteImport } from './routes/_app/pages/$pageId'
+import { Route as AppPagesNewRouteImport } from './routes/_app/pages/new'
 import { Route as AppProductsIndexRouteImport } from './routes/_app/products/index'
 import { Route as AppProductsProductIdRouteImport } from './routes/_app/products/$productId'
 import { Route as AppProductsNewRouteImport } from './routes/_app/products/new'
@@ -98,6 +101,21 @@ const AppOrdersIndexRoute = AppOrdersIndexRouteImport.update({
 const AppOrdersOrderIdRoute = AppOrdersOrderIdRouteImport.update({
   id: '/orders/$orderId',
   path: '/orders/$orderId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPagesIndexRoute = AppPagesIndexRouteImport.update({
+  id: '/pages/',
+  path: '/pages/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPagesPageIdRoute = AppPagesPageIdRouteImport.update({
+  id: '/pages/$pageId',
+  path: '/pages/$pageId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPagesNewRoute = AppPagesNewRouteImport.update({
+  id: '/pages/new',
+  path: '/pages/new',
   getParentRoute: () => AppRoute,
 } as any)
 const AppProductsIndexRoute = AppProductsIndexRouteImport.update({
@@ -244,6 +262,8 @@ export interface FileRoutesByFullPath {
   '/collections/$collectionId': typeof AppCollectionsCollectionIdRoute
   '/collections/new': typeof AppCollectionsNewRoute
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
+  '/pages/$pageId': typeof AppPagesPageIdRoute
+  '/pages/new': typeof AppPagesNewRoute
   '/products/$productId': typeof AppProductsProductIdRoute
   '/products/new': typeof AppProductsNewRoute
   '/promotions/$promotionId': typeof AppPromotionsPromotionIdRoute
@@ -252,6 +272,7 @@ export interface FileRoutesByFullPath {
   '/s/$sessionId': typeof HostSSessionIdRoute
   '/collections/': typeof AppCollectionsIndexRoute
   '/orders/': typeof AppOrdersIndexRoute
+  '/pages/': typeof AppPagesIndexRoute
   '/products/': typeof AppProductsIndexRoute
   '/promotions/': typeof AppPromotionsIndexRoute
   '/settings/admins/$adminId': typeof AppSettingsAdminsAdminIdRoute
@@ -280,6 +301,8 @@ export interface FileRoutesByTo {
   '/collections/$collectionId': typeof AppCollectionsCollectionIdRoute
   '/collections/new': typeof AppCollectionsNewRoute
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
+  '/pages/$pageId': typeof AppPagesPageIdRoute
+  '/pages/new': typeof AppPagesNewRoute
   '/products/$productId': typeof AppProductsProductIdRoute
   '/products/new': typeof AppProductsNewRoute
   '/promotions/$promotionId': typeof AppPromotionsPromotionIdRoute
@@ -288,6 +311,7 @@ export interface FileRoutesByTo {
   '/s/$sessionId': typeof HostSSessionIdRoute
   '/collections': typeof AppCollectionsIndexRoute
   '/orders': typeof AppOrdersIndexRoute
+  '/pages': typeof AppPagesIndexRoute
   '/products': typeof AppProductsIndexRoute
   '/promotions': typeof AppPromotionsIndexRoute
   '/settings/admins/$adminId': typeof AppSettingsAdminsAdminIdRoute
@@ -319,6 +343,8 @@ export interface FileRoutesById {
   '/_app/collections/$collectionId': typeof AppCollectionsCollectionIdRoute
   '/_app/collections/new': typeof AppCollectionsNewRoute
   '/_app/orders/$orderId': typeof AppOrdersOrderIdRoute
+  '/_app/pages/$pageId': typeof AppPagesPageIdRoute
+  '/_app/pages/new': typeof AppPagesNewRoute
   '/_app/products/$productId': typeof AppProductsProductIdRoute
   '/_app/products/new': typeof AppProductsNewRoute
   '/_app/promotions/$promotionId': typeof AppPromotionsPromotionIdRoute
@@ -327,6 +353,7 @@ export interface FileRoutesById {
   '/_host/s/$sessionId': typeof HostSSessionIdRoute
   '/_app/collections/': typeof AppCollectionsIndexRoute
   '/_app/orders/': typeof AppOrdersIndexRoute
+  '/_app/pages/': typeof AppPagesIndexRoute
   '/_app/products/': typeof AppProductsIndexRoute
   '/_app/promotions/': typeof AppPromotionsIndexRoute
   '/_app/settings/admins/$adminId': typeof AppSettingsAdminsAdminIdRoute
@@ -357,6 +384,8 @@ export interface FileRouteTypes {
     | '/collections/$collectionId'
     | '/collections/new'
     | '/orders/$orderId'
+    | '/pages/$pageId'
+    | '/pages/new'
     | '/products/$productId'
     | '/products/new'
     | '/promotions/$promotionId'
@@ -365,6 +394,7 @@ export interface FileRouteTypes {
     | '/s/$sessionId'
     | '/collections/'
     | '/orders/'
+    | '/pages/'
     | '/products/'
     | '/promotions/'
     | '/settings/admins/$adminId'
@@ -393,6 +423,8 @@ export interface FileRouteTypes {
     | '/collections/$collectionId'
     | '/collections/new'
     | '/orders/$orderId'
+    | '/pages/$pageId'
+    | '/pages/new'
     | '/products/$productId'
     | '/products/new'
     | '/promotions/$promotionId'
@@ -401,6 +433,7 @@ export interface FileRouteTypes {
     | '/s/$sessionId'
     | '/collections'
     | '/orders'
+    | '/pages'
     | '/products'
     | '/promotions'
     | '/settings/admins/$adminId'
@@ -431,6 +464,8 @@ export interface FileRouteTypes {
     | '/_app/collections/$collectionId'
     | '/_app/collections/new'
     | '/_app/orders/$orderId'
+    | '/_app/pages/$pageId'
+    | '/_app/pages/new'
     | '/_app/products/$productId'
     | '/_app/products/new'
     | '/_app/promotions/$promotionId'
@@ -439,6 +474,7 @@ export interface FileRouteTypes {
     | '/_host/s/$sessionId'
     | '/_app/collections/'
     | '/_app/orders/'
+    | '/_app/pages/'
     | '/_app/products/'
     | '/_app/promotions/'
     | '/_app/settings/admins/$adminId'
@@ -544,6 +580,27 @@ declare module '@tanstack/react-router' {
       path: '/orders/$orderId'
       fullPath: '/orders/$orderId'
       preLoaderRoute: typeof AppOrdersOrderIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pages/': {
+      id: '/_app/pages/'
+      path: '/pages'
+      fullPath: '/pages/'
+      preLoaderRoute: typeof AppPagesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pages/$pageId': {
+      id: '/_app/pages/$pageId'
+      path: '/pages/$pageId'
+      fullPath: '/pages/$pageId'
+      preLoaderRoute: typeof AppPagesPageIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pages/new': {
+      id: '/_app/pages/new'
+      path: '/pages/new'
+      fullPath: '/pages/new'
+      preLoaderRoute: typeof AppPagesNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/products/': {
@@ -729,6 +786,8 @@ interface AppRouteChildren {
   AppCollectionsCollectionIdRoute: typeof AppCollectionsCollectionIdRoute
   AppCollectionsNewRoute: typeof AppCollectionsNewRoute
   AppOrdersOrderIdRoute: typeof AppOrdersOrderIdRoute
+  AppPagesPageIdRoute: typeof AppPagesPageIdRoute
+  AppPagesNewRoute: typeof AppPagesNewRoute
   AppProductsProductIdRoute: typeof AppProductsProductIdRoute
   AppProductsNewRoute: typeof AppProductsNewRoute
   AppPromotionsPromotionIdRoute: typeof AppPromotionsPromotionIdRoute
@@ -736,6 +795,7 @@ interface AppRouteChildren {
   AppSettingsTaxRoute: typeof AppSettingsTaxRoute
   AppCollectionsIndexRoute: typeof AppCollectionsIndexRoute
   AppOrdersIndexRoute: typeof AppOrdersIndexRoute
+  AppPagesIndexRoute: typeof AppPagesIndexRoute
   AppProductsIndexRoute: typeof AppProductsIndexRoute
   AppPromotionsIndexRoute: typeof AppPromotionsIndexRoute
   AppSettingsAdminsAdminIdRoute: typeof AppSettingsAdminsAdminIdRoute
@@ -762,6 +822,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppCollectionsCollectionIdRoute: AppCollectionsCollectionIdRoute,
   AppCollectionsNewRoute: AppCollectionsNewRoute,
   AppOrdersOrderIdRoute: AppOrdersOrderIdRoute,
+  AppPagesPageIdRoute: AppPagesPageIdRoute,
+  AppPagesNewRoute: AppPagesNewRoute,
   AppProductsProductIdRoute: AppProductsProductIdRoute,
   AppProductsNewRoute: AppProductsNewRoute,
   AppPromotionsPromotionIdRoute: AppPromotionsPromotionIdRoute,
@@ -769,6 +831,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsTaxRoute: AppSettingsTaxRoute,
   AppCollectionsIndexRoute: AppCollectionsIndexRoute,
   AppOrdersIndexRoute: AppOrdersIndexRoute,
+  AppPagesIndexRoute: AppPagesIndexRoute,
   AppProductsIndexRoute: AppProductsIndexRoute,
   AppPromotionsIndexRoute: AppPromotionsIndexRoute,
   AppSettingsAdminsAdminIdRoute: AppSettingsAdminsAdminIdRoute,

@@ -2,6 +2,7 @@ import { getChannelInfo } from "./channelInfo"
 import { getCatalogCollection } from "./collection"
 import { listCatalogFacets } from "./facets"
 import { listCatalog } from "./list"
+import { getCatalogPage } from "./page"
 import { getCatalogProduct } from "./product"
 import { getCatalogRedirect } from "./redirect"
 import { resolveCatalogSlug } from "./resolveSlug"
@@ -15,6 +16,7 @@ export const catalogRouter = {
   search: searchCatalog,
   product: getCatalogProduct,
   collection: getCatalogCollection,
+  page: getCatalogPage,
   resolveSlug: resolveCatalogSlug,
   redirect: getCatalogRedirect,
 }

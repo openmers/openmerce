@@ -1,4 +1,12 @@
-import { CATALOG_LISTINGS, categoryTag, priceListTag, productTag, REDIRECTS, SHELL } from "./tags"
+import {
+  CATALOG_LISTINGS,
+  categoryTag,
+  PAGES,
+  priceListTag,
+  productTag,
+  REDIRECTS,
+  SHELL,
+} from "./tags"
 
 /** Values the handler knows about the response; a missing value simply produces no tag. */
 export type CacheTagParams = {
@@ -63,6 +71,7 @@ const PUBLIC_ROUTES: Readonly<Record<string, CachePolicy>> = {
   "/catalog/product": { maxAge: 60, sMaxAge: 300, tags: catalogTags },
   "/catalog/collection": { maxAge: 60, sMaxAge: 300, tags: listingTags },
   "/catalog/resolve-slug": { maxAge: 60, sMaxAge: 300, tags: listingTags },
+  "/catalog/page": { maxAge: 60, sMaxAge: 300, tags: () => [PAGES] },
   "/catalog/redirect": { maxAge: 60, sMaxAge: 300, tags: () => [REDIRECTS] },
 }
 

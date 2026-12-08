@@ -33,6 +33,17 @@ export const shopCatalogPage = z.object({
 
 const shopCollectionLink = z.object({ name: z.string(), slug: z.string() })
 
+export const shopPage = z.object({
+  publicId: z.string(),
+  title: z.string(),
+  bodyMd: z.string(),
+  seoTitle: z.string().nullable(),
+  seoDescription: z.string().nullable(),
+  robots: z.string().nullable(),
+  slug: z.string(),
+  alternates: z.array(z.object({ lang: z.string(), slug: z.string() })),
+})
+
 export const shopCollection = z.object({
   publicId: z.string(),
   name: z.string(),
@@ -97,13 +108,18 @@ export const shopCatalog = {
     .meta(openapi({ method: "GET", path: "/catalog/collection" }))
     .input(z.object({ slug: z.string().min(1).max(200) }))
     .output(shopCollection),
-  /** An old slug of a published product/collection: the current slug (for a 301) or 404. */
+  /** The ready content page model; only a published page is served, unknown slug 404. */
+  page: oc
+    .meta(openapi({ method: "GET", path: "/catalog/page" }))
+    .input(z.object({ slug: z.string().min(1).max(200) }))
+    .output(shopPage),
+  /** An old slug of a published product/collection/page: the current slug (for a 301) or 404. */
   resolveSlug: oc
     .meta(openapi({ method: "GET", path: "/catalog/resolve-slug" }))
     .input(
       z.object({
         slug: z.string().min(1).max(200),
-        kind: z.enum(["product", "collection"]).default("product"),
+        kind: z.enum(["product", "collection", "page"]).default("product"),
       }),
     )
     .output(z.object({ slug: z.string() })),

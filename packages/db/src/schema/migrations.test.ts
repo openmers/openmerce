@@ -45,6 +45,7 @@ describe("migrations", () => {
       "0027_media-facet-channels.sql",
       "0028_slug-history.sql",
       "0029_manual-redirects.sql",
+      "0030_pages.sql",
     ])
   })
 
@@ -68,6 +69,7 @@ describe("migrations", () => {
         "0027_media-facet-channels.sql",
         "0028_slug-history.sql",
         "0029_manual-redirects.sql",
+        "0030_pages.sql",
       ])
       const pairs = (table: string) =>
         old.prepare(`SELECT channel_id FROM ${table} ORDER BY channel_id`).pluck().all()

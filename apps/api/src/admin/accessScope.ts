@@ -16,6 +16,8 @@ import {
   facetValues,
   media,
   mediaChannels,
+  pageChannels,
+  pages,
   paymentMethodChannels,
   paymentMethods,
   productChannels,
@@ -96,6 +98,12 @@ const RECORD_CHANNELS = {
       .from(collectionChannels)
       .innerJoin(collections, eq(collections.id, collectionChannels.collectionId))
       .where(eq(collections.publicId, key)),
+  pages: (db: Db, key: string) =>
+    db
+      .select({ channelId: pageChannels.channelId })
+      .from(pageChannels)
+      .innerJoin(pages, eq(pages.id, pageChannels.pageId))
+      .where(eq(pages.publicId, key)),
   facets: (db: Db, key: string) =>
     db
       .select({ channelId: facetChannels.channelId })
@@ -160,6 +168,7 @@ const IMPLICIT_DEFAULT_LINK = new Set<keyof typeof RECORD_CHANNELS>([
   "facets",
   "facetValues",
   "collections",
+  "pages",
 ])
 
 async function withoutDefault(

@@ -31,6 +31,7 @@ export {
   shopCatalogPage,
   shopCollection,
   shopImage,
+  shopPage,
 } from "./catalog"
 export { shopCheckout } from "./checkout"
 export { shopHealth, shopHealthOutput } from "./health"

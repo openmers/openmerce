@@ -1,5 +1,6 @@
 import { z } from "zod"
 import type { ShopClient } from "./api"
+import { renderMarkdown } from "./markdown"
 import { buildPath } from "./routes"
 
 type Card = Awaited<ReturnType<ShopClient["catalog"]["list"]>>["items"][number]
@@ -151,5 +152,28 @@ export function toCollection(
     parent: collection.parent ? link(collection.parent) : null,
     children: collection.children.map(link),
     hreflang: collection.alternates,
+  }
+}
+
+type Page = Awaited<ReturnType<ShopClient["catalog"]["page"]>>
+
+export type PageModel = {
+  title: string
+  html: string
+  seoTitle: string | null
+  seoDescription: string | null
+  robots: string | null
+  hreflang: { lang: string; slug: string }[]
+}
+
+/** `shop.catalog.page` → content page model; the Markdown body is rendered to sanitized HTML. */
+export function toPage(page: Page): PageModel {
+  return {
+    title: page.title,
+    html: renderMarkdown(page.bodyMd),
+    seoTitle: page.seoTitle,
+    seoDescription: page.seoDescription,
+    robots: page.robots,
+    hreflang: page.alternates,
   }
 }

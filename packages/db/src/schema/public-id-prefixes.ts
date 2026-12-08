@@ -36,7 +36,7 @@ export const PUBLIC_ID_PREFIXES = {
   customer_groups: "cgr_",
   customer_exports: "cex_",
   media: "med_",
-  pages: "pag_",
+  pages: "pg_",
   posts: "pst_",
   redirects: "rdr_",
   documents: "doc_",

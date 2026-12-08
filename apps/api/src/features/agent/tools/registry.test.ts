@@ -51,6 +51,12 @@ describe("agent tool registry", () => {
       "orders_transition",
       "outbox_listDead",
       "outbox_requeue",
+      "pages_create",
+      "pages_delete",
+      "pages_get",
+      "pages_list",
+      "pages_set_channels",
+      "pages_update",
       "payment_methods_create",
       "payment_methods_delete",
       "payment_methods_get",
@@ -110,7 +116,7 @@ describe("agent tool registry", () => {
       "themes_saveDraftSettings",
       "themes_state",
     ])
-    expect(tools.filter((t) => t.risk === "write")).toHaveLength(34)
+    expect(tools.filter((t) => t.risk === "write")).toHaveLength(36)
     const risky = (risk: string) => tools.filter((t) => t.risk === risk).map((t) => t.name)
     expect({ destructive: risky("destructive"), money: risky("money") }).toEqual({
       destructive: [
@@ -127,6 +133,8 @@ describe("agent tool registry", () => {
         "facets_values_set_channels",
         "media_delete",
         "outbox_requeue",
+        "pages_delete",
+        "pages_set_channels",
         "payment_methods_delete",
         "payment_methods_set_channels",
         "priceLists_delete",

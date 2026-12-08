@@ -4,18 +4,21 @@ import { createShopApi, getChannelInfo } from "../lib/api"
 import {
   type CardModel,
   type CollectionModel,
+  type PageModel,
   type ProductModel,
   toCard,
   toCollection,
+  toPage,
   toProduct,
 } from "../lib/present"
 import { type Alternate, buildPath, parsePath } from "../lib/routes"
 import NotFound from "../themes/default/templates/404.astro"
 import Collection from "../themes/default/templates/collection.astro"
 import Index from "../themes/default/templates/index.astro"
+import Page from "../themes/default/templates/page.astro"
 import Product from "../themes/default/templates/product.astro"
 
-type View = "home" | "product" | "collection" | "missing"
+type View = "home" | "product" | "collection" | "page" | "missing"
 
 const info = await getChannelInfo()
 const parsed = parsePath(Astro.url.pathname, {
@@ -29,6 +32,7 @@ let view: View = "missing"
 let cards: CardModel[] = []
 let product: ProductModel | null = null
 let collection: CollectionModel | null = null
+let content: PageModel | null = null
 let nextPagePath: string | undefined
 let title = "Store"
 let description = "Store"
@@ -121,6 +125,39 @@ if (parsed && !("redirect" in parsed)) {
         )
       }
     }
+  } else if (parsed.section === "pages" && parsed.slug) {
+    const data = await api.catalog.page({ slug: parsed.slug }).then(
+      (res) => res,
+      (error: unknown) => {
+        if (error instanceof ORPCError && error.code === "NOT_FOUND") return null
+        throw error
+      },
+    )
+    if (data) {
+      const model = toPage(data)
+      content = model
+      title = model.seoTitle?.trim() || model.title
+      description = model.seoDescription?.trim() || model.title
+      alternates = model.hreflang.map((h) => ({
+        lang: h.lang,
+        path: buildPath({ lang: h.lang, section: "pages", slug: h.slug }, info.defaultLang),
+      }))
+      if (!alternates.some((a) => sameLang(a.lang, lang))) {
+        alternates.push({ lang, path: canonicalPath })
+      }
+      view = "page"
+    } else {
+      // A renamed page keeps its old URL alive with a permanent redirect to the current slug.
+      const resolved = await api.catalog
+        .resolveSlug({ slug: parsed.slug, kind: "page" })
+        .catch(() => null)
+      if (resolved && resolved.slug !== parsed.slug) {
+        return Astro.redirect(
+          buildPath({ lang, section: "pages", slug: resolved.slug }, info.defaultLang),
+          301,
+        )
+      }
+    }
   }
 }
 
@@ -152,6 +189,17 @@ if (view === "missing") {
   ) : view === "product" && product && parsed && !("redirect" in parsed) ? (
     <Product
       product={product}
+      lang={parsed.lang}
+      defaultLang={info.defaultLang}
+      alternates={alternates}
+      languages={info.langs}
+      canonicalPath={canonicalPath ?? "/"}
+      title={title}
+      description={description}
+    />
+  ) : view === "page" && content && parsed && !("redirect" in parsed) ? (
+    <Page
+      page={content}
       lang={parsed.lang}
       defaultLang={info.defaultLang}
       alternates={alternates}

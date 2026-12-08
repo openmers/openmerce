@@ -12,6 +12,7 @@ import { getMe } from "./me/get"
 import { mediaRouter } from "./media"
 import { ordersRouter } from "./orders"
 import { outboxRouter } from "./outbox"
+import { pagesRouter } from "./pages"
 import { paymentMethodsRouter } from "./payment-methods"
 import { paymentsRouter } from "./payments"
 import { priceListsRouter } from "./price-lists"
@@ -39,6 +40,7 @@ export const adminRouter = {
   products: productsRouter,
   facets: facetsRouter,
   collections: collectionsRouter,
+  pages: pagesRouter,
   promotions: promotionsRouter,
   redirects: redirectsRouter,
   shippingMethods: shippingMethodsRouter,

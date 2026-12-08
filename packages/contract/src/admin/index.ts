@@ -16,6 +16,7 @@ import { adminInvites } from "./invites"
 import { adminMedia } from "./media"
 import { adminOrders, adminPayments } from "./orders"
 import { adminOutbox } from "./outbox"
+import { adminPages } from "./pages"
 import { adminPaymentMethods } from "./paymentMethods"
 import { adminPriceLists, adminPrices } from "./pricing"
 import { adminProducts } from "./products"
@@ -39,6 +40,7 @@ export const admin = {
   products: adminProducts,
   facets: adminFacets,
   collections: adminCollections,
+  pages: adminPages,
   promotions: adminPromotions,
   redirects: adminRedirects,
   shippingMethods: adminShippingMethods,
@@ -154,6 +156,7 @@ export {
   adminOutboxListDead,
   adminOutboxRequeue,
 } from "./outbox"
+export * from "./pages"
 export {
   adminPaymentMethods,
   adminPaymentMethodsCreate,
@@ -205,13 +208,7 @@ export {
   promotionSetChannelsInputSchema,
   promotionUpdateInputSchema,
 } from "./promotions"
-export {
-  adminRedirects,
-  adminRedirectsCreate,
-  adminRedirectsDelete,
-  adminRedirectsImport,
-  adminRedirectsList,
-} from "./redirects"
+export * from "./redirects"
 export {
   adminShippingMethods,
   adminShippingMethodsCreate,

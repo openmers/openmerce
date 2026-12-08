@@ -43,6 +43,19 @@ describe("parsePath", () => {
     })
   })
 
+  it("parses a localized page section and decodes the slug", () => {
+    expect(parsePath("/sayfalar/hakkinda", trDefault)).toEqual({
+      lang: "tr",
+      section: "pages",
+      slug: "hakkinda",
+    })
+    expect(parsePath("/en/pages/about%20us", trDefault)).toEqual({
+      lang: "en",
+      section: "pages",
+      slug: "about us",
+    })
+  })
+
   it("redirects a wrong-language section name to the localized path", () => {
     expect(parsePath("/en/urunler/x", trDefault)).toEqual({
       redirect: "/en/products/x",
@@ -95,6 +108,19 @@ describe("buildPath", () => {
     expect(buildPath({ lang: "en", section: "products", slug: "red shirt" }, "tr")).toBe(
       "/en/products/red%20shirt",
     )
+  })
+
+  it("builds and round-trips a page path", () => {
+    expect(buildPath({ lang: "tr", section: "pages", slug: "hakkinda" }, "tr")).toBe(
+      "/sayfalar/hakkinda",
+    )
+    const path = buildPath({ lang: "en", section: "pages", slug: "about us" }, "tr")
+    expect(path).toBe("/en/pages/about%20us")
+    expect(parsePath(path, trDefault)).toEqual({
+      lang: "en",
+      section: "pages",
+      slug: "about us",
+    })
   })
 
   it("round-trips through parsePath", () => {

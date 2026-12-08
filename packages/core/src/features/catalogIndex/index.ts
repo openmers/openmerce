@@ -31,6 +31,13 @@ export {
   listFiltered,
   listFilteredQuery,
 } from "./queries/listFiltered"
+export {
+  getShopPage,
+  resolvePageSlug,
+  resolvePageSlugQuery,
+  type ShopPage,
+  type ShopPageAlternate,
+} from "./queries/page"
 export { resolveSlug, resolveSlugQuery } from "./queries/resolveSlug"
 export { type SearchInput, search, searchQuery } from "./queries/search"
 export {

@@ -1,1 +1,5 @@
-export {}
+export { maskRecipient } from "./log/maskRecipient"
+export type { EmailMessage, EmailProvider, EmailSendResult } from "./ports/email"
+export type { SmsMessage, SmsProvider, SmsSendResult } from "./ports/sms"
+export type { TemplateErrorCode, TemplateMode } from "./template/engine"
+export { renderTemplate, TemplateError } from "./template/engine"

@@ -12,6 +12,7 @@ import { ORPCError } from "@orpc/server"
 import { type ApiContext, base } from "../../orpc/base"
 import { adminScope } from "../accessScope"
 import { adminCtx } from "../commerceCtx"
+import { returnsSettingsRouter } from "./settings"
 
 function summary({ publicId, orderPublicId, ...rest }: ReturnSummary) {
   return { id: publicId, orderId: orderPublicId, ...rest }
@@ -95,4 +96,11 @@ const receive = base.admin.returns.receive.handler(async ({ input, context }) =>
 })
 
 /** Admin returns router: same shape as `contract.admin.returns`. */
-export const returnsRouter = { list, get, approve, reject, receive }
+export const returnsRouter = {
+  settings: returnsSettingsRouter,
+  list,
+  get,
+  approve,
+  reject,
+  receive,
+}

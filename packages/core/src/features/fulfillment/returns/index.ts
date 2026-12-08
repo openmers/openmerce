@@ -19,6 +19,20 @@ export {
   type ReturnLineInput,
   requestReturn,
 } from "./requestReturn"
+export {
+  type LoadedReturnSettings,
+  loadReturnSettings,
+  RETURN_AUTO_APPROVE_KEY,
+  RETURN_CUSTOMER_CAN_REQUEST_KEY,
+  RETURN_DESCRIPTION_KEY,
+  RETURN_MAX_DAYS_KEY,
+  RETURN_SETTINGS_DEFAULTS,
+  type ReturnSettings,
+  type ReturnSettingsPatch,
+  resolveReturnSettings,
+  returnSettingsPatchSchema,
+  updateReturnSettings,
+} from "./settings"
 export { canReturnTransition, RETURN_TRANSITIONS } from "./transitions"
 export {
   type NoticeChannel,

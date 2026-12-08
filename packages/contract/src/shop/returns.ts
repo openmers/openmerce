@@ -31,6 +31,13 @@ export const returnViewSchema = returnSummarySchema.extend({
 
 const orderId = z.string().min(1).max(64)
 
+/** Storefront-safe subset of the channel return settings; admin-only flags are never exposed. */
+export const shopReturnSettingsSchema = z.object({
+  maxDays: z.number().int(),
+  description: z.string(),
+  customerCanRequest: z.boolean(),
+})
+
 export const shopReturns = {
   request: oc
     .input(
@@ -47,4 +54,6 @@ export const shopReturns = {
     )
     .output(z.object({ id: z.string() })),
   list: oc.input(z.object({ orderId })).output(z.object({ items: z.array(returnSummarySchema) })),
+  /** Window, policy text and whether the customer may open a return. */
+  settings: oc.output(shopReturnSettingsSchema),
 }

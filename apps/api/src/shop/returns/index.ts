@@ -4,6 +4,7 @@ import {
   type ReturnCtx,
   type ReturnSummary,
   requestReturn,
+  resolveReturnSettings,
 } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
@@ -61,5 +62,14 @@ const list = base.shop.returns.list.handler(async ({ input, context }) => {
   return { items: page.items.map(summary) }
 })
 
+/** Storefront-safe return settings; admin-only flags stay out. */
+const settings = base.shop.returns.settings.handler(async ({ context }) => {
+  const { maxDays, description, customerCanRequest } = await resolveReturnSettings(
+    context.platform.db,
+    context.ctx.channel.id,
+  )
+  return { maxDays, description, customerCanRequest }
+})
+
 /** Shop returns router: same shape as `contract.shop.returns`. */
-export const returnsRouter = { request, list }
+export const returnsRouter = { request, list, settings }

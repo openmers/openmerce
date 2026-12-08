@@ -183,4 +183,29 @@ describe("shop returns", () => {
     }
     expect(h.one<string>("SELECT state FROM returns")).toBe("requested")
   })
+
+  it("exposes the storefront-safe return settings read-only", async () => {
+    const h = await commerceHarness(closers)
+    const a = await signedIn(h, "a@example.com")
+    const defaults = await a.call("shop/returns/settings")
+    expect(defaults.status).toBe(200)
+    expect(defaults.json).toEqual({
+      maxDays: 14,
+      description: "",
+      customerCanRequest: true,
+    })
+
+    const adm = await admin(h)
+    await adm.call("admin/returns/settings/update", {
+      maxDays: 21,
+      description: "21 days to return",
+      customerCanRequest: false,
+      autoApprove: true,
+    })
+    expect((await a.call("shop/returns/settings")).json).toEqual({
+      maxDays: 21,
+      description: "21 days to return",
+      customerCanRequest: false,
+    })
+  })
 })

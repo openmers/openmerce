@@ -9,6 +9,28 @@ import { returnStateSchema, returnSummarySchema, returnViewSchema } from "../sho
 const id = z.string().min(1).max(64)
 const ok = z.literal(true)
 
+/** Per-channel return settings with their defaults; one object keeps the shape flat for clients. */
+export const returnSettingsSchema = z.object({
+  maxDays: z.number().int().min(1).max(365),
+  description: z.string().max(4000),
+  customerCanRequest: z.boolean(),
+  autoApprove: z.boolean(),
+})
+
+export const adminReturnsSettingsGet = adminProcedure("settings:read")
+  .meta(agentTool({ risk: "read", summary: "Read the current channel's return settings." }))
+  .output(returnSettingsSchema)
+
+export const adminReturnsSettingsUpdate = adminProcedure("settings:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Update the current channel's return window, text and request policy.",
+    }),
+  )
+  .input(returnSettingsSchema.partial())
+  .output(returnSettingsSchema)
+
 export const adminReturnsList = adminProcedure("orders:read")
   .meta(
     agentTool({ risk: "read", summary: "List returns, newest first; filter by order and state." }),
@@ -48,6 +70,7 @@ export const adminReturnsReceive = adminProcedure("orders:write")
   .output(z.object({ ok }))
 
 export const adminReturns = {
+  settings: { get: adminReturnsSettingsGet, update: adminReturnsSettingsUpdate },
   list: adminReturnsList,
   get: adminReturnsGet,
   approve: adminReturnsApprove,

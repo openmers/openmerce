@@ -8,13 +8,19 @@ export type ReturnKind = "withdrawal" | "other"
 
 export type NoticeChannel = "form" | "email" | "written"
 
-export type ReturnErrorCode = "INVALID_INPUT" | "NOT_FOUND" | "CONFLICT" | "WINDOW_CLOSED"
+export type ReturnErrorCode =
+  | "INVALID_INPUT"
+  | "NOT_FOUND"
+  | "CONFLICT"
+  | "WINDOW_CLOSED"
+  | "CUSTOMER_RETURNS_DISABLED"
 
 const RETURN_STATUS = {
   INVALID_INPUT: 400,
   NOT_FOUND: 404,
   CONFLICT: 409,
   WINDOW_CLOSED: 409,
+  CUSTOMER_RETURNS_DISABLED: 403,
 } as const satisfies Record<ReturnErrorCode, number>
 registerDomainStatus(RETURN_STATUS)
 

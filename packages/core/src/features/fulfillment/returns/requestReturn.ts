@@ -1,14 +1,15 @@
 import { returns } from "@openmers/db"
 import { sql } from "drizzle-orm"
-import { resolvePolicy } from "../../../config/legal-policy"
 import { affected, guardedInsertStatement, sqlStatement } from "../../../platform"
 import { auditStatement } from "../../audit"
 import { auditActorOf } from "../../customers/account/auditActor"
 import { newPublicId } from "../../ids"
 import { enqueueStatement } from "../../outbox"
+import { approveReturn } from "./approveReturn"
 import { parseStoredLines } from "./loadReturn"
+import { loadReturnSettings } from "./settings"
 import { type NoticeChannel, type ReturnCtx, ReturnError, type ReturnKind } from "./types"
-import { computeWindow, type WithdrawalLineFacts } from "./withdrawal/computeWindow"
+import { assertReturnWindow } from "./window"
 
 export type ReturnLineInput = { orderLinePublicId: string; quantity: number }
 
@@ -46,6 +47,10 @@ export async function requestReturn(
   ctx: ReturnCtx,
   input: RequestReturnInput,
 ): Promise<RequestReturnResult> {
+  const { settings, maxDaysConfigured } = await loadReturnSettings(ctx.platform.db, ctx.channelId)
+  if (input.customerId !== undefined && !settings.customerCanRequest) {
+    throw new ReturnError("CUSTOMER_RETURNS_DISABLED", "customer return requests are disabled")
+  }
   const customerFilter =
     input.customerId === undefined ? sql`` : sql` AND "customer_id" = ${input.customerId}`
   const [orderRows = [], lineRows = [], returnRows = []] = await ctx.platform.batch([
@@ -95,9 +100,14 @@ export async function requestReturn(
       throw new ReturnError("INVALID_INPUT", "quantity exceeds the delivered amount")
     }
   }
-  if (input.kind === "withdrawal") {
-    await assertWithdrawal(ctx, order.delivered_at, requested, byId)
-  }
+  await assertReturnWindow(ctx, {
+    kind: input.kind,
+    deliveredAt: order.delivered_at,
+    requested,
+    lines: [...byId.values()],
+    settings,
+    maxDaysConfigured,
+  })
 
   const publicId = newPublicId("ret_")
   const orderId = Number(order.id)
@@ -154,6 +164,7 @@ export async function requestReturn(
   ]
   const result = await ctx.platform.atomic(stmts)
   if (!affected(result, 0)) throw new ReturnError("CONFLICT", "order state changed")
+  if (settings.autoApprove) await approveReturn(ctx, { returnPublicId: publicId })
   return { publicId }
 }
 
@@ -171,35 +182,4 @@ function aggregate(input: ReturnLineInput[], byPublic: Map<string, LineRow>): Ma
   }
   if (sums.size === 0) throw new ReturnError("INVALID_INPUT", "no lines")
   return sums
-}
-
-/** Withdrawal: window open and every requested line selectable under the resolved policy. */
-async function assertWithdrawal(
-  ctx: ReturnCtx,
-  deliveredAt: unknown,
-  requested: Map<number, number>,
-  byId: Map<number, LineRow>,
-): Promise<void> {
-  const policy = await resolvePolicy(ctx.platform.db, ctx.channelId)
-  const facts: WithdrawalLineFacts[] = [...byId.values()].map((row) => ({
-    orderLineId: Number(row.id),
-    quantity: Number(row.quantity),
-    withdrawalExempt:
-      row.exempt_kind !== null && row.exempt_kind !== undefined && String(row.exempt_kind) !== "",
-    customized: Number(row.customizes_goods) === 1,
-    digitalEntitlementUsed: Number(row.digital_used) > 0,
-  }))
-  const window = computeWindow({
-    policy,
-    deliveredAt: deliveredAt == null ? null : Number(deliveredAt),
-    now: ctx.now,
-    lines: facts,
-  })
-  if (!window.open) throw new ReturnError("WINDOW_CLOSED", "withdrawal window is closed")
-  const selectable = new Set(window.selectableLines.map((line) => line.orderLineId))
-  for (const orderLineId of requested.keys()) {
-    if (!selectable.has(orderLineId)) {
-      throw new ReturnError("INVALID_INPUT", "line is not eligible for withdrawal")
-    }
-  }
 }

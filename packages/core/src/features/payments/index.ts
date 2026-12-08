@@ -60,6 +60,7 @@ export {
   type UnknownRefund,
   type UnknownRefundResult,
 } from "./refunds/resolveUnknownRefund"
+export { createReturnRefundHandler } from "./refunds/returnRefund"
 export { type SyncRefundInput, syncRefund } from "./refunds/syncRefund"
 export {
   PAYMENT_CHECKERS,

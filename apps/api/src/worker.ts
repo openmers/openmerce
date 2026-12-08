@@ -2,6 +2,7 @@ import {
   catalogIndexHandlers,
   createChannelRegistry,
   createDeliverWebhook,
+  createReturnRefundHandler,
   defineHandlers,
   getSettingsVersion,
   type JobHandlers,
@@ -50,6 +51,9 @@ type CachesLike = { default?: EdgeCacheStorage }
 
 const JOB_HANDLERS: JobHandlers = defineHandlers({
   ...catalogIndexHandlers,
+  "return.refund_requested": createReturnRefundHandler(
+    async ({ platform, now }) => (await createCommerceConfig({ platform }).get(now)).payments,
+  ),
   // No `allowPrivate` on the Worker: the delivery guard always checks resolved addresses.
   webhook: createDeliverWebhook({ resolve: createDohResolver() }),
 })

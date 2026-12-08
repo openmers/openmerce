@@ -5,6 +5,7 @@ import {
   catalogIndexHandlers,
   createChannelRegistry,
   createDeliverWebhook,
+  createReturnRefundHandler,
   defineHandlers,
   getSettingsVersion,
   loadChannels,
@@ -46,6 +47,9 @@ const poller = createPoller({
   payments: async (now) => (await commerce.get(now)).payments,
   handlers: defineHandlers({
     ...catalogIndexHandlers,
+    "return.refund_requested": createReturnRefundHandler(
+      async ({ now }) => (await commerce.get(now)).payments,
+    ),
     webhook: createDeliverWebhook({
       allowPrivate: env.OPENMERS_WEBHOOK_ALLOW_PRIVATE,
       resolve: async (hostname) =>

@@ -1,0 +1,89 @@
+import { z } from "zod"
+import { adminProcedure } from "../shared/adminProcedure"
+import { agentTool } from "../shared/agentTool"
+
+// Admin reports (05-ticaret/16-raporlama.md sections 4 and 6). Every read is scoped to the request
+// channel; the input never carries a channel. Money stays integer minor units per currency.
+
+const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const rangeInput = z.object({ from: daySchema, to: daySchema })
+
+const totalsSchema = z.object({
+  orderCount: z.number().int(),
+  gross: z.number().int(),
+  discount: z.number().int(),
+  net: z.number().int(),
+  tax: z.number().int(),
+  shipping: z.number().int(),
+  refundedAmount: z.number().int(),
+  refundCount: z.number().int(),
+})
+
+const overviewSchema = z.object({
+  from: daySchema,
+  to: daySchema,
+  currencies: z.array(
+    z.object({
+      currency: z.string(),
+      current: totalsSchema,
+      previous: totalsSchema,
+      days: z.array(
+        z.object({
+          day: daySchema,
+          orderCount: z.number().int(),
+          gross: z.number().int(),
+          refundedAmount: z.number().int(),
+        }),
+      ),
+    }),
+  ),
+})
+
+const topProductsSchema = z.object({
+  from: daySchema,
+  to: daySchema,
+  currencies: z.array(
+    z.object({
+      currency: z.string(),
+      items: z.array(
+        z.object({
+          variantPublicId: z.string().nullable(),
+          productName: z.string(),
+          variantName: z.string(),
+          sku: z.string().nullable(),
+          quantity: z.number().int(),
+          netAmount: z.number().int(),
+          refundedQuantity: z.number().int(),
+        }),
+      ),
+    }),
+  ),
+})
+
+export const adminReportsOverview = adminProcedure("reports:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary: "Read daily sales totals and the previous equal-length period, per currency.",
+    }),
+  )
+  .input(rangeInput)
+  .output(overviewSchema)
+
+export const adminReportsTopProducts = adminProcedure("reports:read")
+  .meta(
+    agentTool({ risk: "read", summary: "List top-selling variants by net amount, per currency." }),
+  )
+  .input(rangeInput.extend({ limit: z.number().int().min(1).max(50).default(10) }))
+  .output(topProductsSchema)
+
+export const adminReportsRebuild = adminProcedure("settings:write")
+  .meta(agentTool({ risk: "write", summary: "Rebuild every report summary row for this channel." }))
+  .input(z.object({}))
+  .output(z.literal(true))
+
+export const adminReports = {
+  overview: adminReportsOverview,
+  topProducts: adminReportsTopProducts,
+  rebuild: adminReportsRebuild,
+}

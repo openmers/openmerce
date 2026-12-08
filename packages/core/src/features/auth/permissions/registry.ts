@@ -51,6 +51,7 @@ export const CORE_PERMISSIONS = [
   "agent:use",
   "themes:read",
   "themes:write",
+  "reports:read",
 ] as const
 
 export type CorePermission = (typeof CORE_PERMISSIONS)[number]

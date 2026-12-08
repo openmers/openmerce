@@ -26,13 +26,12 @@ import { adminPriceLists, adminPrices } from "./pricing"
 import { adminProducts } from "./products"
 import { adminPromotions } from "./promotions"
 import { adminRedirects } from "./redirects"
+import { adminReports } from "./reports"
 import { adminReturns } from "./returns"
 import { adminShippingMethods } from "./shippingMethods"
 import { adminStock } from "./stock"
 import { adminTax } from "./tax"
 import { adminThemes } from "./themes"
-// Admin API contract: every endpoint starts with `adminProcedure(access)` (permission meta is required).
-// Setup procedures live under `setup.` (`setupGate` checks this prefix).
 export const admin = {
   setup: { create: adminSetupCreate, taxCountries: adminSetupTaxCountries },
   auth: { login: adminAuthLogin, logout: adminAuthLogout, acceptInvite: adminAuthAcceptInvite },
@@ -50,6 +49,7 @@ export const admin = {
   postTags: adminPostTags,
   promotions: adminPromotions,
   redirects: adminRedirects,
+  reports: adminReports,
   returns: adminReturns,
   shippingMethods: adminShippingMethods,
   priceLists: adminPriceLists,

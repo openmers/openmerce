@@ -96,9 +96,20 @@ const tr = {
     "{{#if trackingUrl}}Gönderinizi takip edin: {{ trackingUrl }}\n{{/if}}",
 }
 
+/** Data used by admin previews and test sends; satisfies `orderShippedDataSchema`. */
+export const orderShippedSample: OrderShippedData = {
+  number: "ORD-1001",
+  customerName: "Ada Lovelace",
+  lines: [{ name: "Sample item", quantity: 1 }],
+  carrier: "Sample Carrier",
+  trackingNumber: "TRACK-1001",
+  trackingUrl: "https://example.com/track/1001",
+}
+
 export const orderShippedType = {
   code: "order_shipped",
   channels: ["email"] as const,
   dataSchema: orderShippedDataSchema,
   defaultTemplates: { en, tr },
+  sample: orderShippedSample,
 } satisfies NotificationTypeDefinition

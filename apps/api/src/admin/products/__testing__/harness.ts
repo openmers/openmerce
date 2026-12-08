@@ -1,4 +1,9 @@
-import { createChannelRegistry, createDefaultChannel, loadChannels } from "@openmers/core"
+import {
+  createChannelRegistry,
+  createDefaultChannel,
+  type EmailProvider,
+  loadChannels,
+} from "@openmers/core"
 import { openTestDb } from "@openmers/test-utils"
 import { afterEach, expect } from "vitest"
 import { createApp } from "../../../app"
@@ -15,8 +20,10 @@ afterEach(() => {
   for (const close of closers.splice(0)) close()
 })
 
+export type HarnessOptions = { notify?: { email?: EmailProvider; from?: string } }
+
 /** Same pattern as `admin.test.ts`: real SQLite + migrations + default channel. */
-export async function harness() {
+export async function harness(options: HarnessOptions = {}) {
   const file = openTestDb({ file: true })
   const sqlite = openNodeSqlite(file.path)
   const platform = createNodePlatform({ sqlite, now: () => NOW, kek: "test-kek" })
@@ -29,7 +36,13 @@ export async function harness() {
     load: () => loadChannels(platform),
     version: async () => 1,
   })
-  const app = createApp({ platform, channels, now: () => NOW, authSecret: SECRET })
+  const app = createApp({
+    platform,
+    channels,
+    now: () => NOW,
+    authSecret: SECRET,
+    notify: options.notify,
+  })
   const call = (path: string, input?: unknown, cookie?: string) =>
     app.request(`http://${HOST}/rpc/admin/${path}`, {
       method: "POST",

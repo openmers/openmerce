@@ -43,9 +43,16 @@ const tr = {
     "Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.\n",
 }
 
+/** Data used by admin previews and test sends; satisfies `passwordResetDataSchema`. */
+export const passwordResetSample: PasswordResetData = {
+  email: "ada@example.com",
+  url: "https://example.com/reset/sample",
+}
+
 export const passwordResetType = {
   code: "password_reset",
   channels: ["email"] as const,
   dataSchema: passwordResetDataSchema,
   defaultTemplates: { en, tr },
+  sample: passwordResetSample,
 } satisfies NotificationTypeDefinition

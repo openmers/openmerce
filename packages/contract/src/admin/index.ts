@@ -15,6 +15,7 @@ import { adminFacets } from "./facets"
 import { adminFulfillments } from "./fulfillments"
 import { adminInvites } from "./invites"
 import { adminMedia } from "./media"
+import { adminNotifications } from "./notifications"
 import { adminOrders, adminPayments } from "./orders"
 import { adminOutbox } from "./outbox"
 import { adminPages } from "./pages"
@@ -30,7 +31,6 @@ import { adminShippingMethods } from "./shippingMethods"
 import { adminStock } from "./stock"
 import { adminTax } from "./tax"
 import { adminThemes } from "./themes"
-
 // Admin API contract: every endpoint starts with `adminProcedure(access)` (permission meta is required).
 // Setup procedures live under `setup.` (`setupGate` checks this prefix).
 export const admin = {
@@ -62,10 +62,10 @@ export const admin = {
   paymentMethods: adminPaymentMethods,
   outbox: adminOutbox,
   media: adminMedia,
+  notifications: adminNotifications,
   agent: adminAgent,
   apps: adminApps,
 }
-
 export {
   adminAdmins,
   adminRoles,
@@ -148,6 +148,7 @@ export {
   adminMediaItem,
   adminMediaList,
 } from "./media"
+export * from "./notifications"
 export {
   adminOrders,
   adminOrdersCancel,

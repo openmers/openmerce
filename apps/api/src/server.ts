@@ -84,6 +84,7 @@ const app = createApp({
   publicUrl: env.OPENMERS_PUBLIC_URL,
   localStorage: local,
   agent: agentRuntimeFromEnv(env),
+  notify: notifyEmail,
   webhookAllowPrivate: env.OPENMERS_WEBHOOK_ALLOW_PRIVATE,
 })
 const sites = createStaticSites({

@@ -2,6 +2,7 @@ import {
   CHANNEL_HEADER,
   type ChannelRegistry,
   type ChannelSnapshot,
+  type EmailProvider,
   LANG_HEADER,
   type PaymentHandler,
   type Platform,
@@ -50,6 +51,8 @@ export type AppOptions = SecureOptions & {
   localStorage?: LocalStorage
   /** Admin agent LLM runtime (`agentRuntimeFromEnv`); omitted = agent off. */
   agent?: AgentRuntime
+  /** Notification e-mail provider; omitted = test sends report `skipped_no_provider`. */
+  notify?: { email?: EmailProvider; from?: string }
   /** Dev/test only: allow localhost/private webhook URLs (`OPENMERS_WEBHOOK_ALLOW_PRIVATE=1`). */
   webhookAllowPrivate?: boolean
   /** Edge HTTP cache + `ctx.waitUntil`; omitted on Node/self-host, where the reverse proxy caches. */
@@ -166,6 +169,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
       invalidateCommerce: () => commerce.invalidate?.(),
       cartSigner,
       agent: opts.agent,
+      notify: opts.notify,
       webhookAllowPrivate: opts.webhookAllowPrivate,
       cacheParams: { products: [] },
     }

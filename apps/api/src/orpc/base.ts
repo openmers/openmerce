@@ -7,6 +7,7 @@ import {
   type Ctx,
   type CustomerActor,
   domainStatus,
+  type EmailProvider,
   type Platform,
 } from "@openmers/core"
 import { implement, ORPCError } from "@orpc/server"
@@ -63,6 +64,8 @@ export type ApiInitialContext = {
   webhookAllowPrivate?: boolean
   /** LLM runtime of the admin agent; absent = not configured. */
   agent?: AgentRuntime
+  /** Notification e-mail provider; absent = test sends report `skipped_no_provider`. */
+  notify?: { email?: EmailProvider; from?: string }
   /** Cacheable handlers append the public ids they returned so `cacheHeaders` can tag the response. */
   cacheParams: CacheParams
 } & ResponseHeadersHandlerPluginContext

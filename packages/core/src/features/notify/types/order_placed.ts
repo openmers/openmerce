@@ -87,9 +87,21 @@ const tr = {
     "\nAra toplam: {{ subtotal }}\nKargo: {{ shipping }}\nToplam: {{ total }}\n",
 }
 
+/** Data used by admin previews and test sends; satisfies `orderPlacedDataSchema`. */
+export const orderPlacedSample: OrderPlacedData = {
+  number: "ORD-1001",
+  customerName: "Ada Lovelace",
+  currency: "USD",
+  subtotal: "$40.00",
+  shipping: "$5.00",
+  total: "$45.00",
+  lines: [{ name: "Sample item", quantity: 1, total: "$40.00" }],
+}
+
 export const orderPlacedType = {
   code: "order_placed",
   channels: ["email"] as const,
   dataSchema: orderPlacedDataSchema,
   defaultTemplates: { en, tr },
+  sample: orderPlacedSample,
 } satisfies NotificationTypeDefinition

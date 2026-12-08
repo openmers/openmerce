@@ -23,6 +23,8 @@ export type NotificationTypeDefinition = {
   channels: readonly NotificationChannel[]
   dataSchema: ZodTypeAny
   defaultTemplates: Record<NotificationLang, NotificationTemplateSet>
+  /** Valid data for this type; admin previews/test sends and the default templates render with it. */
+  sample: unknown
 }
 
 export const NOTIFICATION_TYPES = {

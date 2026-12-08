@@ -54,9 +54,18 @@ const tr = {
     "{{ number }} numaralı siparişiniz için {{ amount }} iade ettik.\n",
 }
 
+/** Data used by admin previews and test sends; satisfies `refundSettledDataSchema`. */
+export const refundSettledSample: RefundSettledData = {
+  number: "ORD-1001",
+  customerName: "Ada Lovelace",
+  currency: "USD",
+  amount: "$45.00",
+}
+
 export const refundSettledType = {
   code: "refund_settled",
   channels: ["email"] as const,
   dataSchema: refundSettledDataSchema,
   defaultTemplates: { en, tr },
+  sample: refundSettledSample,
 } satisfies NotificationTypeDefinition

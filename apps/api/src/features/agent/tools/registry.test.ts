@@ -50,6 +50,13 @@ describe("agent tool registry", () => {
       "media_create",
       "media_delete",
       "media_list",
+      "notifications_list",
+      "notifications_preview",
+      "notifications_settings_update",
+      "notifications_templates_get",
+      "notifications_templates_reset",
+      "notifications_templates_save",
+      "notifications_testSend",
       "orders_cancel",
       "orders_get",
       "orders_list",
@@ -142,7 +149,7 @@ describe("agent tool registry", () => {
       "themes_saveDraftSettings",
       "themes_state",
     ])
-    expect(tools.filter((t) => t.risk === "write")).toHaveLength(50)
+    expect(tools.filter((t) => t.risk === "write")).toHaveLength(53)
     const risky = (risk: string) => tools.filter((t) => t.risk === risk).map((t) => t.name)
     expect({ destructive: risky("destructive"), money: risky("money") }).toEqual({
       destructive: [

@@ -67,7 +67,8 @@ export function StartReturnDialog({
         .map((line) => ({
           orderLineId: line.id,
           quantity: Math.min(Math.max(1, qty[line.id] ?? 1), line.quantity),
-          restockable: restock[line.id] ?? false,
+          // Left untouched, the server decides (custom or digital goods never restock).
+          restockable: restock[line.id],
         }))
       return api.admin.returns.create({
         orderId,
@@ -137,7 +138,7 @@ export function StartReturnDialog({
                     <div className="flex items-center gap-2 pb-2">
                       <Switch
                         aria-label={`Restock ${line.name}`}
-                        checked={restock[line.id] ?? false}
+                        checked={restock[line.id] ?? true}
                         onCheckedChange={(checked) =>
                           setRestock((current) => ({ ...current, [line.id]: checked }))
                         }

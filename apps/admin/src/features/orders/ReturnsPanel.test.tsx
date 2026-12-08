@@ -117,7 +117,7 @@ describe("ReturnsPanel", () => {
     await waitFor(() => expect(api.callsTo("admin.returns.create")).toHaveLength(1))
     expect(api.callsTo("admin.returns.create")[0]?.input).toMatchObject({
       orderId: "ord_1",
-      lines: [{ orderLineId: "line_1", quantity: 1, restockable: true }],
+      lines: [{ orderLineId: "line_1", quantity: 1, restockable: false }],
       kind: "withdrawal",
       reason: "Does not fit",
       autoApprove: true,

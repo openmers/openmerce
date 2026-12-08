@@ -4,6 +4,7 @@ import { notificationTemplates } from "@openmers/db"
 import { and, eq } from "drizzle-orm"
 import type { Db } from "../../../platform"
 import { renderTemplate, TemplateError } from "../template/engine"
+import { layoutForChannel } from "../template/layout"
 import {
   defaultTemplates,
   type NotificationLang,
@@ -135,5 +136,6 @@ export async function renderPreview(
   const subject = input.subject ?? effective.subject
   const html = input.html ?? effective.html
   const definition = requireType(input.type)
-  return renderPair(definition, input.lang, subject, html)
+  const rendered = renderPair(definition, input.lang, subject, html)
+  return { ...rendered, html: await layoutForChannel(db, input.channelId, rendered.html) }
 }

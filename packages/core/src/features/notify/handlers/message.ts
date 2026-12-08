@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm"
 import type { Platform } from "../../../platform"
 import { PASSWORD_RESET_EMAIL_EVENT } from "../../auth"
 import { renderTemplate } from "../template/engine"
+import { layoutForChannel } from "../template/layout"
 import {
   buildPasswordResetData,
   defaultTemplates,
@@ -128,10 +129,11 @@ export async function renderMessage(
     subject: stored?.subject
       ? renderTemplate(stored.subject, input.data, "text")
       : renderTemplate(fallback.subject, input.data, "text"),
-    html:
-      stored && stored.body.length > 0
-        ? renderTemplate(stored.body, input.data, "html")
-        : renderTemplate(fallback.html, input.data, "html"),
+    html: await layoutForChannel(
+      p.db,
+      input.salesChannelId,
+      renderTemplate(stored?.body || fallback.html, input.data, "html"),
+    ),
     text: renderTemplate(fallback.text, input.data, "text"),
   }
 }

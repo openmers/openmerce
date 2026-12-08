@@ -168,10 +168,9 @@ describe("admin notifications", () => {
       cookie,
     )
     expect(res.status).toBe(200)
-    expect(await body<{ subject: string; html: string }>(res)).toEqual({
-      subject: "Hi Ada Lovelace",
-      html: "<p>$45.00</p>",
-    })
+    const preview = await body<{ subject: string; html: string }>(res)
+    expect(preview.subject).toBe("Hi Ada Lovelace")
+    expect(preview.html).toContain("<p>$45.00</p>")
     const list = await body<ListBody>(await h.call("notifications/list", {}, cookie))
     expect(list.items.some((row) => row.templateStored)).toBe(false)
   })

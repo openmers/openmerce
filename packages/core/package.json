@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@openmers/db": "workspace:*",
+    "@openmers/tokens": "workspace:*",
     "drizzle-orm": "0.45.4",
     "slugify": "1.6.6",
     "zod": "4.6.7"

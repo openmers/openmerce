@@ -31,6 +31,21 @@ export const shopCatalogPage = z.object({
   nextCursor: z.string().nullable(),
 })
 
+const shopCollectionLink = z.object({ name: z.string(), slug: z.string() })
+
+export const shopCollection = z.object({
+  publicId: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  seoTitle: z.string().nullable(),
+  seoDescription: z.string().nullable(),
+  robots: z.string().nullable(),
+  slug: z.string(),
+  parent: shopCollectionLink.nullable(),
+  children: z.array(shopCollectionLink),
+  alternates: z.array(z.object({ lang: z.string(), slug: z.string() })),
+})
+
 const cursor = z.string().max(512).optional()
 const limit = z.number().int().min(1).max(100).optional()
 const filters = {
@@ -77,10 +92,20 @@ export const shopCatalog = {
     .meta(openapi({ method: "GET", path: "/catalog/product" }))
     .input(z.object({ slug: z.string().min(1).max(200) }))
     .output(z.object({ product: z.record(z.string(), z.unknown()) })),
-  /** An old slug of a published product: the current slug (for a 301) or 404. */
+  /** The ready collection page model; unknown slug 404. */
+  collection: oc
+    .meta(openapi({ method: "GET", path: "/catalog/collection" }))
+    .input(z.object({ slug: z.string().min(1).max(200) }))
+    .output(shopCollection),
+  /** An old slug of a published product/collection: the current slug (for a 301) or 404. */
   resolveSlug: oc
     .meta(openapi({ method: "GET", path: "/catalog/resolve-slug" }))
-    .input(z.object({ slug: z.string().min(1).max(200) }))
+    .input(
+      z.object({
+        slug: z.string().min(1).max(200),
+        kind: z.enum(["product", "collection"]).default("product"),
+      }),
+    )
     .output(z.object({ slug: z.string() })),
   /** A manual/imported redirect for this storefront path: `{ to, status }` or 404. */
   redirect: oc

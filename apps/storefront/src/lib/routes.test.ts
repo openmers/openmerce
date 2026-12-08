@@ -30,12 +30,31 @@ describe("parsePath", () => {
     })
   })
 
+  it("parses a localized collection section and decodes the slug", () => {
+    expect(parsePath("/koleksiyonlar/yaz", trDefault)).toEqual({
+      lang: "tr",
+      section: "collections",
+      slug: "yaz",
+    })
+    expect(parsePath("/en/collections/summer%20sale", trDefault)).toEqual({
+      lang: "en",
+      section: "collections",
+      slug: "summer sale",
+    })
+  })
+
   it("redirects a wrong-language section name to the localized path", () => {
     expect(parsePath("/en/urunler/x", trDefault)).toEqual({
       redirect: "/en/products/x",
     })
     expect(parsePath("/products/x", trDefault)).toEqual({
       redirect: "/urunler/x",
+    })
+    expect(parsePath("/en/koleksiyonlar/x", trDefault)).toEqual({
+      redirect: "/en/collections/x",
+    })
+    expect(parsePath("/collections/x", trDefault)).toEqual({
+      redirect: "/koleksiyonlar/x",
     })
   })
 
@@ -81,5 +100,18 @@ describe("buildPath", () => {
   it("round-trips through parsePath", () => {
     const path = buildPath({ lang: "en", section: "products", slug: "çay 猫" }, "tr")
     expect(parsePath(path, trDefault)).toEqual({ lang: "en", section: "products", slug: "çay 猫" })
+  })
+
+  it("builds and round-trips a collection path", () => {
+    expect(buildPath({ lang: "tr", section: "collections", slug: "yaz" }, "tr")).toBe(
+      "/koleksiyonlar/yaz",
+    )
+    const path = buildPath({ lang: "en", section: "collections", slug: "summer sale" }, "tr")
+    expect(path).toBe("/en/collections/summer%20sale")
+    expect(parsePath(path, trDefault)).toEqual({
+      lang: "en",
+      section: "collections",
+      slug: "summer sale",
+    })
   })
 })

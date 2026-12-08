@@ -61,7 +61,8 @@ const PUBLIC_ROUTES: Readonly<Record<string, CachePolicy>> = {
   "/catalog/facets": { maxAge: 120, sMaxAge: 600, tags: listingTags },
   "/catalog/search": { maxAge: 30, sMaxAge: 60, tags: listingTags },
   "/catalog/product": { maxAge: 60, sMaxAge: 300, tags: catalogTags },
-  "/catalog/resolve-slug": { maxAge: 60, sMaxAge: 300, tags: catalogTags },
+  "/catalog/collection": { maxAge: 60, sMaxAge: 300, tags: listingTags },
+  "/catalog/resolve-slug": { maxAge: 60, sMaxAge: 300, tags: listingTags },
   "/catalog/redirect": { maxAge: 60, sMaxAge: 300, tags: () => [REDIRECTS] },
 }
 

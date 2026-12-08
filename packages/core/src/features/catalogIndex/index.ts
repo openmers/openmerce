@@ -13,6 +13,14 @@ export {
   startFullReindex,
 } from "./jobs/fullReindex"
 export { PRODUCT_VIEW_MAX_BYTES, reindexProduct } from "./jobs/reindexProduct"
+export {
+  getShopCollection,
+  resolveCollectionSlug,
+  resolveCollectionSlugQuery,
+  type ShopCollection,
+  type ShopCollectionAlternate,
+  type ShopCollectionLink,
+} from "./queries/collection"
 export { type FacetCount, facetCounts, facetCountsQuery } from "./queries/facetCounts"
 export { type FilterInput, MAX_FILTERS, type MatchFilter } from "./queries/filters"
 export { getProductView, getProductViewQuery } from "./queries/getProductView"

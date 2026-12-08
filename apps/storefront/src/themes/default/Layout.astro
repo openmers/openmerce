@@ -9,6 +9,8 @@ type Props = {
   description?: string | null
   canonicalPath?: string
   alternates?: Alternate[]
+  /** Optional `<meta name="robots">` content (e.g. a collection's visibility setting). */
+  robots?: string | null
   /** Every channel language, for the switcher (a language without a page links home). */
   languages?: string[]
 }
@@ -19,6 +21,7 @@ const {
   description,
   canonicalPath,
   alternates = [],
+  robots,
   languages = [],
 } = Astro.props
 
@@ -42,6 +45,7 @@ const others = languages
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
+    {robots && <meta name="robots" content={robots} />}
     {canonical && <link rel="canonical" href={canonical} />}
     {
       alternates.map((alternate) => (

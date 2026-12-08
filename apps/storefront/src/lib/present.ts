@@ -117,3 +117,39 @@ export function toProduct(data: Record<string, unknown>): ProductModel {
     }),
   }
 }
+
+type Collection = Awaited<ReturnType<ShopClient["catalog"]["collection"]>>
+
+export type CollectionLinkModel = { name: string; href: string }
+export type CollectionModel = {
+  title: string
+  description: string | null
+  seoTitle: string | null
+  seoDescription: string | null
+  robots: string | null
+  parent: CollectionLinkModel | null
+  children: CollectionLinkModel[]
+  hreflang: { lang: string; slug: string }[]
+}
+
+/** `shop.catalog.collection` → collection page model with language-aware collection links. */
+export function toCollection(
+  collection: Collection,
+  lang: string,
+  defaultLang: string,
+): CollectionModel {
+  const link = (entry: { name: string; slug: string }): CollectionLinkModel => ({
+    name: entry.name,
+    href: buildPath({ lang, section: "collections", slug: entry.slug }, defaultLang),
+  })
+  return {
+    title: collection.name,
+    description: collection.description,
+    seoTitle: collection.seoTitle,
+    seoDescription: collection.seoDescription,
+    robots: collection.robots,
+    parent: collection.parent ? link(collection.parent) : null,
+    children: collection.children.map(link),
+    hreflang: collection.alternates,
+  }
+}

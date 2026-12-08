@@ -25,7 +25,13 @@ export {
   shopAddressOutput,
 } from "./account"
 export { shopCart, shopCartView } from "./cart"
-export { shopCatalog, shopCatalogCard, shopCatalogPage, shopImage } from "./catalog"
+export {
+  shopCatalog,
+  shopCatalogCard,
+  shopCatalogPage,
+  shopCollection,
+  shopImage,
+} from "./catalog"
 export { shopCheckout } from "./checkout"
 export { shopHealth, shopHealthOutput } from "./health"
 export {

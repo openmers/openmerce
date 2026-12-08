@@ -1,13 +1,21 @@
 ---
 import { ORPCError } from "@orpc/client"
 import { createShopApi, getChannelInfo } from "../lib/api"
-import { type CardModel, type ProductModel, toCard, toProduct } from "../lib/present"
+import {
+  type CardModel,
+  type CollectionModel,
+  type ProductModel,
+  toCard,
+  toCollection,
+  toProduct,
+} from "../lib/present"
 import { type Alternate, buildPath, parsePath } from "../lib/routes"
 import NotFound from "../themes/default/templates/404.astro"
+import Collection from "../themes/default/templates/collection.astro"
 import Index from "../themes/default/templates/index.astro"
 import Product from "../themes/default/templates/product.astro"
 
-type View = "home" | "product" | "missing"
+type View = "home" | "product" | "collection" | "missing"
 
 const info = await getChannelInfo()
 const parsed = parsePath(Astro.url.pathname, {
@@ -20,6 +28,8 @@ if (parsed && "redirect" in parsed) return Astro.redirect(parsed.redirect, 301)
 let view: View = "missing"
 let cards: CardModel[] = []
 let product: ProductModel | null = null
+let collection: CollectionModel | null = null
+let nextPagePath: string | undefined
 let title = "Store"
 let description = "Store"
 let alternates: Alternate[] = []
@@ -70,6 +80,47 @@ if (parsed && !("redirect" in parsed)) {
         )
       }
     }
+  } else if (parsed.section === "collections" && parsed.slug) {
+    const data = await api.catalog.collection({ slug: parsed.slug }).then(
+      (res) => res,
+      (error: unknown) => {
+        if (error instanceof ORPCError && error.code === "NOT_FOUND") return null
+        throw error
+      },
+    )
+    if (data) {
+      const model = toCollection(data, lang, info.defaultLang)
+      const page = Astro.url.searchParams.get("page") ?? undefined
+      const list = await api.catalog.list({ collection: data.publicId, cursor: page, limit: 24 })
+      collection = model
+      cards = list.items.map((card) => toCard(card, lang, info.defaultLang))
+      title = model.seoTitle?.trim() || model.title
+      description = model.seoDescription?.trim() || model.description || model.title
+      alternates = model.hreflang.map((h) => ({
+        lang: h.lang,
+        path: buildPath({ lang: h.lang, section: "collections", slug: h.slug }, info.defaultLang),
+      }))
+      if (!alternates.some((a) => sameLang(a.lang, lang))) {
+        alternates.push({ lang, path: canonicalPath })
+      }
+      const basePath = canonicalPath
+      if (page) canonicalPath = `${basePath}?page=${encodeURIComponent(page)}`
+      if (list.nextCursor) {
+        nextPagePath = `${basePath}?page=${encodeURIComponent(list.nextCursor)}`
+      }
+      view = "collection"
+    } else {
+      // A renamed collection keeps its old URL alive with a permanent redirect to the current slug.
+      const resolved = await api.catalog
+        .resolveSlug({ slug: parsed.slug, kind: "collection" })
+        .catch(() => null)
+      if (resolved && resolved.slug !== parsed.slug) {
+        return Astro.redirect(
+          buildPath({ lang, section: "collections", slug: resolved.slug }, info.defaultLang),
+          301,
+        )
+      }
+    }
   }
 }
 
@@ -108,6 +159,19 @@ if (view === "missing") {
       canonicalPath={canonicalPath ?? "/"}
       title={title}
       description={description}
+    />
+  ) : view === "collection" && collection && parsed && !("redirect" in parsed) ? (
+    <Collection
+      collection={collection}
+      cards={cards}
+      lang={parsed.lang}
+      defaultLang={info.defaultLang}
+      alternates={alternates}
+      languages={info.langs}
+      canonicalPath={canonicalPath ?? "/"}
+      title={title}
+      description={description}
+      nextPagePath={nextPagePath}
     />
   ) : (
     <NotFound />

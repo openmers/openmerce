@@ -27,6 +27,18 @@ const CHECKOUT_DETAIL_PATH = "/payment/iyzipos/checkoutform/auth/ecom/detail"
 const DETAIL_PATH = "/payment/detail"
 const POSTAUTH_PATH = "/payment/postauth"
 const REFUND_PATH = "/payment/refund"
+const FORM_CONTENT_TYPE = "application/x-www-form-urlencoded"
+
+/**
+ * The checkout form posts `application/x-www-form-urlencoded` `token=...` to `callbackUrl`.
+ * Pure: the route uses the token only as a reference and re-reads the truth with `fetchStatus`.
+ */
+function browserReturn(request: WebhookRequest): string | null {
+  const type = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase()
+  if (type !== FORM_CONTENT_TYPE) return null
+  const token = new URLSearchParams(request.body).get("token")
+  return token !== null && token !== "" ? token : null
+}
 
 /** The port target only carries the amount, so buyer/address/basket come from args or defaults. */
 function checkoutPayload(args: IyzicoArgs, target: CheckoutTarget): Record<string, unknown> {
@@ -196,6 +208,7 @@ export function createIyzicoPaymentHandler(deps: { fetch?: FetchLike } = {}): Pa
   return {
     code: "iyzico",
     kind: "hosted",
+    browserReturn,
     createCheckout,
     verifyWebhook,
     fetchStatus,

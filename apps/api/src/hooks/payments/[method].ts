@@ -1,4 +1,12 @@
-import { CheckoutError, handleWebhook, PaymentError, type Platform } from "@openmers/core"
+import {
+  applyNormalized,
+  CheckoutError,
+  getReservation,
+  handleWebhook,
+  PaymentError,
+  type PaymentMethod,
+  type Platform,
+} from "@openmers/core"
 import type { Context } from "hono"
 import type { ContentfulStatusCode } from "hono/utils/http-status"
 import type { CommerceConfigSource } from "../../commerce/config"
@@ -13,6 +21,9 @@ export type WebhookRouteOptions = {
 }
 
 type Answer = [ContentfulStatusCode, "INVALID_INPUT" | "CONFLICT" | "NOT_FOUND" | "INTERNAL"]
+type Log = (message: string, error: unknown) => void
+
+const RETURN_PATH = "/checkout/return"
 
 /**
  * Expected outcomes → status. Retryable (event before its payment, unknown kind) and an unknown
@@ -35,10 +46,56 @@ function answer(error: unknown): Answer | null {
   return null
 }
 
+/** Relative on purpose: the callback may arrive on another host than the checkout page. */
+function toReturn(c: Context<AppEnv>, reservation?: string): Response {
+  const location = reservation
+    ? `${RETURN_PATH}?reservation=${encodeURIComponent(reservation)}`
+    : RETURN_PATH
+  return c.redirect(location, 303)
+}
+
+/**
+ * The shopper's browser came back from a hosted page (`browserReturn`): the body is untrusted, so
+ * only its provider reference is used. Re-read the truth with `fetchStatus` and settle on the same
+ * path as the webhook and the return page, so racing them yields one order. A reservation created
+ * for a different payment method is never settled here. Order data is not returned; the browser
+ * is redirected to the return page.
+ */
+async function browserReturn(
+  c: Context<AppEnv>,
+  opts: WebhookRouteOptions,
+  method: PaymentMethod,
+  reference: string,
+  now: number,
+  log: Log,
+): Promise<Response> {
+  if (!method.handler.fetchStatus) return toReturn(c)
+  try {
+    const truth = await method.handler.fetchStatus({ now }, reference, method.args)
+    if (truth.kind === "refundSync" || truth.reservationPublicId === "") return toReturn(c)
+    const rsv = await getReservation(opts.platform, truth.reservationPublicId)
+    // A reservation created for another method is not ours to settle on this provider.
+    if (!rsv || rsv.paymentMethodId !== method.id) {
+      log(`payment browser return ${method.code} ignored`, new Error("unknown reservation"))
+      return toReturn(c)
+    }
+    await applyNormalized({ platform: opts.platform, now }, method, {
+      ...truth,
+      eventId: `return:${truth.reservationPublicId}`,
+    })
+    return toReturn(c, truth.reservationPublicId)
+  } catch (error) {
+    log(`payment browser return ${method.code} failed`, error)
+    return toReturn(c)
+  }
+}
+
 /**
  * `POST /hooks/payments/:method`, the single webhook route (22.9): it never knows the provider;
  * the method's handler verifies and normalizes. CSRF and rate limiting skip `/hooks/` (the
  * signature is the check). An unknown or disabled method is 404; internal errors never leak.
+ * A hosted page's browser return is detected by the handler (`browserReturn`) before the signed
+ * webhook flow, so the two never mix.
  */
 export function paymentWebhook(opts: WebhookRouteOptions) {
   const log = opts.log ?? ((m, e) => console.error(m, e))
@@ -48,11 +105,11 @@ export function paymentWebhook(opts: WebhookRouteOptions) {
     const method = config.payments.byCode(c.req.param("method") ?? "")
     if (!method) return apiError(c, 404, "NOT_FOUND")
     const body = await c.req.text()
+    const headers = c.req.raw.headers
+    const reference = method.handler.browserReturn?.({ body, headers }) ?? null
+    if (reference !== null) return browserReturn(c, opts, method, reference, now, log)
     try {
-      await handleWebhook(
-        { platform: opts.platform, now },
-        { method, request: { body, headers: c.req.raw.headers } },
-      )
+      await handleWebhook({ platform: opts.platform, now }, { method, request: { body, headers } })
       return c.json({ ok: true })
     } catch (error) {
       const known = answer(error)

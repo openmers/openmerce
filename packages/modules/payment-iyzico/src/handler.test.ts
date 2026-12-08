@@ -225,4 +225,22 @@ describe("iyzico handler", () => {
       captured: true,
     })
   })
+
+  it("recognizes the checkout form's browser return by its form token only", () => {
+    const handler = createIyzicoPaymentHandler()
+    const browserReturn = method(handler.browserReturn, "browserReturn")
+    const request = (body: string, contentType: string) => ({
+      body,
+      headers: {
+        get: (name: string) => (name.toLowerCase() === "content-type" ? contentType : null),
+      },
+    })
+
+    expect(browserReturn(request("token=tok_1", "application/x-www-form-urlencoded"))).toBe("tok_1")
+    expect(
+      browserReturn(request("token=tok_2", "application/x-www-form-urlencoded; charset=UTF-8")),
+    ).toBe("tok_2")
+    expect(browserReturn(request("token=", "application/x-www-form-urlencoded"))).toBeNull()
+    expect(browserReturn(request('{"token":"tok_3"}', "application/json"))).toBeNull()
+  })
 })

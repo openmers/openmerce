@@ -82,6 +82,11 @@ export interface PaymentHandler {
     request: WebhookRequest,
     args: HandlerArgs,
   ): Promise<Normalized | null>
+  /**
+   * Pure: returns the provider reference when the request is the shopper's browser coming back
+   * from a hosted page, else `null`. The webhook route then re-reads the truth with `fetchStatus`.
+   */
+  browserReturn?(request: WebhookRequest): string | null
   /** Re-reads the truth from the provider (webhooks are untrusted nudges). */
   fetchStatus?(ctx: HandlerCtx, reference: string, args: HandlerArgs): Promise<Normalized>
   capture?(

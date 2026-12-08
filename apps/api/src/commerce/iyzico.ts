@@ -58,6 +58,7 @@ async function withVaultSecrets(
 export function createIyzicoHandler(platform: Platform, publicUrl?: string): PaymentHandler {
   const base = createIyzicoPaymentHandler()
   const resolve = (args: HandlerArgs) => withVaultSecrets(platform, publicUrl, args)
+  const browserReturn = base.browserReturn
   const fetchStatus = base.fetchStatus
   const capture = base.capture
   const refund = base.refund
@@ -69,6 +70,7 @@ export function createIyzicoHandler(platform: Platform, publicUrl?: string): Pay
     async verifyWebhook(ctx, request, args) {
       return base.verifyWebhook(ctx, request, await resolve(args))
     },
+    ...(browserReturn ? { browserReturn } : {}),
     ...(fetchStatus
       ? {
           async fetchStatus(ctx, reference, args) {

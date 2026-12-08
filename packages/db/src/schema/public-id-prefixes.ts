@@ -37,7 +37,8 @@ export const PUBLIC_ID_PREFIXES = {
   customer_exports: "cex_",
   media: "med_",
   pages: "pg_",
-  posts: "pst_",
+  posts: "post_",
+  post_tags: "ptag_",
   redirects: "rdr_",
   documents: "doc_",
   // catalog 01 (`01-cekirdek-isletme.md` "public_id prefixes")

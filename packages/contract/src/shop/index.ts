@@ -24,6 +24,14 @@ export {
   shopAddressInput,
   shopAddressOutput,
 } from "./account"
+export {
+  shopBlog,
+  shopPost,
+  shopPostListItem,
+  shopPostPage,
+  shopPostTag,
+  shopPostTagDetail,
+} from "./blog"
 export { shopCart, shopCartView } from "./cart"
 export {
   shopCatalog,

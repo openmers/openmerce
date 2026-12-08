@@ -1,6 +1,7 @@
 ---
 import { ORPCError } from "@orpc/client"
 import { createShopApi, getChannelInfo } from "../lib/api"
+import { loadBlog } from "../lib/blogPage"
 import {
   type CardModel,
   type CollectionModel,
@@ -11,14 +12,11 @@ import {
   toPage,
   toProduct,
 } from "../lib/present"
+import type { PostCardModel, PostModel } from "../lib/presentBlog"
 import { type Alternate, buildPath, parsePath } from "../lib/routes"
-import NotFound from "../themes/default/templates/404.astro"
-import Collection from "../themes/default/templates/collection.astro"
-import Index from "../themes/default/templates/index.astro"
-import Page from "../themes/default/templates/page.astro"
-import Product from "../themes/default/templates/product.astro"
+import StoreView from "../themes/default/View.astro"
 
-type View = "home" | "product" | "collection" | "page" | "missing"
+type View = "home" | "product" | "collection" | "page" | "blog" | "post" | "blogTag" | "missing"
 
 const info = await getChannelInfo()
 const parsed = parsePath(Astro.url.pathname, {
@@ -33,6 +31,9 @@ let cards: CardModel[] = []
 let product: ProductModel | null = null
 let collection: CollectionModel | null = null
 let content: PageModel | null = null
+let post: PostModel | null = null
+let postCards: PostCardModel[] = []
+let tagHeading: string | null = null
 let nextPagePath: string | undefined
 let title = "Store"
 let description = "Store"
@@ -42,7 +43,10 @@ let canonicalPath: string | undefined
 if (parsed && !("redirect" in parsed)) {
   const lang = parsed.lang
   const api = createShopApi(lang)
-  canonicalPath = buildPath({ lang, section: parsed.section, slug: parsed.slug }, info.defaultLang)
+  canonicalPath = buildPath(
+    { lang, section: parsed.section, slug: parsed.slug, tag: parsed.tag },
+    info.defaultLang,
+  )
   const sameLang = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
   if (!parsed.section) {
@@ -158,6 +162,26 @@ if (parsed && !("redirect" in parsed)) {
         )
       }
     }
+  } else if (parsed.section === "blog") {
+    const result = await loadBlog(
+      api,
+      { lang, section: "blog", slug: parsed.slug, tag: parsed.tag },
+      info,
+      canonicalPath,
+      Astro.url.searchParams.get("page") ?? undefined,
+    )
+    if (result && "redirect" in result) return Astro.redirect(result.redirect, 301)
+    if (result) {
+      post = result.post ?? null
+      postCards = result.postCards ?? []
+      tagHeading = result.tagHeading ?? null
+      title = result.title
+      description = result.description
+      alternates = result.alternates
+      canonicalPath = result.canonicalPath
+      nextPagePath = result.nextPagePath
+      view = result.view
+    }
   }
 }
 
@@ -174,54 +198,22 @@ if (view === "missing") {
 }
 ---
 
-{
-  view === "home" ? (
-    <Index
-      cards={cards}
-      lang={parsed && !("redirect" in parsed) ? parsed.lang : info.defaultLang}
-      defaultLang={info.defaultLang}
-      alternates={alternates}
-      languages={info.langs}
-      canonicalPath={canonicalPath ?? "/"}
-      title={title}
-      description={description}
-    />
-  ) : view === "product" && product && parsed && !("redirect" in parsed) ? (
-    <Product
-      product={product}
-      lang={parsed.lang}
-      defaultLang={info.defaultLang}
-      alternates={alternates}
-      languages={info.langs}
-      canonicalPath={canonicalPath ?? "/"}
-      title={title}
-      description={description}
-    />
-  ) : view === "page" && content && parsed && !("redirect" in parsed) ? (
-    <Page
-      page={content}
-      lang={parsed.lang}
-      defaultLang={info.defaultLang}
-      alternates={alternates}
-      languages={info.langs}
-      canonicalPath={canonicalPath ?? "/"}
-      title={title}
-      description={description}
-    />
-  ) : view === "collection" && collection && parsed && !("redirect" in parsed) ? (
-    <Collection
-      collection={collection}
-      cards={cards}
-      lang={parsed.lang}
-      defaultLang={info.defaultLang}
-      alternates={alternates}
-      languages={info.langs}
-      canonicalPath={canonicalPath ?? "/"}
-      title={title}
-      description={description}
-      nextPagePath={nextPagePath}
-    />
-  ) : (
-    <NotFound />
-  )
-}
+<StoreView
+  view={view}
+  lang={parsed && !("redirect" in parsed) ? parsed.lang : info.defaultLang}
+  defaultLang={info.defaultLang}
+  cards={cards}
+  product={product}
+  collection={collection}
+  content={content}
+  post={post}
+  postCards={postCards}
+  tagHeading={tagHeading}
+  alternates={alternates}
+  languages={info.langs}
+  canonicalPath={canonicalPath ?? "/"}
+  title={title}
+  description={description}
+  nextPagePath={nextPagePath}
+  origin={Astro.url.origin}
+/>

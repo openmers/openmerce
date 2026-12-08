@@ -56,6 +56,31 @@ describe("parsePath", () => {
     })
   })
 
+  it("parses blog index, post and localized tag listings", () => {
+    expect(parsePath("/blog", trDefault)).toEqual({ lang: "tr", section: "blog" })
+    expect(parsePath("/en/blog", trDefault)).toEqual({ lang: "en", section: "blog" })
+    expect(parsePath("/blog/hello", trDefault)).toEqual({
+      lang: "tr",
+      section: "blog",
+      slug: "hello",
+    })
+    expect(parsePath("/blog/etiket/haber", trDefault)).toEqual({
+      lang: "tr",
+      section: "blog",
+      tag: "haber",
+    })
+    expect(parsePath("/en/blog/tag/news", trDefault)).toEqual({
+      lang: "en",
+      section: "blog",
+      tag: "news",
+    })
+    // A wrong-language tag word redirects to the localized path.
+    expect(parsePath("/blog/tag/news", trDefault)).toEqual({ redirect: "/blog/etiket/news" })
+    expect(parsePath("/en/blog/etiket/news", trDefault)).toEqual({
+      redirect: "/en/blog/tag/news",
+    })
+  })
+
   it("redirects a wrong-language section name to the localized path", () => {
     expect(parsePath("/en/urunler/x", trDefault)).toEqual({
       redirect: "/en/products/x",
@@ -121,6 +146,17 @@ describe("buildPath", () => {
       section: "pages",
       slug: "about us",
     })
+  })
+
+  it("builds blog and localized tag paths", () => {
+    expect(buildPath({ lang: "tr", section: "blog" }, "tr")).toBe("/blog")
+    expect(buildPath({ lang: "en", section: "blog", slug: "hello" }, "tr")).toBe("/en/blog/hello")
+    expect(buildPath({ lang: "tr", section: "blog", tag: "haber" }, "tr")).toBe(
+      "/blog/etiket/haber",
+    )
+    const path = buildPath({ lang: "en", section: "blog", tag: "haber" }, "tr")
+    expect(path).toBe("/en/blog/tag/haber")
+    expect(parsePath(path, trDefault)).toEqual({ lang: "en", section: "blog", tag: "haber" })
   })
 
   it("round-trips through parsePath", () => {

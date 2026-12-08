@@ -3,6 +3,9 @@ import { getCatalogCollection } from "./collection"
 import { listCatalogFacets } from "./facets"
 import { listCatalog } from "./list"
 import { getCatalogPage } from "./page"
+import { getCatalogPost } from "./post"
+import { listCatalogPosts } from "./posts"
+import { getCatalogPostTag } from "./postTag"
 import { getCatalogProduct } from "./product"
 import { getCatalogRedirect } from "./redirect"
 import { resolveCatalogSlug } from "./resolveSlug"
@@ -17,6 +20,9 @@ export const catalogRouter = {
   product: getCatalogProduct,
   collection: getCatalogCollection,
   page: getCatalogPage,
+  post: getCatalogPost,
+  posts: listCatalogPosts,
+  postTag: getCatalogPostTag,
   resolveSlug: resolveCatalogSlug,
   redirect: getCatalogRedirect,
 }

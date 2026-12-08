@@ -1,0 +1,77 @@
+---
+import { articleJsonLd, jsonLdScript } from "../../../lib/jsonld"
+import type { PostModel } from "../../../lib/presentBlog"
+import type { Alternate } from "../../../lib/routes"
+import Layout from "../Layout.astro"
+
+type Props = {
+  post: PostModel
+  canonicalUrl: string
+  lang: string
+  defaultLang: string
+  alternates: Alternate[]
+  languages: string[]
+  canonicalPath: string
+  title: string
+  description: string
+}
+const {
+  post,
+  canonicalUrl,
+  lang,
+  defaultLang,
+  alternates,
+  languages,
+  canonicalPath,
+  title,
+  description,
+} = Astro.props
+
+const date = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+const jsonLd = jsonLdScript(
+  articleJsonLd({
+    headline: post.title,
+    description: post.seoDescription ?? post.excerpt,
+    datePublished: post.publishedAt,
+    dateModified: post.updatedAt,
+    authorName: post.authorName,
+    lang,
+    canonicalUrl,
+  }),
+)
+---
+
+<Layout
+  title={title}
+  lang={lang}
+  defaultLang={defaultLang}
+  alternates={alternates}
+  languages={languages}
+  canonicalPath={canonicalPath}
+  description={description}
+  robots={post.robots}
+>
+  <article>
+    <h1 class="mb-3 text-3xl font-semibold text-foreground">{post.title}</h1>
+    <div class="mb-6 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+      <time datetime={new Date(post.publishedAt).toISOString()}>{date(post.publishedAt)}</time>
+      {post.authorName && <span>{post.authorName}</span>}
+      {post.tags.length > 0 && (
+        <ul class="flex flex-wrap gap-2">
+          {post.tags.map((tag) => (
+            <li>
+              <a href={tag.href} class="rounded-full border border-border px-3 py-0.5">
+                {tag.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+    <div
+      class="space-y-4 text-base leading-relaxed [&_a]:underline [&_a]:text-foreground [&_blockquote]:border-l [&_blockquote]:border-border [&_blockquote]:pl-4 [&_code]:font-mono [&_code]:text-sm [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-semibold [&_h3]:mt-6 [&_h3]:text-xl [&_h3]:font-semibold [&_hr]:border-border [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-border [&_pre]:p-4 [&_ul]:list-disc [&_ul]:pl-6"
+      set:html={post.html}
+    />
+  </article>
+  <script type="application/ld+json" set:html={jsonLd} />
+</Layout>

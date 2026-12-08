@@ -21,6 +21,7 @@ export {
   type SessionCacheOptions,
 } from "./sessionCache"
 export {
+  BLOG,
   CATALOG_LISTINGS,
   categoryTag,
   PAGES,

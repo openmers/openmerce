@@ -15,6 +15,8 @@ import { outboxRouter } from "./outbox"
 import { pagesRouter } from "./pages"
 import { paymentMethodsRouter } from "./payment-methods"
 import { paymentsRouter } from "./payments"
+import { postTagsRouter } from "./post-tags"
+import { postsRouter } from "./posts"
 import { priceListsRouter } from "./price-lists"
 import { pricesRouter } from "./prices"
 import { productsRouter } from "./products"
@@ -41,6 +43,8 @@ export const adminRouter = {
   facets: facetsRouter,
   collections: collectionsRouter,
   pages: pagesRouter,
+  posts: postsRouter,
+  postTags: postTagsRouter,
   promotions: promotionsRouter,
   redirects: redirectsRouter,
   shippingMethods: shippingMethodsRouter,

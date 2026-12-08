@@ -66,6 +66,18 @@ describe("agent tool registry", () => {
       "payments_capture",
       "payments_confirmTransfer",
       "payments_refund",
+      "posts_create",
+      "posts_delete",
+      "posts_get",
+      "posts_list",
+      "posts_set_channels",
+      "posts_set_tags",
+      "posts_update",
+      "postTags_create",
+      "postTags_delete",
+      "postTags_get",
+      "postTags_list",
+      "postTags_update",
       "priceLists_create",
       "priceLists_delete",
       "priceLists_list",
@@ -116,7 +128,7 @@ describe("agent tool registry", () => {
       "themes_saveDraftSettings",
       "themes_state",
     ])
-    expect(tools.filter((t) => t.risk === "write")).toHaveLength(36)
+    expect(tools.filter((t) => t.risk === "write")).toHaveLength(40)
     const risky = (risk: string) => tools.filter((t) => t.risk === risk).map((t) => t.name)
     expect({ destructive: risky("destructive"), money: risky("money") }).toEqual({
       destructive: [
@@ -137,6 +149,10 @@ describe("agent tool registry", () => {
         "pages_set_channels",
         "payment_methods_delete",
         "payment_methods_set_channels",
+        "posts_delete",
+        "posts_set_channels",
+        "posts_set_tags",
+        "postTags_delete",
         "priceLists_delete",
         "prices_set",
         "products_delete",

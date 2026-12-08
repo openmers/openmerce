@@ -5,6 +5,7 @@ export const featureDependencies: Record<string, readonly string[]> = {
   apps: ["audit", "auth", "ids", "outbox", "secrets"],
   audit: ["ids"],
   auth: ["audit", "customers", "ids", "settings"],
+  blog: ["audit", "cache", "catalog", "ids"],
   cache: [],
   cart: ["ids", "media", "pricing", "promotions", "shipping", "tax"],
   catalog: ["audit", "auth", "ids", "outbox"],

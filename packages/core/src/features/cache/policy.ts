@@ -1,4 +1,5 @@
 import {
+  BLOG,
   CATALOG_LISTINGS,
   categoryTag,
   PAGES,
@@ -72,6 +73,9 @@ const PUBLIC_ROUTES: Readonly<Record<string, CachePolicy>> = {
   "/catalog/collection": { maxAge: 60, sMaxAge: 300, tags: listingTags },
   "/catalog/resolve-slug": { maxAge: 60, sMaxAge: 300, tags: listingTags },
   "/catalog/page": { maxAge: 60, sMaxAge: 300, tags: () => [PAGES] },
+  "/catalog/post": { maxAge: 60, sMaxAge: 300, tags: () => [BLOG] },
+  "/catalog/posts": { maxAge: 60, sMaxAge: 300, tags: () => [BLOG] },
+  "/catalog/post-tag": { maxAge: 60, sMaxAge: 300, tags: () => [BLOG] },
   "/catalog/redirect": { maxAge: 60, sMaxAge: 300, tags: () => [REDIRECTS] },
 }
 

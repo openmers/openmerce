@@ -1,0 +1,87 @@
+---
+import type { PostCardModel } from "../../../lib/presentBlog"
+import type { Alternate } from "../../../lib/routes"
+import Layout from "../Layout.astro"
+
+type Props = {
+  cards: PostCardModel[]
+  heading: string
+  lang: string
+  defaultLang: string
+  alternates: Alternate[]
+  languages: string[]
+  canonicalPath: string
+  title: string
+  description: string
+  nextPagePath?: string
+}
+const {
+  cards,
+  heading,
+  lang,
+  defaultLang,
+  alternates,
+  languages,
+  canonicalPath,
+  title,
+  description,
+  nextPagePath,
+} = Astro.props
+
+const date = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+---
+
+<Layout
+  title={title}
+  lang={lang}
+  defaultLang={defaultLang}
+  alternates={alternates}
+  languages={languages}
+  canonicalPath={canonicalPath}
+  description={description}
+>
+  <h1 class="h2-webs mb-6">{heading}</h1>
+  {
+    cards.length === 0 ? (
+      <div class="rounded-lg border border-dashed border-border p-12 text-center">
+        <p class="txt-compact-large-plus">No posts yet</p>
+      </div>
+    ) : (
+      <div class="flex flex-col gap-8">
+        {cards.map((card) => (
+          <article class="border-b border-border pb-6">
+            <h2 class="text-xl font-semibold">
+              <a href={card.href} class="hover:underline">
+                {card.title}
+              </a>
+            </h2>
+            <time datetime={new Date(card.publishedAt).toISOString()} class="text-sm text-muted-foreground">
+              {date(card.publishedAt)}
+            </time>
+            {card.excerpt && <p class="mt-2 text-muted-foreground">{card.excerpt}</p>}
+            {card.tags.length > 0 && (
+              <ul class="mt-2 flex flex-wrap gap-2 text-sm">
+                {card.tags.map((tag) => (
+                  <li>
+                    <a href={tag.href} class="rounded-full border border-border px-3 py-0.5">
+                      {tag.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+        ))}
+      </div>
+    )
+  }
+  {
+    nextPagePath && (
+      <nav class="mt-10 flex justify-center" aria-label="Pagination">
+        <a href={nextPagePath} class="rounded-lg border border-border px-5 py-2.5 text-sm">
+          Next
+        </a>
+      </nav>
+    )
+  }
+</Layout>

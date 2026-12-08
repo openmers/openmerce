@@ -18,6 +18,8 @@ import { adminOrders, adminPayments } from "./orders"
 import { adminOutbox } from "./outbox"
 import { adminPages } from "./pages"
 import { adminPaymentMethods } from "./paymentMethods"
+import { adminPosts } from "./posts"
+import { adminPostTags } from "./postTags"
 import { adminPriceLists, adminPrices } from "./pricing"
 import { adminProducts } from "./products"
 import { adminPromotions } from "./promotions"
@@ -41,6 +43,8 @@ export const admin = {
   facets: adminFacets,
   collections: adminCollections,
   pages: adminPages,
+  posts: adminPosts,
+  postTags: adminPostTags,
   promotions: adminPromotions,
   redirects: adminRedirects,
   shippingMethods: adminShippingMethods,
@@ -169,6 +173,8 @@ export {
   paymentMethodSetChannelsInputSchema,
   paymentMethodUpdateInputSchema,
 } from "./paymentMethods"
+export * from "./posts"
+export * from "./postTags"
 export {
   adminPriceLists,
   adminPriceListsCreate,
@@ -235,11 +241,4 @@ export {
   adminTaxPresetsList,
   adminTaxRatesSet,
 } from "./tax"
-export {
-  adminThemes,
-  adminThemesPublishBuild,
-  adminThemesPublishSettings,
-  adminThemesRollback,
-  adminThemesSaveDraftSettings,
-  adminThemesState,
-} from "./themes"
+export * from "./themes"

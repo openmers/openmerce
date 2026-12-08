@@ -22,17 +22,37 @@ export const sectionNames: Record<string, SectionTable> = {
   es: { products: "productos", collections: "colecciones", pages: "paginas", blog: "blog" },
 }
 
+/** Localized tag path segment under a blog section (the task names them per language). */
+export const tagNames: Record<string, string> = {
+  en: "tag",
+  tr: "etiket",
+  de: "schlagwort",
+  fr: "etiquette",
+  es: "etiqueta",
+}
+
 export type Alternate = { lang: string; path: string }
 
 export type PathOptions = { defaultLang: string; langs: readonly string[] }
 
 export type ParsedPath =
-  | { lang: string; section?: Section; slug?: string }
+  | { lang: string; section?: Section; slug?: string; tag?: string }
   | { redirect: string }
   | null
 
 function table(lang: string): SectionTable {
   return sectionNames[lang.toLowerCase()] ?? english
+}
+
+/** Current language's tag path segment; English also backs an unknown language. */
+function tagNameFor(lang: string): string {
+  return tagNames[lang.toLowerCase()] ?? tagNames.en ?? "tag"
+}
+
+/** Language whose tag word is `name` (wrong-language feed), or undefined. */
+function tagLanguage(name: string): string | undefined {
+  const wanted = name.toLowerCase()
+  return Object.keys(tagNames).find((lang) => tagNames[lang]?.toLowerCase() === wanted)
 }
 
 function sectionFor(lang: string, name: string): Section | undefined {
@@ -101,18 +121,34 @@ export function parsePath(pathname: string, options: PathOptions): ParsedPath {
   }
 
   if (rest.length === 1) return { lang, section }
+  // `/blog/tag/{slug}` (localized tag word) is a tag listing, not a post slug.
+  if (section === "blog" && rest.length >= 3) {
+    const word = rest[1] as string
+    const tag = decode(rest.slice(2).join("/"))
+    if (tag === null) return null
+    if (word.toLowerCase() === tagNameFor(lang).toLowerCase()) {
+      return { lang, section, tag }
+    }
+    if (tagLanguage(word)) {
+      return { redirect: buildPath({ lang, section, tag }, options.defaultLang) }
+    }
+  }
   const slug = decode(rest.slice(1).join("/"))
   if (slug === null) return null
   return { lang, section, slug }
 }
 
-export type PathTarget = { lang: string; section?: Section; slug?: string }
+export type PathTarget = { lang: string; section?: Section; slug?: string; tag?: string }
 
 /** Build a storefront path; slugs are always `encodeURIComponent`-encoded. */
 export function buildPath(target: PathTarget, defaultLang: string): string {
   const prefix = sameLang(target.lang, defaultLang) ? "" : `/${target.lang}`
   if (!target.section) return prefix || "/"
   const name = table(target.lang)[target.section]
+  if (target.tag !== undefined) {
+    const word = tagNameFor(target.lang)
+    return `${prefix}/${name}/${word}/${encodeURIComponent(target.tag)}`
+  }
   const slug = target.slug === undefined ? "" : `/${encodeURIComponent(target.slug)}`
   return `${prefix}/${name}${slug}`
 }

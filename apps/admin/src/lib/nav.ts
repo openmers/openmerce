@@ -8,6 +8,8 @@ export const navItems: NavItem[] = [
   { to: "/products", label: "Products", permission: "products:read" },
   { to: "/collections", label: "Collections", permission: "products:read" },
   { to: "/pages", label: "Pages", permission: "pages:read" },
+  { to: "/blog", label: "Blog", permission: "pages:read" },
+  { to: "/blog/tags", label: "Blog tags", permission: "pages:read" },
   { to: "/promotions", label: "Promotions", permission: "promotions:read" },
   { to: "/orders", label: "Orders", permission: "orders:read" },
   { to: "/settings/channels", label: "Channels", permission: "channels:read", group: "Settings" },

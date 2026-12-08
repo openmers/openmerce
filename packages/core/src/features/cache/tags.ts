@@ -12,6 +12,9 @@ export const REDIRECTS = "redirects"
 /** Content pages; a page write purges it so the next storefront read rebuilds the page. */
 export const PAGES = "pages"
 
+/** Blog posts and tags; a blog write purges it so the next storefront read rebuilds. */
+export const BLOG = "blog"
+
 function tagPart(name: string, value: string): string {
   const trimmed = value.trim()
   if (trimmed.length === 0) throw new RangeError(`${name} cannot be empty`)

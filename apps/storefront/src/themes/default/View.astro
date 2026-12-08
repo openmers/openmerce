@@ -1,0 +1,130 @@
+---
+import type { CardModel, CollectionModel, PageModel, ProductModel } from "../../lib/present"
+import type { PostCardModel, PostModel } from "../../lib/presentBlog"
+import type { Alternate } from "../../lib/routes"
+import NotFound from "./templates/404.astro"
+import Blog from "./templates/blog.astro"
+import Collection from "./templates/collection.astro"
+import Index from "./templates/index.astro"
+import Page from "./templates/page.astro"
+import Post from "./templates/post.astro"
+import Product from "./templates/product.astro"
+
+type View = "home" | "product" | "collection" | "page" | "blog" | "post" | "blogTag" | "missing"
+
+type Props = {
+  view: View
+  lang: string
+  defaultLang: string
+  cards: CardModel[]
+  product: ProductModel | null
+  collection: CollectionModel | null
+  content: PageModel | null
+  post: PostModel | null
+  postCards: PostCardModel[]
+  tagHeading: string | null
+  alternates: Alternate[]
+  languages: string[]
+  canonicalPath: string
+  title: string
+  description: string
+  nextPagePath?: string
+  origin: string
+}
+const {
+  view,
+  lang,
+  defaultLang,
+  cards,
+  product,
+  collection,
+  content,
+  post,
+  postCards,
+  tagHeading,
+  alternates,
+  languages,
+  canonicalPath,
+  title,
+  description,
+  nextPagePath,
+  origin,
+} = Astro.props
+---
+
+{
+  view === "home" ? (
+    <Index
+      cards={cards}
+      lang={lang}
+      defaultLang={defaultLang}
+      alternates={alternates}
+      languages={languages}
+      canonicalPath={canonicalPath}
+      title={title}
+      description={description}
+    />
+  ) : view === "product" && product ? (
+    <Product
+      product={product}
+      lang={lang}
+      defaultLang={defaultLang}
+      alternates={alternates}
+      languages={languages}
+      canonicalPath={canonicalPath}
+      title={title}
+      description={description}
+    />
+  ) : view === "page" && content ? (
+    <Page
+      page={content}
+      lang={lang}
+      defaultLang={defaultLang}
+      alternates={alternates}
+      languages={languages}
+      canonicalPath={canonicalPath}
+      title={title}
+      description={description}
+    />
+  ) : view === "collection" && collection ? (
+    <Collection
+      collection={collection}
+      cards={cards}
+      lang={lang}
+      defaultLang={defaultLang}
+      alternates={alternates}
+      languages={languages}
+      canonicalPath={canonicalPath}
+      title={title}
+      description={description}
+      nextPagePath={nextPagePath}
+    />
+  ) : view === "blog" || view === "blogTag" ? (
+    <Blog
+      cards={postCards}
+      heading={view === "blogTag" ? (tagHeading ?? title) : title}
+      lang={lang}
+      defaultLang={defaultLang}
+      alternates={alternates}
+      languages={languages}
+      canonicalPath={canonicalPath}
+      title={title}
+      description={description}
+      nextPagePath={nextPagePath}
+    />
+  ) : view === "post" && post ? (
+    <Post
+      post={post}
+      canonicalUrl={`${origin}${canonicalPath}`}
+      lang={lang}
+      defaultLang={defaultLang}
+      alternates={alternates}
+      languages={languages}
+      canonicalPath={canonicalPath}
+      title={title}
+      description={description}
+    />
+  ) : (
+    <NotFound />
+  )
+}

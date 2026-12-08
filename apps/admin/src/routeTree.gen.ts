@@ -15,6 +15,9 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
 import { Route as HostIndexRouteImport } from './routes/_host/index'
+import { Route as AppBlogIndexRouteImport } from './routes/_app/blog/index'
+import { Route as AppBlogPostIdRouteImport } from './routes/_app/blog/$postId'
+import { Route as AppBlogNewRouteImport } from './routes/_app/blog/new'
 import { Route as AppCollectionsIndexRouteImport } from './routes/_app/collections/index'
 import { Route as AppCollectionsCollectionIdRouteImport } from './routes/_app/collections/$collectionId'
 import { Route as AppCollectionsNewRouteImport } from './routes/_app/collections/new'
@@ -31,6 +34,9 @@ import { Route as AppPromotionsPromotionIdRouteImport } from './routes/_app/prom
 import { Route as AppPromotionsNewRouteImport } from './routes/_app/promotions/new'
 import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as HostSSessionIdRouteImport } from './routes/_host/s/$sessionId'
+import { Route as AppBlogTagsIndexRouteImport } from './routes/_app/blog/tags/index'
+import { Route as AppBlogTagsTagIdRouteImport } from './routes/_app/blog/tags/$tagId'
+import { Route as AppBlogTagsNewRouteImport } from './routes/_app/blog/tags/new'
 import { Route as AppSettingsAdminsIndexRouteImport } from './routes/_app/settings/admins/index'
 import { Route as AppSettingsAdminsAdminIdRouteImport } from './routes/_app/settings/admins/$adminId'
 import { Route as AppSettingsChannelsIndexRouteImport } from './routes/_app/settings/channels/index'
@@ -76,6 +82,21 @@ const HostIndexRoute = HostIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => HostRoute,
+} as any)
+const AppBlogIndexRoute = AppBlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBlogPostIdRoute = AppBlogPostIdRouteImport.update({
+  id: '/blog/$postId',
+  path: '/blog/$postId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBlogNewRoute = AppBlogNewRouteImport.update({
+  id: '/blog/new',
+  path: '/blog/new',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppCollectionsIndexRoute = AppCollectionsIndexRouteImport.update({
   id: '/collections/',
@@ -158,6 +179,21 @@ const HostSSessionIdRoute = HostSSessionIdRouteImport.update({
   id: '/s/$sessionId',
   path: '/s/$sessionId',
   getParentRoute: () => HostRoute,
+} as any)
+const AppBlogTagsIndexRoute = AppBlogTagsIndexRouteImport.update({
+  id: '/blog/tags/',
+  path: '/blog/tags/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBlogTagsTagIdRoute = AppBlogTagsTagIdRouteImport.update({
+  id: '/blog/tags/$tagId',
+  path: '/blog/tags/$tagId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBlogTagsNewRoute = AppBlogTagsNewRouteImport.update({
+  id: '/blog/tags/new',
+  path: '/blog/tags/new',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsAdminsIndexRoute = AppSettingsAdminsIndexRouteImport.update({
   id: '/settings/admins/',
@@ -259,6 +295,8 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/home': typeof AppHomeRoute
+  '/blog/$postId': typeof AppBlogPostIdRoute
+  '/blog/new': typeof AppBlogNewRoute
   '/collections/$collectionId': typeof AppCollectionsCollectionIdRoute
   '/collections/new': typeof AppCollectionsNewRoute
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
@@ -270,11 +308,14 @@ export interface FileRoutesByFullPath {
   '/promotions/new': typeof AppPromotionsNewRoute
   '/settings/tax': typeof AppSettingsTaxRoute
   '/s/$sessionId': typeof HostSSessionIdRoute
+  '/blog/': typeof AppBlogIndexRoute
   '/collections/': typeof AppCollectionsIndexRoute
   '/orders/': typeof AppOrdersIndexRoute
   '/pages/': typeof AppPagesIndexRoute
   '/products/': typeof AppProductsIndexRoute
   '/promotions/': typeof AppPromotionsIndexRoute
+  '/blog/tags/$tagId': typeof AppBlogTagsTagIdRoute
+  '/blog/tags/new': typeof AppBlogTagsNewRoute
   '/settings/admins/$adminId': typeof AppSettingsAdminsAdminIdRoute
   '/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
   '/settings/facets/$facetCode': typeof AppSettingsFacetsFacetCodeRoute
@@ -285,6 +326,7 @@ export interface FileRoutesByFullPath {
   '/settings/roles/new': typeof AppSettingsRolesNewRoute
   '/settings/shipping/$shippingMethodId': typeof AppSettingsShippingShippingMethodIdRoute
   '/settings/shipping/new': typeof AppSettingsShippingNewRoute
+  '/blog/tags/': typeof AppBlogTagsIndexRoute
   '/settings/admins/': typeof AppSettingsAdminsIndexRoute
   '/settings/channels/': typeof AppSettingsChannelsIndexRoute
   '/settings/facets/': typeof AppSettingsFacetsIndexRoute
@@ -298,6 +340,8 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/home': typeof AppHomeRoute
+  '/blog/$postId': typeof AppBlogPostIdRoute
+  '/blog/new': typeof AppBlogNewRoute
   '/collections/$collectionId': typeof AppCollectionsCollectionIdRoute
   '/collections/new': typeof AppCollectionsNewRoute
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
@@ -309,11 +353,14 @@ export interface FileRoutesByTo {
   '/promotions/new': typeof AppPromotionsNewRoute
   '/settings/tax': typeof AppSettingsTaxRoute
   '/s/$sessionId': typeof HostSSessionIdRoute
+  '/blog': typeof AppBlogIndexRoute
   '/collections': typeof AppCollectionsIndexRoute
   '/orders': typeof AppOrdersIndexRoute
   '/pages': typeof AppPagesIndexRoute
   '/products': typeof AppProductsIndexRoute
   '/promotions': typeof AppPromotionsIndexRoute
+  '/blog/tags/$tagId': typeof AppBlogTagsTagIdRoute
+  '/blog/tags/new': typeof AppBlogTagsNewRoute
   '/settings/admins/$adminId': typeof AppSettingsAdminsAdminIdRoute
   '/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
   '/settings/facets/$facetCode': typeof AppSettingsFacetsFacetCodeRoute
@@ -324,6 +371,7 @@ export interface FileRoutesByTo {
   '/settings/roles/new': typeof AppSettingsRolesNewRoute
   '/settings/shipping/$shippingMethodId': typeof AppSettingsShippingShippingMethodIdRoute
   '/settings/shipping/new': typeof AppSettingsShippingNewRoute
+  '/blog/tags': typeof AppBlogTagsIndexRoute
   '/settings/admins': typeof AppSettingsAdminsIndexRoute
   '/settings/channels': typeof AppSettingsChannelsIndexRoute
   '/settings/facets': typeof AppSettingsFacetsIndexRoute
@@ -340,6 +388,8 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute
   '/_app/home': typeof AppHomeRoute
   '/_host/': typeof HostIndexRoute
+  '/_app/blog/$postId': typeof AppBlogPostIdRoute
+  '/_app/blog/new': typeof AppBlogNewRoute
   '/_app/collections/$collectionId': typeof AppCollectionsCollectionIdRoute
   '/_app/collections/new': typeof AppCollectionsNewRoute
   '/_app/orders/$orderId': typeof AppOrdersOrderIdRoute
@@ -351,11 +401,14 @@ export interface FileRoutesById {
   '/_app/promotions/new': typeof AppPromotionsNewRoute
   '/_app/settings/tax': typeof AppSettingsTaxRoute
   '/_host/s/$sessionId': typeof HostSSessionIdRoute
+  '/_app/blog/': typeof AppBlogIndexRoute
   '/_app/collections/': typeof AppCollectionsIndexRoute
   '/_app/orders/': typeof AppOrdersIndexRoute
   '/_app/pages/': typeof AppPagesIndexRoute
   '/_app/products/': typeof AppProductsIndexRoute
   '/_app/promotions/': typeof AppPromotionsIndexRoute
+  '/_app/blog/tags/$tagId': typeof AppBlogTagsTagIdRoute
+  '/_app/blog/tags/new': typeof AppBlogTagsNewRoute
   '/_app/settings/admins/$adminId': typeof AppSettingsAdminsAdminIdRoute
   '/_app/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
   '/_app/settings/facets/$facetCode': typeof AppSettingsFacetsFacetCodeRoute
@@ -366,6 +419,7 @@ export interface FileRoutesById {
   '/_app/settings/roles/new': typeof AppSettingsRolesNewRoute
   '/_app/settings/shipping/$shippingMethodId': typeof AppSettingsShippingShippingMethodIdRoute
   '/_app/settings/shipping/new': typeof AppSettingsShippingNewRoute
+  '/_app/blog/tags/': typeof AppBlogTagsIndexRoute
   '/_app/settings/admins/': typeof AppSettingsAdminsIndexRoute
   '/_app/settings/channels/': typeof AppSettingsChannelsIndexRoute
   '/_app/settings/facets/': typeof AppSettingsFacetsIndexRoute
@@ -381,6 +435,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/setup'
     | '/home'
+    | '/blog/$postId'
+    | '/blog/new'
     | '/collections/$collectionId'
     | '/collections/new'
     | '/orders/$orderId'
@@ -392,11 +448,14 @@ export interface FileRouteTypes {
     | '/promotions/new'
     | '/settings/tax'
     | '/s/$sessionId'
+    | '/blog/'
     | '/collections/'
     | '/orders/'
     | '/pages/'
     | '/products/'
     | '/promotions/'
+    | '/blog/tags/$tagId'
+    | '/blog/tags/new'
     | '/settings/admins/$adminId'
     | '/settings/channels/$channelId'
     | '/settings/facets/$facetCode'
@@ -407,6 +466,7 @@ export interface FileRouteTypes {
     | '/settings/roles/new'
     | '/settings/shipping/$shippingMethodId'
     | '/settings/shipping/new'
+    | '/blog/tags/'
     | '/settings/admins/'
     | '/settings/channels/'
     | '/settings/facets/'
@@ -420,6 +480,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/setup'
     | '/home'
+    | '/blog/$postId'
+    | '/blog/new'
     | '/collections/$collectionId'
     | '/collections/new'
     | '/orders/$orderId'
@@ -431,11 +493,14 @@ export interface FileRouteTypes {
     | '/promotions/new'
     | '/settings/tax'
     | '/s/$sessionId'
+    | '/blog'
     | '/collections'
     | '/orders'
     | '/pages'
     | '/products'
     | '/promotions'
+    | '/blog/tags/$tagId'
+    | '/blog/tags/new'
     | '/settings/admins/$adminId'
     | '/settings/channels/$channelId'
     | '/settings/facets/$facetCode'
@@ -446,6 +511,7 @@ export interface FileRouteTypes {
     | '/settings/roles/new'
     | '/settings/shipping/$shippingMethodId'
     | '/settings/shipping/new'
+    | '/blog/tags'
     | '/settings/admins'
     | '/settings/channels'
     | '/settings/facets'
@@ -461,6 +527,8 @@ export interface FileRouteTypes {
     | '/setup'
     | '/_app/home'
     | '/_host/'
+    | '/_app/blog/$postId'
+    | '/_app/blog/new'
     | '/_app/collections/$collectionId'
     | '/_app/collections/new'
     | '/_app/orders/$orderId'
@@ -472,11 +540,14 @@ export interface FileRouteTypes {
     | '/_app/promotions/new'
     | '/_app/settings/tax'
     | '/_host/s/$sessionId'
+    | '/_app/blog/'
     | '/_app/collections/'
     | '/_app/orders/'
     | '/_app/pages/'
     | '/_app/products/'
     | '/_app/promotions/'
+    | '/_app/blog/tags/$tagId'
+    | '/_app/blog/tags/new'
     | '/_app/settings/admins/$adminId'
     | '/_app/settings/channels/$channelId'
     | '/_app/settings/facets/$facetCode'
@@ -487,6 +558,7 @@ export interface FileRouteTypes {
     | '/_app/settings/roles/new'
     | '/_app/settings/shipping/$shippingMethodId'
     | '/_app/settings/shipping/new'
+    | '/_app/blog/tags/'
     | '/_app/settings/admins/'
     | '/_app/settings/channels/'
     | '/_app/settings/facets/'
@@ -546,6 +618,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof HostIndexRouteImport
       parentRoute: typeof HostRoute
+    }
+    '/_app/blog/': {
+      id: '/_app/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof AppBlogIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/blog/$postId': {
+      id: '/_app/blog/$postId'
+      path: '/blog/$postId'
+      fullPath: '/blog/$postId'
+      preLoaderRoute: typeof AppBlogPostIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/blog/new': {
+      id: '/_app/blog/new'
+      path: '/blog/new'
+      fullPath: '/blog/new'
+      preLoaderRoute: typeof AppBlogNewRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/collections/': {
       id: '/_app/collections/'
@@ -658,6 +751,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/s/$sessionId'
       preLoaderRoute: typeof HostSSessionIdRouteImport
       parentRoute: typeof HostRoute
+    }
+    '/_app/blog/tags/': {
+      id: '/_app/blog/tags/'
+      path: '/blog/tags'
+      fullPath: '/blog/tags/'
+      preLoaderRoute: typeof AppBlogTagsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/blog/tags/$tagId': {
+      id: '/_app/blog/tags/$tagId'
+      path: '/blog/tags/$tagId'
+      fullPath: '/blog/tags/$tagId'
+      preLoaderRoute: typeof AppBlogTagsTagIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/blog/tags/new': {
+      id: '/_app/blog/tags/new'
+      path: '/blog/tags/new'
+      fullPath: '/blog/tags/new'
+      preLoaderRoute: typeof AppBlogTagsNewRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/settings/admins/': {
       id: '/_app/settings/admins/'
@@ -783,6 +897,8 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppHomeRoute: typeof AppHomeRoute
+  AppBlogPostIdRoute: typeof AppBlogPostIdRoute
+  AppBlogNewRoute: typeof AppBlogNewRoute
   AppCollectionsCollectionIdRoute: typeof AppCollectionsCollectionIdRoute
   AppCollectionsNewRoute: typeof AppCollectionsNewRoute
   AppOrdersOrderIdRoute: typeof AppOrdersOrderIdRoute
@@ -793,11 +909,14 @@ interface AppRouteChildren {
   AppPromotionsPromotionIdRoute: typeof AppPromotionsPromotionIdRoute
   AppPromotionsNewRoute: typeof AppPromotionsNewRoute
   AppSettingsTaxRoute: typeof AppSettingsTaxRoute
+  AppBlogIndexRoute: typeof AppBlogIndexRoute
   AppCollectionsIndexRoute: typeof AppCollectionsIndexRoute
   AppOrdersIndexRoute: typeof AppOrdersIndexRoute
   AppPagesIndexRoute: typeof AppPagesIndexRoute
   AppProductsIndexRoute: typeof AppProductsIndexRoute
   AppPromotionsIndexRoute: typeof AppPromotionsIndexRoute
+  AppBlogTagsTagIdRoute: typeof AppBlogTagsTagIdRoute
+  AppBlogTagsNewRoute: typeof AppBlogTagsNewRoute
   AppSettingsAdminsAdminIdRoute: typeof AppSettingsAdminsAdminIdRoute
   AppSettingsChannelsChannelIdRoute: typeof AppSettingsChannelsChannelIdRoute
   AppSettingsFacetsFacetCodeRoute: typeof AppSettingsFacetsFacetCodeRoute
@@ -808,6 +927,7 @@ interface AppRouteChildren {
   AppSettingsRolesNewRoute: typeof AppSettingsRolesNewRoute
   AppSettingsShippingShippingMethodIdRoute: typeof AppSettingsShippingShippingMethodIdRoute
   AppSettingsShippingNewRoute: typeof AppSettingsShippingNewRoute
+  AppBlogTagsIndexRoute: typeof AppBlogTagsIndexRoute
   AppSettingsAdminsIndexRoute: typeof AppSettingsAdminsIndexRoute
   AppSettingsChannelsIndexRoute: typeof AppSettingsChannelsIndexRoute
   AppSettingsFacetsIndexRoute: typeof AppSettingsFacetsIndexRoute
@@ -819,6 +939,8 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppHomeRoute: AppHomeRoute,
+  AppBlogPostIdRoute: AppBlogPostIdRoute,
+  AppBlogNewRoute: AppBlogNewRoute,
   AppCollectionsCollectionIdRoute: AppCollectionsCollectionIdRoute,
   AppCollectionsNewRoute: AppCollectionsNewRoute,
   AppOrdersOrderIdRoute: AppOrdersOrderIdRoute,
@@ -829,11 +951,14 @@ const AppRouteChildren: AppRouteChildren = {
   AppPromotionsPromotionIdRoute: AppPromotionsPromotionIdRoute,
   AppPromotionsNewRoute: AppPromotionsNewRoute,
   AppSettingsTaxRoute: AppSettingsTaxRoute,
+  AppBlogIndexRoute: AppBlogIndexRoute,
   AppCollectionsIndexRoute: AppCollectionsIndexRoute,
   AppOrdersIndexRoute: AppOrdersIndexRoute,
   AppPagesIndexRoute: AppPagesIndexRoute,
   AppProductsIndexRoute: AppProductsIndexRoute,
   AppPromotionsIndexRoute: AppPromotionsIndexRoute,
+  AppBlogTagsTagIdRoute: AppBlogTagsTagIdRoute,
+  AppBlogTagsNewRoute: AppBlogTagsNewRoute,
   AppSettingsAdminsAdminIdRoute: AppSettingsAdminsAdminIdRoute,
   AppSettingsChannelsChannelIdRoute: AppSettingsChannelsChannelIdRoute,
   AppSettingsFacetsFacetCodeRoute: AppSettingsFacetsFacetCodeRoute,
@@ -846,6 +971,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsShippingShippingMethodIdRoute:
     AppSettingsShippingShippingMethodIdRoute,
   AppSettingsShippingNewRoute: AppSettingsShippingNewRoute,
+  AppBlogTagsIndexRoute: AppBlogTagsIndexRoute,
   AppSettingsAdminsIndexRoute: AppSettingsAdminsIndexRoute,
   AppSettingsChannelsIndexRoute: AppSettingsChannelsIndexRoute,
   AppSettingsFacetsIndexRoute: AppSettingsFacetsIndexRoute,

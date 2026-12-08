@@ -1,6 +1,7 @@
 import { oc } from "@orpc/contract"
 import { openapi } from "@orpc/openapi"
 import { z } from "zod"
+import { shopBlog } from "./blog"
 
 // Storefront catalog (02-katalog §4): reads only the read model (`catalog_index`, `product_view`).
 // Public, no internal id; cursors are opaque strings.
@@ -67,6 +68,7 @@ const filters = {
 }
 
 export const shopCatalog = {
+  ...shopBlog,
   /** Resolved channel basics for building language-aware storefront URLs. */
   channelInfo: oc.meta(openapi({ method: "GET", path: "/catalog/channel-info" })).output(
     z.object({
@@ -113,13 +115,13 @@ export const shopCatalog = {
     .meta(openapi({ method: "GET", path: "/catalog/page" }))
     .input(z.object({ slug: z.string().min(1).max(200) }))
     .output(shopPage),
-  /** An old slug of a published product/collection/page: the current slug (for a 301) or 404. */
+  /** An old slug of a published product/collection/page/post/tag: the current slug (301) or 404. */
   resolveSlug: oc
     .meta(openapi({ method: "GET", path: "/catalog/resolve-slug" }))
     .input(
       z.object({
         slug: z.string().min(1).max(200),
-        kind: z.enum(["product", "collection", "page"]).default("product"),
+        kind: z.enum(["product", "collection", "page", "post", "postTag"]).default("product"),
       }),
     )
     .output(z.object({ slug: z.string() })),

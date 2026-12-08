@@ -42,6 +42,8 @@ export default defineConfig({
         test: {
           name: "admin",
           environment: "jsdom",
+          // Full-app renders pass 5s on a loaded machine when the whole suite runs in parallel.
+          testTimeout: 20_000,
           include: ["apps/admin/**/*.test.{ts,tsx}"],
           exclude: ["**/node_modules/**", "**/dist/**"],
           setupFiles: ["apps/admin/src/test/setup.ts"],

@@ -1,4 +1,5 @@
 // Job consumer core (roadmap 9.5-9.11): registry, tick, sweep.
+export { composeJobHandlers } from "./compose"
 export { defineHandlers, handlerFor, topicOf } from "./registry"
 export {
   CHECKOUT_TASKS,

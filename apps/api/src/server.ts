@@ -3,9 +3,11 @@ import { createServer } from "node:http"
 import { getRequestListener } from "@hono/node-server"
 import {
   catalogIndexHandlers,
+  composeJobHandlers,
   createChannelRegistry,
   createDeliverWebhook,
   createNotifyHandlers,
+  createReportHandlers,
   createReturnRefundHandler,
   defineHandlers,
   getSettingsVersion,
@@ -48,20 +50,23 @@ const commerce = createCommerceConfig({ platform, publicUrl: env.OPENMERS_PUBLIC
 const poller = createPoller({
   platform,
   payments: async (now) => (await commerce.get(now)).payments,
-  handlers: defineHandlers({
-    ...catalogIndexHandlers,
-    ...createNotifyHandlers({ email: notifyEmail?.email, from: notifyEmail?.from }),
-    "return.refund_requested": createReturnRefundHandler(
-      async ({ now }) => (await commerce.get(now)).payments,
-    ),
-    webhook: createDeliverWebhook({
-      allowPrivate: env.OPENMERS_WEBHOOK_ALLOW_PRIVATE,
-      resolve: async (hostname) =>
-        (await lookup(hostname, { all: true })).map((entry) => entry.address),
-      // Node can pin; the Worker runtime cannot, so only this path gets the pinned transport.
-      fetch: createPinnedWebhookFetch(),
+  handlers: composeJobHandlers(
+    catalogIndexHandlers,
+    createNotifyHandlers({ email: notifyEmail?.email, from: notifyEmail?.from }),
+    createReportHandlers(),
+    defineHandlers({
+      "return.refund_requested": createReturnRefundHandler(
+        async ({ now }) => (await commerce.get(now)).payments,
+      ),
+      webhook: createDeliverWebhook({
+        allowPrivate: env.OPENMERS_WEBHOOK_ALLOW_PRIVATE,
+        resolve: async (hostname) =>
+          (await lookup(hostname, { all: true })).map((entry) => entry.address),
+        // Node can pin; the Worker runtime cannot, so only this path gets the pinned transport.
+        fetch: createPinnedWebhookFetch(),
+      }),
     }),
-  }),
+  ),
   onError: (error) => console.error("iş turu hatası:", error),
 })
 poller.start()

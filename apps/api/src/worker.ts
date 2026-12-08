@@ -1,8 +1,10 @@
 import {
   catalogIndexHandlers,
+  composeJobHandlers,
   createChannelRegistry,
   createDeliverWebhook,
   createNotifyHandlers,
+  createReportHandlers,
   createReturnRefundHandler,
   defineHandlers,
   getSettingsVersion,
@@ -50,16 +52,19 @@ export type RequestContext = { waitUntil(promise: Promise<unknown>): void }
 /** The Workers global Cache API shape this entry point reads (`caches.default`). */
 type CachesLike = { default?: EdgeCacheStorage }
 
-const JOB_HANDLERS: JobHandlers = defineHandlers({
-  ...catalogIndexHandlers,
+const JOB_HANDLERS: JobHandlers = composeJobHandlers(
+  catalogIndexHandlers,
   // SMTP is Node-only for now; the Worker keeps skipping e-mail (no provider).
-  ...createNotifyHandlers(),
-  "return.refund_requested": createReturnRefundHandler(
-    async ({ platform, now }) => (await createCommerceConfig({ platform }).get(now)).payments,
-  ),
-  // No `allowPrivate` on the Worker: the delivery guard always checks resolved addresses.
-  webhook: createDeliverWebhook({ resolve: createDohResolver() }),
-})
+  createNotifyHandlers(),
+  createReportHandlers(),
+  defineHandlers({
+    "return.refund_requested": createReturnRefundHandler(
+      async ({ platform, now }) => (await createCommerceConfig({ platform }).get(now)).payments,
+    ),
+    // No `allowPrivate` on the Worker: the delivery guard always checks resolved addresses.
+    webhook: createDeliverWebhook({ resolve: createDohResolver() }),
+  }),
+)
 
 function isConfigError(error: unknown): error is WorkerConfigError {
   return error instanceof WorkerConfigError

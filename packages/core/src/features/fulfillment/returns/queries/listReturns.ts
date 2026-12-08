@@ -1,5 +1,7 @@
+import { orders } from "@openmers/db"
 import { sql } from "drizzle-orm"
 import { type AtomicStatement, sqlStatement } from "../../../../platform"
+import { type CompiledScope, withScope } from "../../../auth"
 import { type ReturnCtx, ReturnError, type ReturnKind, type ReturnState } from "../types"
 
 export type ReturnSummary = {
@@ -16,6 +18,8 @@ export type ListReturnsInput = {
   state?: ReturnState
   cursor?: string
   limit?: number
+  /** Admin record-level policy on orders; absent means a system query without a policy. */
+  scope?: CompiledScope
 }
 
 export const RETURN_PAGE_MAX = 100
@@ -49,6 +53,13 @@ export function listReturnsQuery(
   const where = [sql`o."channel_id" = ${ctx.channelId}`]
   if (input.orderPublicId) where.push(sql`o."public_id" = ${input.orderPublicId}`)
   if (input.state) where.push(sql`r."state" = ${input.state}`)
+  if (input.scope) {
+    // A subquery: the compiled policy names "orders", not the `o` alias below.
+    const scoped = withScope(input.scope, { table: orders })
+    if (scoped.where) {
+      where.push(sql`r."order_id" IN (SELECT "id" FROM "orders" WHERE ${scoped.where})`)
+    }
+  }
   if (input.cursor) {
     const [at, id] = decode(input.cursor)
     where.push(sql`(r."created_at" < ${at} OR (r."created_at" = ${at} AND r."id" < ${id}))`)

@@ -1,0 +1,50 @@
+import { oc } from "@orpc/contract"
+import { z } from "zod"
+
+// Returns (10-kargo §3): a customer opens a return on their own order; another customer's order
+// is 404. The shop always files the notice through the form channel; the timestamp is server time.
+
+export const returnStateSchema = z.enum(["requested", "approved", "received", "rejected"])
+export const returnKindSchema = z.enum(["withdrawal", "other"])
+
+export const returnLineSchema = z.object({
+  orderLineId: z.string(),
+  quantity: z.number().int(),
+  restockable: z.boolean(),
+})
+
+export const returnSummarySchema = z.object({
+  id: z.string(),
+  orderId: z.string(),
+  state: returnStateSchema,
+  kind: returnKindSchema,
+  createdAt: z.number().int(),
+  noticeAt: z.number().int().nullable(),
+})
+
+export const returnViewSchema = returnSummarySchema.extend({
+  reason: z.string().nullable(),
+  noticeChannel: z.string().nullable(),
+  returnCode: z.string().nullable(),
+  lines: z.array(returnLineSchema),
+})
+
+const orderId = z.string().min(1).max(64)
+
+export const shopReturns = {
+  request: oc
+    .input(
+      z.object({
+        orderId,
+        lines: z
+          .array(
+            z.object({ orderLineId: z.string().min(1).max(64), quantity: z.number().int().min(1) }),
+          )
+          .min(1),
+        kind: returnKindSchema,
+        reason: z.string().trim().max(500).optional(),
+      }),
+    )
+    .output(z.object({ id: z.string() })),
+  list: oc.input(z.object({ orderId })).output(z.object({ items: z.array(returnSummarySchema) })),
+}

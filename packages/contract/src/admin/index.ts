@@ -25,6 +25,7 @@ import { adminPriceLists, adminPrices } from "./pricing"
 import { adminProducts } from "./products"
 import { adminPromotions } from "./promotions"
 import { adminRedirects } from "./redirects"
+import { adminReturns } from "./returns"
 import { adminShippingMethods } from "./shippingMethods"
 import { adminStock } from "./stock"
 import { adminTax } from "./tax"
@@ -49,6 +50,7 @@ export const admin = {
   postTags: adminPostTags,
   promotions: adminPromotions,
   redirects: adminRedirects,
+  returns: adminReturns,
   shippingMethods: adminShippingMethods,
   priceLists: adminPriceLists,
   prices: adminPrices,
@@ -217,6 +219,7 @@ export {
   promotionUpdateInputSchema,
 } from "./promotions"
 export * from "./redirects"
+export * from "./returns"
 export {
   adminShippingMethods,
   adminShippingMethodsCreate,

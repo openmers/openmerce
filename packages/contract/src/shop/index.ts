@@ -4,6 +4,7 @@ import { shopCatalog } from "./catalog"
 import { shopCheckout } from "./checkout"
 import { shopHealth } from "./health"
 import { shopOrders } from "./orders"
+import { shopReturns } from "./returns"
 import { shopUploads } from "./uploads"
 
 /** Shop API contract; one file per resource (`shop/<resource>.ts`). */
@@ -14,6 +15,7 @@ export const shop = {
   cart: shopCart,
   checkout: shopCheckout,
   orders: shopOrders,
+  returns: shopReturns,
   uploads: shopUploads,
 }
 
@@ -49,4 +51,5 @@ export {
   orderViewSchema,
   shopOrders,
 } from "./orders"
+export { shopReturns } from "./returns"
 export { shopUploads, uploadResultSchema, uploadTicketSchema } from "./uploads"

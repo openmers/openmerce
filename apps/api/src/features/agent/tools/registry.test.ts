@@ -110,6 +110,11 @@ describe("agent tool registry", () => {
       "redirects_delete",
       "redirects_import",
       "redirects_list",
+      "returns_approve",
+      "returns_get",
+      "returns_list",
+      "returns_receive",
+      "returns_reject",
       "roles_get",
       "roles_list",
       "roles_permissions",
@@ -133,7 +138,7 @@ describe("agent tool registry", () => {
       "themes_saveDraftSettings",
       "themes_state",
     ])
-    expect(tools.filter((t) => t.risk === "write")).toHaveLength(44)
+    expect(tools.filter((t) => t.risk === "write")).toHaveLength(47)
     const risky = (risk: string) => tools.filter((t) => t.risk === risk).map((t) => t.name)
     expect({ destructive: risky("destructive"), money: risky("money") }).toEqual({
       destructive: [

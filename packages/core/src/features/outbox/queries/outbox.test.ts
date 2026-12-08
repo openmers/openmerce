@@ -134,7 +134,7 @@ describeOnTargets("outbox queries", (getDb) => {
     expect((await claimBatch(p, { now: NOW, limit: 1 }))[0]).toBe(sent.id)
     expect(await markSent(p, sent.id, NOW + 1)).toBe(true)
     const delivered = (await p.db.select().from(outbox).where(eq(outbox.id, sent.id)))[0]
-    expect(delivered?.payload).toEqual({ email: "owner@example.com" })
+    expect(delivered?.payload).toEqual({})
 
     const dead = await enqueue(p, 2, { event: "customer.password_reset", payload: sensitive })
     await p.atomic([
@@ -147,7 +147,7 @@ describeOnTargets("outbox queries", (getDb) => {
     expect(await markFailed(p, { id: dead.id, error: "boom", now: NOW })).toBe(true)
     const deadRow = (await p.db.select().from(outbox).where(eq(outbox.id, dead.id)))[0]
     expect(deadRow?.status).toBe("dead")
-    expect(deadRow?.payload).toEqual({ email: "owner@example.com" })
+    expect(deadRow?.payload).toEqual({})
 
     const other = await enqueue(p, 3, { event: "order.created", payload: { token: "kept" } })
     await p.atomic([

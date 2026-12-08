@@ -6,7 +6,9 @@ import type { SQLiteColumn } from "drizzle-orm/sqlite-core"
  * the rest of the payload stays readable for diagnostics.
  */
 const SENSITIVE_PAYLOAD_KEYS: Readonly<Record<string, readonly string[]>> = {
-  "customer.password_reset": ["token", "url"],
+  "customer.password_reset": ["email", "token", "url"],
+  // Delivery rows carry the rendered snapshot and the raw address until they are sent or dead.
+  "notify.send": ["data", "email", "recipient", "token", "url"],
 }
 
 /**

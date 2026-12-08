@@ -1,0 +1,49 @@
+// Notification type registry (15-bildirimler §2): every type is declared in code with a zod data
+// schema and built-in `en`/`tr` templates. A stored `notification_templates` row overrides a type;
+// the built-in default is the fallback, and `en` is the last resort for an unsupported language.
+import type { ZodTypeAny } from "zod"
+import { orderPlacedType } from "./order_placed"
+import { passwordResetType } from "./password_reset"
+
+export type NotificationLang = "en" | "tr"
+
+/** Only `email` has a provider port today; SMS is declared in the schema but not delivered. */
+export type NotificationChannel = "email"
+
+export type NotificationTemplateSet = {
+  subject: string
+  html: string
+  text: string
+}
+
+export type NotificationTypeDefinition = {
+  code: string
+  channels: readonly NotificationChannel[]
+  dataSchema: ZodTypeAny
+  defaultTemplates: Record<NotificationLang, NotificationTemplateSet>
+}
+
+export const NOTIFICATION_TYPES = {
+  order_placed: orderPlacedType,
+  password_reset: passwordResetType,
+} as const satisfies Record<string, NotificationTypeDefinition>
+
+export type NotificationTypeCode = keyof typeof NOTIFICATION_TYPES
+
+export function notificationType(code: string): NotificationTypeDefinition | undefined {
+  return Object.hasOwn(NOTIFICATION_TYPES, code)
+    ? NOTIFICATION_TYPES[code as NotificationTypeCode]
+    : undefined
+}
+
+/** `tr`/`tr-TR` resolve to Turkish; every other value falls back to `en`. */
+export function toNotificationLang(value: unknown): NotificationLang {
+  return typeof value === "string" && value.toLowerCase().startsWith("tr") ? "tr" : "en"
+}
+
+export function defaultTemplates(
+  type: NotificationTypeDefinition,
+  lang: NotificationLang,
+): NotificationTemplateSet {
+  return type.defaultTemplates[lang] ?? type.defaultTemplates.en
+}

@@ -5,6 +5,7 @@ import {
   catalogIndexHandlers,
   createChannelRegistry,
   createDeliverWebhook,
+  createNotifyHandlers,
   createReturnRefundHandler,
   defineHandlers,
   getSettingsVersion,
@@ -47,6 +48,8 @@ const poller = createPoller({
   payments: async (now) => (await commerce.get(now)).payments,
   handlers: defineHandlers({
     ...catalogIndexHandlers,
+    // No e-mail provider is configured yet: notifications are logged as skipped.
+    ...createNotifyHandlers(),
     "return.refund_requested": createReturnRefundHandler(
       async ({ now }) => (await commerce.get(now)).payments,
     ),

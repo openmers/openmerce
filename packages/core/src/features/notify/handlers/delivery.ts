@@ -1,0 +1,91 @@
+// Delivery consumer (15-bildirimler §6): one rendered message per `notify` row. Settings decide
+// whether the type/channel is on, a stored template overrides the built-in default, and
+// `notification_log` keeps one upserted row per outbox id. `sent` never sends again; a provider
+// error is logged redacted and rethrown so the outbox retries.
+import { notificationLog, notificationSettings } from "@openmers/db"
+import { and, eq } from "drizzle-orm"
+import type { JobHandler } from "../../../jobs/types"
+import type { EmailProvider } from "../ports/email"
+import { notificationType, toNotificationLang } from "../types"
+import { safeError, writeLog } from "./deliveryLog"
+import { readMessage, renderMessage, resolveChannel } from "./message"
+
+const FALLBACK_FROM = "no-reply@localhost"
+
+export type DeliveryOptions = { email?: EmailProvider; from?: string }
+
+/** `notify.send` and `customer.password_reset` share this handler. */
+export function createDeliveryHandler(options: DeliveryOptions = {}): JobHandler {
+  return async (job, ctx) => {
+    const message = readMessage(job.payload, job.topic)
+    if (!message) return
+    const definition = notificationType(message.type)
+    if (!definition) return
+    const p = ctx.platform
+
+    const channel = await resolveChannel(p, message.salesChannelId)
+    if (!channel) return
+
+    const [existing] = await p.db
+      .select({ status: notificationLog.status })
+      .from(notificationLog)
+      .where(eq(notificationLog.outboxPublicId, job.publicId))
+      .limit(1)
+    if (existing?.status === "sent") return
+
+    const [setting] = await p.db
+      .select({ enabled: notificationSettings.enabled })
+      .from(notificationSettings)
+      .where(
+        and(
+          eq(notificationSettings.salesChannelId, channel.id),
+          eq(notificationSettings.type, message.type),
+          eq(notificationSettings.channel, message.channel),
+        ),
+      )
+      .limit(1)
+    if (setting && !setting.enabled) return
+
+    const log = {
+      type: message.type,
+      channel: message.channel,
+      salesChannelId: channel.id,
+      recipient: message.recipient,
+      outboxPublicId: job.publicId,
+      now: ctx.now,
+    }
+    const email = options.email
+    if (!email) {
+      await writeLog(p, { ...log, status: "skipped_no_provider", providerId: null, error: null })
+      return
+    }
+
+    const data = definition.dataSchema.parse(message.data)
+    const rendered = await renderMessage(p, {
+      type: message.type,
+      // The order's language wins; the channel default covers rows without one.
+      lang: typeof message.lang === "string" ? toNotificationLang(message.lang) : channel.lang,
+      salesChannelId: channel.id,
+      data,
+    })
+    try {
+      const result = await email.send({
+        to: message.recipient,
+        from: options.from ?? FALLBACK_FROM,
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
+        idempotencyKey: job.publicId,
+      })
+      await writeLog(p, { ...log, status: "sent", providerId: result.providerId, error: null })
+    } catch (error) {
+      await writeLog(p, {
+        ...log,
+        status: "failed",
+        providerId: null,
+        error: safeError(error, message.secrets),
+      })
+      throw error
+    }
+  }
+}

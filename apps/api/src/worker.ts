@@ -2,6 +2,7 @@ import {
   catalogIndexHandlers,
   createChannelRegistry,
   createDeliverWebhook,
+  createNotifyHandlers,
   createReturnRefundHandler,
   defineHandlers,
   getSettingsVersion,
@@ -51,6 +52,8 @@ type CachesLike = { default?: EdgeCacheStorage }
 
 const JOB_HANDLERS: JobHandlers = defineHandlers({
   ...catalogIndexHandlers,
+  // No e-mail provider is configured yet: notifications are logged as skipped.
+  ...createNotifyHandlers(),
   "return.refund_requested": createReturnRefundHandler(
     async ({ platform, now }) => (await createCommerceConfig({ platform }).get(now)).payments,
   ),

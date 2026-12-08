@@ -21,7 +21,7 @@ export const featureDependencies: Record<string, readonly string[]> = {
   idempotency: [],
   ids: [],
   media: ["ids"],
-  notify: [],
+  notify: ["auth", "ids", "outbox"],
   orders: ["audit", "auth", "customers", "ids", "outbox", "payments", "stock"],
   outbox: ["ids"],
   pages: ["audit", "cache", "catalog", "ids"],

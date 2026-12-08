@@ -3,6 +3,7 @@ import { adminProcedure } from "../shared/adminProcedure"
 import { agentTool } from "../shared/agentTool"
 import { cursorInputSchema, pageSchema } from "../shared/pagination"
 import {
+  returnKindSchema,
   returnShipmentStatusSchema,
   returnStateSchema,
   returnSummarySchema,
@@ -58,6 +59,36 @@ export const adminReturnsApprove = adminProcedure("orders:write")
   .input(z.object({ id }))
   .output(z.object({ ok }))
 
+const noticeChannelSchema = z.enum(["form", "email", "written"])
+
+/**
+ * Admin-initiated return: runs the same core flow as the shop but as a merchant, so the customer
+ * window and request setting do not apply. `autoApprove` approves it right after creation.
+ */
+export const adminReturnsCreate = adminProcedure("orders:write")
+  .meta(
+    agentTool({ risk: "write", summary: "Open a return for a customer without the shop window." }),
+  )
+  .input(
+    z.object({
+      orderId: id,
+      lines: z
+        .array(
+          z.object({
+            orderLineId: id,
+            quantity: z.number().int().min(1),
+            restockable: z.boolean().optional(),
+          }),
+        )
+        .min(1),
+      kind: returnKindSchema,
+      reason: z.string().trim().max(500).optional(),
+      noticeChannel: noticeChannelSchema.optional(),
+      autoApprove: z.boolean().optional(),
+    }),
+  )
+  .output(z.object({ id: z.string() }))
+
 export const adminReturnsReject = adminProcedure("orders:write")
   .meta(agentTool({ risk: "write", summary: "Reject a requested or approved return." }))
   .input(z.object({ id }))
@@ -94,6 +125,7 @@ export const adminReturns = {
   settings: { get: adminReturnsSettingsGet, update: adminReturnsSettingsUpdate },
   list: adminReturnsList,
   get: adminReturnsGet,
+  create: adminReturnsCreate,
   approve: adminReturnsApprove,
   reject: adminReturnsReject,
   receive: adminReturnsReceive,

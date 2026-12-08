@@ -11,7 +11,12 @@ import { loadReturnSettings } from "./settings"
 import { type NoticeChannel, type ReturnCtx, ReturnError, type ReturnKind } from "./types"
 import { assertReturnWindow } from "./window"
 
-export type ReturnLineInput = { orderLinePublicId: string; quantity: number }
+export type ReturnLineInput = {
+  orderLinePublicId: string
+  quantity: number
+  /** Merchant override of the computed restock decision; the shop omits it. */
+  restockable?: boolean
+}
 
 export type RequestReturnInput = {
   orderPublicId: string
@@ -21,6 +26,10 @@ export type RequestReturnInput = {
   kind: ReturnKind
   reason?: string
   noticeChannel?: NoticeChannel
+  /** Admin/merchant call: skips the customer request setting and the return window. */
+  byMerchant?: boolean
+  /** Approve the new return right away, on top of the channel's `autoApprove`. */
+  autoApprove?: boolean
 }
 
 export type RequestReturnResult = { publicId: string }
@@ -40,8 +49,9 @@ type LineRow = {
 
 /**
  * Opens a return (10-kargo §3). Quantities are bounded by the delivered fulfillment lines minus
- * earlier non-rejected returns; a `withdrawal` also runs the legal window. One `atomic()`:
- * `returns` row + audit + `return.requested` event.
+ * earlier non-rejected returns; a `withdrawal` also runs the legal window. A merchant call skips the
+ * customer setting and the window because the seller decides. One `atomic()`: `returns` row + audit +
+ * `return.requested` event.
  */
 export async function requestReturn(
   ctx: ReturnCtx,
@@ -100,21 +110,25 @@ export async function requestReturn(
       throw new ReturnError("INVALID_INPUT", "quantity exceeds the delivered amount")
     }
   }
-  await assertReturnWindow(ctx, {
-    kind: input.kind,
-    deliveredAt: order.delivered_at,
-    requested,
-    lines: [...byId.values()],
-    settings,
-    maxDaysConfigured,
-  })
+  if (!input.byMerchant) {
+    await assertReturnWindow(ctx, {
+      kind: input.kind,
+      deliveredAt: order.delivered_at,
+      requested,
+      lines: [...byId.values()],
+      settings,
+      maxDaysConfigured,
+    })
+  }
 
+  const overrides = restockOverrides(input.lines, byPublic)
   const publicId = newPublicId("ret_")
   const orderId = Number(order.id)
   const lines = [...requested].map(([orderLineId, quantity]) => {
     const line = byId.get(orderLineId)
     const restockable =
-      String(line?.fulfillment_type) === "physical" && Number(line?.customizes_goods) === 0
+      overrides.get(orderLineId) ??
+      (String(line?.fulfillment_type) === "physical" && Number(line?.customizes_goods) === 0)
     return { order_line_id: orderLineId, quantity, restockable }
   })
   const guard = sql`EXISTS (SELECT 1 FROM "orders" WHERE "id" = ${orderId}
@@ -164,8 +178,24 @@ export async function requestReturn(
   ]
   const result = await ctx.platform.atomic(stmts)
   if (!affected(result, 0)) throw new ReturnError("CONFLICT", "order state changed")
-  if (settings.autoApprove) await approveReturn(ctx, { returnPublicId: publicId })
+  if (settings.autoApprove || input.autoApprove === true) {
+    await approveReturn(ctx, { returnPublicId: publicId })
+  }
   return { publicId }
+}
+
+/** Last explicit merchant restock decision per order line; the computed value stands when absent. */
+function restockOverrides(
+  input: ReturnLineInput[],
+  byPublic: Map<string, LineRow>,
+): Map<number, boolean> {
+  const out = new Map<number, boolean>()
+  for (const item of input) {
+    if (item.restockable === undefined) continue
+    const line = byPublic.get(item.orderLinePublicId)
+    if (line) out.set(Number(line.id), item.restockable)
+  }
+  return out
 }
 
 /** Sums duplicate inputs and rejects unknown lines / non-positive quantities. */

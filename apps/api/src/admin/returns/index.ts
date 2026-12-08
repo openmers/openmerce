@@ -7,6 +7,7 @@ import {
   type ReturnView,
   receiveReturn,
   rejectReturn,
+  requestReturn,
   setReturnShipment,
 } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
@@ -69,6 +70,26 @@ const get = base.admin.returns.get.handler(async ({ input, context }) => {
   return { return: view(await visibleReturn(context, input.id)) }
 })
 
+/** Merchant-initiated return; the admin's channel and policy scope must reach the order first. */
+const create = base.admin.returns.create.handler(async ({ input, context }) => {
+  await assertOrder(context, input.orderId)
+  const { ctx } = await adminCtx(context)
+  const result = await requestReturn(ctx, {
+    orderPublicId: input.orderId,
+    lines: input.lines.map((line) => ({
+      orderLinePublicId: line.orderLineId,
+      quantity: line.quantity,
+      restockable: line.restockable,
+    })),
+    kind: input.kind,
+    reason: input.reason,
+    noticeChannel: input.noticeChannel,
+    byMerchant: true,
+    autoApprove: input.autoApprove,
+  })
+  return { id: result.publicId }
+})
+
 const approve = base.admin.returns.approve.handler(async ({ input, context }) => {
   await visibleReturn(context, input.id)
   const { ctx } = await adminCtx(context)
@@ -114,6 +135,7 @@ export const returnsRouter = {
   settings: returnsSettingsRouter,
   list,
   get,
+  create,
   approve,
   reject,
   receive,

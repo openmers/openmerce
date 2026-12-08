@@ -16,6 +16,7 @@ import { useQuery } from "@tanstack/react-query"
 import { orpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
+import { FulfillmentPanel } from "./FulfillmentPanel"
 
 /** Read-only order view; actions (capture, refund, cancel) come with the editing slice. */
 export function OrderDetail({ id }: { id: string }) {
@@ -83,6 +84,7 @@ export function OrderDetail({ id }: { id: string }) {
           ))}
         </dl>
       </Container>
+      <FulfillmentPanel orderId={order.id} lines={order.lines} />
     </div>
   )
 }

@@ -47,6 +47,14 @@ export const orderViewSchema = orderSummarySchema.extend({
       refunded: money,
     }),
   ),
+  fulfillments: z.array(
+    z.object({
+      state: z.string(),
+      carrier: z.string().nullable(),
+      trackingNumber: z.string().nullable(),
+      deliveredAt: z.number().int().nullable(),
+    }),
+  ),
 })
 
 export const orderCursorInput = z.object({

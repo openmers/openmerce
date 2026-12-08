@@ -21,6 +21,14 @@ export type OrderPaymentView = {
   refunded: number
 }
 
+/** Customer-visible shipment summary; internal ids stay out. */
+export type OrderFulfillmentView = {
+  state: string
+  carrier: string | null
+  trackingNumber: string | null
+  deliveredAt: number | null
+}
+
 export type OrderView = {
   publicId: string
   number: string
@@ -38,6 +46,7 @@ export type OrderView = {
   placedAt: number
   lines: OrderLineView[]
   payments: OrderPaymentView[]
+  fulfillments: OrderFulfillmentView[]
 }
 
 export type GetOrderInput = {
@@ -68,7 +77,7 @@ export async function getOrder(
     table: orders,
     where: filters,
   }).where
-  const [rows = [], lines = [], payments = []] = await p.batch([
+  const [rows = [], lines = [], payments = [], fulfillments = []] = await p.batch([
     sqlStatement(sql`SELECT "orders".* FROM "orders" WHERE ${where ?? sql`1 = 1`}`),
     sqlStatement(sql`SELECT l."public_id", l."name", l."sku", l."quantity", l."unit_price_net",
         l."unit_price_gross", l."personalization"
@@ -78,6 +87,9 @@ export async function getOrder(
         p."refunded_amount" + p."external_refunded_amount" AS "refunded"
       FROM "payments" p JOIN "orders" ON "orders"."id" = p."order_id"
       WHERE ${where ?? sql`1 = 1`} ORDER BY p."id"`),
+    sqlStatement(sql`SELECT f."state", f."carrier", f."tracking_number", f."delivered_at"
+      FROM "fulfillments" f JOIN "orders" ON "orders"."id" = f."order_id"
+      WHERE ${where ?? sql`1 = 1`} ORDER BY f."id"`),
   ])
   const o = rows[0]
   if (!o) return null
@@ -111,6 +123,12 @@ export async function getOrder(
       currency: String(r.currency),
       state: String(r.state),
       refunded: Number(r.refunded),
+    })),
+    fulfillments: fulfillments.map((r) => ({
+      state: String(r.state),
+      carrier: r.carrier == null ? null : String(r.carrier),
+      trackingNumber: r.tracking_number == null ? null : String(r.tracking_number),
+      deliveredAt: r.delivered_at == null ? null : Number(r.delivered_at),
     })),
   }
 }

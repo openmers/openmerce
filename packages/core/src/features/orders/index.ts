@@ -3,7 +3,11 @@ export {
   type CancelOrderResult,
   cancelOrder,
 } from "./cancel/cancelOrder"
-export { refreshDerivedState } from "./derived/refreshDerivedState"
+export {
+  fulfillmentStatusSql,
+  refreshDerivedState,
+  refreshFulfillmentState,
+} from "./derived/refreshDerivedState"
 export { buildCounterStatement, type CounterStatement } from "./number/buildCounterStatement"
 export {
   DEFAULT_ORDER_NUMBER,

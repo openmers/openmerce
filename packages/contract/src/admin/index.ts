@@ -12,6 +12,7 @@ import {
 import { adminChannels } from "./channels"
 import { adminCollections } from "./collections"
 import { adminFacets } from "./facets"
+import { adminFulfillments } from "./fulfillments"
 import { adminInvites } from "./invites"
 import { adminMedia } from "./media"
 import { adminOrders, adminPayments } from "./orders"
@@ -41,6 +42,7 @@ export const admin = {
   admins: adminAdmins,
   products: adminProducts,
   facets: adminFacets,
+  fulfillments: adminFulfillments,
   collections: adminCollections,
   pages: adminPages,
   posts: adminPosts,

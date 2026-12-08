@@ -41,6 +41,11 @@ describe("agent tool registry", () => {
       "facets_values_delete",
       "facets_values_set_channels",
       "facets_values_update",
+      "fulfillments_cancel",
+      "fulfillments_create",
+      "fulfillments_list",
+      "fulfillments_markDelivered",
+      "fulfillments_markShipped",
       "media_confirm",
       "media_create",
       "media_delete",
@@ -128,7 +133,7 @@ describe("agent tool registry", () => {
       "themes_saveDraftSettings",
       "themes_state",
     ])
-    expect(tools.filter((t) => t.risk === "write")).toHaveLength(40)
+    expect(tools.filter((t) => t.risk === "write")).toHaveLength(44)
     const risky = (risk: string) => tools.filter((t) => t.risk === risk).map((t) => t.name)
     expect({ destructive: risky("destructive"), money: risky("money") }).toEqual({
       destructive: [

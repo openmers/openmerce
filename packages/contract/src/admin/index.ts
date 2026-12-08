@@ -10,6 +10,7 @@ import {
   adminSetupTaxCountries,
 } from "./auth"
 import { adminChannels } from "./channels"
+import { adminCollections } from "./collections"
 import { adminFacets } from "./facets"
 import { adminInvites } from "./invites"
 import { adminMedia } from "./media"
@@ -37,6 +38,7 @@ export const admin = {
   admins: adminAdmins,
   products: adminProducts,
   facets: adminFacets,
+  collections: adminCollections,
   promotions: adminPromotions,
   redirects: adminRedirects,
   shippingMethods: adminShippingMethods,
@@ -90,6 +92,24 @@ export {
   adminChannelsUpdate,
   channelUpdateInputSchema,
 } from "./channels"
+export {
+  adminCollections,
+  adminCollectionsAddProducts,
+  adminCollectionsCreate,
+  adminCollectionsDelete,
+  adminCollectionsGet,
+  adminCollectionsList,
+  adminCollectionsMove,
+  adminCollectionsRemoveProducts,
+  adminCollectionsSetChannels,
+  adminCollectionsSetProducts,
+  adminCollectionsUpdate,
+  collectionCreateInputSchema,
+  collectionMoveInputSchema,
+  collectionSetChannelsInputSchema,
+  collectionSetProductsInputSchema,
+  collectionUpdateInputSchema,
+} from "./collections"
 export {
   adminFacets,
   adminFacetsCreate,

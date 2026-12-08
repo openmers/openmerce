@@ -21,6 +21,16 @@ describe("agent tool registry", () => {
       "channels_get",
       "channels_list",
       "channels_update",
+      "collections_add_products",
+      "collections_create",
+      "collections_delete",
+      "collections_get",
+      "collections_list",
+      "collections_move",
+      "collections_remove_products",
+      "collections_set_channels",
+      "collections_set_products",
+      "collections_update",
       "facets_create",
       "facets_delete",
       "facets_get",
@@ -100,13 +110,17 @@ describe("agent tool registry", () => {
       "themes_saveDraftSettings",
       "themes_state",
     ])
-    expect(tools.filter((t) => t.risk === "write")).toHaveLength(30)
+    expect(tools.filter((t) => t.risk === "write")).toHaveLength(34)
     const risky = (risk: string) => tools.filter((t) => t.risk === risk).map((t) => t.name)
     expect({ destructive: risky("destructive"), money: risky("money") }).toEqual({
       destructive: [
         "apps_installPrivate",
         "apps_uninstall",
         "channels_domains_remove",
+        "collections_delete",
+        "collections_remove_products",
+        "collections_set_channels",
+        "collections_set_products",
         "facets_delete",
         "facets_set_channels",
         "facets_values_delete",

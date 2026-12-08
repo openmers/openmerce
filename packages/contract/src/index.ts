@@ -10,6 +10,11 @@ export const contract = { shop, admin }
 export {
   agentEventSchema,
   channelUpdateInputSchema,
+  collectionCreateInputSchema,
+  collectionMoveInputSchema,
+  collectionSetChannelsInputSchema,
+  collectionSetProductsInputSchema,
+  collectionUpdateInputSchema,
   productCreateInputSchema,
   productStatusSchema,
   productUpdateInputSchema,

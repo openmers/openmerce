@@ -19,6 +19,7 @@ import { adminPaymentMethods } from "./paymentMethods"
 import { adminPriceLists, adminPrices } from "./pricing"
 import { adminProducts } from "./products"
 import { adminPromotions } from "./promotions"
+import { adminRedirects } from "./redirects"
 import { adminShippingMethods } from "./shippingMethods"
 import { adminStock } from "./stock"
 import { adminTax } from "./tax"
@@ -37,6 +38,7 @@ export const admin = {
   products: adminProducts,
   facets: adminFacets,
   promotions: adminPromotions,
+  redirects: adminRedirects,
   shippingMethods: adminShippingMethods,
   priceLists: adminPriceLists,
   prices: adminPrices,
@@ -183,6 +185,13 @@ export {
   promotionSetChannelsInputSchema,
   promotionUpdateInputSchema,
 } from "./promotions"
+export {
+  adminRedirects,
+  adminRedirectsCreate,
+  adminRedirectsDelete,
+  adminRedirectsImport,
+  adminRedirectsList,
+} from "./redirects"
 export {
   adminShippingMethods,
   adminShippingMethodsCreate,

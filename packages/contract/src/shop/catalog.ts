@@ -82,4 +82,9 @@ export const shopCatalog = {
     .meta(openapi({ method: "GET", path: "/catalog/resolve-slug" }))
     .input(z.object({ slug: z.string().min(1).max(200) }))
     .output(z.object({ slug: z.string() })),
+  /** A manual/imported redirect for this storefront path: `{ to, status }` or 404. */
+  redirect: oc
+    .meta(openapi({ method: "GET", path: "/catalog/redirect" }))
+    .input(z.object({ path: z.string().min(1).max(500) }))
+    .output(z.object({ to: z.string(), status: z.union([z.literal(301), z.literal(302)]) })),
 }

@@ -35,6 +35,7 @@ import { Route as AppSettingsFacetsNewRouteImport } from './routes/_app/settings
 import { Route as AppSettingsPaymentsIndexRouteImport } from './routes/_app/settings/payments/index'
 import { Route as AppSettingsPaymentsPaymentMethodCodeRouteImport } from './routes/_app/settings/payments/$paymentMethodCode'
 import { Route as AppSettingsPaymentsNewRouteImport } from './routes/_app/settings/payments/new'
+import { Route as AppSettingsRedirectsIndexRouteImport } from './routes/_app/settings/redirects/index'
 import { Route as AppSettingsRolesIndexRouteImport } from './routes/_app/settings/roles/index'
 import { Route as AppSettingsRolesRoleIdRouteImport } from './routes/_app/settings/roles/$roleId'
 import { Route as AppSettingsRolesNewRouteImport } from './routes/_app/settings/roles/new'
@@ -177,6 +178,12 @@ const AppSettingsPaymentsNewRoute = AppSettingsPaymentsNewRouteImport.update({
   path: '/settings/payments/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsRedirectsIndexRoute =
+  AppSettingsRedirectsIndexRouteImport.update({
+    id: '/settings/redirects/',
+    path: '/settings/redirects/',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSettingsRolesIndexRoute = AppSettingsRolesIndexRouteImport.update({
   id: '/settings/roles/',
   path: '/settings/roles/',
@@ -239,6 +246,7 @@ export interface FileRoutesByFullPath {
   '/settings/channels/': typeof AppSettingsChannelsIndexRoute
   '/settings/facets/': typeof AppSettingsFacetsIndexRoute
   '/settings/payments/': typeof AppSettingsPaymentsIndexRoute
+  '/settings/redirects/': typeof AppSettingsRedirectsIndexRoute
   '/settings/roles/': typeof AppSettingsRolesIndexRoute
   '/settings/shipping/': typeof AppSettingsShippingIndexRoute
 }
@@ -271,6 +279,7 @@ export interface FileRoutesByTo {
   '/settings/channels': typeof AppSettingsChannelsIndexRoute
   '/settings/facets': typeof AppSettingsFacetsIndexRoute
   '/settings/payments': typeof AppSettingsPaymentsIndexRoute
+  '/settings/redirects': typeof AppSettingsRedirectsIndexRoute
   '/settings/roles': typeof AppSettingsRolesIndexRoute
   '/settings/shipping': typeof AppSettingsShippingIndexRoute
 }
@@ -306,6 +315,7 @@ export interface FileRoutesById {
   '/_app/settings/channels/': typeof AppSettingsChannelsIndexRoute
   '/_app/settings/facets/': typeof AppSettingsFacetsIndexRoute
   '/_app/settings/payments/': typeof AppSettingsPaymentsIndexRoute
+  '/_app/settings/redirects/': typeof AppSettingsRedirectsIndexRoute
   '/_app/settings/roles/': typeof AppSettingsRolesIndexRoute
   '/_app/settings/shipping/': typeof AppSettingsShippingIndexRoute
 }
@@ -340,6 +350,7 @@ export interface FileRouteTypes {
     | '/settings/channels/'
     | '/settings/facets/'
     | '/settings/payments/'
+    | '/settings/redirects/'
     | '/settings/roles/'
     | '/settings/shipping/'
   fileRoutesByTo: FileRoutesByTo
@@ -372,6 +383,7 @@ export interface FileRouteTypes {
     | '/settings/channels'
     | '/settings/facets'
     | '/settings/payments'
+    | '/settings/redirects'
     | '/settings/roles'
     | '/settings/shipping'
   id:
@@ -406,6 +418,7 @@ export interface FileRouteTypes {
     | '/_app/settings/channels/'
     | '/_app/settings/facets/'
     | '/_app/settings/payments/'
+    | '/_app/settings/redirects/'
     | '/_app/settings/roles/'
     | '/_app/settings/shipping/'
   fileRoutesById: FileRoutesById
@@ -601,6 +614,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsPaymentsNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/redirects/': {
+      id: '/_app/settings/redirects/'
+      path: '/settings/redirects'
+      fullPath: '/settings/redirects/'
+      preLoaderRoute: typeof AppSettingsRedirectsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/roles/': {
       id: '/_app/settings/roles/'
       path: '/settings/roles'
@@ -671,6 +691,7 @@ interface AppRouteChildren {
   AppSettingsChannelsIndexRoute: typeof AppSettingsChannelsIndexRoute
   AppSettingsFacetsIndexRoute: typeof AppSettingsFacetsIndexRoute
   AppSettingsPaymentsIndexRoute: typeof AppSettingsPaymentsIndexRoute
+  AppSettingsRedirectsIndexRoute: typeof AppSettingsRedirectsIndexRoute
   AppSettingsRolesIndexRoute: typeof AppSettingsRolesIndexRoute
   AppSettingsShippingIndexRoute: typeof AppSettingsShippingIndexRoute
 }
@@ -702,6 +723,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsChannelsIndexRoute: AppSettingsChannelsIndexRoute,
   AppSettingsFacetsIndexRoute: AppSettingsFacetsIndexRoute,
   AppSettingsPaymentsIndexRoute: AppSettingsPaymentsIndexRoute,
+  AppSettingsRedirectsIndexRoute: AppSettingsRedirectsIndexRoute,
   AppSettingsRolesIndexRoute: AppSettingsRolesIndexRoute,
   AppSettingsShippingIndexRoute: AppSettingsShippingIndexRoute,
 }

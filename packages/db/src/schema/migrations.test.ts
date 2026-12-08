@@ -44,6 +44,7 @@ describe("migrations", () => {
       "0026_superadmin-guard.sql",
       "0027_media-facet-channels.sql",
       "0028_slug-history.sql",
+      "0029_manual-redirects.sql",
     ])
   })
 
@@ -66,6 +67,7 @@ describe("migrations", () => {
       expect(applyMigrations(old)).toEqual([
         "0027_media-facet-channels.sql",
         "0028_slug-history.sql",
+        "0029_manual-redirects.sql",
       ])
       const pairs = (table: string) =>
         old.prepare(`SELECT channel_id FROM ${table} ORDER BY channel_id`).pluck().all()

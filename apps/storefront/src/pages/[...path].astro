@@ -73,7 +73,17 @@ if (parsed && !("redirect" in parsed)) {
   }
 }
 
-if (view === "missing") Astro.response.status = 404
+if (view === "missing") {
+  const lang = parsed && !("redirect" in parsed) ? parsed.lang : info.defaultLang
+  const redirect = await createShopApi(lang)
+    .catalog.redirect({ path: Astro.url.pathname })
+    .catch((error: unknown) => {
+      if (error instanceof ORPCError && error.code === "NOT_FOUND") return null
+      throw error
+    })
+  if (redirect) return Astro.redirect(redirect.to, redirect.status)
+  Astro.response.status = 404
+}
 ---
 
 {

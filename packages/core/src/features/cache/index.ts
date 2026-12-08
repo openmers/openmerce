@@ -20,4 +20,4 @@ export {
   type SessionCache,
   type SessionCacheOptions,
 } from "./sessionCache"
-export { CATALOG_LISTINGS, categoryTag, priceListTag, productTag, SHELL } from "./tags"
+export { CATALOG_LISTINGS, categoryTag, priceListTag, productTag, REDIRECTS, SHELL } from "./tags"

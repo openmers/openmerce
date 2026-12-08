@@ -10,6 +10,7 @@ export const navItems: NavItem[] = [
   { to: "/orders", label: "Orders", permission: "orders:read" },
   { to: "/settings/channels", label: "Channels", permission: "channels:read", group: "Settings" },
   { to: "/settings/facets", label: "Facets", permission: "products:read", group: "Settings" },
+  { to: "/settings/redirects", label: "Redirects", permission: "settings:read", group: "Settings" },
   { to: "/settings/tax", label: "Tax", permission: "settings:read", group: "Settings" },
   {
     to: "/settings/shipping",

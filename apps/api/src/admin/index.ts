@@ -17,6 +17,7 @@ import { priceListsRouter } from "./price-lists"
 import { pricesRouter } from "./prices"
 import { productsRouter } from "./products"
 import { promotionsRouter } from "./promotions"
+import { redirectsRouter } from "./redirects"
 import { rolesRouter } from "./roles"
 import { createSetup } from "./setup/create"
 import { setupTaxCountries } from "./setup/taxCountries"
@@ -37,6 +38,7 @@ export const adminRouter = {
   products: productsRouter,
   facets: facetsRouter,
   promotions: promotionsRouter,
+  redirects: redirectsRouter,
   shippingMethods: shippingMethodsRouter,
   priceLists: priceListsRouter,
   prices: pricesRouter,

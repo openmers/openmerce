@@ -6,6 +6,9 @@
 /** The storefront shell (layout, navigation, theme) — purged when the shell itself changes. */
 export const SHELL = "shell"
 
+/** Storefront redirect lookups; a redirect write purges it so the next 404 checks the new table. */
+export const REDIRECTS = "redirects"
+
 function tagPart(name: string, value: string): string {
   const trimmed = value.trim()
   if (trimmed.length === 0) throw new RangeError(`${name} cannot be empty`)

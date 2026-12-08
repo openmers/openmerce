@@ -1,4 +1,4 @@
-import { CATALOG_LISTINGS, categoryTag, priceListTag, productTag, SHELL } from "./tags"
+import { CATALOG_LISTINGS, categoryTag, priceListTag, productTag, REDIRECTS, SHELL } from "./tags"
 
 /** Values the handler knows about the response; a missing value simply produces no tag. */
 export type CacheTagParams = {
@@ -62,6 +62,7 @@ const PUBLIC_ROUTES: Readonly<Record<string, CachePolicy>> = {
   "/catalog/search": { maxAge: 30, sMaxAge: 60, tags: listingTags },
   "/catalog/product": { maxAge: 60, sMaxAge: 300, tags: catalogTags },
   "/catalog/resolve-slug": { maxAge: 60, sMaxAge: 300, tags: catalogTags },
+  "/catalog/redirect": { maxAge: 60, sMaxAge: 300, tags: () => [REDIRECTS] },
 }
 
 /** `/api` is the OpenAPI surface; policy keys are contract paths, so the prefix is dropped. */

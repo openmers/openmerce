@@ -21,6 +21,7 @@ import {
   productVariants,
   promotionChannels,
   promotions,
+  redirects,
   shippingMethodChannels,
   shippingMethods,
   stockLocations,
@@ -93,6 +94,11 @@ const RECORD_CHANNELS = {
       .from(facetChannels)
       .innerJoin(facets, eq(facets.id, facetChannels.facetId))
       .where(eq(facets.code, key)),
+  redirects: (db: Db, key: string) =>
+    db
+      .select({ channelId: redirects.channelId })
+      .from(redirects)
+      .where(eq(redirects.fromPath, key)),
   facetValues: (db: Db, key: string) => {
     const at = key.indexOf(FACET_VALUE_SEPARATOR)
     const facetCode = at === -1 ? key : key.slice(0, at)

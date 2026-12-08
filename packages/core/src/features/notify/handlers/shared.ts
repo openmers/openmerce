@@ -36,6 +36,7 @@ export type NotificationOrder = {
   subtotalNet: number
   shippingTotal: number
   totalGross: number
+  paymentStatus: string
   lang: string
 }
 
@@ -66,6 +67,7 @@ export async function loadOrderRecipient(
       subtotalNet: orders.subtotalNet,
       shippingTotal: orders.shippingTotal,
       totalGross: orders.totalGross,
+      paymentStatus: orders.paymentStatus,
       lang: orders.lang,
     })
     .from(orders)

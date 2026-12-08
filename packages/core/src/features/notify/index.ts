@@ -24,6 +24,8 @@ export {
 } from "./admin"
 export { createNotifyHandlers } from "./handlers"
 export { createDeliveryHandler, type DeliveryOptions } from "./handlers/delivery"
+export { newOrderAdminHandler } from "./handlers/newOrderAdmin"
+export { orderDeliveredHandler } from "./handlers/orderDelivered"
 export {
   NOTIFY_SEND_TOPIC,
   notificationPublicId,
@@ -31,28 +33,43 @@ export {
 } from "./handlers/orderPlaced"
 export { orderShippedHandler } from "./handlers/orderShipped"
 export { refundSettledHandler } from "./handlers/refundSettled"
+export { returnApprovedHandler } from "./handlers/returnApproved"
 export { maskRecipient } from "./log/maskRecipient"
 export type { EmailMessage, EmailProvider, EmailSendResult } from "./ports/email"
 export type { SmsMessage, SmsProvider, SmsSendResult } from "./ports/sms"
 export type { TemplateErrorCode, TemplateMode } from "./template/engine"
 export { renderTemplate, TemplateError } from "./template/engine"
 export {
+  buildNewOrderAdminData,
+  buildOrderDeliveredData,
   buildOrderPlacedData,
   buildOrderShippedData,
   buildPasswordResetData,
+  buildPaymentPendingData,
   buildRefundSettledData,
+  buildReturnApprovedData,
   defaultTemplates,
+  type NewOrderAdminData,
+  type NewOrderAdminSource,
   NOTIFICATION_TYPES,
   type NotificationChannel,
   type NotificationLang,
   type NotificationTemplateSet,
   type NotificationTypeCode,
   type NotificationTypeDefinition,
+  newOrderAdminDataSchema,
+  newOrderAdminSample,
+  newOrderAdminType,
   notificationType,
+  type OrderDeliveredData,
+  type OrderDeliveredSource,
   type OrderPlacedData,
   type OrderPlacedSource,
   type OrderShippedData,
   type OrderShippedSource,
+  orderDeliveredDataSchema,
+  orderDeliveredSample,
+  orderDeliveredType,
   orderPlacedDataSchema,
   orderPlacedSample,
   orderPlacedType,
@@ -60,13 +77,23 @@ export {
   orderShippedSample,
   orderShippedType,
   type PasswordResetData,
+  type PaymentPendingData,
+  type PaymentPendingSource,
   passwordResetDataSchema,
   passwordResetSample,
   passwordResetType,
+  paymentPendingDataSchema,
+  paymentPendingSample,
+  paymentPendingType,
   type RefundSettledData,
   type RefundSettledSource,
+  type ReturnApprovedData,
+  type ReturnApprovedSource,
   refundSettledDataSchema,
   refundSettledSample,
   refundSettledType,
+  returnApprovedDataSchema,
+  returnApprovedSample,
+  returnApprovedType,
   toNotificationLang,
 } from "./types"

@@ -5,6 +5,13 @@ export {
   STORE_DEFAULTS,
 } from "./defaults"
 export { defineStore } from "./defineStore"
+export {
+  LEGAL_POLICY_KEY,
+  type LegalPolicy,
+  legalPolicySchema,
+  policyTr,
+  resolvePolicy,
+} from "./legal-policy"
 export { mergeConfig } from "./mergeConfig"
 export type {
   CustomFieldDefinitions,

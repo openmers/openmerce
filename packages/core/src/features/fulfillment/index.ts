@@ -13,6 +13,7 @@ export {
   type ListFulfillmentsInput,
   listFulfillments,
 } from "./queries/listFulfillments"
+export * from "./returns"
 export { cancelFulfillment } from "./state/cancelFulfillment"
 export { markDelivered } from "./state/markDelivered"
 export { markShipped } from "./state/markShipped"

@@ -34,6 +34,12 @@ export const navItems: NavItem[] = [
     permission: "settings:read",
     group: "Settings",
   },
+  {
+    to: "/settings/notifications",
+    label: "Notifications",
+    permission: "settings:read",
+    group: "Settings",
+  },
   { to: "/settings/roles", label: "Roles", permission: "roles:read", group: "Settings" },
   { to: "/settings/admins", label: "Admins", permission: "admins:read", group: "Settings" },
 ]

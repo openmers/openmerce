@@ -32,6 +32,7 @@ import { Route as AppProductsNewRouteImport } from './routes/_app/products/new'
 import { Route as AppPromotionsIndexRouteImport } from './routes/_app/promotions/index'
 import { Route as AppPromotionsPromotionIdRouteImport } from './routes/_app/promotions/$promotionId'
 import { Route as AppPromotionsNewRouteImport } from './routes/_app/promotions/new'
+import { Route as AppSettingsNotificationsRouteImport } from './routes/_app/settings/notifications'
 import { Route as AppSettingsReturnsRouteImport } from './routes/_app/settings/returns'
 import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as HostSSessionIdRouteImport } from './routes/_host/s/$sessionId'
@@ -171,6 +172,12 @@ const AppPromotionsNewRoute = AppPromotionsNewRouteImport.update({
   path: '/promotions/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsNotificationsRoute =
+  AppSettingsNotificationsRouteImport.update({
+    id: '/settings/notifications',
+    path: '/settings/notifications',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSettingsReturnsRoute = AppSettingsReturnsRouteImport.update({
   id: '/settings/returns',
   path: '/settings/returns',
@@ -312,6 +319,7 @@ export interface FileRoutesByFullPath {
   '/products/new': typeof AppProductsNewRoute
   '/promotions/$promotionId': typeof AppPromotionsPromotionIdRoute
   '/promotions/new': typeof AppPromotionsNewRoute
+  '/settings/notifications': typeof AppSettingsNotificationsRoute
   '/settings/returns': typeof AppSettingsReturnsRoute
   '/settings/tax': typeof AppSettingsTaxRoute
   '/s/$sessionId': typeof HostSSessionIdRoute
@@ -358,6 +366,7 @@ export interface FileRoutesByTo {
   '/products/new': typeof AppProductsNewRoute
   '/promotions/$promotionId': typeof AppPromotionsPromotionIdRoute
   '/promotions/new': typeof AppPromotionsNewRoute
+  '/settings/notifications': typeof AppSettingsNotificationsRoute
   '/settings/returns': typeof AppSettingsReturnsRoute
   '/settings/tax': typeof AppSettingsTaxRoute
   '/s/$sessionId': typeof HostSSessionIdRoute
@@ -407,6 +416,7 @@ export interface FileRoutesById {
   '/_app/products/new': typeof AppProductsNewRoute
   '/_app/promotions/$promotionId': typeof AppPromotionsPromotionIdRoute
   '/_app/promotions/new': typeof AppPromotionsNewRoute
+  '/_app/settings/notifications': typeof AppSettingsNotificationsRoute
   '/_app/settings/returns': typeof AppSettingsReturnsRoute
   '/_app/settings/tax': typeof AppSettingsTaxRoute
   '/_host/s/$sessionId': typeof HostSSessionIdRoute
@@ -455,6 +465,7 @@ export interface FileRouteTypes {
     | '/products/new'
     | '/promotions/$promotionId'
     | '/promotions/new'
+    | '/settings/notifications'
     | '/settings/returns'
     | '/settings/tax'
     | '/s/$sessionId'
@@ -501,6 +512,7 @@ export interface FileRouteTypes {
     | '/products/new'
     | '/promotions/$promotionId'
     | '/promotions/new'
+    | '/settings/notifications'
     | '/settings/returns'
     | '/settings/tax'
     | '/s/$sessionId'
@@ -549,6 +561,7 @@ export interface FileRouteTypes {
     | '/_app/products/new'
     | '/_app/promotions/$promotionId'
     | '/_app/promotions/new'
+    | '/_app/settings/notifications'
     | '/_app/settings/returns'
     | '/_app/settings/tax'
     | '/_host/s/$sessionId'
@@ -750,6 +763,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPromotionsNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/notifications': {
+      id: '/_app/settings/notifications'
+      path: '/settings/notifications'
+      fullPath: '/settings/notifications'
+      preLoaderRoute: typeof AppSettingsNotificationsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/returns': {
       id: '/_app/settings/returns'
       path: '/settings/returns'
@@ -927,6 +947,7 @@ interface AppRouteChildren {
   AppProductsNewRoute: typeof AppProductsNewRoute
   AppPromotionsPromotionIdRoute: typeof AppPromotionsPromotionIdRoute
   AppPromotionsNewRoute: typeof AppPromotionsNewRoute
+  AppSettingsNotificationsRoute: typeof AppSettingsNotificationsRoute
   AppSettingsReturnsRoute: typeof AppSettingsReturnsRoute
   AppSettingsTaxRoute: typeof AppSettingsTaxRoute
   AppBlogIndexRoute: typeof AppBlogIndexRoute
@@ -970,6 +991,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppProductsNewRoute: AppProductsNewRoute,
   AppPromotionsPromotionIdRoute: AppPromotionsPromotionIdRoute,
   AppPromotionsNewRoute: AppPromotionsNewRoute,
+  AppSettingsNotificationsRoute: AppSettingsNotificationsRoute,
   AppSettingsReturnsRoute: AppSettingsReturnsRoute,
   AppSettingsTaxRoute: AppSettingsTaxRoute,
   AppBlogIndexRoute: AppBlogIndexRoute,

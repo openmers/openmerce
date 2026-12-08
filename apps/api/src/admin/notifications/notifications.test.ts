@@ -109,7 +109,7 @@ describe("admin notifications", () => {
     expect(view.subject).toBe(view.default.subject)
     expect(view.subject).toBe("Your order {{ number }} is confirmed")
     expect(view.variables).toEqual(
-      expect.arrayContaining(["number", "customerName", "lines", "lines.name"]),
+      expect.arrayContaining(["number", "customerName", "#each lines", "name"]),
     )
   })
 

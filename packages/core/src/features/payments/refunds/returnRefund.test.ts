@@ -48,31 +48,9 @@ async function setup(db: Database.Database, paymentState: string) {
       .prepare(query)
       .pluck()
       .get(...args)
-  // 2 of the 3 units (unit gross 1200) come back
-  const { publicId } = await requestReturn(ctx, {
-    orderPublicId: String(one("SELECT public_id FROM orders WHERE id = ?", s.order)),
-    lines: [
-      {
-        orderLinePublicId: String(one("SELECT public_id FROM order_lines WHERE id = ?", s.line)),
-        quantity: 2,
-      },
-    ],
-    kind: "other",
-  })
-  await approveReturn(ctx, { returnPublicId: publicId })
-  await receiveReturn(ctx, { returnPublicId: publicId })
-  const row = db
-    .prepare("SELECT id, public_id, payload FROM outbox WHERE event = 'return.refund_requested'")
-    .get() as { id: number; public_id: string; payload: string }
-  const job: OutboxJob = {
-    id: row.id,
-    publicId: row.public_id,
-    kind: "event",
-    topic: "return.refund_requested",
-    payload: JSON.parse(row.payload),
-    appInstallationId: null,
-    attempts: 0,
-  }
+  // order line: 3 units at unit gross 1200; shipping 500 gross, paid in the 4100 payment
+  s.run("UPDATE orders SET shipping_total = 500, total_gross = 4100 WHERE id = ?", s.order)
+  s.run("UPDATE payments SET amount = 4100 WHERE public_id = 'pay_1'")
   const refund = vi.fn(async () => ({ ok: true as const }))
   const handler = { refund } as unknown as PaymentHandler
   const run = createReturnRefundHandler(async () => ({
@@ -80,26 +58,94 @@ async function setup(db: Database.Database, paymentState: string) {
       { id: methodId, code: "pm", name: "pm", position: 0, handler, args: {}, channelIds: [] },
     ],
   }))
-  return { run: () => run(job, { platform, now: NOW }), refund, one, publicId }
+  const receive = async (quantity: number, kind: "withdrawal" | "other") => {
+    const { publicId } = await requestReturn(ctx, {
+      orderPublicId: String(one("SELECT public_id FROM orders WHERE id = ?", s.order)),
+      lines: [
+        {
+          orderLinePublicId: String(one("SELECT public_id FROM order_lines WHERE id = ?", s.line)),
+          quantity,
+        },
+      ],
+      kind,
+    })
+    await approveReturn(ctx, { returnPublicId: publicId })
+    await receiveReturn(ctx, { returnPublicId: publicId })
+    const row = db
+      .prepare(
+        `SELECT id, public_id, payload FROM outbox WHERE event = 'return.refund_requested'
+         ORDER BY id DESC LIMIT 1`,
+      )
+      .get() as { id: number; public_id: string; payload: string }
+    const job: OutboxJob = {
+      id: row.id,
+      publicId: row.public_id,
+      kind: "event",
+      topic: "return.refund_requested",
+      payload: JSON.parse(row.payload),
+      appInstallationId: null,
+      attempts: 0,
+    }
+    const amount = () =>
+      one("SELECT amount FROM refunds WHERE idempotency_key = ?", `return:${publicId}:pay_1`)
+    return { run: () => run(job, { platform, now: NOW }), amount }
+  }
+  return { receive, refund, one }
 }
 
 describeOnTargets("return refund job", (getDb) => {
   it("refunds the returned quantities once, even when redelivered", async () => {
-    const { run, refund, one, publicId } = await setup(getDb(), "settled")
+    const { receive, refund, one } = await setup(getDb(), "settled")
+    const { run, amount } = await receive(2, "other")
     await run()
     await run()
     expect(refund).toHaveBeenCalledTimes(1)
     expect(one("SELECT count(*) FROM refunds")).toBe(1)
-    expect(
-      one("SELECT amount FROM refunds WHERE idempotency_key = ?", `return:${publicId}:pay_1`),
-    ).toBe(2400)
+    expect(amount()).toBe(2400)
     expect(one("SELECT refunded_amount FROM payments WHERE public_id = 'pay_1'")).toBe(2400)
   })
 
   it("refunds nothing when no payment was captured", async () => {
-    const { run, refund, one } = await setup(getDb(), "authorized")
-    await run()
+    const { receive, refund, one } = await setup(getDb(), "authorized")
+    await (await receive(2, "other")).run()
     expect(refund).not.toHaveBeenCalled()
     expect(one("SELECT count(*) FROM refunds")).toBe(0)
+  })
+
+  it("a full withdrawal refunds items and shipping once", async () => {
+    const { receive, refund, one } = await setup(getDb(), "settled")
+    const { run, amount } = await receive(3, "withdrawal")
+    await run()
+    await run()
+    expect(refund).toHaveBeenCalledTimes(1)
+    expect(amount()).toBe(4100)
+    expect(one("SELECT refunded_amount FROM payments WHERE public_id = 'pay_1'")).toBe(4100)
+  })
+
+  it("a partial withdrawal does not refund shipping", async () => {
+    const { receive } = await setup(getDb(), "settled")
+    const { run, amount } = await receive(2, "withdrawal")
+    await run()
+    expect(amount()).toBe(2400)
+  })
+
+  it("refunds shipping only on the withdrawal that completes the order", async () => {
+    const { receive, one } = await setup(getDb(), "settled")
+    const first = await receive(2, "withdrawal")
+    await first.run()
+    const second = await receive(1, "withdrawal")
+    await second.run()
+    await first.run()
+    await second.run()
+    expect(first.amount()).toBe(2400)
+    expect(second.amount()).toBe(1700)
+    expect(one("SELECT refunded_amount FROM payments WHERE public_id = 'pay_1'")).toBe(4100)
+  })
+
+  it("kind other never refunds shipping, even when it completes the order", async () => {
+    const { receive } = await setup(getDb(), "settled")
+    const { run, amount } = await receive(3, "other")
+    await run()
+    expect(amount()).toBe(3600)
   })
 })

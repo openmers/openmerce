@@ -13,7 +13,6 @@ import {
 } from "@openmers/core"
 import { createApp } from "./app"
 import { createCommerceConfig } from "./commerce/config"
-import { notifyDeliveryOptionsFromEnv } from "./features/notify/email"
 import {
   type CloudflareEnv,
   type CloudflarePlatform,
@@ -51,19 +50,16 @@ export type RequestContext = { waitUntil(promise: Promise<unknown>): void }
 /** The Workers global Cache API shape this entry point reads (`caches.default`). */
 type CachesLike = { default?: EdgeCacheStorage }
 
-/** Built per invocation: the Worker `env` is request-scoped and so is the e-mail configuration. */
-function jobHandlers(config: WorkerConfig): JobHandlers {
-  return defineHandlers({
-    ...catalogIndexHandlers,
-    // No provider when OPENMERS_EMAIL_API_KEY and OPENMERS_EMAIL_FROM are unset: rows are skipped.
-    ...createNotifyHandlers(notifyDeliveryOptionsFromEnv(config)),
-    "return.refund_requested": createReturnRefundHandler(
-      async ({ platform, now }) => (await createCommerceConfig({ platform }).get(now)).payments,
-    ),
-    // No `allowPrivate` on the Worker: the delivery guard always checks resolved addresses.
-    webhook: createDeliverWebhook({ resolve: createDohResolver() }),
-  })
-}
+const JOB_HANDLERS: JobHandlers = defineHandlers({
+  ...catalogIndexHandlers,
+  // No e-mail provider is configured yet: notifications are logged as skipped.
+  ...createNotifyHandlers(),
+  "return.refund_requested": createReturnRefundHandler(
+    async ({ platform, now }) => (await createCommerceConfig({ platform }).get(now)).payments,
+  ),
+  // No `allowPrivate` on the Worker: the delivery guard always checks resolved addresses.
+  webhook: createDeliverWebhook({ resolve: createDohResolver() }),
+})
 
 function isConfigError(error: unknown): error is WorkerConfigError {
   return error instanceof WorkerConfigError
@@ -186,7 +182,7 @@ async function tick(kind: "scheduled" | "queue", env: WorkerEnv, now: number): P
   try {
     const config = readWorkerEnv(env)
     const platform = platformFor(env, config)
-    const counters = await runOutboxOnce(platform, jobHandlers(config), { now, limit: 20 })
+    const counters = await runOutboxOnce(platform, JOB_HANDLERS, { now, limit: 20 })
     if (kind === "queue") return
     const commerce = createCommerceConfig({ platform, publicUrl: config.OPENMERS_PUBLIC_URL })
     await runMaintenanceOnce(platform, { now, payments: (await commerce.get(now)).payments })

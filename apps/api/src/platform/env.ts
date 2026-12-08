@@ -43,11 +43,6 @@ export const envSchema = z.object({
   OPENMERS_LLM_API_KEY: z.string().min(1).optional(),
   OPENMERS_LLM_MODEL: z.string().min(1).optional(),
   OPENMERS_LLM_REASONING_EFFORT: z.enum(["low", "high", "max"]).default("high"),
-  // Transactional e-mail over a Resend-compatible API (15-bildirimler): key and sender are set
-  // together; the URL is optional and defaults to the hosted API (features/notify/email.ts).
-  OPENMERS_EMAIL_API_KEY: z.string().min(1).optional(),
-  OPENMERS_EMAIL_API_URL: z.string().min(1).optional(),
-  OPENMERS_EMAIL_FROM: z.string().min(1).optional(),
   // Dev/test only: allow localhost/private webhook targets (SSRF guard off). Default off; never set in production.
   OPENMERS_WEBHOOK_ALLOW_PRIVATE: z
     .enum(["0", "1"])

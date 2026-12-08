@@ -6,8 +6,5 @@
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts"
-  },
-  "dependencies": {
-    "@openmers/core": "workspace:*"
   }
 }

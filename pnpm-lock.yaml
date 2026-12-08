@@ -153,9 +153,6 @@ importers:
       '@hono/node-server':
         specifier: 2.1.8
         version: 2.1.8(hono@4.13.18)
-      '@openmers/builtin-email-resend':
-        specifier: workspace:*
-        version: link:../../packages/modules/email-resend
       '@openmers/builtin-payment-iyzico':
         specifier: workspace:*
         version: link:../../packages/modules/payment-iyzico
@@ -352,11 +349,7 @@ importers:
         specifier: 0.31.11
         version: 0.31.11
 
-  packages/modules/email-resend:
-    dependencies:
-      '@openmers/core':
-        specifier: workspace:*
-        version: link:../../core
+  packages/modules/email-resend: {}
 
   packages/modules/invoice-parasut: {}
 

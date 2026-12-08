@@ -6,7 +6,6 @@
   "license": "MIT",
   "dependencies": {
     "@hono/node-server": "2.1.8",
-    "@openmers/builtin-email-resend": "workspace:*",
     "@openmers/builtin-payment-iyzico": "workspace:*",
     "@openmers/contract": "workspace:*",
     "@openmers/core": "workspace:*",

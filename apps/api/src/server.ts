@@ -14,6 +14,7 @@ import {
 import { createApp } from "./app"
 import { createCommerceConfig } from "./commerce/config"
 import { agentRuntimeFromEnv } from "./features/agent/runtime"
+import { notifyDeliveryOptionsFromEnv } from "./features/notify/email"
 import { readEnv } from "./platform/env"
 import { createNodePlatform } from "./platform/node"
 import { applyPendingMigrations } from "./platform/node/migrate"
@@ -48,8 +49,8 @@ const poller = createPoller({
   payments: async (now) => (await commerce.get(now)).payments,
   handlers: defineHandlers({
     ...catalogIndexHandlers,
-    // No e-mail provider is configured yet: notifications are logged as skipped.
-    ...createNotifyHandlers(),
+    // No provider when OPENMERS_EMAIL_API_KEY and OPENMERS_EMAIL_FROM are unset: rows are skipped.
+    ...createNotifyHandlers(notifyDeliveryOptionsFromEnv(env)),
     "return.refund_requested": createReturnRefundHandler(
       async ({ now }) => (await commerce.get(now)).payments,
     ),

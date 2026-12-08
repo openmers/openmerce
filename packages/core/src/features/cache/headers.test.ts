@@ -23,6 +23,7 @@ describe("cachePolicy", () => {
     expect(cachePolicy("/api/catalog/facets")).toBeDefined()
     expect(cachePolicy("/api/catalog/search")).toBeDefined()
     expect(cachePolicy("/api/catalog/product")).toBeDefined()
+    expect(cachePolicy("/api/catalog/sitemap")).toBeDefined()
   })
 })
 

@@ -1,10 +1,12 @@
 ---
 import type { ProductModel } from "../../../lib/present"
-import type { Alternate } from "../../../lib/routes"
+import { type Alternate, buildPath } from "../../../lib/routes"
+import { breadcrumbJsonLd, jsonLdScript, productJsonLd } from "../../../lib/structuredData"
 import Layout from "../Layout.astro"
 
 type Props = {
   product: ProductModel
+  origin: string
   lang: string
   defaultLang: string
   alternates: Alternate[]
@@ -13,9 +15,26 @@ type Props = {
   title: string
   description: string
 }
-const { product, lang, defaultLang, alternates, languages, canonicalPath, title, description } =
-  Astro.props
+const {
+  product,
+  origin,
+  lang,
+  defaultLang,
+  alternates,
+  languages,
+  canonicalPath,
+  title,
+  description,
+} = Astro.props
 const [cover, ...rest] = product.images
+const canonicalUrl = `${origin}${canonicalPath}`
+const productLd = jsonLdScript(productJsonLd({ product, canonicalUrl, origin }))
+const breadcrumbLd = jsonLdScript(
+  breadcrumbJsonLd([
+    { name: "Home", url: `${origin}${buildPath({ lang }, defaultLang)}` },
+    { name: product.title },
+  ]),
+)
 ---
 
 <Layout
@@ -26,6 +45,8 @@ const [cover, ...rest] = product.images
   languages={languages}
   canonicalPath={canonicalPath}
   description={description}
+  type="product"
+  image={product.images[0]?.src ?? null}
 >
   <div class="grid gap-8 md:grid-cols-2">
     <div class="flex flex-col gap-4">
@@ -84,4 +105,6 @@ const [cover, ...rest] = product.images
       }
     </div>
   </div>
+  <script type="application/ld+json" set:html={productLd} />
+  <script type="application/ld+json" set:html={breadcrumbLd} />
 </Layout>

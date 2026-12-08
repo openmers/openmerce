@@ -130,4 +130,27 @@ export const shopCatalog = {
     .meta(openapi({ method: "GET", path: "/catalog/redirect" }))
     .input(z.object({ path: z.string().min(1).max(500) }))
     .output(z.object({ to: z.string(), status: z.union([z.literal(301), z.literal(302)]) })),
+  /** One page of storefront sitemap entries (channel-visible records only). */
+  sitemap: oc
+    .meta(openapi({ method: "GET", path: "/catalog/sitemap" }))
+    .input(
+      z.object({
+        type: z.enum(["products", "collections", "pages", "posts"]),
+        lang: z.string().min(1).max(16),
+        cursor: z.string().max(64).optional(),
+        limit: z.number().int().min(1).max(1000).optional(),
+      }),
+    )
+    .output(
+      z.object({
+        items: z.array(
+          z.object({
+            slug: z.string(),
+            lastmod: z.number().int(),
+            alternates: z.array(z.object({ lang: z.string(), slug: z.string() })),
+          }),
+        ),
+        nextCursor: z.string().nullable(),
+      }),
+    ),
 }

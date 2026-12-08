@@ -70,6 +70,15 @@ export {
   type CatalogPage,
   PAGE_MAX as CATALOG_PAGE_MAX,
 } from "./queries/shared"
+export {
+  SITEMAP_DEFAULT,
+  SITEMAP_MAX,
+  type SitemapAlternate,
+  type SitemapItem,
+  type SitemapPage,
+  type SitemapType,
+  sitemap,
+} from "./queries/sitemap"
 export type { SearchProvider } from "./search/port"
 export { foldText, LANGUAGE_FOLDS, toMatchQuery } from "./text/fold"
 

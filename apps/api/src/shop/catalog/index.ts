@@ -10,6 +10,7 @@ import { getCatalogProduct } from "./product"
 import { getCatalogRedirect } from "./redirect"
 import { resolveCatalogSlug } from "./resolveSlug"
 import { searchCatalog } from "./search"
+import { getCatalogSitemap } from "./sitemap"
 
 /** Shop catalog router: same shape as `contract.shop.catalog`; handlers only call `catalogIndex`. */
 export const catalogRouter = {
@@ -25,4 +26,5 @@ export const catalogRouter = {
   postTag: getCatalogPostTag,
   resolveSlug: resolveCatalogSlug,
   redirect: getCatalogRedirect,
+  sitemap: getCatalogSitemap,
 }

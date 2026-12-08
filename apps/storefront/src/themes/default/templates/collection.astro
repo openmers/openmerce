@@ -1,12 +1,14 @@
 ---
 import type { CardModel, CollectionModel } from "../../../lib/present"
-import type { Alternate } from "../../../lib/routes"
+import { type Alternate, buildPath } from "../../../lib/routes"
+import { breadcrumbJsonLd, jsonLdScript } from "../../../lib/structuredData"
 import ProductCard from "../components/ProductCard.astro"
 import Layout from "../Layout.astro"
 
 type Props = {
   collection: CollectionModel
   cards: CardModel[]
+  origin: string
   lang: string
   defaultLang: string
   alternates: Alternate[]
@@ -19,6 +21,7 @@ type Props = {
 const {
   collection,
   cards,
+  origin,
   lang,
   defaultLang,
   alternates,
@@ -28,6 +31,15 @@ const {
   description,
   nextPagePath,
 } = Astro.props
+const canonicalUrl = `${origin}${canonicalPath}`
+const crumbs = [
+  { name: "Home", url: `${origin}${buildPath({ lang }, defaultLang)}` },
+  ...(collection.parent
+    ? [{ name: collection.parent.name, url: `${origin}${collection.parent.href}` }]
+    : []),
+  { name: collection.title, url: canonicalUrl },
+]
+const breadcrumbLd = jsonLdScript(breadcrumbJsonLd(crumbs))
 ---
 
 <Layout
@@ -39,6 +51,7 @@ const {
   canonicalPath={canonicalPath}
   description={description}
   robots={collection.robots}
+  type="website"
 >
   {
     collection.parent && (
@@ -94,4 +107,5 @@ const {
       </nav>
     )
   }
+  <script type="application/ld+json" set:html={breadcrumbLd} />
 </Layout>

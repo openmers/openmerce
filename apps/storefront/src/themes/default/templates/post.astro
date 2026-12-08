@@ -1,11 +1,13 @@
 ---
 import { articleJsonLd, jsonLdScript } from "../../../lib/jsonld"
 import type { PostModel } from "../../../lib/presentBlog"
-import type { Alternate } from "../../../lib/routes"
+import { type Alternate, buildPath } from "../../../lib/routes"
+import { breadcrumbJsonLd } from "../../../lib/structuredData"
 import Layout from "../Layout.astro"
 
 type Props = {
   post: PostModel
+  origin: string
   canonicalUrl: string
   lang: string
   defaultLang: string
@@ -17,6 +19,7 @@ type Props = {
 }
 const {
   post,
+  origin,
   canonicalUrl,
   lang,
   defaultLang,
@@ -28,6 +31,13 @@ const {
 } = Astro.props
 
 const date = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+const breadcrumbLd = jsonLdScript(
+  breadcrumbJsonLd([
+    { name: "Home", url: `${origin}${buildPath({ lang }, defaultLang)}` },
+    { name: "Blog", url: `${origin}${buildPath({ lang, section: "blog" }, defaultLang)}` },
+    { name: post.title, url: canonicalUrl },
+  ]),
+)
 const jsonLd = jsonLdScript(
   articleJsonLd({
     headline: post.title,
@@ -50,6 +60,7 @@ const jsonLd = jsonLdScript(
   canonicalPath={canonicalPath}
   description={description}
   robots={post.robots}
+  type="article"
 >
   <article>
     <h1 class="mb-3 text-3xl font-semibold text-foreground">{post.title}</h1>

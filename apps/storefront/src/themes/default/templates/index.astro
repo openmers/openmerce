@@ -1,11 +1,13 @@
 ---
 import type { CardModel } from "../../../lib/present"
 import type { Alternate } from "../../../lib/routes"
+import { jsonLdScript, organizationJsonLd, websiteJsonLd } from "../../../lib/structuredData"
 import ProductCard from "../components/ProductCard.astro"
 import Layout from "../Layout.astro"
 
 type Props = {
   cards: CardModel[]
+  origin: string
   lang: string
   defaultLang: string
   alternates: Alternate[]
@@ -14,8 +16,22 @@ type Props = {
   title: string
   description: string
 }
-const { cards, lang, defaultLang, alternates, languages, canonicalPath, title, description } =
-  Astro.props
+const {
+  cards,
+  origin,
+  lang,
+  defaultLang,
+  alternates,
+  languages,
+  canonicalPath,
+  title,
+  description,
+} = Astro.props
+const canonicalUrl = `${origin}${canonicalPath}`
+const homeJsonLd = jsonLdScript([
+  websiteJsonLd({ name: title, url: canonicalUrl }),
+  organizationJsonLd({ name: title, url: canonicalUrl }),
+])
 ---
 
 <Layout
@@ -26,6 +42,7 @@ const { cards, lang, defaultLang, alternates, languages, canonicalPath, title, d
   languages={languages}
   canonicalPath={canonicalPath}
   description={description}
+  type="website"
 >
   <h1 class="h2-webs mb-6">Products</h1>
   {
@@ -44,4 +61,5 @@ const { cards, lang, defaultLang, alternates, languages, canonicalPath, title, d
       </div>
     )
   }
+  <script type="application/ld+json" set:html={homeJsonLd} />
 </Layout>

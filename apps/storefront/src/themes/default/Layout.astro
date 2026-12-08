@@ -13,6 +13,12 @@ type Props = {
   robots?: string | null
   /** Every channel language, for the switcher (a language without a page links home). */
   languages?: string[]
+  /** Open Graph object type; defaults to a website. */
+  type?: "website" | "product" | "article"
+  /** Absolute or root-relative social image (product cover). */
+  image?: string | null
+  /** Store name for `og:site_name`; omitted when the channel has no name. */
+  siteName?: string | null
 }
 const {
   title,
@@ -23,10 +29,16 @@ const {
   alternates = [],
   robots,
   languages = [],
+  type = "website",
+  image,
+  siteName,
 } = Astro.props
 
 const origin = Astro.url.origin
 const canonical = canonicalPath ? `${origin}${canonicalPath}` : null
+const absolute = (value: string) =>
+  /^https?:\/\//i.test(value) ? value : `${origin}${value.startsWith("/") ? "" : "/"}${value}`
+const socialImage = image ? absolute(image) : null
 const xDefault =
   alternates.find((a) => a.lang.toLowerCase() === defaultLang.toLowerCase()) ?? alternates[0]
 const others = languages
@@ -46,6 +58,14 @@ const others = languages
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
     {robots && <meta name="robots" content={robots} />}
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:type" content={type} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:locale" content={lang} />
+    {siteName && <meta property="og:site_name" content={siteName} />}
+    {socialImage && <meta property="og:image" content={socialImage} />}
+    <meta name="twitter:card" content={socialImage ? "summary_large_image" : "summary"} />
     {canonical && <link rel="canonical" href={canonical} />}
     {
       alternates.map((alternate) => (

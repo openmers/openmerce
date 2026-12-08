@@ -11,6 +11,7 @@ export type ImageModel = { src: string; srcset: string | null; alt: string }
 export type CardModel = { href: string; name: string; priceText: string; image: ImageModel | null }
 export type VariantModel = { sku: string; label: string; priceText: string; inStock: boolean }
 export type ProductSeo = { title: string | null; description: string | null }
+export type ProductStockBucket = "out" | "low" | "in_stock"
 export type ProductModel = {
   title: string
   priceText: string
@@ -19,6 +20,10 @@ export type ProductModel = {
   hreflang: { lang: string; slug: string }[]
   images: ImageModel[]
   variants: VariantModel[]
+  /** Minor units; price for structured data (the rendered text stays `priceText`). */
+  price: { min: number | null; max: number | null; currency: string }
+  /** Best availability across variants, for structured data. */
+  stockBucket: ProductStockBucket
 }
 
 // shortcut: fixed en-US formatting, switch to the channel's language once the API exposes it.
@@ -94,6 +99,11 @@ const productViewSchema = z.object({
 export function toProduct(data: Record<string, unknown>): ProductModel {
   const view = productViewSchema.parse(data)
   const { currency } = view.price
+  const stockBucket: ProductStockBucket = view.variants.some((v) => v.stock === "in_stock")
+    ? "in_stock"
+    : view.variants.some((v) => v.stock === "low")
+      ? "low"
+      : "out"
   // Variant options are codes; show the translated value names.
   const valueName = (option: string, value: string) =>
     view.options.find((o) => o.code === option)?.values.find((v) => v.code === value)?.name ?? value
@@ -104,6 +114,8 @@ export function toProduct(data: Record<string, unknown>): ProductModel {
     seo: view.seo,
     hreflang: view.hreflang,
     images: view.images.map((img) => ({ src: img.url, srcset: img.srcset, alt: view.name })),
+    price: { min: view.price.min, max: view.price.max, currency },
+    stockBucket,
     variants: view.variants.map((v) => {
       const amount = v.prices[0]?.amount ?? null
       return {

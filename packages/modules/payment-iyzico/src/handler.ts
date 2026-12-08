@@ -42,7 +42,7 @@ function checkoutPayload(args: IyzicoArgs, target: CheckoutTarget): Record<strin
     id: target.publicId,
     name: "OpenMers",
     surname: "Buyer",
-    email: "buyer@example.test",
+    email: "buyer@example.com",
     identityNumber: "11111111111",
     registrationAddress: address.address,
     city: address.city,

@@ -6,7 +6,8 @@ import { sqlitePlatform } from "../../__testing__/sqlitePlatform"
 import { NOW, seed } from "../../fulfillment/__testing__/seed"
 import { approveReturn, receiveReturn, requestReturn } from "../../fulfillment/returns"
 import type { PaymentHandler } from "../port/paymentHandler"
-import { createReturnRefundHandler } from "./returnRefund"
+import { markManualRefund } from "./markManualRefund"
+import { createReturnRefundHandler, manualRefundDue } from "./returnRefund"
 
 async function setup(db: Database.Database, paymentState: string) {
   const s = seed(db)
@@ -88,9 +89,9 @@ async function setup(db: Database.Database, paymentState: string) {
     }
     const amount = () =>
       one("SELECT amount FROM refunds WHERE idempotency_key = ?", `return:${publicId}:pay_1`)
-    return { run: () => run(job, { platform, now: NOW }), amount }
+    return { publicId, run: () => run(job, { platform, now: NOW }), amount }
   }
-  return { receive, refund, one }
+  return { receive, refund, platform, methodId, handler, one }
 }
 
 describeOnTargets("return refund job", (getDb) => {
@@ -147,5 +148,61 @@ describeOnTargets("return refund job", (getDb) => {
     const { run, amount } = await receive(3, "other")
     await run()
     expect(amount()).toBe(3600)
+  })
+})
+
+describeOnTargets("manual refund due", (getDb) => {
+  const noRefund = { handler: {} as PaymentHandler }
+
+  it("owes the gross of a received return on a method without provider refund", async () => {
+    const { receive, platform } = await setup(getDb(), "settled")
+    const { publicId } = await receive(2, "other")
+    const due = await manualRefundDue(platform, {
+      returnPublicId: publicId,
+      methodOf: () => noRefund,
+    })
+    expect(due).toEqual({ paymentPublicId: "pay_1", amount: 2400 })
+  })
+
+  it("is null once the manual refund was recorded with the return key", async () => {
+    const { receive, platform } = await setup(getDb(), "settled")
+    const { publicId } = await receive(2, "other")
+    await markManualRefund(
+      { platform, now: NOW },
+      {
+        paymentPublicId: "pay_1",
+        amount: 2400,
+        idempotencyKey: `return:${publicId}:pay_1`,
+      },
+    )
+    const due = await manualRefundDue(platform, {
+      returnPublicId: publicId,
+      methodOf: () => noRefund,
+    })
+    expect(due).toBeNull()
+  })
+
+  it("is null when a refund-capable method covers the return", async () => {
+    const { receive, platform, handler } = await setup(getDb(), "settled")
+    const { publicId } = await receive(2, "other")
+    const due = await manualRefundDue(platform, {
+      returnPublicId: publicId,
+      methodOf: () => ({ handler }),
+    })
+    expect(due).toBeNull()
+  })
+
+  it("includes shipping only on the withdrawal that completes the order", async () => {
+    const { receive, platform } = await setup(getDb(), "settled")
+    const first = await receive(2, "withdrawal")
+    const second = await receive(1, "withdrawal")
+    const method = { methodOf: () => noRefund }
+    expect(await manualRefundDue(platform, { returnPublicId: first.publicId, ...method })).toEqual({
+      paymentPublicId: "pay_1",
+      amount: 2400,
+    })
+    expect(await manualRefundDue(platform, { returnPublicId: second.publicId, ...method })).toEqual(
+      { paymentPublicId: "pay_1", amount: 1700 },
+    )
   })
 })

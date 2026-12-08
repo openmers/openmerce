@@ -50,9 +50,20 @@ export const adminReturnsList = adminProcedure("orders:read")
   .output(pageSchema(returnSummarySchema))
 
 export const adminReturnsGet = adminProcedure("orders:read")
-  .meta(agentTool({ risk: "read", summary: "Read one return with its lines." }))
+  .meta(
+    agentTool({
+      risk: "read",
+      summary:
+        "Read one return with its lines. When manualRefund is set, pay it back outside the system and record it with the payments refund tool using idempotencyKey return:<returnId>:<paymentId>.",
+    }),
+  )
   .input(z.object({ id }))
-  .output(z.object({ return: returnViewSchema }))
+  .output(
+    z.object({
+      return: returnViewSchema,
+      manualRefund: z.object({ paymentId: z.string(), amount: z.number().int() }).nullable(),
+    }),
+  )
 
 export const adminReturnsApprove = adminProcedure("orders:write")
   .meta(agentTool({ risk: "write", summary: "Approve a requested return." }))

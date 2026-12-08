@@ -86,7 +86,7 @@ export function OrderDetail({ id }: { id: string }) {
         </dl>
       </Container>
       <FulfillmentPanel orderId={order.id} lines={order.lines} />
-      <ReturnsPanel orderId={order.id} lines={order.lines} />
+      <ReturnsPanel orderId={order.id} lines={order.lines} currency={order.currency} />
     </div>
   )
 }

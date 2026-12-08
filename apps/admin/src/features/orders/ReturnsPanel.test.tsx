@@ -62,7 +62,7 @@ function handlers(state: string, permissions = ["orders:read", "orders:write"]) 
     "admin.orders.get": () => ({ order }),
     "admin.fulfillments.list": () => ({ items: [] }),
     "admin.returns.list": () => ({ items: [{ ...summary, state }], nextCursor: null }),
-    "admin.returns.get": () => ({ return: { ...view, state } }),
+    "admin.returns.get": () => ({ return: { ...view, state }, manualRefund: null }),
   }
 }
 
@@ -169,5 +169,45 @@ describe("ReturnsPanel", () => {
     expect(screen.queryByRole("checkbox", { name: "Restock Sneaker" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Start return" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Save shipment" })).not.toBeInTheDocument()
+  })
+
+  it("warns about a manual refund and records it with the return key", async () => {
+    const api = mockApi({
+      ...handlers("received"),
+      "admin.returns.get": () => ({
+        return: { ...view, state: "received" },
+        manualRefund: { paymentId: "pay_1", amount: 2400 },
+      }),
+      "admin.payments.refund": () => ({ refund: "ref_1", state: "settled" }),
+    })
+    const user = userEvent.setup()
+    renderApp("/orders/ord_1?embedded=1")
+
+    expect(await screen.findByText(/cannot refund automatically/i)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Record refund" }))
+    const buttons = await screen.findAllByRole("button", { name: "Record refund" })
+    await user.click(buttons[buttons.length - 1] as HTMLElement)
+
+    await waitFor(() => expect(api.callsTo("admin.payments.refund")).toHaveLength(1))
+    expect(api.callsTo("admin.payments.refund")[0]?.input).toMatchObject({
+      id: "pay_1",
+      amount: 2400,
+      idempotencyKey: "return:ret_1:pay_1",
+      reason: "return received",
+    })
+  })
+
+  it("hides the manual refund button without the write permission", async () => {
+    mockApi({
+      ...handlers("received", ["orders:read"]),
+      "admin.returns.get": () => ({
+        return: { ...view, state: "received" },
+        manualRefund: { paymentId: "pay_1", amount: 2400 },
+      }),
+    })
+    renderApp("/orders/ord_1?embedded=1")
+
+    expect(await screen.findByText(/cannot refund automatically/i)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Record refund" })).not.toBeInTheDocument()
   })
 })

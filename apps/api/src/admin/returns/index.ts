@@ -3,6 +3,7 @@ import {
   getOrder,
   getReturn,
   listReturns,
+  manualRefundDue,
   type ReturnSummary,
   type ReturnView,
   receiveReturn,
@@ -67,7 +68,16 @@ const list = base.admin.returns.list.handler(async ({ input, context }) => {
 })
 
 const get = base.admin.returns.get.handler(async ({ input, context }) => {
-  return { return: view(await visibleReturn(context, input.id)) }
+  const item = await visibleReturn(context, input.id)
+  const { methodOf } = await adminCtx(context)
+  const due = await manualRefundDue(context.platform, {
+    returnPublicId: input.id,
+    methodOf,
+  })
+  return {
+    return: view(item),
+    manualRefund: due ? { paymentId: due.paymentPublicId, amount: due.amount } : null,
+  }
 })
 
 /** Merchant-initiated return; the admin's channel and policy scope must reach the order first. */

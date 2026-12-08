@@ -16,6 +16,7 @@ import {
   type TaxConfig,
 } from "@openmers/core"
 import { sql } from "drizzle-orm"
+import { createIyzicoHandler, registerIyzicoHandler } from "./iyzico"
 
 type PriceListRow = { id: number; publicId: string; channelId: number; type: string }
 
@@ -76,9 +77,17 @@ async function load(
 export function createCommerceConfig(opts: {
   platform: Platform
   handlers?: Readonly<Record<string, PaymentHandler>>
+  /** Public origin (`OPENMERS_PUBLIC_URL`); provider callbacks are built from it. */
+  publicUrl?: string
   ttlMs?: number
 }): CommerceConfigSource {
-  const handlers = { ...BUILT_IN_PAYMENT_HANDLERS, ...opts.handlers }
+  // Provider modules are wired here: admin writes validate the code, the registry offers it.
+  registerIyzicoHandler()
+  const handlers = {
+    ...BUILT_IN_PAYMENT_HANDLERS,
+    iyzico: createIyzicoHandler(opts.platform, opts.publicUrl),
+    ...opts.handlers,
+  }
   const ttlMs = opts.ttlMs ?? 30_000
   let cached: { at: number; value: Promise<CommerceConfig> } | undefined
   return {

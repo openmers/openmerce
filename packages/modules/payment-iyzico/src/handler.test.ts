@@ -22,7 +22,7 @@ const ARGS = {
   apiKey: "fake-api-key",
   secretKey: "fake-secret-key",
   callbackUrl: "https://shop.test/callback",
-  baseUrl: "https://sandbox-api.iyzipay.com",
+  mode: "sandbox" as const,
 }
 
 type Call = { url: string; init: RequestInit }

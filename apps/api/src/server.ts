@@ -39,7 +39,7 @@ const { storage, local } = storageFromEnv(env)
 const platform = createNodePlatform({ sqlite, kek: env.OPENMERS_KEK, storage })
 
 // One commerce configuration for API and worker (payment registry for sweep and reconcile).
-const commerce = createCommerceConfig({ platform })
+const commerce = createCommerceConfig({ platform, publicUrl: env.OPENMERS_PUBLIC_URL })
 
 // Handlers arrive with their own features; unregistered topics become `failed`.
 const poller = createPoller({

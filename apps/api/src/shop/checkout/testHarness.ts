@@ -126,7 +126,7 @@ export async function commerceHarness(closers: (() => void)[]) {
 
   const fake = fakePaymentHandler()
   const handlers = { fake: fake.handler }
-  const commerce = createCommerceConfig({ platform, handlers })
+  const commerce = createCommerceConfig({ platform, handlers, publicUrl: "https://shop.test" })
   const channels = createChannelRegistry({
     load: () => loadChannels(platform),
     version: async () => 1,

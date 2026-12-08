@@ -102,7 +102,11 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
   })
   const commerce =
     opts.commerce ??
-    createCommerceConfig({ platform: opts.platform, handlers: opts.paymentHandlers })
+    createCommerceConfig({
+      platform: opts.platform,
+      handlers: opts.paymentHandlers,
+      publicUrl: opts.publicUrl,
+    })
   const cartSigner = createCartSigner(opts.authSecret)
   const ensureFirstChannel = firstChannel(opts.platform, opts.channels)
 

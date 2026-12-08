@@ -6,15 +6,17 @@ import { type IyzicoConfig, normalizeBaseUrl } from "./http"
 const jsonObject = z.record(z.string(), z.unknown())
 
 /**
- * Runtime arguments of the iyzico handler. The secret-free part (`baseUrl`, `callbackUrl`, buyer
+ * Runtime arguments of the iyzico handler. The secret-free part (`mode`, `callbackUrl`, buyer
  * defaults, ...) can live in `handler_args`; `apiKey`/`secretKey` are merged in from the secrets
  * vault by the host right before the handler is called, and must never be persisted or logged.
  */
 export const iyzicoArgs = z.object({
-  baseUrl: z.string().min(1).default("https://sandbox-api.iyzipay.com"),
+  /** No default: a method must say explicitly whether it talks to the sandbox or to live iyzico. */
+  mode: z.enum(["sandbox", "live"]),
   apiKey: z.string().min(1),
   secretKey: z.string().min(1),
-  callbackUrl: z.string().min(1),
+  /** Absolute return URL; only checkout creation needs it (refund and capture do not). */
+  callbackUrl: z.string().min(1).optional(),
   locale: z.enum(["tr", "en"]).default("tr"),
   /** Client IP sent to iyzico; a real value is required in production. */
   ip: z.string().min(1).default("127.0.0.1"),
@@ -26,6 +28,11 @@ export const iyzicoArgs = z.object({
   basketItems: z.array(jsonObject).optional(),
 })
 
+export const IYZICO_BASE_URLS = {
+  sandbox: "https://sandbox-api.iyzipay.com",
+  live: "https://api.iyzipay.com",
+} as const
+
 export type IyzicoArgs = z.infer<typeof iyzicoArgs>
 
 export function readArgs(args: Readonly<Record<string, unknown>>): IyzicoArgs {
@@ -36,7 +43,7 @@ export function readArgs(args: Readonly<Record<string, unknown>>): IyzicoArgs {
 
 export function configOf(args: IyzicoArgs, doFetch: FetchLike): IyzicoConfig {
   return {
-    baseUrl: normalizeBaseUrl(args.baseUrl),
+    baseUrl: normalizeBaseUrl(IYZICO_BASE_URLS[args.mode]),
     apiKey: args.apiKey,
     secretKey: args.secretKey,
     timeoutMs: args.timeoutMs,

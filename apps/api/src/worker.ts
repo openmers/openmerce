@@ -181,7 +181,7 @@ async function tick(kind: "scheduled" | "queue", env: WorkerEnv, now: number): P
     const platform = platformFor(env, config)
     const counters = await runOutboxOnce(platform, JOB_HANDLERS, { now, limit: 20 })
     if (kind === "queue") return
-    const commerce = createCommerceConfig({ platform })
+    const commerce = createCommerceConfig({ platform, publicUrl: config.OPENMERS_PUBLIC_URL })
     await runMaintenanceOnce(platform, { now, payments: (await commerce.get(now)).payments })
     console.log("scheduled tick", counters)
   } catch (error) {

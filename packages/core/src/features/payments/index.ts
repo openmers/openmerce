@@ -67,6 +67,7 @@ export {
   PAYMENT_HANDLERS,
   type PaymentCheckerDefinition,
   type PaymentHandlerDefinition,
+  registerPaymentHandler,
 } from "./registry/handlers"
 export {
   createPaymentRegistry,

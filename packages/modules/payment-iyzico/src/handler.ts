@@ -58,7 +58,7 @@ function checkoutPayload(args: IyzicoArgs, target: CheckoutTarget): Record<strin
     currency: target.currency,
     basketId: target.publicId,
     paymentGroup: "PRODUCT",
-    callbackUrl: args.callbackUrl,
+    callbackUrl: callbackUrl(args),
     buyer,
     shippingAddress: args.shippingAddress ?? address,
     billingAddress: args.billingAddress ?? address,
@@ -206,3 +206,8 @@ export function createIyzicoPaymentHandler(deps: { fetch?: FetchLike } = {}): Pa
 
 /** Default handler backed by the global `fetch`; register it by its `code`. */
 export const iyzicoPaymentHandler: PaymentHandler = createIyzicoPaymentHandler()
+
+function callbackUrl(args: IyzicoArgs): string {
+  if (!args.callbackUrl) throw new PaymentError("INVALID_INPUT", "iyzico callback URL is not set")
+  return args.callbackUrl
+}

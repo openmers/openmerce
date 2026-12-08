@@ -6,5 +6,9 @@
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@openmers/core": "workspace:*",
+    "zod": "4.6.7"
   }
 }

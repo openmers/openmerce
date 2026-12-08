@@ -3,6 +3,7 @@ import type { JobHandlers } from "../../jobs/types"
 import { applyOrderCancelled } from "./apply/applyOrderCancelled"
 import { applyOrderPlaced } from "./apply/applyOrderPlaced"
 import { applyRefundSettled } from "./apply/applyRefundSettled"
+import { REPORT_REBUILD_EVENT, rebuildReportDays } from "./rebuild/rebuildEvent"
 
 /**
  * Report summary consumers (05-ticaret/16-raporlama.md section 3). Each topic is independent of
@@ -14,5 +15,6 @@ export function createReportHandlers(): JobHandlers {
     "order.placed": applyOrderPlaced,
     "order.cancelled": applyOrderCancelled,
     "refund.settled": applyRefundSettled,
+    [REPORT_REBUILD_EVENT]: rebuildReportDays,
   })
 }

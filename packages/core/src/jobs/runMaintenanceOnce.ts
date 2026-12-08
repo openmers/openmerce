@@ -12,6 +12,7 @@ import { sweepCartUploads, sweepPending } from "../features/media"
 import { purgeSent, requeueStuck } from "../features/outbox"
 import { OUTBOX_LIMITS, type OutboxLimits } from "../features/outbox/types"
 import type { PaymentRegistry } from "../features/payments"
+import { verifyRecentDays } from "../features/reports"
 import { claimRun } from "../features/scheduled"
 import { finishRun } from "../features/scheduled/queries/finishRun"
 import { getSettings, resolveSetting } from "../features/settings"
@@ -19,6 +20,9 @@ import type { Platform } from "../platform"
 
 /** 04-olaylar-isler-outbox "5 min sweep": the period key is also 5 minutes. */
 export const MAINTENANCE_PERIOD_MS = 300_000
+
+/** Daily report verification claims one run per UTC day, independent of the 5-min sweep period. */
+const DAY_MS = 86_400_000
 
 export const MAINTENANCE_TASKS = {
   requeueStuck: "outbox.requeue_stuck",
@@ -29,6 +33,7 @@ export const MAINTENANCE_TASKS = {
   sealAudit: "audit.seal",
   archiveAudit: "audit.archive",
   retainAudit: "audit.retain",
+  verifyReports: "reports.verify",
 } as const
 
 /** Checkout jobs (05-sepet §4, §6); they run only when a payment registry is given. */
@@ -78,18 +83,22 @@ export async function runMaintenanceOnce(
   const period = Math.floor(input.now / periodMs) * periodMs
   const limits = input.limits ?? OUTBOX_LIMITS
 
-  const run = async (task: string, work: () => Promise<number>): Promise<MaintenanceTaskResult> => {
-    const claimed = await claimRun(platform, { task, period, now: input.now })
+  const run = async (
+    task: string,
+    work: () => Promise<number>,
+    taskPeriod = period,
+  ): Promise<MaintenanceTaskResult> => {
+    const claimed = await claimRun(platform, { task, period: taskPeriod, now: input.now })
     if (!claimed) return { ran: false, affected: 0 }
     try {
       const affected = await work()
-      await finishRun(platform, { task, period, now: input.now, status: "done" })
+      await finishRun(platform, { task, period: taskPeriod, now: input.now, status: "done" })
       return { ran: true, affected }
     } catch (error) {
       const message = describeError(error)
       await finishRun(platform, {
         task,
-        period,
+        period: taskPeriod,
         now: input.now,
         status: "failed",
         error: message,
@@ -132,6 +141,13 @@ export async function runMaintenanceOnce(
   })
 
   const media = { platform, now: input.now }
+  // Reports verify once per UTC day: "did the stored summary match a rebuild?"; the result is the
+  // number of (channel, day) pairs that differed and were repaired.
+  const reports = await run(
+    MAINTENANCE_TASKS.verifyReports,
+    () => verifyRecentDays(platform, { now: input.now }),
+    Math.floor(input.now / DAY_MS) * DAY_MS,
+  )
   const tasks: MaintenanceResult["tasks"] = {
     requeueStuck: requeue,
     purgeSent: sent,
@@ -139,6 +155,7 @@ export async function runMaintenanceOnce(
     sealAudit: seal,
     archiveAudit: archive,
     retainAudit: retain,
+    verifyReports: reports,
     sweepPendingMedia: await run(MAINTENANCE_TASKS.sweepPendingMedia, () => sweepPending(media)),
     sweepCartUploads: await run(MAINTENANCE_TASKS.sweepCartUploads, () => sweepCartUploads(media)),
   }

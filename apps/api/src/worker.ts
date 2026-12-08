@@ -52,7 +52,7 @@ type CachesLike = { default?: EdgeCacheStorage }
 
 const JOB_HANDLERS: JobHandlers = defineHandlers({
   ...catalogIndexHandlers,
-  // No e-mail provider is configured yet: notifications are logged as skipped.
+  // SMTP is Node-only for now; the Worker keeps skipping e-mail (no provider).
   ...createNotifyHandlers(),
   "return.refund_requested": createReturnRefundHandler(
     async ({ platform, now }) => (await createCommerceConfig({ platform }).get(now)).payments,

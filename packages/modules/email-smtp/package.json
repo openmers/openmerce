@@ -1,0 +1,14 @@
+{
+  "name": "@openmers/builtin-email-smtp",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@openmers/core": "workspace:*",
+    "nodemailer": "10.6.4"
+  }
+}

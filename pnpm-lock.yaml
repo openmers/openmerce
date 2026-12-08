@@ -153,6 +153,9 @@ importers:
       '@hono/node-server':
         specifier: 2.1.8
         version: 2.1.8(hono@4.13.18)
+      '@openmers/builtin-email-smtp':
+        specifier: workspace:*
+        version: link:../../packages/modules/email-smtp
       '@openmers/builtin-payment-iyzico':
         specifier: workspace:*
         version: link:../../packages/modules/payment-iyzico
@@ -350,6 +353,15 @@ importers:
         version: 0.31.11
 
   packages/modules/email-resend: {}
+
+  packages/modules/email-smtp:
+    dependencies:
+      '@openmers/core':
+        specifier: workspace:*
+        version: link:../../core
+      nodemailer:
+        specifier: 10.6.4
+        version: 10.6.4
 
   packages/modules/invoice-parasut: {}
 
@@ -4437,6 +4449,10 @@ packages:
   node-releases@2.0.64:
     resolution: {integrity: sha512-zAPCKqMcnqs2nGy6nlkm7JduFseiBJy3EXHGLh+8pFR+TxGCBxxiEN21+UROU5CKwX/f4TlUcYjiM+vs/tsyxw==}
     engines: {node: '>=18'}
+
+  nodemailer@10.6.4:
+    resolution: {integrity: sha512-uyC6SAynzDI8ANWhtOHb0crABGYgcCGXDLaavYYIH/NqL8upzRfAL/SW8LXPPx93JVFAqKMV6TFTPTc1HfRvxQ==}
+    engines: {node: '>=20.0.0'}
 
   normalize-path@3.0.0:
     resolution: {integrity: sha512-6eZs5Ls3WtCisHWp9S2GUy8dqkpGi4BVSz3GaqiE6ezub0512ESztXUwUB6C6IKbQkY2Pnb/mD4WYojCRwcwLA==}
@@ -8709,6 +8725,8 @@ snapshots:
   node-mock-http@1.0.5: {}
 
   node-releases@2.0.64: {}
+
+  nodemailer@10.6.4: {}
 
   normalize-path@3.0.0: {}
 

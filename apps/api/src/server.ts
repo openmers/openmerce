@@ -14,6 +14,7 @@ import {
 import { createApp } from "./app"
 import { createCommerceConfig } from "./commerce/config"
 import { agentRuntimeFromEnv } from "./features/agent/runtime"
+import { emailConfigFromEnv } from "./platform/email"
 import { readEnv } from "./platform/env"
 import { createNodePlatform } from "./platform/node"
 import { applyPendingMigrations } from "./platform/node/migrate"
@@ -28,6 +29,7 @@ import { createPoller } from "./worker/poller"
 // When OPENMERS_MIGRATIONS_DIR is set, pending migrations are applied before the platform is created
 // (§6.10); the Docker image runs `node dist/server.js` directly, without a separate migration step.
 const env = readEnv()
+const notifyEmail = emailConfigFromEnv(env)
 const workerOnly = process.argv.includes("--worker")
 const sqlite = openNodeSqlite(env.OPENMERS_DB)
 if (env.OPENMERS_MIGRATIONS_DIR) {
@@ -48,8 +50,7 @@ const poller = createPoller({
   payments: async (now) => (await commerce.get(now)).payments,
   handlers: defineHandlers({
     ...catalogIndexHandlers,
-    // No e-mail provider is configured yet: notifications are logged as skipped.
-    ...createNotifyHandlers(),
+    ...createNotifyHandlers({ email: notifyEmail?.email, from: notifyEmail?.from }),
     "return.refund_requested": createReturnRefundHandler(
       async ({ now }) => (await commerce.get(now)).payments,
     ),

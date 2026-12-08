@@ -20,6 +20,7 @@ import { stockLocations } from "./stock"
 
 export const fulfillmentStates = ["pending", "shipped", "delivered", "cancelled"] as const
 export const returnStates = ["requested", "approved", "received", "rejected"] as const
+export const returnShipmentStates = ["awaiting", "shipped", "delivered"] as const
 
 export const fulfillments = sqliteTable(
   "fulfillments",
@@ -98,6 +99,10 @@ export const returns = sqliteTable(
     noticeAt: integer("notice_at"),
     // return shipping code from the carrier app
     returnCode: text("return_code"),
+    // the return shipment the customer sends back; filled by an admin
+    shipmentStatus: text("shipment_status", { enum: returnShipmentStates }),
+    shipmentCarrier: text("shipment_carrier"),
+    trackingNumber: text("tracking_number"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -110,6 +115,10 @@ export const returns = sqliteTable(
     check("returns_state_ck", sql`${t.state} IN ('requested', 'approved', 'received', 'rejected')`),
     check("returns_kind_ck", sql`${t.kind} IN ('withdrawal', 'other')`),
     check("returns_notice_channel_ck", sql`${t.noticeChannel} IN ('form', 'email', 'written')`),
+    check(
+      "returns_shipment_status_ck",
+      sql`${t.shipmentStatus} IN ('awaiting', 'shipped', 'delivered')`,
+    ),
   ],
 )
 

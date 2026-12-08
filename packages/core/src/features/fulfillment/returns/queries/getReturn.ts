@@ -1,7 +1,13 @@
 import { sql } from "drizzle-orm"
 import { sqlStatement } from "../../../../platform"
 import { parseStoredLines } from "../loadReturn"
-import { type ReturnCtx, ReturnError, type ReturnKind, type ReturnState } from "../types"
+import {
+  type ReturnCtx,
+  ReturnError,
+  type ReturnKind,
+  type ReturnShipmentStatus,
+  type ReturnState,
+} from "../types"
 
 export type ReturnLineView = { orderLinePublicId: string; quantity: number; restockable: boolean }
 
@@ -14,6 +20,9 @@ export type ReturnView = {
   noticeChannel: string | null
   noticeAt: number | null
   returnCode: string | null
+  shipmentStatus: ReturnShipmentStatus | null
+  shipmentCarrier: string | null
+  trackingNumber: string | null
   createdAt: number
   lines: ReturnLineView[]
 }
@@ -25,7 +34,8 @@ export async function getReturn(
 ): Promise<ReturnView> {
   const [rows = [], lineRows = []] = await ctx.platform.batch([
     sqlStatement(sql`SELECT r."public_id", r."state", r."kind", r."reason", r."notice_channel",
-        r."notice_at", r."return_code", r."created_at", r."lines",
+        r."notice_at", r."return_code", r."shipment_status", r."shipment_carrier",
+        r."tracking_number", r."created_at", r."lines",
         o."public_id" AS "order_public_id"
       FROM "returns" r JOIN "orders" o ON o."id" = r."order_id"
       WHERE r."public_id" = ${returnPublicId} AND o."channel_id" = ${ctx.channelId}`),
@@ -46,6 +56,10 @@ export async function getReturn(
     noticeChannel: row.notice_channel == null ? null : String(row.notice_channel),
     noticeAt: row.notice_at == null ? null : Number(row.notice_at),
     returnCode: row.return_code == null ? null : String(row.return_code),
+    shipmentStatus:
+      row.shipment_status == null ? null : (String(row.shipment_status) as ReturnShipmentStatus),
+    shipmentCarrier: row.shipment_carrier == null ? null : String(row.shipment_carrier),
+    trackingNumber: row.tracking_number == null ? null : String(row.tracking_number),
     createdAt: Number(row.created_at),
     lines: parseStoredLines(row.lines).map((line) => ({
       orderLinePublicId: publicById.get(line.orderLineId) ?? "",

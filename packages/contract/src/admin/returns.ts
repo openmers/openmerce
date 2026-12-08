@@ -2,7 +2,12 @@ import { z } from "zod"
 import { adminProcedure } from "../shared/adminProcedure"
 import { agentTool } from "../shared/agentTool"
 import { cursorInputSchema, pageSchema } from "../shared/pagination"
-import { returnStateSchema, returnSummarySchema, returnViewSchema } from "../shop/returns"
+import {
+  returnShipmentStatusSchema,
+  returnStateSchema,
+  returnSummarySchema,
+  returnViewSchema,
+} from "../shop/returns"
 
 // Admin returns (10-kargo §3, roadmap 20): channel-scoped like orders; every write is audited in core.
 
@@ -69,6 +74,22 @@ export const adminReturnsReceive = adminProcedure("orders:write")
   )
   .output(z.object({ ok }))
 
+/** The seller-paid return shipment, filled by hand; its status moves awaiting → shipped → delivered. */
+export const adminReturnsSetShipment = adminProcedure("orders:write")
+  .meta(
+    agentTool({ risk: "write", summary: "Record the return shipment's code, carrier and status." }),
+  )
+  .input(
+    z.object({
+      id,
+      returnCode: z.string().trim().max(120).optional(),
+      carrier: z.string().trim().max(120).optional(),
+      trackingNumber: z.string().trim().max(120).optional(),
+      status: returnShipmentStatusSchema,
+    }),
+  )
+  .output(z.object({ ok }))
+
 export const adminReturns = {
   settings: { get: adminReturnsSettingsGet, update: adminReturnsSettingsUpdate },
   list: adminReturnsList,
@@ -76,4 +97,5 @@ export const adminReturns = {
   approve: adminReturnsApprove,
   reject: adminReturnsReject,
   receive: adminReturnsReceive,
+  setShipment: adminReturnsSetShipment,
 }

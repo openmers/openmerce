@@ -7,6 +7,7 @@ import {
   type ReturnView,
   receiveReturn,
   rejectReturn,
+  setReturnShipment,
 } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { type ApiContext, base } from "../../orpc/base"
@@ -95,6 +96,19 @@ const receive = base.admin.returns.receive.handler(async ({ input, context }) =>
   return { ok: true as const }
 })
 
+const setShipment = base.admin.returns.setShipment.handler(async ({ input, context }) => {
+  await visibleReturn(context, input.id)
+  const { ctx } = await adminCtx(context)
+  await setReturnShipment(ctx, {
+    returnPublicId: input.id,
+    returnCode: input.returnCode,
+    carrier: input.carrier,
+    trackingNumber: input.trackingNumber,
+    status: input.status,
+  })
+  return { ok: true as const }
+})
+
 /** Admin returns router: same shape as `contract.admin.returns`. */
 export const returnsRouter = {
   settings: returnsSettingsRouter,
@@ -103,4 +117,5 @@ export const returnsRouter = {
   approve,
   reject,
   receive,
+  setShipment,
 }

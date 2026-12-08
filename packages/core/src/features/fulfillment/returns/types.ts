@@ -4,6 +4,8 @@ import type { Platform } from "../../../platform"
 
 export type ReturnState = "requested" | "approved" | "received" | "rejected"
 
+export type ReturnShipmentStatus = "awaiting" | "shipped" | "delivered"
+
 export type ReturnKind = "withdrawal" | "other"
 
 export type NoticeChannel = "form" | "email" | "written"

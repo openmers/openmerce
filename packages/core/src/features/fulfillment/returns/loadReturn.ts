@@ -1,6 +1,12 @@
 import { sql } from "drizzle-orm"
 import { sqlStatement } from "../../../platform"
-import { type ReturnCtx, ReturnError, type ReturnKind, type ReturnState } from "./types"
+import {
+  type ReturnCtx,
+  ReturnError,
+  type ReturnKind,
+  type ReturnShipmentStatus,
+  type ReturnState,
+} from "./types"
 
 export type ReturnLine = { orderLineId: number; quantity: number; restockable: boolean }
 
@@ -9,6 +15,7 @@ export type ReturnRow = {
   publicId: string
   state: ReturnState
   kind: ReturnKind
+  shipmentStatus: ReturnShipmentStatus | null
   orderId: number
   orderPublicId: string
   lines: ReturnLine[]
@@ -34,8 +41,8 @@ export async function loadReturn(
   returnPublicId: string,
 ): Promise<ReturnRow> {
   const [rows = []] = await ctx.platform.batch([
-    sqlStatement(sql`SELECT r."id", r."public_id", r."state", r."kind", r."lines", r."order_id",
-        o."public_id" AS "order_public_id"
+    sqlStatement(sql`SELECT r."id", r."public_id", r."state", r."kind", r."shipment_status",
+        r."lines", r."order_id", o."public_id" AS "order_public_id"
       FROM "returns" r JOIN "orders" o ON o."id" = r."order_id"
       WHERE r."public_id" = ${returnPublicId} AND o."channel_id" = ${ctx.channelId}`),
   ])
@@ -46,6 +53,8 @@ export async function loadReturn(
     publicId: String(row.public_id),
     state: String(row.state) as ReturnState,
     kind: String(row.kind) as ReturnKind,
+    shipmentStatus:
+      row.shipment_status == null ? null : (String(row.shipment_status) as ReturnShipmentStatus),
     orderId: Number(row.order_id),
     orderPublicId: String(row.order_public_id),
     lines: parseStoredLines(row.lines),

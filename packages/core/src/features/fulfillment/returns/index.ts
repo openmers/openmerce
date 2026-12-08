@@ -20,6 +20,10 @@ export {
   requestReturn,
 } from "./requestReturn"
 export {
+  type SetReturnShipmentInput,
+  setReturnShipment,
+} from "./setReturnShipment"
+export {
   type LoadedReturnSettings,
   loadReturnSettings,
   RETURN_AUTO_APPROVE_KEY,
@@ -40,6 +44,7 @@ export {
   ReturnError,
   type ReturnErrorCode,
   type ReturnKind,
+  type ReturnShipmentStatus,
   type ReturnState,
 } from "./types"
 export {

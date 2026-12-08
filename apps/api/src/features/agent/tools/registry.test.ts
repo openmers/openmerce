@@ -115,6 +115,7 @@ describe("agent tool registry", () => {
       "returns_list",
       "returns_receive",
       "returns_reject",
+      "returns_setShipment",
       "returns_settings_get",
       "returns_settings_update",
       "roles_get",
@@ -140,7 +141,7 @@ describe("agent tool registry", () => {
       "themes_saveDraftSettings",
       "themes_state",
     ])
-    expect(tools.filter((t) => t.risk === "write")).toHaveLength(48)
+    expect(tools.filter((t) => t.risk === "write")).toHaveLength(49)
     const risky = (risk: string) => tools.filter((t) => t.risk === risk).map((t) => t.name)
     expect({ destructive: risky("destructive"), money: risky("money") }).toEqual({
       destructive: [

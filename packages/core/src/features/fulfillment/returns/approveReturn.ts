@@ -8,5 +8,5 @@ export async function approveReturn(
   input: { returnPublicId: string },
 ): Promise<void> {
   const ret = await loadReturn(ctx, input.returnPublicId)
-  await applyReturnState(ctx, { ret, to: "approved" })
+  await applyReturnState(ctx, { ret, to: "approved", expectShipment: true })
 }

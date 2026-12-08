@@ -9,6 +9,8 @@ import { type ReturnCtx, ReturnError } from "./types"
 export type ReturnStateInput = {
   ret: ReturnRow
   to: "approved" | "received" | "rejected"
+  /** Mark the return shipment as expected when the return is approved. */
+  expectShipment?: boolean
   /** Statements that must see the pre-state (restock, refund event); bound to `won`. */
   extra?: (won: SQL) => AtomicStatement[]
 }
@@ -24,6 +26,7 @@ export async function applyReturnState(ctx: ReturnCtx, input: ReturnStateInput):
   }
   const won = sql`EXISTS (SELECT 1 FROM "returns" WHERE "public_id" = ${ret.publicId}
     AND "state" = ${ret.state})`
+  const shipment = input.expectShipment ? sql`, "shipment_status" = 'awaiting'` : sql``
   const stmts: AtomicStatement[] = [
     ...(input.extra?.(won) ?? []),
     auditStatement(
@@ -40,7 +43,7 @@ export async function applyReturnState(ctx: ReturnCtx, input: ReturnStateInput):
       ctx.now,
       won,
     ),
-    sqlStatement(sql`UPDATE "returns" SET "state" = ${input.to}, "updated_at" = ${ctx.now}
+    sqlStatement(sql`UPDATE "returns" SET "state" = ${input.to}${shipment}, "updated_at" = ${ctx.now}
       WHERE "public_id" = ${ret.publicId} AND "state" = ${ret.state}`),
   ]
   const result = await ctx.platform.atomic(stmts)

@@ -6,6 +6,7 @@ import { z } from "zod"
 
 export const returnStateSchema = z.enum(["requested", "approved", "received", "rejected"])
 export const returnKindSchema = z.enum(["withdrawal", "other"])
+export const returnShipmentStatusSchema = z.enum(["awaiting", "shipped", "delivered"])
 
 export const returnLineSchema = z.object({
   orderLineId: z.string(),
@@ -26,6 +27,9 @@ export const returnViewSchema = returnSummarySchema.extend({
   reason: z.string().nullable(),
   noticeChannel: z.string().nullable(),
   returnCode: z.string().nullable(),
+  shipmentStatus: returnShipmentStatusSchema.nullable(),
+  shipmentCarrier: z.string().nullable(),
+  trackingNumber: z.string().nullable(),
   lines: z.array(returnLineSchema),
 })
 

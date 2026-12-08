@@ -3,7 +3,9 @@
 // the built-in default is the fallback, and `en` is the last resort for an unsupported language.
 import type { ZodTypeAny } from "zod"
 import { orderPlacedType } from "./order_placed"
+import { orderShippedType } from "./order_shipped"
 import { passwordResetType } from "./password_reset"
+import { refundSettledType } from "./refund_settled"
 
 export type NotificationLang = "en" | "tr"
 
@@ -25,7 +27,9 @@ export type NotificationTypeDefinition = {
 
 export const NOTIFICATION_TYPES = {
   order_placed: orderPlacedType,
+  order_shipped: orderShippedType,
   password_reset: passwordResetType,
+  refund_settled: refundSettledType,
 } as const satisfies Record<string, NotificationTypeDefinition>
 
 export type NotificationTypeCode = keyof typeof NOTIFICATION_TYPES

@@ -15,8 +15,10 @@ import { api, orpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
+import { ReturnShipmentForm } from "./ReturnShipmentForm"
+import { StartReturnDialog } from "./StartReturnDialog"
 
-type Line = { id: string; name: string }
+type Line = { id: string; name: string; quantity: number }
 type ReturnRow = {
   id: string
   orderId: string
@@ -29,6 +31,8 @@ type ReturnRow = {
 export function ReturnsPanel({ orderId, lines }: { orderId: string; lines: Line[] }) {
   const { can } = usePermissions()
   const canWrite = can("orders:write")
+  const [startOpen, setStartOpen] = useState(false)
+  const queryClient = useQueryClient()
   const query = useInfiniteQuery(
     orpc.admin.returns.list.infiniteOptions<string | undefined>({
       input: (cursor) => ({ orderId, cursor }),
@@ -41,11 +45,29 @@ export function ReturnsPanel({ orderId, lines }: { orderId: string; lines: Line[
   if (!query.data) return <Skeleton className="h-24 w-full" />
 
   const returns = query.data.pages.flatMap((page) => page.items)
-  if (returns.length === 0) return null
+  if (returns.length === 0 && !canWrite) return null
+
+  const invalidate = () => {
+    void queryClient.invalidateQueries({
+      queryKey: orpc.admin.returns.list.key({ input: { orderId } }),
+    })
+  }
 
   return (
     <Container className="flex flex-col gap-3 px-0">
-      <Heading level="h3">Returns</Heading>
+      <div className="flex items-center justify-between gap-3">
+        <Heading level="h3">Returns</Heading>
+        {canWrite ? (
+          <Button type="button" size="small" onClick={() => setStartOpen(true)}>
+            Start return
+          </Button>
+        ) : null}
+      </div>
+      {returns.length === 0 ? (
+        <Text size="small" className="text-muted-foreground">
+          No returns yet.
+        </Text>
+      ) : null}
       {returns.map((item) => (
         <ReturnItem key={item.id} orderId={orderId} item={item} lines={lines} canWrite={canWrite} />
       ))}
@@ -60,6 +82,14 @@ export function ReturnsPanel({ orderId, lines }: { orderId: string; lines: Line[
           Load more
         </Button>
       ) : null}
+
+      <StartReturnDialog
+        open={startOpen}
+        onOpenChange={setStartOpen}
+        orderId={orderId}
+        lines={lines}
+        onCreated={invalidate}
+      />
     </Container>
   )
 }
@@ -143,6 +173,35 @@ function ReturnItem({
               </li>
             ))}
           </ul>
+        </div>
+      ) : null}
+
+      {detail.data ? (
+        <div className="flex flex-col gap-2">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
+            {(
+              [
+                ["Return code", detail.data.return.returnCode],
+                ["Shipment", detail.data.return.shipmentStatus],
+                ["Carrier", detail.data.return.shipmentCarrier],
+                ["Tracking", detail.data.return.trackingNumber],
+              ] as [string, string | null][]
+            ).map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt>
+                  <Text size="small" className="text-muted-foreground">
+                    {label}
+                  </Text>
+                </dt>
+                <dd>
+                  <Text size="small">{value ?? "-"}</Text>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {canWrite && item.state === "approved" ? (
+            <ReturnShipmentForm data={detail.data.return} onSaved={invalidate} />
+          ) : null}
         </div>
       ) : null}
 

@@ -50,6 +50,9 @@ const view = {
   reason: "Too small",
   noticeChannel: "form",
   returnCode: "R-1",
+  shipmentStatus: "shipped",
+  shipmentCarrier: "UPS",
+  trackingNumber: "TRK-1",
   lines: [{ orderLineId: "line_1", quantity: 1, restockable: true }],
 }
 
@@ -95,6 +98,55 @@ describe("ReturnsPanel", () => {
     })
   })
 
+  it("starts a return with the picked line and options", async () => {
+    const api = mockApi({
+      ...handlers("approved"),
+      "admin.returns.create": () => ({ id: "ret_2" }),
+    })
+    const user = userEvent.setup()
+    renderApp("/orders/ord_1?embedded=1")
+
+    await user.click(await screen.findByRole("button", { name: "Start return" }))
+    await user.click(await screen.findByRole("checkbox", { name: "Return Sneaker" }))
+    const reason = await screen.findByLabelText("Reason")
+    await user.type(reason, "Does not fit")
+    await user.click(screen.getByRole("switch", { name: "Restock Sneaker" }))
+    await user.click(screen.getByRole("checkbox", { name: "Approve immediately" }))
+    await user.click(screen.getByRole("button", { name: "Create return" }))
+
+    await waitFor(() => expect(api.callsTo("admin.returns.create")).toHaveLength(1))
+    expect(api.callsTo("admin.returns.create")[0]?.input).toMatchObject({
+      orderId: "ord_1",
+      lines: [{ orderLineId: "line_1", quantity: 1, restockable: true }],
+      kind: "withdrawal",
+      reason: "Does not fit",
+      autoApprove: true,
+    })
+  })
+
+  it("saves the return shipment details", async () => {
+    const api = mockApi({
+      ...handlers("approved"),
+      "admin.returns.setShipment": () => ({ ok: true }),
+    })
+    const user = userEvent.setup()
+    renderApp("/orders/ord_1?embedded=1")
+
+    const carrier = await screen.findByLabelText("Carrier")
+    await user.clear(carrier)
+    await user.type(carrier, "DHL")
+    await user.click(screen.getByRole("button", { name: "Save shipment" }))
+
+    await waitFor(() => expect(api.callsTo("admin.returns.setShipment")).toHaveLength(1))
+    expect(api.callsTo("admin.returns.setShipment")[0]?.input).toMatchObject({
+      id: "ret_1",
+      returnCode: "R-1",
+      carrier: "DHL",
+      trackingNumber: "TRK-1",
+      status: "shipped",
+    })
+  })
+
   it("shows no actions without the write permission", async () => {
     mockApi(handlers("approved", ["orders:read"]))
     renderApp("/orders/ord_1?embedded=1")
@@ -104,5 +156,7 @@ describe("ReturnsPanel", () => {
     expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Receive" })).not.toBeInTheDocument()
     expect(screen.queryByRole("checkbox", { name: "Restock Sneaker" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Start return" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Save shipment" })).not.toBeInTheDocument()
   })
 })

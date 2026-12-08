@@ -32,6 +32,7 @@ import { Route as AppProductsNewRouteImport } from './routes/_app/products/new'
 import { Route as AppPromotionsIndexRouteImport } from './routes/_app/promotions/index'
 import { Route as AppPromotionsPromotionIdRouteImport } from './routes/_app/promotions/$promotionId'
 import { Route as AppPromotionsNewRouteImport } from './routes/_app/promotions/new'
+import { Route as AppSettingsReturnsRouteImport } from './routes/_app/settings/returns'
 import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as HostSSessionIdRouteImport } from './routes/_host/s/$sessionId'
 import { Route as AppBlogTagsIndexRouteImport } from './routes/_app/blog/tags/index'
@@ -170,6 +171,11 @@ const AppPromotionsNewRoute = AppPromotionsNewRouteImport.update({
   path: '/promotions/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsReturnsRoute = AppSettingsReturnsRouteImport.update({
+  id: '/settings/returns',
+  path: '/settings/returns',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsTaxRoute = AppSettingsTaxRouteImport.update({
   id: '/settings/tax',
   path: '/settings/tax',
@@ -306,6 +312,7 @@ export interface FileRoutesByFullPath {
   '/products/new': typeof AppProductsNewRoute
   '/promotions/$promotionId': typeof AppPromotionsPromotionIdRoute
   '/promotions/new': typeof AppPromotionsNewRoute
+  '/settings/returns': typeof AppSettingsReturnsRoute
   '/settings/tax': typeof AppSettingsTaxRoute
   '/s/$sessionId': typeof HostSSessionIdRoute
   '/blog/': typeof AppBlogIndexRoute
@@ -351,6 +358,7 @@ export interface FileRoutesByTo {
   '/products/new': typeof AppProductsNewRoute
   '/promotions/$promotionId': typeof AppPromotionsPromotionIdRoute
   '/promotions/new': typeof AppPromotionsNewRoute
+  '/settings/returns': typeof AppSettingsReturnsRoute
   '/settings/tax': typeof AppSettingsTaxRoute
   '/s/$sessionId': typeof HostSSessionIdRoute
   '/blog': typeof AppBlogIndexRoute
@@ -399,6 +407,7 @@ export interface FileRoutesById {
   '/_app/products/new': typeof AppProductsNewRoute
   '/_app/promotions/$promotionId': typeof AppPromotionsPromotionIdRoute
   '/_app/promotions/new': typeof AppPromotionsNewRoute
+  '/_app/settings/returns': typeof AppSettingsReturnsRoute
   '/_app/settings/tax': typeof AppSettingsTaxRoute
   '/_host/s/$sessionId': typeof HostSSessionIdRoute
   '/_app/blog/': typeof AppBlogIndexRoute
@@ -446,6 +455,7 @@ export interface FileRouteTypes {
     | '/products/new'
     | '/promotions/$promotionId'
     | '/promotions/new'
+    | '/settings/returns'
     | '/settings/tax'
     | '/s/$sessionId'
     | '/blog/'
@@ -491,6 +501,7 @@ export interface FileRouteTypes {
     | '/products/new'
     | '/promotions/$promotionId'
     | '/promotions/new'
+    | '/settings/returns'
     | '/settings/tax'
     | '/s/$sessionId'
     | '/blog'
@@ -538,6 +549,7 @@ export interface FileRouteTypes {
     | '/_app/products/new'
     | '/_app/promotions/$promotionId'
     | '/_app/promotions/new'
+    | '/_app/settings/returns'
     | '/_app/settings/tax'
     | '/_host/s/$sessionId'
     | '/_app/blog/'
@@ -738,6 +750,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPromotionsNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/returns': {
+      id: '/_app/settings/returns'
+      path: '/settings/returns'
+      fullPath: '/settings/returns'
+      preLoaderRoute: typeof AppSettingsReturnsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/tax': {
       id: '/_app/settings/tax'
       path: '/settings/tax'
@@ -908,6 +927,7 @@ interface AppRouteChildren {
   AppProductsNewRoute: typeof AppProductsNewRoute
   AppPromotionsPromotionIdRoute: typeof AppPromotionsPromotionIdRoute
   AppPromotionsNewRoute: typeof AppPromotionsNewRoute
+  AppSettingsReturnsRoute: typeof AppSettingsReturnsRoute
   AppSettingsTaxRoute: typeof AppSettingsTaxRoute
   AppBlogIndexRoute: typeof AppBlogIndexRoute
   AppCollectionsIndexRoute: typeof AppCollectionsIndexRoute
@@ -950,6 +970,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppProductsNewRoute: AppProductsNewRoute,
   AppPromotionsPromotionIdRoute: AppPromotionsPromotionIdRoute,
   AppPromotionsNewRoute: AppPromotionsNewRoute,
+  AppSettingsReturnsRoute: AppSettingsReturnsRoute,
   AppSettingsTaxRoute: AppSettingsTaxRoute,
   AppBlogIndexRoute: AppBlogIndexRoute,
   AppCollectionsIndexRoute: AppCollectionsIndexRoute,

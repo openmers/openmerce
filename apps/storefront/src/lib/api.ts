@@ -46,8 +46,14 @@ function visitorHeaders(visitor: ShopVisitor): Record<string, string> {
  * Per-request client. The language header mirrors the API's `x-openmers-lang`; the channel header
  * behaviour is unchanged. Pass a `visitor` only for personalised calls (cart/checkout): catalog
  * reads and `getChannelInfo` stay cookie-less and never cache anything per visitor.
+ * `extraHeaders` is read on every request, so a caller can fill it (e.g. `Idempotency-Key`) after
+ * the client is created; the checkout form's hidden key lands here.
  */
-export function createShopApi(lang?: string, visitor?: ShopVisitor): ShopClient {
+export function createShopApi(
+  lang?: string,
+  visitor?: ShopVisitor,
+  extraHeaders?: Record<string, string>,
+): ShopClient {
   const link = new RPCLink({
     origin,
     url: "/rpc/shop",
@@ -58,6 +64,7 @@ export function createShopApi(lang?: string, visitor?: ShopVisitor): ShopClient 
       if (channel) headers["x-openmers-channel"] = channel
       if (lang) headers["x-openmers-lang"] = lang
       if (visitor) Object.assign(headers, visitorHeaders(visitor))
+      if (extraHeaders) Object.assign(headers, extraHeaders)
       return headers
     },
     fetch: visitor

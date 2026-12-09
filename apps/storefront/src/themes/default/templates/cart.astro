@@ -1,5 +1,6 @@
 ---
 import type { CartModel } from "../../../lib/cartView"
+import { checkoutPath } from "../../../lib/checkoutRoutes"
 import { type Alternate, buildPath } from "../../../lib/routes"
 import Layout from "../Layout.astro"
 
@@ -180,6 +181,12 @@ const empty = !cart || cart.lines.length === 0
               <dd>{cart.totals.totalText}</dd>
             </div>
           </dl>
+          <a
+            href={checkoutPath(lang, defaultLang)}
+            class="mt-4 block rounded-md bg-primary px-4 py-2 text-center text-sm text-primary-foreground hover:opacity-90"
+          >
+            Checkout
+          </a>
         </aside>
       </div>
     )

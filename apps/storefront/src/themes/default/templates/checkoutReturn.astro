@@ -1,0 +1,92 @@
+---
+import type { CheckoutReturnProps } from "../../../lib/checkoutView"
+import Layout from "../Layout.astro"
+
+type Props = CheckoutReturnProps
+const {
+  lang,
+  defaultLang,
+  canonicalPath,
+  title,
+  description,
+  status,
+  orderNumber,
+  reservation,
+  returnPath,
+  checkoutPath,
+  cartPath,
+} = Astro.props
+
+const reloadPath = `${returnPath}?reservation=${encodeURIComponent(reservation)}`
+---
+
+<Layout
+  title={title}
+  lang={lang}
+  defaultLang={defaultLang}
+  canonicalPath={canonicalPath}
+  description={description}
+  robots="noindex"
+>
+  <h1 class="h2-webs mb-6">Payment</h1>
+
+  {
+    status === "placed" ? (
+      <div class="rounded-lg border border-border p-8 text-center">
+        <h2 class="txt-compact-large-plus">Payment received</h2>
+        {orderNumber && (
+          <p class="mt-3 text-sm">
+            Your order number is <span class="font-medium">{orderNumber}</span>.
+          </p>
+        )}
+        <a
+          href={cartPath}
+          class="mt-6 inline-block text-fg-interactive hover:text-fg-interactive-hover"
+        >
+          Continue shopping
+        </a>
+      </div>
+    ) : status === "pending" ? (
+      <div class="max-w-xl rounded-lg border border-border p-6">
+        <h2 class="txt-compact-large-plus">Your payment is being confirmed</h2>
+        <p class="mt-2 text-sm text-muted-foreground">
+          We have your reservation and will place the order as soon as the payment is confirmed.
+          You can reload this page to check again.
+        </p>
+        <a
+          href={reloadPath}
+          class="mt-4 inline-block text-fg-interactive hover:text-fg-interactive-hover"
+        >
+          Reload
+        </a>
+      </div>
+    ) : status === "failed" ? (
+      <div class="max-w-xl rounded-lg border border-border p-6">
+        <h2 class="txt-compact-large-plus">The payment could not be completed</h2>
+        <p class="mt-2 text-sm text-muted-foreground">
+          Your card or payment provider did not confirm the order. Your cart is unchanged.
+        </p>
+        <a
+          href={checkoutPath}
+          class="mt-4 inline-block text-fg-interactive hover:text-fg-interactive-hover"
+        >
+          Back to checkout
+        </a>
+      </div>
+    ) : (
+      <div class="rounded-lg border border-dashed border-border p-12 text-center">
+        <h2 class="txt-compact-large-plus">Payment not found</h2>
+        <p class="mt-2 text-muted-foreground">
+          We could not find a payment for this link. If you just paid, check your email for the
+          order confirmation.
+        </p>
+        <a
+          href={cartPath}
+          class="mt-6 inline-block text-fg-interactive hover:text-fg-interactive-hover"
+        >
+          Back to cart
+        </a>
+      </div>
+    )
+  }
+</Layout>

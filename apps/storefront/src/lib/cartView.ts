@@ -1,7 +1,7 @@
 import type { ShopClient } from "./api"
 import { formatPrice } from "./present"
 
-type CartData = NonNullable<Awaited<ReturnType<ShopClient["cart"]["get"]>>["cart"]>
+export type CartData = NonNullable<Awaited<ReturnType<ShopClient["cart"]["get"]>>["cart"]>
 
 // Presentation model for the cart page: money is rendered here, the template only prints strings.
 

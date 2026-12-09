@@ -1,0 +1,202 @@
+---
+import type { CheckoutProps } from "../../../lib/checkoutView"
+import Layout from "../Layout.astro"
+import CheckoutAddress from "./checkoutAddress.astro"
+
+type Props = CheckoutProps
+const {
+  lang,
+  defaultLang,
+  canonicalPath,
+  title,
+  description,
+  checkoutPath,
+  cartPath,
+  idempotencyKey,
+  errorMessage,
+  checkout,
+  state,
+  instructions,
+  orderNumber,
+} = Astro.props
+---
+
+<Layout
+  title={title}
+  lang={lang}
+  defaultLang={defaultLang}
+  canonicalPath={canonicalPath}
+  description={description}
+  robots="noindex"
+>
+  <h1 class="h2-webs mb-6">Checkout</h1>
+
+  {
+    errorMessage && (
+      <p
+        role="alert"
+        class="mb-6 rounded-lg border border-border-error bg-muted px-4 py-3 text-sm text-fg-error"
+      >
+        {errorMessage}
+      </p>
+    )
+  }
+
+  {
+    state === "placed" ? (
+      <div class="rounded-lg border border-border p-8 text-center">
+        <h2 class="txt-compact-large-plus">Thank you for your order</h2>
+        {orderNumber && (
+          <p class="mt-3 text-sm">
+            Your order number is <span class="font-medium">{orderNumber}</span>.
+          </p>
+        )}
+      </div>
+    ) : state === "pending" && instructions ? (
+      <div class="max-w-xl rounded-lg border border-border p-6">
+        <h2 class="txt-compact-large-plus">Complete your bank transfer</h2>
+        <p class="mt-2 text-sm text-muted-foreground">
+          Your order is reserved. Use the reference below so we can match the payment.
+        </p>
+        <dl class="mt-6 flex flex-col gap-2 text-sm">
+          {instructions.bankName && (
+            <div class="flex justify-between gap-4">
+              <dt class="text-muted-foreground">Bank</dt>
+              <dd>{instructions.bankName}</dd>
+            </div>
+          )}
+          {instructions.accountName && (
+            <div class="flex justify-between gap-4">
+              <dt class="text-muted-foreground">Account name</dt>
+              <dd>{instructions.accountName}</dd>
+            </div>
+          )}
+          {instructions.iban && (
+            <div class="flex justify-between gap-4">
+              <dt class="text-muted-foreground">IBAN</dt>
+              <dd>{instructions.iban}</dd>
+            </div>
+          )}
+          {instructions.reference && (
+            <div class="flex justify-between gap-4">
+              <dt class="text-muted-foreground">Reference</dt>
+              <dd>{instructions.reference}</dd>
+            </div>
+          )}
+          {instructions.amountText && (
+            <div class="flex justify-between gap-4">
+              <dt class="text-muted-foreground">Amount</dt>
+              <dd>{instructions.amountText}</dd>
+            </div>
+          )}
+          {instructions.expiresText && (
+            <div class="flex justify-between gap-4">
+              <dt class="text-muted-foreground">Reserved until</dt>
+              <dd>{instructions.expiresText}</dd>
+            </div>
+          )}
+        </dl>
+      </div>
+    ) : checkout ? (
+      <div class="grid gap-10 lg:grid-cols-[1fr_20rem]">
+        <div class="flex flex-col gap-8">
+          <CheckoutAddress
+            checkoutPath={checkoutPath}
+            email={checkout.email}
+            address={checkout.address}
+          />
+
+          <section class="rounded-lg border border-border p-4">
+            <h2 class="txt-compact-large-plus mb-4">Shipping</h2>
+            {
+              checkout.shippingOptions.length === 0 ? (
+                <p class="text-sm text-muted-foreground">No shipping options are available.</p>
+              ) : (
+                <form method="post" action={checkoutPath} class="flex flex-col gap-3">
+                  <input type="hidden" name="action" value="shipping" />
+                  {checkout.shippingOptions.map((option) => (
+                    <label class="flex items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="method"
+                        value={option.id}
+                        checked={option.selected}
+                        required
+                      />
+                      <span>{option.name}</span>
+                      <span class="text-muted-foreground">{option.amountText}</span>
+                    </label>
+                  ))}
+                  <button type="submit" class="mt-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90">
+                    Save shipping
+                  </button>
+                </form>
+              )
+            }
+          </section>
+
+          <section class="rounded-lg border border-border p-4">
+            <h2 class="txt-compact-large-plus mb-4">Payment</h2>
+            {
+              checkout.paymentMethods.length === 0 ? (
+                <p class="text-sm text-muted-foreground">No payment methods are available.</p>
+              ) : (
+                <form method="post" action={checkoutPath} class="flex flex-col gap-3">
+                  <input type="hidden" name="action" value="place" />
+                  <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
+                  <input type="hidden" name="version" value={checkout.version} />
+                  {checkout.paymentMethods.map((method) => (
+                    <label class="flex items-center gap-2 text-sm">
+                      <input type="radio" name="paymentMethod" value={method.code} required />
+                      <span>{method.name}</span>
+                    </label>
+                  ))}
+                  <button type="submit" class="mt-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90">
+                    Place order
+                  </button>
+                </form>
+              )
+            }
+          </section>
+        </div>
+
+        <aside class="h-fit rounded-lg border border-border p-4">
+          <h2 class="txt-compact-large-plus mb-3">Order summary</h2>
+          <ul class="flex flex-col gap-2 text-sm">
+            {checkout.summary.lines.map((line) => (
+              <li class="flex justify-between gap-4">
+                <span>{line.name} × {line.quantity}</span>
+                <span>{line.lineTotalText}</span>
+              </li>
+            ))}
+          </ul>
+          <dl class="mt-4 flex flex-col gap-2 border-t border-border pt-3 text-sm">
+            <div class="flex justify-between">
+              <dt class="text-muted-foreground">Subtotal</dt>
+              <dd>{checkout.summary.totals.subtotalText}</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-muted-foreground">Discount</dt>
+              <dd>{checkout.summary.totals.discountText}</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-muted-foreground">Shipping</dt>
+              <dd>{checkout.summary.totals.shippingText}</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-muted-foreground">Tax</dt>
+              <dd>{checkout.summary.totals.taxText}</dd>
+            </div>
+            <div class="mt-2 flex justify-between border-t border-border pt-2 font-medium">
+              <dt>Total</dt>
+              <dd>{checkout.summary.totals.totalText}</dd>
+            </div>
+          </dl>
+          <a href={cartPath} class="mt-4 inline-block text-sm text-fg-interactive hover:text-fg-interactive-hover">
+            Back to cart
+          </a>
+        </aside>
+      </div>
+    ) : null
+  }
+</Layout>

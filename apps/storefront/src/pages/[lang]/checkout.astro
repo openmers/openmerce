@@ -1,0 +1,11 @@
+---
+import { handleCheckoutPage } from "../../lib/checkoutPage"
+import NotFound from "../../themes/default/templates/404.astro"
+import CheckoutView from "../../themes/default/templates/checkout.astro"
+
+const result = await handleCheckoutPage(Astro, "checkout")
+if ("response" in result) return result.response
+---
+
+{result.view === "checkout" && <CheckoutView {...result.props} />}
+{result.view === "missing" && <NotFound />}

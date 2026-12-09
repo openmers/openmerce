@@ -1,0 +1,83 @@
+---
+import type { CheckoutAddressModel } from "../../../lib/checkoutView"
+
+type Props = {
+  checkoutPath: string
+  email: string
+  address: CheckoutAddressModel
+}
+const { checkoutPath, email, address } = Astro.props
+
+const inputClass = "rounded-md border border-border bg-background px-3 py-1.5 text-sm"
+const fields: {
+  name: keyof CheckoutAddressModel
+  label: string
+  autocomplete: string
+  required?: boolean
+  maxLength?: number
+  pattern?: string
+}[] = [
+  { name: "firstName", label: "First name", autocomplete: "given-name" },
+  { name: "lastName", label: "Last name", autocomplete: "family-name" },
+  { name: "company", label: "Company", autocomplete: "organization" },
+  { name: "addressLine1", label: "Address", autocomplete: "address-line1", required: true },
+  { name: "addressLine2", label: "Address line 2", autocomplete: "address-line2" },
+  { name: "city", label: "City", autocomplete: "address-level2", required: true },
+  { name: "region", label: "State or region", autocomplete: "address-level1" },
+  { name: "district", label: "District", autocomplete: "address-level3" },
+  { name: "postalCode", label: "Postal code", autocomplete: "postal-code", maxLength: 12 },
+  {
+    name: "country",
+    label: "Country (2 letters)",
+    autocomplete: "country",
+    required: true,
+    maxLength: 2,
+  },
+  { name: "phone", label: "Phone", autocomplete: "tel", maxLength: 16 },
+]
+---
+
+<section class="rounded-lg border border-border p-4">
+  <h2 class="txt-compact-large-plus mb-4">Contact and shipping address</h2>
+  <form method="post" action={checkoutPath} class="flex flex-col gap-3">
+    <input type="hidden" name="action" value="address" />
+    <div class="flex flex-col gap-1">
+      <label for="checkout-email" class="txt-compact-small text-muted-foreground">Email</label>
+      <input
+        id="checkout-email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        required
+        value={email}
+        class={inputClass}
+      />
+    </div>
+    {
+      fields.map((field) => (
+        <div class="flex flex-col gap-1">
+          <label for={`checkout-${field.name}`} class="txt-compact-small text-muted-foreground">
+            {field.label}
+          </label>
+          <input
+            id={`checkout-${field.name}`}
+            name={field.name}
+            type="text"
+            autocomplete={field.autocomplete}
+            required={field.required}
+            maxlength={field.maxLength}
+            pattern={field.pattern}
+            value={address[field.name]}
+            class={inputClass}
+          />
+        </div>
+      ))
+    }
+    <button
+      type="submit"
+      class="mt-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90"
+    >
+      Save address
+    </button>
+  </form>
+</section>

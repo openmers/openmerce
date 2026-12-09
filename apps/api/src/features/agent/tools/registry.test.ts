@@ -90,4 +90,11 @@ describe("agent tool registry", () => {
       error: { code: "ENTITLEMENT_EXCEEDED", message: "entitlement exceeded: orders.monthly" },
     })
   })
+
+  it("redacts secret-looking values from a tool result", async () => {
+    const invoke = async () => ({ note: "key sk-abcdefghijklmnop1234 here" })
+    const result = await runTool(tools, invoke, "products_list", "{}")
+    expect(result.content).not.toContain("sk-abcdefghijklmnop1234")
+    expect(result.content).toContain("[redacted]")
+  })
 })

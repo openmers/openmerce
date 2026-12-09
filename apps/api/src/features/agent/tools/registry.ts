@@ -1,4 +1,5 @@
 import { type AgentToolMeta, getAgentTool } from "@openmers/contract"
+import { redactSecrets } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import type { ToolDef } from "../providers/types"
 import { enforceDraft } from "./draft"
@@ -93,13 +94,18 @@ async function executeTool(tool: AgentTool, invoke: Invoke, args: string): Promi
     if (tool.risk !== "write") {
       return {
         ok: true,
-        content: JSON.stringify({ data: truncate(data) }),
+        content: redactSecrets(JSON.stringify({ data: truncate(data) })),
         summary: summarize(data),
       }
     }
     const undo = captureUndo(tool.name, input, before, data)
     const summary = undo ? summarize(data) : `${summarize(data)} (not undoable)`
-    return { ok: true, content: JSON.stringify({ data: truncate(data) }), summary, undo }
+    return {
+      ok: true,
+      content: redactSecrets(JSON.stringify({ data: truncate(data) })),
+      summary,
+      undo,
+    }
   } catch (error) {
     if (error instanceof ORPCError) return fail(error.code, withIssues(error))
     return fail("INTERNAL", "the tool failed")

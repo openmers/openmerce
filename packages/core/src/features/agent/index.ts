@@ -1,3 +1,5 @@
+export { type CustomerPii, maskCustomer } from "./secrets/maskCustomer"
+export { redactSecrets } from "./secrets/redactSecrets"
 export {
   AGENT_LOCK_STALE_MS,
   type AgentSession,
@@ -8,6 +10,7 @@ export {
   lockAgentSession,
   releaseAgentSession,
 } from "./sessions"
+export { stripForStrict } from "./tools/stripForStrict"
 export {
   AgentLockLost,
   type AgentMessage,

@@ -4,7 +4,7 @@ import { agentTool } from "../shared/agentTool"
 import { pageSchema } from "../shared/pagination"
 
 // Admin customers (11-musteriler): channel-scoped reads, newest first, search over email,
-// first/last name and phone. Writes, anonymization and the groups UI are out of this slice.
+// first/last name and phone, plus GDPR anonymization.
 
 const id = z.string().min(1).max(64)
 const cursorInput = z.object({
@@ -65,7 +65,18 @@ export const adminCustomersGet = adminProcedure("customers:read")
   .input(z.object({ id }))
   .output(z.object({ customer: adminCustomerProfileSchema }))
 
+export const adminCustomersAnonymize = adminProcedure("customers:write")
+  .meta(
+    agentTool({
+      risk: "destructive",
+      summary: "Erase a customer's personal data and linked account; orders are retained.",
+    }),
+  )
+  .input(z.object({ id }))
+  .output(z.object({ ok: z.literal(true), changed: z.boolean() }))
+
 export const adminCustomers = {
   list: adminCustomersList,
   get: adminCustomersGet,
+  anonymize: adminCustomersAnonymize,
 }

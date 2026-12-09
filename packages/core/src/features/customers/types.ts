@@ -2,12 +2,18 @@ import type { Ctx } from "../../ctx"
 import { DomainError, registerDomainStatus } from "../../errors"
 
 /** Expected customer errors carry a `code` (mapped to HTTP status in the API layer). */
-export type CustomerErrorCode = "INVALID_INPUT" | "NOT_FOUND" | "CONFLICT" | "LIMIT_EXCEEDED"
+export type CustomerErrorCode =
+  | "INVALID_INPUT"
+  | "NOT_FOUND"
+  | "CONFLICT"
+  | "LEGAL_HOLD"
+  | "LIMIT_EXCEEDED"
 
 const CUSTOMER_STATUS = {
   INVALID_INPUT: 400,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  LEGAL_HOLD: 409,
   LIMIT_EXCEEDED: 409,
 } as const satisfies Record<CustomerErrorCode, number>
 registerDomainStatus(CUSTOMER_STATUS)

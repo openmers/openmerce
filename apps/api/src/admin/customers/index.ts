@@ -1,4 +1,4 @@
-import { getAdminCustomer, listAdminCustomers } from "@openmers/core"
+import { anonymizeCustomer, getAdminCustomer, listAdminCustomers } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
 import { customerProfile, customerSummary } from "./view"
@@ -21,5 +21,17 @@ const get = base.admin.customers.get.handler(async ({ input, context }) => {
   return { customer: customerProfile(customer) }
 })
 
+/** `admin.customers.anonymize` (`customers:write`): channel-scoped GDPR erasure. */
+const anonymize = base.admin.customers.anonymize.handler(async ({ input, context }) => {
+  const { changed } = await anonymizeCustomer(context.ctx.platform, {
+    customerPublicId: input.id,
+    channelId: context.ctx.channel.id,
+    now: context.ctx.now,
+    requestId: context.ctx.requestId,
+    actor: context.ctx.actor,
+  })
+  return { ok: true as const, changed }
+})
+
 /** Admin customers router: same shape as `contract.admin.customers`. */
-export const customersRouter = { list, get }
+export const customersRouter = { list, get, anonymize }

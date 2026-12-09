@@ -18,6 +18,10 @@ export { type SetDefaultAddressInput, setDefaultAddress } from "./addresses/setD
 export { ADDRESS_LIMIT } from "./addresses/statements"
 export { type UpdateAddressInput, updateAddress } from "./addresses/updateAddress"
 export {
+  type AnonymizeCustomerInput,
+  anonymizeCustomer,
+} from "./admin/anonymizeCustomer"
+export {
   type AdminCustomerOrder,
   type AdminCustomerProfile,
   type GetAdminCustomerInput,

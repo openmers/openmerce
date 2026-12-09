@@ -16,6 +16,7 @@ import { useQuery } from "@tanstack/react-query"
 import { orpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
+import { DocumentsSection } from "./DocumentsSection"
 import { FulfillmentPanel } from "./FulfillmentPanel"
 import { ReturnsPanel } from "./ReturnsPanel"
 
@@ -85,6 +86,7 @@ export function OrderDetail({ id }: { id: string }) {
           ))}
         </dl>
       </Container>
+      <DocumentsSection orderId={order.id} />
       <FulfillmentPanel orderId={order.id} lines={order.lines} />
       <ReturnsPanel orderId={order.id} lines={order.lines} currency={order.currency} />
     </div>

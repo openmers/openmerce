@@ -1,21 +1,27 @@
 import {
   Alert,
+  Button,
   createDataTableColumnHelper,
   DataTable,
   DataTablePagination,
+  type DataTableRowSelectionState,
   DataTableTable,
   DataTableToolbar,
   Heading,
+  toast,
   useDataTable,
 } from "@openmers/ui"
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { orpc } from "../../lib/api"
+import { useState } from "react"
+import { api, orpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
+import { printHtml } from "../../lib/printHtml"
 import { useCursorPages } from "../../lib/useCursorPages"
 
 const PAGE_SIZE = 20
+const MAX_BATCH = 50
 
 type Row = {
   id: string
@@ -29,6 +35,7 @@ type Row = {
 
 const column = createDataTableColumnHelper<Row>()
 const columns = [
+  column.select(),
   column.accessor("number", { header: "Order" }),
   column.accessor("placedAt", {
     header: "Placed",
@@ -47,9 +54,16 @@ const columns = [
 export function OrdersPage() {
   const navigate = useNavigate()
   const pages = useCursorPages(PAGE_SIZE)
+  const [selection, setSelection] = useState<DataTableRowSelectionState>({})
+  const selectedIds = Object.keys(selection)
   const query = useQuery({
     ...orpc.admin.orders.list.queryOptions({ input: { cursor: pages.cursor, limit: PAGE_SIZE } }),
     placeholderData: keepPreviousData,
+  })
+  const printSlips = useMutation({
+    mutationFn: (orderIds: string[]) => api.admin.documents.batch({ orderIds }),
+    onSuccess: (document) => printHtml(document.html),
+    onError: (error) => toast.error(toApiError(error).message),
   })
   const instance = useDataTable({
     data: query.data?.items ?? [],
@@ -58,13 +72,28 @@ export function OrdersPage() {
     isLoading: query.isPending,
     pagination: pages.pagination(query.data?.nextCursor),
     hasNextPage: Boolean(query.data?.nextCursor),
+    rowSelection: {
+      state: selection,
+      onRowSelectionChange: setSelection,
+      enableRowSelection: true,
+    },
     onRowClick: (_event, row) => navigate({ to: "/orders/$orderId", params: { orderId: row.id } }),
   })
+  const canPrint = selectedIds.length > 0 && selectedIds.length <= MAX_BATCH
 
   return (
     <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
       <DataTableToolbar>
         <Heading level="h2">Orders</Heading>
+        <Button
+          type="button"
+          size="small"
+          className="ml-auto"
+          disabled={!canPrint || printSlips.isPending}
+          onClick={() => printSlips.mutate(selectedIds)}
+        >
+          Print packing slips{selectedIds.length > 0 ? ` (${selectedIds.length})` : ""}
+        </Button>
       </DataTableToolbar>
       {query.error ? (
         <Alert variant="error" className="m-6">

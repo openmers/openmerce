@@ -1,4 +1,4 @@
-import { generateDocument, getOrder } from "@openmers/core"
+import { generateDocument, generatePackingSlips, getOrder } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
 import { adminScope } from "../accessScope"
@@ -15,4 +15,20 @@ const get = base.admin.documents.get.handler(async ({ input, context }) => {
   return generateDocument(context.ctx, { kind: input.kind, order, channelName })
 })
 
-export const documentsRouter = { get }
+/** One HTML document with a packing slip per order; every id must be visible or nothing is written. */
+const batch = base.admin.documents.batch.handler(async ({ input, context }) => {
+  const orders = []
+  for (const orderId of input.orderIds) {
+    const order = await getOrder(context.platform, {
+      orderPublicId: orderId,
+      channelId: context.ctx.channel.id,
+      scope: await adminScope(context, "orders"),
+    })
+    if (!order) throw new ORPCError("NOT_FOUND")
+    orders.push(order)
+  }
+  const channelName = context.ctx.channel.statementName ?? context.ctx.channel.code
+  return generatePackingSlips(context.ctx, { orders, channelName })
+})
+
+export const documentsRouter = { get, batch }

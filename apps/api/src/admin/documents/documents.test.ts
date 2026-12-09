@@ -130,4 +130,50 @@ describe("admin documents", () => {
     expect(r.status).toBe(403)
     expect(docRows(h)).toHaveLength(0)
   })
+
+  it("batch puts personalized slips first and versions every slip", async () => {
+    const h = await commerceHarness(closers)
+    const plain = await guestPurchase(h, 1, "plain@example.com")
+    const personalized = await guestPurchase(h, 1, "personalized@example.com")
+    h.run("UPDATE orders SET has_personalization = 1 WHERE public_id = ?", personalized.order.id)
+    h.run(
+      "UPDATE order_lines SET personalization = ? WHERE order_id = (SELECT id FROM orders WHERE public_id = ?)",
+      JSON.stringify({ name: "Ada" }),
+      personalized.order.id,
+    )
+    const a = await admin(h)
+    const r = await a.call("admin/documents/batch", {
+      orderIds: [plain.order.id, personalized.order.id],
+    })
+    expect(r.status).toBe(200)
+    expect(r.json.html).toMatch(/^<!doctype html>/)
+    expect(r.json.html).toContain('class="personalized">Personalized')
+    expect(r.json.html).toContain(personalized.order.number)
+    expect(r.json.html).toContain(plain.order.number)
+    expect(r.json.html.indexOf(personalized.order.number)).toBeLessThan(
+      r.json.html.indexOf(plain.order.number),
+    )
+    const rows = docRows(h)
+    expect(rows).toHaveLength(2)
+    expect(rows.map((row) => row.version)).toEqual([1, 1])
+  })
+
+  it("batch with an invisible order is 404 and writes nothing", async () => {
+    const h = await commerceHarness(closers)
+    const visible = await guestPurchase(h, 1, "visible@example.com")
+    const foreign = await guestPurchase(h, 1, "foreign@example.com")
+    h.run(
+      `INSERT INTO channels (public_id, code, default_currency, currencies, langs, created_at, updated_at)
+       VALUES ('chn_2', 'other', 'USD', '["USD"]', '["en"]', ?, ?)`,
+      NOW,
+      NOW,
+    )
+    h.run("UPDATE orders SET channel_id = 2 WHERE public_id = ?", foreign.order.id)
+    const a = await admin(h)
+    const r = await a.call("admin/documents/batch", {
+      orderIds: [visible.order.id, foreign.order.id],
+    })
+    expect(r.status).toBe(404)
+    expect(docRows(h)).toHaveLength(0)
+  })
 })

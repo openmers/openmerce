@@ -8,7 +8,7 @@ const LOCALE: Record<DocumentLang, string> = { en: "en-US", tr: "tr-TR" }
 export { escapeHtml }
 
 /** Standalone print document: its own `@page`/table CSS, not the admin app's stylesheet. */
-export function shell(lang: DocumentLang, title: string, body: string): string {
+export function shell(lang: DocumentLang, title: string, body: string, extraCss = ""): string {
   return (
     `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width,initial-scale=1">` +
@@ -27,6 +27,7 @@ export function shell(lang: DocumentLang, title: string, body: string): string {
     `dl{margin:0;width:auto;margin-left:auto}dt{float:left;clear:both;width:9em;color:#555}` +
     `dd{margin:0 0 4px 9em;text-align:right}` +
     `.sign{display:flex;gap:48px;margin-top:48px}.sign div{flex:1;border-top:1px solid #111;padding-top:6px}` +
+    extraCss +
     `</style></head><body>${body}</body></html>`
   )
 }

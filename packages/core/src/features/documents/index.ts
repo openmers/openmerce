@@ -3,6 +3,7 @@ export {
   type GeneratedDocument,
   generateDocument,
 } from "./generate/generateDocument"
+export { generatePackingSlips, orderForBatch } from "./generate/generatePackingSlips"
 export { type DocumentLang, documentLang, type Labels, labelsFor } from "./labels"
 export {
   type DocumentInput,

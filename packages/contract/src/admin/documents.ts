@@ -18,4 +18,14 @@ export const adminDocumentsGet = adminProcedure("orders:read")
     z.object({ html: z.string(), filename: z.string(), version: z.number().int().positive() }),
   )
 
-export const adminDocuments = { get: adminDocumentsGet }
+export const adminDocumentsBatch = adminProcedure("orders:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary: "Render selected orders' packing slips as one printable HTML document.",
+    }),
+  )
+  .input(z.object({ orderIds: z.array(z.string().min(1).max(64)).min(1).max(50) }))
+  .output(z.object({ html: z.string() }))
+
+export const adminDocuments = { get: adminDocumentsGet, batch: adminDocumentsBatch }

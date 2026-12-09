@@ -15,6 +15,7 @@ export type Labels = {
   discount: string
   shipping: string
   tax: string
+  personalized: string
   total: string
   signature: string
   deliveryDate: string
@@ -35,6 +36,7 @@ const EN: Labels = {
   discount: "Discount",
   shipping: "Shipping",
   tax: "Tax (included)",
+  personalized: "Personalized",
   total: "Total",
   signature: "Signature",
   deliveryDate: "Delivery date",
@@ -55,6 +57,7 @@ const TR: Labels = {
   discount: "İndirim",
   shipping: "Kargo",
   tax: "Vergi (dahil)",
+  personalized: "Kişiselleştirilmiş",
   total: "Toplam",
   signature: "İmza",
   deliveryDate: "Teslim tarihi",

@@ -12,6 +12,7 @@ const {
   description,
   kind,
   accountPath,
+  ordersPath,
   signInPath,
   signUpPath,
   forgotPath,
@@ -64,6 +65,9 @@ const linkClass = "text-sm text-fg-interactive hover:text-fg-interactive-hover"
       <div class="max-w-md rounded-lg border border-border p-6">
         <p class="txt-compact-large-plus">{customer.displayName}</p>
         <p class="mt-1 text-sm text-muted-foreground">{customer.email}</p>
+        <a href={ordersPath} class={`${linkClass} mt-4 inline-block`}>
+          My orders
+        </a>
         <form method="post" action={accountPath} class="mt-6">
           <button type="submit" class={buttonClass}>
             Sign out

@@ -27,6 +27,21 @@ export function accountPath(
   return `${prefix(lang, defaultLang)}/account${SUFFIX[kind]}`
 }
 
+/** `/account/orders` for the default language, `/{lang}/account/orders` otherwise. */
+export function accountOrdersPath(lang: string, defaultLang: string): string {
+  return `${prefix(lang, defaultLang)}/account/orders`
+}
+
+/** One order's detail page; the id is encoded but never parsed here. */
+export function accountOrderPath(lang: string, defaultLang: string, id: string): string {
+  return `${accountOrdersPath(lang, defaultLang)}/${encodeURIComponent(id)}`
+}
+
+/** Printable order summary; rendered by the API as HTML. */
+export function accountOrderDocumentPath(lang: string, defaultLang: string, id: string): string {
+  return `${accountOrderPath(lang, defaultLang, id)}/document`
+}
+
 export type AccountRouteResult = { lang: string } | { redirect: true } | null
 
 /**

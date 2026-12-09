@@ -1,6 +1,11 @@
 import { ORPCError } from "@orpc/client"
 import { runForgot, runReset, runSignIn, runSignOut, runSignUp, runVerify } from "./account"
-import { type AccountKind, accountPath, resolveAccountRoute } from "./accountRoutes"
+import {
+  type AccountKind,
+  accountOrdersPath,
+  accountPath,
+  resolveAccountRoute,
+} from "./accountRoutes"
 import {
   type AccountProps,
   accountErrorMessage,
@@ -39,13 +44,14 @@ function redirectWithCookies(
   const headers = new Headers({ location, "cache-control": "no-store" })
   copyResponseCookies(visitor, headers)
   // Any redirect away from a token page keeps the token out of the referer chain.
-  if (TOKEN_PAGES.has(kind)) headers.set("referrer-policy", "no-referrer")
+  if (TOKEN_PAGES.has(kind)) headers.set("referrer-policy", "same-origin")
   return new Response(null, { status, headers })
 }
 
 function paths(lang: string, defaultLang: string) {
   return {
     accountPath: accountPath(lang, defaultLang, "overview"),
+    ordersPath: accountOrdersPath(lang, defaultLang),
     signInPath: accountPath(lang, defaultLang, "signIn"),
     signUpPath: accountPath(lang, defaultLang, "signUp"),
     forgotPath: accountPath(lang, defaultLang, "forgot"),
@@ -83,7 +89,8 @@ export async function handleAccountPage(
 ): Promise<AccountPageResult> {
   const info = await getChannelInfo()
   Astro.response.headers.set("cache-control", "no-store")
-  if (TOKEN_PAGES.has(kind)) Astro.response.headers.set("referrer-policy", "no-referrer")
+  // `same-origin`, not `no-referrer`: with no-referrer Chrome posts forms with `Origin: null`, which the origin check rejects.
+  if (TOKEN_PAGES.has(kind)) Astro.response.headers.set("referrer-policy", "same-origin")
 
   const resolved = resolveAccountRoute(Astro.params.lang, info)
   if (resolved === null) {
@@ -98,7 +105,7 @@ export async function handleAccountPage(
       "cache-control": "no-store",
     })
     // The prefix redirect keeps the query string, so a token must not leak through the referer.
-    if (TOKEN_PAGES.has(kind)) headers.set("referrer-policy", "no-referrer")
+    if (TOKEN_PAGES.has(kind)) headers.set("referrer-policy", "same-origin")
     return { response: new Response(null, { status, headers }) }
   }
 

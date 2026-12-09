@@ -1,0 +1,11 @@
+---
+import { handleAccountOrder } from "../../../../../lib/accountOrdersPage"
+import NotFound from "../../../../../themes/default/templates/404.astro"
+import OrderView from "../../../../../themes/default/templates/accountOrder.astro"
+
+const result = await handleAccountOrder(Astro)
+if ("response" in result) return result.response
+---
+
+{result.view === "order" && <OrderView {...result.props} />}
+{result.view === "missing" && <NotFound />}

@@ -12,3 +12,6 @@ graphify-out
 
 # Planning docs stay local
 /docs/
+
+# Local storage driver output
+apps/api/data/

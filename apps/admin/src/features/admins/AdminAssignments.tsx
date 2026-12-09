@@ -12,7 +12,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import {
   type AdminAssignment,
@@ -45,10 +45,10 @@ export function AdminAssignments({
   const [error, setError] = useState<string | null>(null)
   const disabled = !canWrite || self
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.admin.admins.key() })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: rpc.admin.admins.key() })
   const add = useMutation({
     mutationFn: () =>
-      api.admin.admins.assign({
+      rpc.admin.admins.assign({
         adminId: admin.publicId,
         roleId: draft.roleId,
         channelId: draft.channelId,
@@ -63,7 +63,7 @@ export function AdminAssignments({
   })
   const remove = useMutation({
     mutationFn: (assignment: AdminAssignment) =>
-      api.admin.admins.unassign({
+      rpc.admin.admins.unassign({
         adminId: admin.publicId,
         roleId: assignment.roleId,
         channelId: assignment.channelId,

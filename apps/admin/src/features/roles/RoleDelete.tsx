@@ -14,7 +14,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { apiErrorCode, toApiError } from "../../lib/apiError"
 
 /** Confirms and deletes an unassigned, non-system role. */
@@ -24,10 +24,10 @@ export function RoleDelete({ roleId }: { roleId: string }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const remove = useMutation({
-    mutationFn: () => api.admin.roles.delete({ publicId: roleId }),
+    mutationFn: () => rpc.admin.roles.delete({ publicId: roleId }),
     onSuccess: () => {
       toast.success("Role deleted")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.roles.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.roles.key() })
       void navigate({ to: "/settings/roles" })
     },
     onError: (failure) => {

@@ -1,7 +1,7 @@
 import { Alert, Container, Heading, Skeleton, toast } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { RoleDelete } from "./RoleDelete"
@@ -22,7 +22,7 @@ type Save = {
 }
 
 export function RoleEdit({ roleId }: { roleId: string }) {
-  const query = useQuery(orpc.admin.roles.get.queryOptions({ input: { publicId: roleId } }))
+  const query = useQuery(rpc.admin.roles.get.queryOptions({ input: { publicId: roleId } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
   return <EditForm key={query.data.publicId} role={query.data} />
@@ -37,16 +37,16 @@ function EditForm({ role }: { role: RoleDetail }) {
   const [values, setValues] = useState<RoleFormValues>(() => toValues(role))
   const [errors, setErrors] = useState<FieldErrors>({})
   const permissions = useQuery({
-    ...orpc.admin.roles.permissions.queryOptions(),
+    ...rpc.admin.roles.permissions.queryOptions(),
     enabled: can("roles:read"),
   })
-  const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.admin.roles.key() })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: rpc.admin.roles.key() })
 
   const save = useMutation({
     mutationFn: async ({ input, permissions, permissionsChanged }: Save) => {
-      await api.admin.roles.update(input)
+      await rpc.admin.roles.update(input)
       if (permissionsChanged) {
-        await api.admin.roles.setPermissions({ publicId: input.publicId, permissions })
+        await rpc.admin.roles.setPermissions({ publicId: input.publicId, permissions })
       }
     },
     onSuccess: (_result, { input, permissions }) => {

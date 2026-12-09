@@ -55,6 +55,15 @@ export function fromContract<P extends ProcedureContract<ZodType, AnySchema, Err
   return { guard: requirePermission(access, { agentTool, input }), input: jsonInput(input) }
 }
 
+type MetaProcedure = { "~orpc": { meta: Record<PropertyKey, unknown> } }
+
+/** Guard-only bridge for a contract procedure with no input (`list`, `status`, `permissions`). */
+export function guardOf(procedure: MetaProcedure) {
+  const access = getAdminAccess(procedure)
+  if (!access) throw new Error("admin contract procedure without access meta")
+  return requirePermission(access, { agentTool: getAgentTool(procedure) })
+}
+
 /** Access meta of every Admin route of `app`, keyed by `METHOD path` (full path, e.g. `/admin/menus/list`). */
 export function adminRouteMetas(app: Pick<Hono, "routes">): Map<string, AdminRouteMeta> {
   const out = new Map<string, AdminRouteMeta>()

@@ -18,6 +18,7 @@ import { createApp } from "../../app"
 import { createCommerceConfig } from "../../commerce/config"
 import { createNodePlatform } from "../../platform/node"
 import { openNodeSqlite } from "../../platform/node/sqlite"
+import { servedByRpcApp } from "../../rpc"
 
 export const NOW = 1_700_000_000_000
 export const HOST = "shop.test"
@@ -146,10 +147,12 @@ export async function commerceHarness(closers: (() => void)[]) {
     const jar = new Map(Object.entries(initial))
     const cookie = () => [...jar].map(([k, v]) => `${k}=${v}`).join("; ")
     const call = async (path: string, input?: unknown, headers: Record<string, string> = {}) => {
+      // Hono RPC routes take a plain JSON body; the remaining oRPC routes keep the `{ json }` envelope.
+      const hono = servedByRpcApp(path.split("/"))
       const res = await app.request(`http://${HOST}/rpc/${path}`, {
         method: "POST",
         headers: { "content-type": "application/json", cookie: cookie(), ...headers },
-        body: JSON.stringify(input === undefined ? {} : { json: input }),
+        body: JSON.stringify(input === undefined ? {} : hono ? input : { json: input }),
       })
       for (const c of res.headers.getSetCookie()) {
         const [pair = ""] = c.split(";")

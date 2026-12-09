@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { createApp } from "../../app"
 import { createNodePlatform } from "../../platform/node"
 import { openNodeSqlite } from "../../platform/node/sqlite"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
 
 const NOW = 1_700_000_000_000
 const HOST = "shop.test"
@@ -35,6 +36,7 @@ async function harness() {
       headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
       body: JSON.stringify({ json: input }),
     })
+  const client = (cookie?: string) => rpcTestClient(app, HOST, cookie).admin.outbox
   const login = async (email = OWNER.email, password = OWNER.password) => {
     const res = await post("auth/login", { email, password })
     return res.headers
@@ -64,7 +66,21 @@ async function harness() {
          VALUES (?, 'webhook', 'order.placed', '{"order":"ord_1"}', ?, ?, 0, ?, ?, ?, ?)`,
       )
       .run(publicId, status, attempts, nextAttemptAt, lastError, NOW, NOW).lastInsertRowid
-  return { platform, sqlite, post, login, deadRow, insertRow }
+  return { platform, sqlite, post, client, login, deadRow, insertRow }
+}
+
+type Page = {
+  items: {
+    id: string
+    kind: string
+    topic: string
+    attempts: number
+    lastError: string | null
+    updatedAt: number
+    status: string
+    nextAttemptAt: number
+  }[]
+  nextCursor: string | null
 }
 
 describe("admin.outbox", () => {
@@ -74,12 +90,10 @@ describe("admin.outbox", () => {
     const cookie = await h.login()
     h.deadRow()
 
-    const list = await h.post("outbox/listDead", {}, cookie)
+    const list = await h.client(cookie).listDead.$post({ json: {} })
     expect(list.status).toBe(200)
-    const body = (await list.json()) as {
-      json: { items: { id: string; topic: string; attempts: number }[] }
-    }
-    expect(body.json.items).toEqual([
+    const body = (await list.json()) as Page
+    expect(body.items).toEqual([
       {
         id: "evt_dead000001",
         kind: "webhook",
@@ -89,9 +103,9 @@ describe("admin.outbox", () => {
         updatedAt: NOW,
       },
     ])
-    expect(JSON.stringify(body.json)).not.toContain("ord_1")
+    expect(JSON.stringify(body)).not.toContain("ord_1")
 
-    const requeue = await h.post("outbox/requeue", { id: "evt_dead000001" }, cookie)
+    const requeue = await h.client(cookie).requeue.$post({ json: { id: "evt_dead000001" } })
     expect(requeue.status).toBe(200)
     const row = h.sqlite.read.prepare(`SELECT status, attempts FROM outbox`).get() as {
       status: string
@@ -108,55 +122,37 @@ describe("admin.outbox", () => {
     h.insertRow("evt_fail000001", "failed", 3, NOW + 60_000, "HTTP 500")
     h.insertRow("evt_dead000001", "dead", 10)
     h.insertRow("evt_dead000002", "dead", 10)
+    const outbox = h.client(cookie)
 
-    type Page = {
-      json: {
-        items: {
-          id: string
-          status: string
-          nextAttemptAt: number
-          lastError: string | null
-        }[]
-        nextCursor: string | null
-      }
-    }
-
-    const first = await h.post("outbox/list", { status: "dead", limit: 1 }, cookie)
+    const first = await outbox.list.$post({ json: { status: "dead", limit: 1 } })
     expect(first.status).toBe(200)
     const firstBody = (await first.json()) as Page
-    expect(firstBody.json.items.map((item) => item.id)).toEqual(["evt_dead000002"])
-    expect(firstBody.json.items[0]).toMatchObject({ status: "dead", nextAttemptAt: NOW })
-    expect(firstBody.json.nextCursor).not.toBeNull()
-    expect(JSON.stringify(firstBody.json)).not.toContain("ord_1")
+    expect(firstBody.items.map((item) => item.id)).toEqual(["evt_dead000002"])
+    expect(firstBody.items[0]).toMatchObject({ status: "dead", nextAttemptAt: NOW })
+    expect(firstBody.nextCursor).not.toBeNull()
+    expect(JSON.stringify(firstBody)).not.toContain("ord_1")
 
-    const second = await h.post(
-      "outbox/list",
-      { status: "dead", limit: 1, cursor: firstBody.json.nextCursor },
-      cookie,
-    )
+    const second = await outbox.list.$post({
+      json: { status: "dead", limit: 1, cursor: firstBody.nextCursor as string },
+    })
     const secondBody = (await second.json()) as Page
-    expect(secondBody.json.items.map((item) => item.id)).toEqual(["evt_dead000001"])
+    expect(secondBody.items.map((item) => item.id)).toEqual(["evt_dead000001"])
 
     const pending = (await (
-      await h.post("outbox/list", { status: "pending" }, cookie)
+      await outbox.list.$post({ json: { status: "pending" } })
     ).json()) as Page
-    expect(pending.json.items.map((item) => item.id)).toEqual(["evt_pend000001"])
-    expect(pending.json.items[0]?.status).toBe("pending")
+    expect(pending.items.map((item) => item.id)).toEqual(["evt_pend000001"])
+    expect(pending.items[0]?.status).toBe("pending")
 
-    const failed = (await (
-      await h.post("outbox/list", { status: "failed" }, cookie)
-    ).json()) as Page
-    expect(failed.json.items[0]).toMatchObject({
+    const failed = (await (await outbox.list.$post({ json: { status: "failed" } })).json()) as Page
+    expect(failed.items[0]).toMatchObject({
       status: "failed",
       nextAttemptAt: NOW + 60_000,
       lastError: "HTTP 500",
     })
 
-    const defaulted = (await (await h.post("outbox/list", {}, cookie)).json()) as Page
-    expect(defaulted.json.items.map((item) => item.id)).toEqual([
-      "evt_dead000002",
-      "evt_dead000001",
-    ])
+    const defaulted = (await (await outbox.list.$post({ json: {} })).json()) as Page
+    expect(defaulted.items.map((item) => item.id)).toEqual(["evt_dead000002", "evt_dead000001"])
   })
 
   it("answers 403 without the settings permissions", async () => {
@@ -172,8 +168,9 @@ describe("admin.outbox", () => {
     })
     const cookie = await h.login("n@example.com", "norole-password-1")
     h.deadRow()
-    expect((await h.post("outbox/list", {}, cookie)).status).toBe(403)
-    expect((await h.post("outbox/listDead", {}, cookie)).status).toBe(403)
-    expect((await h.post("outbox/requeue", { id: "evt_dead000001" }, cookie)).status).toBe(403)
+    const outbox = h.client(cookie)
+    expect((await outbox.list.$post({ json: {} })).status).toBe(403)
+    expect((await outbox.listDead.$post({ json: {} })).status).toBe(403)
+    expect((await outbox.requeue.$post({ json: { id: "evt_dead000001" } })).status).toBe(403)
   })
 })

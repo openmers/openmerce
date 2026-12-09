@@ -16,7 +16,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { type FormEvent, useRef, useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import {
@@ -37,22 +37,22 @@ export function InviteAdmin() {
   const [errors, setErrors] = useState<InviteErrors>({})
   const nextRowId = useRef(1)
   const roles = useQuery({
-    ...orpc.admin.roles.list.queryOptions(),
+    ...rpc.admin.roles.list.queryOptions(),
     enabled: open && can("roles:read"),
   })
   const channels = useQuery({
-    ...orpc.admin.channels.list.queryOptions(),
+    ...rpc.admin.channels.list.queryOptions(),
     enabled: open && can("channels:read"),
   })
 
   const create = useMutation({
-    mutationFn: (input: InviteInput) => api.admin.invites.create(input),
+    mutationFn: (input: InviteInput) => rpc.admin.invites.create(input),
     onSuccess: () => {
       toast.success("Invite sent")
       setValues(emptyInvite)
       setErrors({})
       setOpen(false)
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.admins.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.admins.key() })
     },
     onError: (error) => setErrors({ form: toApiError(error).message }),
   })

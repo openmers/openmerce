@@ -77,6 +77,47 @@ describe("Hono RPC app", () => {
       access: "promotions:read",
       agentTool: { risk: "read" },
     })
+    expect(rpcAdminRoutes.get("POST /admin/customers/list")).toMatchObject({
+      access: "customers:read",
+      agentTool: { risk: "read" },
+    })
+    expect(rpcAdminRoutes.get("POST /admin/customers/anonymize")).toMatchObject({
+      access: "customers:write",
+      agentTool: { risk: "destructive" },
+    })
+    expect(rpcAdminRoutes.get("POST /admin/media/delete")).toMatchObject({
+      access: "media:write",
+      agentTool: { risk: "destructive" },
+    })
+    expect(rpcAdminRoutes.get("POST /admin/channels/update")).toMatchObject({
+      access: "channels:write",
+      agentTool: { risk: "write" },
+    })
+    expect(rpcAdminRoutes.get("POST /admin/outbox/requeue")).toMatchObject({
+      access: "outbox:write",
+      agentTool: { risk: "destructive" },
+    })
+    expect(rpcAdminRoutes.get("POST /admin/audit/list")).toMatchObject({
+      access: "audit:read",
+      agentTool: { risk: "read" },
+    })
+    expect(rpcAdminRoutes.get("POST /admin/system/status")).toMatchObject({
+      access: "audit:read",
+      agentTool: { risk: "read" },
+    })
+    expect(rpcAdminRoutes.get("POST /admin/admins/assign")).toMatchObject({
+      access: "admins:write",
+    })
+    expect(rpcAdminRoutes.get("POST /admin/invites/create")).toMatchObject({
+      access: "admins:write",
+    })
+    expect(rpcAdminRoutes.get("POST /admin/roles/setPermissions")).toMatchObject({
+      access: "roles:write",
+    })
+    expect(rpcAdminRoutes.get("POST /admin/notifications/testSend")).toMatchObject({
+      access: "settings:write",
+      agentTool: { risk: "external" },
+    })
   })
 
   it("an Admin route without requirePermission has no access meta", () => {

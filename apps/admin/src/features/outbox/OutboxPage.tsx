@@ -23,7 +23,7 @@ import {
 } from "@openmers/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
@@ -83,10 +83,10 @@ function RequeueAction({ row }: { row: Row }) {
   const queryClient = useQueryClient()
   const { can } = usePermissions()
   const requeue = useMutation({
-    mutationFn: () => api.admin.outbox.requeue({ id: row.id }),
+    mutationFn: () => rpc.admin.outbox.requeue({ id: row.id }),
     onSuccess: () => {
       toast.success("Job requeued")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.outbox.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.outbox.key() })
       setOpen(false)
     },
     onError: (failure) => setError(toApiError(failure).message),
@@ -144,7 +144,7 @@ export function OutboxPage() {
   const pages = useCursorPages(OUTBOX_PAGE_SIZE)
   const [status, setStatus] = useState<OutboxStatus>("dead")
   const query = useQuery({
-    ...orpc.admin.outbox.list.queryOptions({
+    ...rpc.admin.outbox.list.queryOptions({
       input: { cursor: pages.cursor, limit: OUTBOX_PAGE_SIZE, status },
     }),
     placeholderData: keepPreviousData,

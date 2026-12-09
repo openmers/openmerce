@@ -1,6 +1,6 @@
 import { Skeleton, Text } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { usePermissions } from "../../lib/permissions"
 
 /** Renders the channel codes an entity runs on; "Nowhere" when the set is empty. */
@@ -15,7 +15,7 @@ export function ChannelsCell({
 }) {
   const { can } = usePermissions()
   const channels = useQuery({
-    ...orpc.admin.channels.list.queryOptions(),
+    ...rpc.admin.channels.list.queryOptions(),
     enabled: can("channels:read"),
   })
 

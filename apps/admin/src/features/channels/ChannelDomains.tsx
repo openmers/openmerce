@@ -16,7 +16,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { type FormEvent, useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import type { ChannelDetail } from "./channelForm"
@@ -33,12 +33,12 @@ export function ChannelDomains({ channel }: { channel: ChannelDetail }) {
 
   const write = useMutation({
     mutationFn: ({ action, domain }: { action: Action; domain: string }) =>
-      api.admin.channels.domains[action]({ id: channel.id, domain }),
+      rpc.admin.channels.domains[action]({ id: channel.id, domain }),
     onSuccess: (_result, { action }) => {
       setError(null)
       if (action === "add") setDraft("")
       toast.success("Domains updated")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.channels.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.channels.key() })
     },
     onError: (failure) => setError(toApiError(failure).message),
   })

@@ -12,7 +12,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { NotificationTemplateEditor } from "./NotificationTemplateEditor"
@@ -43,12 +43,12 @@ function NotificationTypeList({ onEdit }: { onEdit: (type: NotificationType) => 
   const queryClient = useQueryClient()
   const { can } = usePermissions()
   const canWrite = can("settings:write")
-  const query = useQuery(orpc.admin.notifications.list.queryOptions())
+  const query = useQuery(rpc.admin.notifications.list.queryOptions())
   const update = useMutation({
     mutationFn: (input: { type: NotificationType; enabled: boolean }) =>
-      api.admin.notifications.settings.update(input),
+      rpc.admin.notifications.settings.update(input),
     onSuccess: () =>
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.notifications.list.key() }),
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.notifications.list.key() }),
     onError: (error) => toast.error(toApiError(error).message),
   })
 

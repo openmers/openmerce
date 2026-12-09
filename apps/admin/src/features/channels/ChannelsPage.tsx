@@ -13,12 +13,12 @@ import {
 } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 
 /** Every channel; a store has few, so no pagination. */
 export function ChannelsPage() {
-  const query = useQuery(orpc.admin.channels.list.queryOptions())
+  const query = useQuery(rpc.admin.channels.list.queryOptions())
   return (
     <Container className="flex flex-col gap-3 px-0">
       <Heading level="h2" className="px-6">

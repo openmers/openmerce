@@ -2,7 +2,7 @@ import { Alert, Container, Heading, Skeleton, toast } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { orpc, rpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { sameChannels } from "../channels/channelIds"
@@ -34,7 +34,7 @@ function EditForm({ facet }: { facet: FacetDetail }) {
   const canSave = can("products:write")
   const canReadChannels = can("channels:read")
   const channels = useQuery({
-    ...orpc.admin.channels.list.queryOptions(),
+    ...rpc.admin.channels.list.queryOptions(),
     enabled: canReadChannels,
   })
   const channelOptions = canReadChannels ? channels.data : undefined

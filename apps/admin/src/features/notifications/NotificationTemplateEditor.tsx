@@ -1,6 +1,6 @@
 import { Alert, Skeleton } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { NotificationTemplateForm } from "./NotificationTemplateForm"
 import type { NotificationLang, NotificationType, TemplateDraft } from "./notificationTypes"
@@ -14,10 +14,10 @@ export function NotificationTemplateEditor({
   onBack: () => void
 }) {
   const en = useQuery(
-    orpc.admin.notifications.templates.get.queryOptions({ input: { type, lang: "en" } }),
+    rpc.admin.notifications.templates.get.queryOptions({ input: { type, lang: "en" } }),
   )
   const tr = useQuery(
-    orpc.admin.notifications.templates.get.queryOptions({ input: { type, lang: "tr" } }),
+    rpc.admin.notifications.templates.get.queryOptions({ input: { type, lang: "tr" } }),
   )
 
   if (en.error) return <Alert variant="error">{toApiError(en.error).message}</Alert>

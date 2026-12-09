@@ -12,7 +12,7 @@ import {
 } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import type { RoleListItem } from "./rolesForm"
@@ -44,7 +44,7 @@ const columns = [
 export function RolesPage() {
   const navigate = useNavigate()
   const { can } = usePermissions()
-  const query = useQuery(orpc.admin.roles.list.queryOptions())
+  const query = useQuery(rpc.admin.roles.list.queryOptions())
   const instance = useDataTable({
     data: query.data ?? [],
     columns,

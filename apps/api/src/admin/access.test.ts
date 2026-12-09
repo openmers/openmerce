@@ -2,7 +2,6 @@ import { createAdminUser } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
 import { rpcTestClient } from "../rpc/__testing__/hc"
 import { channelId, twoChannels } from "./__testing__/twoChannels"
-import type { Json } from "./agent/__testing__/harness"
 import { closeAll } from "./agent/__testing__/harness"
 import { cookieOf, HOST, NOW, pair } from "./products/__testing__/harness"
 
@@ -28,18 +27,11 @@ async function withManager() {
     password: "manager-123456",
   })
   const cookie = pair(cookieOf(login))
-  const asManager = async (path: string, input: unknown, channel = "wholesale") => {
-    const res = await h.app.request(`http://${HOST}/rpc/admin/${path}`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        cookie,
-        ...(channel ? { "x-openmers-channel": channel } : {}),
-      },
-      body: JSON.stringify({ json: input }),
+  const asManager = (path: string, input: unknown, channel = "wholesale") =>
+    t.send(path, input, {
+      cookie,
+      ...(channel ? { "x-openmers-channel": channel } : {}),
     })
-    return { status: res.status, body: ((await res.json()) as { json: Json }).json }
-  }
   return { ...t, asManager }
 }
 

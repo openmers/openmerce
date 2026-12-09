@@ -22,11 +22,10 @@ import {
   Text,
   toast,
 } from "@openmers/ui"
-import { ORPCError } from "@orpc/client"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { RpcError, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
@@ -36,7 +35,7 @@ import { MergeCustomerAction } from "./MergeCustomerAction"
 
 /** Customer profile with recent orders plus a destructive, irreversible GDPR anonymization. */
 export function CustomerDetail({ id }: { id: string }) {
-  const query = useQuery(orpc.admin.customers.get.queryOptions({ input: { id } }))
+  const query = useQuery(rpc.admin.customers.get.queryOptions({ input: { id } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
 
@@ -122,7 +121,7 @@ export function CustomerDetail({ id }: { id: string }) {
 }
 
 function anonymizeErrorMessage(error: unknown): string {
-  if (error instanceof ORPCError && error.code === "LEGAL_HOLD") {
+  if (error instanceof RpcError && error.code === "LEGAL_HOLD") {
     return "Customer is under legal hold"
   }
   return toApiError(error).message
@@ -134,13 +133,13 @@ function AnonymizeAction({ id }: { id: string }) {
   const queryClient = useQueryClient()
   const { can } = usePermissions()
   const anonymize = useMutation({
-    mutationFn: () => api.admin.customers.anonymize({ id }),
+    mutationFn: () => rpc.admin.customers.anonymize({ id }),
     onSuccess: () => {
       toast.success("Customer anonymized")
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.customers.get.key({ input: { id } }),
+        queryKey: rpc.admin.customers.get.key({ input: { id } }),
       })
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.customers.list.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.customers.list.key() })
       setOpen(false)
     },
     onError: (failure) => setError(anonymizeErrorMessage(failure)),

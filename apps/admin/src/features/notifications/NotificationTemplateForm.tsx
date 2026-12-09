@@ -16,7 +16,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { type FormEvent, useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import {
@@ -54,15 +54,15 @@ export function NotificationTemplateForm({
   }
 
   const invalidate = (value: NotificationLang) => {
-    void queryClient.invalidateQueries({ queryKey: orpc.admin.notifications.list.key() })
+    void queryClient.invalidateQueries({ queryKey: rpc.admin.notifications.list.key() })
     void queryClient.invalidateQueries({
-      queryKey: orpc.admin.notifications.templates.get.key({ input: { type, lang: value } }),
+      queryKey: rpc.admin.notifications.templates.get.key({ input: { type, lang: value } }),
     })
   }
 
   const save = useMutation({
     mutationFn: (value: NotificationLang) =>
-      api.admin.notifications.templates.save({ type, lang: value, ...draftFor(value) }),
+      rpc.admin.notifications.templates.save({ type, lang: value, ...draftFor(value) }),
     onSuccess: (_result, value) => {
       setDrafts((previous) => ({ ...previous, [value]: undefined }))
       invalidate(value)
@@ -73,7 +73,7 @@ export function NotificationTemplateForm({
 
   const reset = useMutation({
     mutationFn: (value: NotificationLang) =>
-      api.admin.notifications.templates.reset({ type, lang: value }),
+      rpc.admin.notifications.templates.reset({ type, lang: value }),
     onSuccess: (_result, value) => {
       setDrafts((previous) => ({ ...previous, [value]: undefined }))
       invalidate(value)
@@ -84,12 +84,12 @@ export function NotificationTemplateForm({
 
   const preview = useMutation({
     mutationFn: (value: NotificationLang) =>
-      api.admin.notifications.preview({ type, lang: value, ...draftFor(value) }),
+      rpc.admin.notifications.preview({ type, lang: value, ...draftFor(value) }),
   })
 
   const testSend = useMutation({
     mutationFn: (value: NotificationLang) =>
-      api.admin.notifications.testSend({ type, lang: value, ...draftFor(value) }),
+      rpc.admin.notifications.testSend({ type, lang: value, ...draftFor(value) }),
   })
 
   async function confirmReset() {

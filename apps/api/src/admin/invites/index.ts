@@ -1,4 +1,53 @@
-import { createInvite } from "./create"
+import { contract } from "@openmers/contract"
+import { auditStatement, createAdminInvite, resolveGrants } from "@openmers/core"
+import { ORPCError } from "@orpc/server"
+import { Hono } from "hono"
+import { fromContract } from "../../rpc/adminRoute"
+import type { RpcEnv } from "../../rpc/context"
+import { accessCtx } from "../admins/ctx"
 
-/** Admin invites router: same shape as `contract.admin.invites`. */
-export const invitesRouter = { create: createInvite }
+const create = fromContract(contract.admin.invites.create)
+
+/**
+ * Admin invites (`/rpc/admin/invites/*`): the core row is created without an audit write, so the admin
+ * row, invite token and outbox mail stay in core and the audit row is added right after. Optional
+ * `assignments` pass the same escalation rule as `admin.admins.assign` before anything is written.
+ */
+export const invitesRoutes = new Hono<RpcEnv>().post(
+  "/create",
+  create.guard,
+  create.input,
+  async (c) => {
+    const input = c.req.valid("json")
+    const { platform } = c.var.rpc.ctx
+    const assignments = await resolveGrants(accessCtx(c.var.rpc), input.assignments ?? [])
+    const result = await createAdminInvite(
+      platform,
+      {
+        email: input.email,
+        name: input.name,
+        requestId: c.var.rpc.ctx.requestId,
+        assignments,
+      },
+      c.var.rpc.ctx.now,
+    )
+    if (!result.ok) throw new ORPCError("CONFLICT", { message: "already an admin" })
+
+    await platform.atomic([
+      auditStatement(
+        platform.db,
+        {
+          actor: { type: "admin", id: c.var.rpc.admin?.id },
+          action: "admins:invite",
+          entityType: "admin_user",
+          entityPublicId: result.adminPublicId,
+          channelId: c.var.rpc.ctx.channel.id,
+          ...(input.assignments?.length ? { after: { assignments: input.assignments } } : {}),
+          requestId: c.var.rpc.ctx.requestId,
+        },
+        c.var.rpc.ctx.now,
+      ),
+    ])
+    return c.json({ ok: true as const, adminId: result.adminPublicId }, 200)
+  },
+)

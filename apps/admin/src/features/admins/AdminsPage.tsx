@@ -10,7 +10,7 @@ import {
 } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { type AdminListItem, assignmentsLabel, statusColor, statusLabel } from "./adminsForm"
@@ -22,9 +22,9 @@ const column = createDataTableColumnHelper<AdminListItem>()
 export function AdminsPage() {
   const navigate = useNavigate()
   const { can } = usePermissions()
-  const query = useQuery(orpc.admin.admins.list.queryOptions())
+  const query = useQuery(rpc.admin.admins.list.queryOptions())
   const channels = useQuery({
-    ...orpc.admin.channels.list.queryOptions(),
+    ...rpc.admin.channels.list.queryOptions(),
     enabled: can("channels:read"),
   })
   const columns = [

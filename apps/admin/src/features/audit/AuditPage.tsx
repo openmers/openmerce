@@ -12,7 +12,7 @@ import {
 } from "@openmers/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { useCursorPages } from "../../lib/useCursorPages"
@@ -66,7 +66,7 @@ export function AuditPage() {
   const [action, setAction] = useState("")
   const [entityType, setEntityType] = useState("")
   const query = useQuery({
-    ...orpc.admin.audit.list.queryOptions({
+    ...rpc.admin.audit.list.queryOptions({
       input: {
         cursor: pages.cursor,
         limit: AUDIT_PAGE_SIZE,

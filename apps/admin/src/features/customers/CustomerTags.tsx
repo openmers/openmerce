@@ -1,7 +1,7 @@
 import { Badge, Button, Container, Heading, Input, Text, toast } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 
@@ -13,12 +13,12 @@ export function CustomerTags({ id, tags }: { id: string; tags: string[] }) {
   const [draft, setDraft] = useState("")
   const invalidate = () =>
     void queryClient.invalidateQueries({
-      queryKey: orpc.admin.customers.get.key({ input: { id } }),
+      queryKey: rpc.admin.customers.get.key({ input: { id } }),
     })
   const onError = (error: unknown) => toast.error(toApiError(error).message)
 
   const add = useMutation({
-    mutationFn: () => api.admin.customers.tags.add({ customerId: id, tag: draft }),
+    mutationFn: () => rpc.admin.customers.tags.add({ customerId: id, tag: draft }),
     onSuccess: () => {
       setDraft("")
       invalidate()
@@ -26,7 +26,7 @@ export function CustomerTags({ id, tags }: { id: string; tags: string[] }) {
     onError,
   })
   const remove = useMutation({
-    mutationFn: (tag: string) => api.admin.customers.tags.remove({ customerId: id, tag }),
+    mutationFn: (tag: string) => rpc.admin.customers.tags.remove({ customerId: id, tag }),
     onSuccess: invalidate,
     onError,
   })

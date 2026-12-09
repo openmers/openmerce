@@ -11,7 +11,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
@@ -34,15 +34,15 @@ export function CustomerNotes({ customerId }: { customerId: string }) {
   const [draft, setDraft] = useState("")
   const [editing, setEditing] = useState<{ id: number; body: string } | null>(null)
 
-  const query = useQuery(orpc.admin.customers.notes.list.queryOptions({ input: { customerId } }))
+  const query = useQuery(rpc.admin.customers.notes.list.queryOptions({ input: { customerId } }))
   const invalidate = () =>
     void queryClient.invalidateQueries({
-      queryKey: orpc.admin.customers.notes.list.key({ input: { customerId } }),
+      queryKey: rpc.admin.customers.notes.list.key({ input: { customerId } }),
     })
 
   const onError = (error: unknown) => toast.error(toApiError(error).message)
   const add = useMutation({
-    mutationFn: () => api.admin.customers.notes.add({ customerId, body: draft }),
+    mutationFn: () => rpc.admin.customers.notes.add({ customerId, body: draft }),
     onSuccess: () => {
       setDraft("")
       invalidate()
@@ -51,7 +51,7 @@ export function CustomerNotes({ customerId }: { customerId: string }) {
   })
   const edit = useMutation({
     mutationFn: (input: { id: number; body: string }) =>
-      api.admin.customers.notes.update({ customerId, id: input.id, body: input.body }),
+      rpc.admin.customers.notes.update({ customerId, id: input.id, body: input.body }),
     onSuccess: () => {
       setEditing(null)
       invalidate()
@@ -59,12 +59,12 @@ export function CustomerNotes({ customerId }: { customerId: string }) {
     onError,
   })
   const pin = useMutation({
-    mutationFn: (id: number) => api.admin.customers.notes.pin({ customerId, id }),
+    mutationFn: (id: number) => rpc.admin.customers.notes.pin({ customerId, id }),
     onSuccess: invalidate,
     onError,
   })
   const remove = useMutation({
-    mutationFn: (id: number) => api.admin.customers.notes.delete({ customerId, id }),
+    mutationFn: (id: number) => rpc.admin.customers.notes.delete({ customerId, id }),
     onSuccess: invalidate,
     onError,
   })

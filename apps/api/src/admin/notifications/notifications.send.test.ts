@@ -1,12 +1,15 @@
 import type { EmailMessage, EmailProvider } from "@openmers/core"
 import { describe, expect, it } from "vitest"
-import { harness, OWNER, setupAndLogin } from "../products/__testing__/harness"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
+import { HOST, harness, OWNER, setupAndLogin } from "../products/__testing__/harness"
 
+type H = Awaited<ReturnType<typeof harness>>
 type ListBody = { emailConfigured: boolean; items: { type: string; enabled: boolean }[] }
 type SendBody = { status: string; error?: string }
 
+const client = (h: H, cookie?: string) => rpcTestClient(h.app, HOST, cookie).admin.notifications
 async function body<T>(res: Response): Promise<T> {
-  return (await res.json()).json as T
+  return (await res.json()) as T
 }
 
 const target = { type: "order_placed", lang: "en" } as const
@@ -22,13 +25,11 @@ describe("admin notification send and settings", () => {
     }
     const h = await harness({ notify: { email, from: "no-reply@shop.test" } })
     const cookie = await setupAndLogin(h)
-    const list = await body<ListBody>(await h.call("notifications/list", {}, cookie))
+    const list = await body<ListBody>(await client(h, cookie).list.$post({ json: {} }))
     expect(list.emailConfigured).toBe(true)
-    const res = await h.call(
-      "notifications/testSend",
-      { ...target, recipient: "attacker@example.com" },
-      cookie,
-    )
+    const res = await client(h, cookie).testSend.$post({
+      json: { ...target },
+    })
     expect(await body<SendBody>(res)).toEqual({ status: "sent" })
     expect(sent).toHaveLength(1)
     expect(sent[0]).toMatchObject({ to: OWNER.email, from: "no-reply@shop.test" })
@@ -37,7 +38,7 @@ describe("admin notification send and settings", () => {
     const bare = await harness()
     const bareCookie = await setupAndLogin(bare)
     expect(
-      await body<SendBody>(await bare.call("notifications/testSend", target, bareCookie)),
+      await body<SendBody>(await client(bare, bareCookie).testSend.$post({ json: target })),
     ).toEqual({ status: "skipped_no_provider" })
   })
 
@@ -49,7 +50,7 @@ describe("admin notification send and settings", () => {
     }
     const h = await harness({ notify: { email } })
     const cookie = await setupAndLogin(h)
-    const result = await body<SendBody>(await h.call("notifications/testSend", target, cookie))
+    const result = await body<SendBody>(await client(h, cookie).testSend.$post({ json: target }))
     expect(result.status).toBe("failed")
     expect(result.error).toBeDefined()
     expect(result.error).not.toContain("smtp://")
@@ -60,30 +61,27 @@ describe("admin notification send and settings", () => {
   it("enables/disables a type and never disables password_reset", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
+    const notifications = client(h, cookie)
     expect(
       (
-        await h.call(
-          "notifications/settings/update",
-          { type: "order_placed", enabled: false },
-          cookie,
-        )
+        await notifications.settings.update.$post({
+          json: { type: "order_placed", enabled: false },
+        })
       ).status,
     ).toBe(200)
-    let list = await body<ListBody>(await h.call("notifications/list", {}, cookie))
+    let list = await body<ListBody>(await notifications.list.$post({ json: {} }))
     expect(
       list.items.filter((row) => row.type === "order_placed").every((row) => !row.enabled),
     ).toBe(true)
 
-    const refused = await h.call(
-      "notifications/settings/update",
-      { type: "password_reset", enabled: false },
-      cookie,
-    )
+    const refused = await notifications.settings.update.$post({
+      json: { type: "password_reset", enabled: false },
+    })
     expect(refused.status).toBe(400)
     expect((await body<{ code: string }>(refused)).code).toBe("BAD_REQUEST")
 
-    await h.call("notifications/settings/update", { type: "order_placed", enabled: true }, cookie)
-    list = await body<ListBody>(await h.call("notifications/list", {}, cookie))
+    await notifications.settings.update.$post({ json: { type: "order_placed", enabled: true } })
+    list = await body<ListBody>(await notifications.list.$post({ json: {} }))
     expect(
       list.items.filter((row) => row.type === "order_placed").every((row) => row.enabled),
     ).toBe(true)

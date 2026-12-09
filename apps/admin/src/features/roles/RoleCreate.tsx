@@ -2,7 +2,7 @@ import { Container, Heading, toast } from "@openmers/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { RoleForm } from "./RoleForm"
@@ -21,12 +21,12 @@ export function RoleCreate() {
   const [values, setValues] = useState<RoleFormValues>(emptyRole)
   const [errors, setErrors] = useState<FieldErrors>({})
   const permissions = useQuery({
-    ...orpc.admin.roles.permissions.queryOptions(),
+    ...rpc.admin.roles.permissions.queryOptions(),
     enabled: can("roles:read"),
   })
 
   const create = useMutation({
-    mutationFn: (input: RoleCreateInput) => api.admin.roles.create(input),
+    mutationFn: (input: RoleCreateInput) => rpc.admin.roles.create(input),
     onSuccess: (result) => {
       toast.success("Role created")
       void navigate({ to: "/settings/roles/$roleId", params: { roleId: result.publicId } })

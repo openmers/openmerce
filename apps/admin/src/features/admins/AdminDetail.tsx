@@ -1,6 +1,6 @@
 import { Alert, Container, Heading, Hint, Skeleton, Text } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { meQuery } from "../../lib/session"
@@ -9,7 +9,7 @@ import { AdminStatus } from "./AdminStatus"
 import type { AdminDetail as Detail } from "./adminsForm"
 
 export function AdminDetail({ adminId }: { adminId: string }) {
-  const query = useQuery(orpc.admin.admins.get.queryOptions({ input: { publicId: adminId } }))
+  const query = useQuery(rpc.admin.admins.get.queryOptions({ input: { publicId: adminId } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
   return <DetailView key={query.data.publicId} admin={query.data} />
@@ -21,11 +21,11 @@ function DetailView({ admin }: { admin: Detail }) {
   const self = me.data?.admin.id === admin.publicId
   const canWrite = can("admins:write")
   const roles = useQuery({
-    ...orpc.admin.roles.list.queryOptions(),
+    ...rpc.admin.roles.list.queryOptions(),
     enabled: can("roles:read"),
   })
   const channels = useQuery({
-    ...orpc.admin.channels.list.queryOptions(),
+    ...rpc.admin.channels.list.queryOptions(),
     enabled: can("channels:read"),
   })
 

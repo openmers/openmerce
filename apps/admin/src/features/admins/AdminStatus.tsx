@@ -1,7 +1,7 @@
 import { Alert, Hint, Label, StatusBadge, Switch, toast } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { type AdminDetail, statusColor, statusLabel } from "./adminsForm"
 
@@ -19,11 +19,11 @@ export function AdminStatus({
   const [error, setError] = useState<string | null>(null)
   const setStatus = useMutation({
     mutationFn: (status: "active" | "suspended") =>
-      api.admin.admins.setStatus({ adminId: admin.publicId, status }),
+      rpc.admin.admins.setStatus({ adminId: admin.publicId, status }),
     onSuccess: () => {
       setError(null)
       toast.success("Status updated")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.admins.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.admins.key() })
     },
     onError: (failure) => setError(toApiError(failure).message),
   })

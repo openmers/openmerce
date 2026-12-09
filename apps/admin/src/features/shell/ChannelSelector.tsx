@@ -1,7 +1,7 @@
 import { useStore } from "@nanostores/react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@openmers/ui"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { $channel } from "../../lib/channel"
 import { usePermissions } from "../../lib/permissions"
 
@@ -11,7 +11,7 @@ export function ChannelSelector() {
   const queryClient = useQueryClient()
   const { can } = usePermissions()
   const query = useQuery({
-    ...orpc.admin.channels.list.queryOptions(),
+    ...rpc.admin.channels.list.queryOptions(),
     enabled: can("channels:read"),
   })
   const channels = query.data ?? []

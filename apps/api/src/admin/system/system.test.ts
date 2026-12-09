@@ -10,6 +10,7 @@ import apiPackage from "../../../package.json"
 import { createApp } from "../../app"
 import { createNodePlatform } from "../../platform/node"
 import { openNodeSqlite } from "../../platform/node/sqlite"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
 
 const NOW = 1_700_000_000_000
 const HOST = "shop.test"
@@ -64,7 +65,9 @@ async function harness() {
       .run(publicId, status, NOW, NOW, NOW)
   const migrationNames = () =>
     sqlite.read.prepare("SELECT name FROM d1_migrations ORDER BY id").pluck().all() as string[]
-  return { platform, sqlite, post, login, insertJob, migrationNames }
+  const client = (cookie?: string, headers: Record<string, string> = {}) =>
+    rpcTestClient(app, HOST, cookie, headers).admin.system
+  return { platform, sqlite, post, client, login, insertJob, migrationNames }
 }
 
 type StatusBody = {
@@ -74,11 +77,7 @@ type StatusBody = {
   time: number
 }
 
-const json = async (res: Response) => {
-  const body = (await res.json()) as { json?: StatusBody }
-  if (!body.json) throw new Error(`missing json (status ${res.status})`)
-  return body.json
-}
+const json = async (res: Response) => (await res.json()) as StatusBody
 
 describe("admin.system.status", () => {
   it("returns version, migration bookkeeping and outbox counts per channel", async () => {
@@ -91,7 +90,7 @@ describe("admin.system.status", () => {
     h.insertJob("evt_dead01", "dead")
     h.insertJob("evt_sent1", "sent")
 
-    const main = await json(await h.post("system/status", undefined, cookie))
+    const main = await json(await h.client(cookie).status.$post({ json: {} }))
     expect(main.version).toBe(apiPackage.version)
     expect(main.time).toBe(NOW)
     const names = h.migrationNames()
@@ -102,7 +101,7 @@ describe("admin.system.status", () => {
     expect(main.outbox).toEqual({ pending: 2, failed: 1, dead: 1 })
 
     const side = await json(
-      await h.post("system/status", undefined, cookie, { [CHANNEL_HEADER]: "side" }),
+      await h.client(cookie, { [CHANNEL_HEADER]: "side" }).status.$post({ json: {} }),
     )
     expect(side.outbox).toEqual(main.outbox)
 
@@ -122,6 +121,6 @@ describe("admin.system.status", () => {
       password: "norole-password-1",
     })
     const cookie = await h.login("n@example.com", "norole-password-1")
-    expect((await h.post("system/status", undefined, cookie)).status).toBe(403)
+    expect((await h.client(cookie).status.$post({ json: {} })).status).toBe(403)
   })
 })

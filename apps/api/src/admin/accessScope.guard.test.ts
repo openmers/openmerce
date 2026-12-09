@@ -151,14 +151,14 @@ describe("admin routes acting on a named channel must check it", () => {
     const files = ["channels", "themes"].flatMap((dir) => adminSources(join(ADMIN_ROOT, dir)))
     const bare = files
       .map((file) => relative(ADMIN_ROOT, file))
-      // `get` is a read of the snapshot; `lookup` defines both helpers.
-      .filter((file) => !["channels/get.ts", "channels/lookup.ts"].includes(file))
+      // `index` holds the snapshot read and the guarded write; `lookup` defines both helpers.
+      .filter((file) => !["channels/index.ts", "channels/lookup.ts"].includes(file))
       .filter((file) => /\bchannelOr404\(/.test(readFileSync(join(ADMIN_ROOT, file), "utf8")))
     expect(bare).toEqual([])
   })
 
   it("stock adjust and media delete check the record's channels", () => {
-    for (const file of ["stock/index.ts", "media/delete.ts"]) {
+    for (const file of ["stock/index.ts", "media/index.ts"]) {
       expect(readFileSync(join(ADMIN_ROOT, file), "utf8")).toMatch(/\bassertRecordAccess\(/)
     }
   })

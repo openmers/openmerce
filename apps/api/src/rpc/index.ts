@@ -1,15 +1,25 @@
 import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
+import { adminsRoutes } from "../admin/admins"
+import { auditRoutes } from "../admin/audit"
+import { channelsRoutes } from "../admin/channels"
 import { collectionsRoutes } from "../admin/collections"
+import { customersRoutes } from "../admin/customers"
 import { facetsRoutes } from "../admin/facets"
+import { invitesRoutes } from "../admin/invites"
+import { mediaRoutes } from "../admin/media"
 import { menusRoutes } from "../admin/menus"
+import { notificationsRoutes } from "../admin/notifications"
+import { outboxRoutes } from "../admin/outbox"
 import { pagesRoutes } from "../admin/pages"
 import { paymentMethodsRoutes } from "../admin/payment-methods"
 import { postTagsRoutes } from "../admin/post-tags"
 import { postsRoutes } from "../admin/posts"
 import { promotionsRoutes } from "../admin/promotions"
 import { redirectsRoutes } from "../admin/redirects"
+import { rolesRoutes } from "../admin/roles"
 import { shippingMethodsRoutes } from "../admin/shipping-methods"
+import { systemRoutes } from "../admin/system"
 import type { Invoke } from "../features/agent/tools/invoke"
 import type { ApiContext } from "../orpc/base"
 import { getHealth } from "../shop/health/get"
@@ -23,7 +33,17 @@ import { type RpcErrorBody, rpcOnError } from "./errors"
  */
 export const rpcApp = new Hono<RpcEnv>()
   .post("/shop/health", shopContext, getHealth)
+  .route("/admin/admins", adminsRoutes)
+  .route("/admin/audit", auditRoutes)
+  .route("/admin/channels", channelsRoutes)
+  .route("/admin/customers", customersRoutes)
+  .route("/admin/invites", invitesRoutes)
+  .route("/admin/media", mediaRoutes)
   .route("/admin/menus", menusRoutes)
+  .route("/admin/notifications", notificationsRoutes)
+  .route("/admin/outbox", outboxRoutes)
+  .route("/admin/roles", rolesRoutes)
+  .route("/admin/system", systemRoutes)
   .route("/admin/pages", pagesRoutes)
   .route("/admin/posts", postsRoutes)
   .route("/admin/post-tags", postTagsRoutes)

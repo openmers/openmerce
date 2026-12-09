@@ -1,5 +1,6 @@
 import { insertChannel } from "@openmers/core"
 import { createAdminUser } from "@openmers/test-utils"
+import { servedByRpcApp } from "../../rpc"
 import type { Json } from "../agent/__testing__/harness"
 import {
   cookieOf,
@@ -70,17 +71,19 @@ export async function twoChannels() {
     password: "wholesale-123",
   })
   const b = pair(cookieOf(login))
-  const asB = async (path: string, input: unknown) => {
+  /** `path` is relative to `/rpc/admin`; a migrated Hono route takes a plain body, the rest `{ json }`. */
+  const send = async (path: string, input: unknown, headers: Record<string, string> = {}) => {
+    const hono = servedByRpcApp(["admin", ...path.split("/")])
     const res = await h.app.request(`http://${HOST}/rpc/admin/${path}`, {
       method: "POST",
-      headers: { "content-type": "application/json", cookie: b, "x-openmers-channel": "wholesale" },
-      body: JSON.stringify({ json: input }),
+      headers: { "content-type": "application/json", ...headers },
+      body: JSON.stringify(hono ? input : { json: input }),
     })
-    return { status: res.status, body: ((await res.json()) as { json: Json }).json }
+    const parsed = (await res.json()) as { json?: Json } & Json
+    return { status: res.status, body: (hono ? parsed : parsed.json) as Json }
   }
-  const asOwner = async (path: string, input: unknown) => {
-    const res = await h.call(path, input, owner)
-    return { status: res.status, body: ((await res.json()) as { json: Json }).json }
-  }
-  return { h, b, asB, asOwner }
+  const asB = (path: string, input: unknown) =>
+    send(path, input, { cookie: b, "x-openmers-channel": "wholesale" })
+  const asOwner = (path: string, input: unknown) => send(path, input, { cookie: owner })
+  return { h, b, asB, asOwner, send }
 }

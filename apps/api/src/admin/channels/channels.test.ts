@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { createApp } from "../../app"
 import { createNodePlatform } from "../../platform/node"
 import { openNodeSqlite } from "../../platform/node/sqlite"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
 
 const NOW = 1_700_000_000_000
 const HOST = "shop.test"
@@ -48,19 +49,13 @@ async function harness() {
     version: async () => 1,
   })
   const app = createApp({ platform, channels, now: () => NOW, authSecret: SECRET })
-  const call = (path: string, cookie?: string) =>
-    app.request(`http://${HOST}/rpc/admin/${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
-      body: JSON.stringify({}),
-    })
   const post = (path: string, input: unknown) =>
     app.request(`http://${HOST}/rpc/admin/${path}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ json: input }),
     })
-  return { sqlite, call, post }
+  return { app, sqlite, post }
 }
 
 const cookieOf = (res: Response) =>
@@ -74,33 +69,34 @@ describe("admin.channels.list", () => {
     const h = await harness()
     expect((await h.post("setup/create", OWNER)).status).toBe(200)
     const login = await h.post("auth/login", { email: OWNER.email, password: OWNER.password })
-    const res = await h.call("channels/list", cookieOf(login))
+    const channels = rpcTestClient(h.app, HOST, cookieOf(login)).admin.channels
 
+    const res = await channels.list.$post({ json: {} })
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({
-      json: [
-        {
-          id: "chn_main",
-          code: "main",
-          defaultCurrency: "USD",
-          defaultLang: "en",
-          isDefault: true,
-        },
-        {
-          id: "chn_wholesale",
-          code: "wholesale",
-          defaultCurrency: "EUR",
-          defaultLang: "de",
-          isDefault: false,
-        },
-      ],
-    })
+    expect(await res.json()).toEqual([
+      {
+        id: "chn_main",
+        code: "main",
+        defaultCurrency: "USD",
+        defaultLang: "en",
+        isDefault: true,
+      },
+      {
+        id: "chn_wholesale",
+        code: "wholesale",
+        defaultCurrency: "EUR",
+        defaultLang: "de",
+        isDefault: false,
+      },
+    ])
   })
 
   it("answers 401 without a session and 403 without the permission", async () => {
     const h = await harness()
     expect((await h.post("setup/create", OWNER)).status).toBe(200)
-    expect((await h.call("channels/list")).status).toBe(401)
+    expect((await rpcTestClient(h.app, HOST).admin.channels.list.$post({ json: {} })).status).toBe(
+      401,
+    )
 
     // Second admin without a role: valid session, no `channels:read` permission.
     await createAdminUser(h.sqlite.write, {
@@ -114,6 +110,9 @@ describe("admin.channels.list", () => {
       email: "n@example.com",
       password: "norole-password-1",
     })
-    expect((await h.call("channels/list", cookieOf(login))).status).toBe(403)
+    expect(
+      (await rpcTestClient(h.app, HOST, cookieOf(login)).admin.channels.list.$post({ json: {} }))
+        .status,
+    ).toBe(403)
   })
 })

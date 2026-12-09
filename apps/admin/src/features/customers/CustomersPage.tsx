@@ -12,7 +12,7 @@ import {
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { useCursorPages } from "../../lib/useCursorPages"
@@ -54,7 +54,7 @@ export function CustomersPage() {
   const pages = useCursorPages(PAGE_SIZE)
   const [q, setQ] = useState("")
   const query = useQuery({
-    ...orpc.admin.customers.list.queryOptions({
+    ...rpc.admin.customers.list.queryOptions({
       input: { cursor: pages.cursor, limit: PAGE_SIZE, q: q.trim() || undefined },
     }),
     placeholderData: keepPreviousData,

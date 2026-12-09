@@ -1,6 +1,6 @@
 import { useStore } from "@nanostores/react"
 import { useQueries, useQuery } from "@tanstack/react-query"
-import { orpc, rpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { $channel } from "../../lib/channel"
 import { usePermissions } from "../../lib/permissions"
 
@@ -36,7 +36,7 @@ export function useFacetValueOptions() {
   })
   const channelCode = useStore($channel)
   const channels = useQuery({
-    ...orpc.admin.channels.list.queryOptions(),
+    ...rpc.admin.channels.list.queryOptions(),
     enabled: can("channels:read"),
   })
   const activeChannel = channels.data?.find((channel) =>

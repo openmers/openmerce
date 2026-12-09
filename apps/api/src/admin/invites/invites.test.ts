@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { createApp } from "../../app"
 import { createNodePlatform } from "../../platform/node"
 import { openNodeSqlite } from "../../platform/node/sqlite"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
 
 const NOW = 1_700_000_000_000
 const HOST = "shop.test"
@@ -49,7 +50,8 @@ async function harness() {
           .get() as string,
       ) as { token: string }
     ).token
-  return { app, sqlite, post, loginOwner, inviteToken }
+  const client = (cookie?: string) => rpcTestClient(app, HOST, cookie).admin.invites
+  return { app, sqlite, post, client, loginOwner, inviteToken }
 }
 
 const cookieOf = (res: Response) =>
@@ -63,11 +65,13 @@ describe("admin.invites", () => {
     const h = await harness()
     const cookie = await h.loginOwner()
 
-    const res = await h.post("invites/create", { email: INVITED.email, name: "New" }, cookie)
+    const res = await h.client(cookie).create.$post({
+      json: { email: INVITED.email, name: "New" },
+    })
     expect(res.status).toBe(200)
-    const body = (await res.json()) as { json: { ok: boolean; adminId: string } }
-    expect(body.json).toMatchObject({ ok: true })
-    expect(body.json.adminId).toMatch(/^adm_/)
+    const body = (await res.json()) as { ok: boolean; adminId: string }
+    expect(body).toMatchObject({ ok: true })
+    expect(body.adminId).toMatch(/^adm_/)
 
     const row = h.sqlite.write
       .prepare("SELECT status, name FROM admin_users WHERE email = ?")
@@ -90,7 +94,7 @@ describe("admin.invites", () => {
   it("accepts the invite, sets the password and makes the admin active", async () => {
     const h = await harness()
     const owner = await h.loginOwner()
-    await h.post("invites/create", { email: INVITED.email }, owner)
+    await h.client(owner).create.$post({ json: { email: INVITED.email } })
 
     const accepted = await h.post("auth/acceptInvite", {
       token: h.inviteToken(),
@@ -116,7 +120,7 @@ describe("admin.invites", () => {
   it("returns the same response for an unknown token and a reused token", async () => {
     const h = await harness()
     const owner = await h.loginOwner()
-    await h.post("invites/create", { email: INVITED.email }, owner)
+    await h.client(owner).create.$post({ json: { email: INVITED.email } })
     const token = h.inviteToken()
     expect((await h.post("auth/acceptInvite", { token, password: INVITED.password })).status).toBe(
       200,
@@ -146,7 +150,7 @@ describe("admin.invites", () => {
       email: "n@example.com",
       password: "norole-password-1",
     })
-    const res = await h.post("invites/create", { email: "x@example.com" }, cookieOf(login))
+    const res = await h.client(cookieOf(login)).create.$post({ json: { email: "x@example.com" } })
     expect(res.status).toBe(403)
   })
 })

@@ -1,3 +1,4 @@
+import { contract } from "@openmers/contract"
 import {
   anonymizeCustomer,
   getAdminCustomer,
@@ -6,70 +7,69 @@ import {
   previewMerge,
 } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
-import { base } from "../../orpc/base"
-import { notesRouter } from "./notes"
-import { tagsRouter } from "./tags"
+import { Hono } from "hono"
+import { fromContract } from "../../rpc/adminRoute"
+import type { RpcEnv } from "../../rpc/context"
+import { notesRoutes } from "./notes"
+import { tagsRoutes } from "./tags"
 import { customerProfile, customerSummary } from "./view"
 
-const list = base.admin.customers.list.handler(async ({ input, context }) => {
-  const page = await listAdminCustomers(context.platform, {
-    channelId: context.ctx.channel.id,
-    ...input,
-  })
-  return { items: page.items.map(customerSummary), nextCursor: page.nextCursor }
-})
+const list = fromContract(contract.admin.customers.list)
+const get = fromContract(contract.admin.customers.get)
+const anonymize = fromContract(contract.admin.customers.anonymize)
+const mergePreview = fromContract(contract.admin.customers.mergePreview)
+const merge = fromContract(contract.admin.customers.merge)
 
-const get = base.admin.customers.get.handler(async ({ input, context }) => {
-  const customer = await getAdminCustomer(context.platform, {
-    customerPublicId: input.id,
-    channelId: context.ctx.channel.id,
-    currency: context.ctx.currency,
+/** Admin customers (`/rpc/admin/customers/*`): thin handlers over `core`, scoped to the current channel. */
+export const customersRoutes = new Hono<RpcEnv>()
+  .post("/list", list.guard, list.input, async (c) => {
+    const page = await listAdminCustomers(c.var.rpc.platform, {
+      channelId: c.var.rpc.ctx.channel.id,
+      ...c.req.valid("json"),
+    })
+    return c.json({ items: page.items.map(customerSummary), nextCursor: page.nextCursor }, 200)
   })
-  if (!customer) throw new ORPCError("NOT_FOUND")
-  return { customer: customerProfile(customer) }
-})
-
-/** `admin.customers.anonymize` (`customers:write`): channel-scoped GDPR erasure. */
-const anonymize = base.admin.customers.anonymize.handler(async ({ input, context }) => {
-  const { changed } = await anonymizeCustomer(context.ctx.platform, {
-    customerPublicId: input.id,
-    channelId: context.ctx.channel.id,
-    now: context.ctx.now,
-    requestId: context.ctx.requestId,
-    actor: context.ctx.actor,
+  .post("/get", get.guard, get.input, async (c) => {
+    const customer = await getAdminCustomer(c.var.rpc.platform, {
+      customerPublicId: c.req.valid("json").id,
+      channelId: c.var.rpc.ctx.channel.id,
+      currency: c.var.rpc.ctx.currency,
+    })
+    if (!customer) throw new ORPCError("NOT_FOUND")
+    return c.json({ customer: customerProfile(customer) }, 200)
   })
-  return { ok: true as const, changed }
-})
-
-/** `admin.customers.mergePreview` (`customers:read`): read-only merge report, nothing is written. */
-const mergePreview = base.admin.customers.mergePreview.handler(async ({ input, context }) => {
-  return previewMerge(context.platform, {
-    keepPublicId: input.keepId,
-    mergePublicId: input.mergeId,
-    channelId: context.ctx.channel.id,
+  .post("/mergePreview", mergePreview.guard, mergePreview.input, async (c) => {
+    const input = c.req.valid("json")
+    return c.json(
+      await previewMerge(c.var.rpc.platform, {
+        keepPublicId: input.keepId,
+        mergePublicId: input.mergeId,
+        channelId: c.var.rpc.ctx.channel.id,
+      }),
+      200,
+    )
   })
-})
-
-/** `admin.customers.merge` (`customers:write`): irreversible merge of `mergeId` into `keepId`. */
-const merge = base.admin.customers.merge.handler(async ({ input, context }) => {
-  const { counts } = await mergeCustomers(context.ctx.platform, {
-    keepPublicId: input.keepId,
-    mergePublicId: input.mergeId,
-    channelId: context.ctx.channel.id,
-    now: context.ctx.now,
-    requestId: context.ctx.requestId,
-    actor: context.ctx.actor,
+  .post("/merge", merge.guard, merge.input, async (c) => {
+    const input = c.req.valid("json")
+    const { counts } = await mergeCustomers(c.var.rpc.ctx.platform, {
+      keepPublicId: input.keepId,
+      mergePublicId: input.mergeId,
+      channelId: c.var.rpc.ctx.channel.id,
+      now: c.var.rpc.ctx.now,
+      requestId: c.var.rpc.ctx.requestId,
+      actor: c.var.rpc.ctx.actor,
+    })
+    return c.json({ ok: true as const, counts }, 200)
   })
-  return { ok: true as const, counts }
-})
-
-/** Admin customers router: same shape as `contract.admin.customers`. */
-export const customersRouter = {
-  list,
-  get,
-  mergePreview,
-  merge,
-  anonymize,
-  notes: notesRouter,
-  tags: tagsRouter,
-}
+  .post("/anonymize", anonymize.guard, anonymize.input, async (c) => {
+    const { changed } = await anonymizeCustomer(c.var.rpc.ctx.platform, {
+      customerPublicId: c.req.valid("json").id,
+      channelId: c.var.rpc.ctx.channel.id,
+      now: c.var.rpc.ctx.now,
+      requestId: c.var.rpc.ctx.requestId,
+      actor: c.var.rpc.ctx.actor,
+    })
+    return c.json({ ok: true as const, changed }, 200)
+  })
+  .route("/notes", notesRoutes)
+  .route("/tags", tagsRoutes)

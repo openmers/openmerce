@@ -15,7 +15,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 
@@ -39,27 +39,27 @@ export function MergeCustomerAction({ id }: { id: string }) {
   const queryClient = useQueryClient()
   const { can } = usePermissions()
   const preview = useQuery({
-    ...orpc.admin.customers.mergePreview.queryOptions({
+    ...rpc.admin.customers.mergePreview.queryOptions({
       input: { keepId: keepId ?? "", mergeId: id },
     }),
     enabled: open && keepId !== null,
     retry: false,
   })
   const search = useQuery({
-    ...orpc.admin.customers.list.queryOptions({
+    ...rpc.admin.customers.list.queryOptions({
       input: { limit: 5, q: draft.trim(), state: "active" },
     }),
     enabled: open && draft.trim().length >= 2,
   })
   const candidates = (search.data?.items ?? []).filter((customer) => customer.id !== id)
   const merge = useMutation({
-    mutationFn: (target: string) => api.admin.customers.merge({ keepId: target, mergeId: id }),
+    mutationFn: (target: string) => rpc.admin.customers.merge({ keepId: target, mergeId: id }),
     onSuccess: () => {
       toast.success("Customers merged")
       // Close first and drop the kept id so the preview is not refetched for a merged pair (409).
       setOpen(false)
       setKeepId(null)
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.customers.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.customers.key() })
     },
     onError: (failure) => setError(toApiError(failure).message),
   })

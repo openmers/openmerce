@@ -2,7 +2,7 @@ import { Alert, Container, Heading, Skeleton, Text } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 
@@ -21,7 +21,7 @@ function Card({ label, children }: { label: string; children: ReactNode }) {
 
 /** Settings → System: version, migration bookkeeping and outbox queue counts (read-only). */
 export function SystemPage() {
-  const query = useQuery(orpc.admin.system.status.queryOptions())
+  const query = useQuery(rpc.admin.system.status.queryOptions())
   const { data } = query
 
   return (

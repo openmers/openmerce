@@ -1,3 +1,4 @@
+import { contract } from "@openmers/contract"
 import {
   allPermissions,
   createRole,
@@ -8,34 +9,54 @@ import {
   updateRole,
 } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
-import { base } from "../../orpc/base"
+import { Hono } from "hono"
+import { fromContract, guardOf } from "../../rpc/adminRoute"
+import type { RpcEnv } from "../../rpc/context"
 import { accessCtx } from "../admins/ctx"
 
-const r = base.admin.roles
+const get = fromContract(contract.admin.roles.get)
+const create = fromContract(contract.admin.roles.create)
+const update = fromContract(contract.admin.roles.update)
+const remove = fromContract(contract.admin.roles.delete)
+const setPermissions = fromContract(contract.admin.roles.setPermissions)
 
-/** Admin roles router: same shape as `contract.admin.roles`. */
-export const rolesRouter = {
-  list: r.list.handler(({ context }) => listRoles(context.ctx.platform)),
-  get: r.get.handler(async ({ input, context }) => {
-    const role = await getRole(context.ctx.platform, input.publicId)
+/** Admin roles (`/rpc/admin/roles/*`): channel-agnostic permission sets over `core`. */
+export const rolesRoutes = new Hono<RpcEnv>()
+  .post("/list", guardOf(contract.admin.roles.list), async (c) =>
+    c.json(await listRoles(c.var.rpc.ctx.platform), 200),
+  )
+  .post("/get", get.guard, get.input, async (c) => {
+    const role = await getRole(c.var.rpc.ctx.platform, c.req.valid("json").publicId)
     if (!role) throw new ORPCError("NOT_FOUND", { message: "role not found" })
-    return role
-  }),
-  permissions: r.permissions.handler(() => [...allPermissions()].sort()),
-  create: r.create.handler(async ({ input, context }) => ({
-    ok: true as const,
-    ...(await createRole(accessCtx(context), input)),
-  })),
-  update: r.update.handler(async ({ input, context }) => ({
-    ok: true as const,
-    ...(await updateRole(accessCtx(context), input)),
-  })),
-  delete: r.delete.handler(async ({ input, context }) => ({
-    ok: true as const,
-    ...(await deleteRole(accessCtx(context), input)),
-  })),
-  setPermissions: r.setPermissions.handler(async ({ input, context }) => ({
-    ok: true as const,
-    ...(await setRolePermissions(accessCtx(context), input)),
-  })),
-}
+    return c.json(role, 200)
+  })
+  .post("/permissions", guardOf(contract.admin.roles.permissions), (c) =>
+    c.json([...allPermissions()].sort(), 200),
+  )
+  .post("/create", create.guard, create.input, async (c) =>
+    c.json(
+      { ok: true as const, ...(await createRole(accessCtx(c.var.rpc), c.req.valid("json"))) },
+      200,
+    ),
+  )
+  .post("/update", update.guard, update.input, async (c) =>
+    c.json(
+      { ok: true as const, ...(await updateRole(accessCtx(c.var.rpc), c.req.valid("json"))) },
+      200,
+    ),
+  )
+  .post("/delete", remove.guard, remove.input, async (c) =>
+    c.json(
+      { ok: true as const, ...(await deleteRole(accessCtx(c.var.rpc), c.req.valid("json"))) },
+      200,
+    ),
+  )
+  .post("/setPermissions", setPermissions.guard, setPermissions.input, async (c) =>
+    c.json(
+      {
+        ok: true as const,
+        ...(await setRolePermissions(accessCtx(c.var.rpc), c.req.valid("json"))),
+      },
+      200,
+    ),
+  )

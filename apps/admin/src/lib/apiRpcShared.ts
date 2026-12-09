@@ -1,0 +1,54 @@
+import { queryOptions } from "@tanstack/react-query"
+import { type ClientResponse, hc, type InferRequestType, type InferResponseType } from "hono/client"
+// Type-only: erased from the bundle, so no server code ships to the browser.
+import type { RpcApp } from "../../../api/src/rpc"
+import { channelHeaders } from "./channel"
+
+const baseUrl = (import.meta.env.VITE_API_BASE ?? "/rpc") as `/${string}`
+const withCookies: typeof fetch = (url, init) =>
+  globalThis.fetch(url, { ...init, credentials: "include" })
+
+/** Error answered by a Hono RPC route (`{ code, message, data }`) or by the API shell (`{ code }`). */
+export class RpcError extends Error {
+  constructor(
+    readonly code: string,
+    readonly status: number,
+    readonly data?: unknown,
+  ) {
+    super(code)
+  }
+}
+
+export const client = hc<RpcApp>(baseUrl, { fetch: withCookies, headers: () => channelHeaders() })
+
+type Post = { $post: (args: never) => Promise<ClientResponse<unknown>> }
+
+async function unwrap(res: Response): Promise<unknown> {
+  const body: unknown = await res.json().catch(() => null)
+  if (res.ok) return body
+  const failure = (body ?? {}) as { code?: unknown; data?: unknown }
+  throw new RpcError(String(failure.code ?? "INTERNAL"), res.status, failure.data)
+}
+
+/**
+ * One Hono RPC route as a callable with the oRPC query helpers' shape: `rpc.admin.x.y(input)`,
+ * `.queryOptions({ input })` and `.key()`. Keys match the oRPC ones, so invalidation works across both.
+ */
+export function procedure<E extends Post>(path: string[], endpoint: E) {
+  type Input = InferRequestType<E["$post"]> extends { json: infer I } ? I : undefined
+  type Output = InferResponseType<E["$post"], 200>
+  const send = endpoint.$post as (args?: unknown) => Promise<ClientResponse<unknown>>
+  const call = async (input?: Input): Promise<Output> =>
+    (await unwrap(
+      (await send(input === undefined ? undefined : { json: input })) as Response,
+    )) as Output
+  return Object.assign(call, {
+    key: (options?: { input?: Input }) =>
+      options ? [path, { input: options.input, type: "query" }] : [path],
+    queryOptions: (options: { input?: Input } = {}) =>
+      queryOptions({
+        queryKey: [path, { input: options.input, type: "query" }],
+        queryFn: () => call(options.input),
+      }),
+  })
+}

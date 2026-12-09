@@ -1,7 +1,7 @@
 import { Alert, Button, Container, Heading, Skeleton, toast } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { orpc, rpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { apiErrorCode, toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { PromotionDelete } from "./PromotionDelete"
@@ -36,7 +36,7 @@ function EditForm({ promotion }: { promotion: PromotionDetail }) {
   const [conflict, setConflict] = useState(false)
   const canReadChannels = can("channels:read")
   const channels = useQuery({
-    ...orpc.admin.channels.list.queryOptions(),
+    ...rpc.admin.channels.list.queryOptions(),
     enabled: canReadChannels,
   })
 

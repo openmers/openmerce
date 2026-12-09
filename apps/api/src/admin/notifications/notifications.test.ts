@@ -1,7 +1,9 @@
 import { createAdminUser } from "@openmers/test-utils"
 import { describe, expect, it } from "vitest"
-import { cookieOf, harness, NOW, pair, setupAndLogin } from "../products/__testing__/harness"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
+import { cookieOf, HOST, harness, NOW, pair, setupAndLogin } from "../products/__testing__/harness"
 
+type H = Awaited<ReturnType<typeof harness>>
 type ListBody = {
   emailConfigured: boolean
   items: {
@@ -20,14 +22,16 @@ type TemplateBody = {
   variables: string[]
 }
 
+/** hc client of the migrated notification routes; `body` reads its plain JSON output. */
+const client = (h: H, cookie?: string) => rpcTestClient(h.app, HOST, cookie).admin.notifications
 async function body<T>(res: Response): Promise<T> {
-  return (await res.json()).json as T
+  return (await res.json()) as T
 }
 
 const target = { type: "order_placed", lang: "en" } as const
 
 /** A second, non-default channel with one stored template for channel isolation checks. */
-function seedOtherChannel(h: Awaited<ReturnType<typeof harness>>) {
+function seedOtherChannel(h: H) {
   const info = h.sqlite.write
     .prepare(
       `INSERT INTO channels (public_id, code, default_currency, currencies, default_lang, langs,
@@ -51,7 +55,7 @@ describe("admin notifications", () => {
     const h = await harness()
     seedOtherChannel(h)
     const cookie = await setupAndLogin(h)
-    const list = await body<ListBody>(await h.call("notifications/list", {}, cookie))
+    const list = await body<ListBody>(await client(h, cookie).list.$post({ json: {} }))
     expect(list.emailConfigured).toBe(false)
     expect(list.items).toHaveLength(18)
     expect(list.items.filter((row) => row.channel === "email")).toHaveLength(18)
@@ -67,7 +71,7 @@ describe("admin notifications", () => {
   it("requires settings:read to read and settings:write to write", async () => {
     const h = await harness()
     await setupAndLogin(h)
-    expect((await h.call("notifications/list", {})).status).toBe(401)
+    expect((await client(h).list.$post({ json: {} })).status).toBe(401)
     await createAdminUser(h.sqlite.write, {
       publicId: "adm_notif_reader",
       name: "Reader",
@@ -81,20 +85,22 @@ describe("admin notifications", () => {
       password: "notif-reader-123",
     })
     const cookie = pair(cookieOf(login))
-    expect((await h.call("notifications/list", {}, cookie)).status).toBe(200)
-    expect((await h.call("notifications/preview", target, cookie)).status).toBe(200)
-    expect(
-      (await h.call("notifications/templates/save", { ...target, html: "<p>x</p>" }, cookie))
-        .status,
-    ).toBe(403)
-    expect((await h.call("notifications/testSend", target, cookie)).status).toBe(403)
+    const notifications = client(h, cookie)
+    expect((await notifications.list.$post({ json: {} })).status).toBe(200)
+    expect((await notifications.preview.$post({ json: target })).status).toBe(200)
     expect(
       (
-        await h.call(
-          "notifications/settings/update",
-          { type: "order_placed", enabled: false },
-          cookie,
-        )
+        await notifications.templates.save.$post({
+          json: { ...target, subject: "x", html: "<p>x</p>" },
+        })
+      ).status,
+    ).toBe(403)
+    expect((await notifications.testSend.$post({ json: target })).status).toBe(403)
+    expect(
+      (
+        await notifications.settings.update.$post({
+          json: { type: "order_placed", enabled: false },
+        })
       ).status,
     ).toBe(403)
   })
@@ -103,7 +109,7 @@ describe("admin notifications", () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
     const view = await body<TemplateBody>(
-      await h.call("notifications/templates/get", target, cookie),
+      await client(h, cookie).templates.get.$post({ json: target }),
     )
     expect(view.customized).toBe(false)
     expect(view.subject).toBe(view.default.subject)
@@ -116,28 +122,25 @@ describe("admin notifications", () => {
   it("saves, reports as customized/stored, then resets", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
-    const saved = await h.call(
-      "notifications/templates/save",
-      { ...target, subject: "[{{ number }}] custom", html: "<p>{{ customerName }}</p>" },
-      cookie,
-    )
+    const notifications = client(h, cookie)
+    const saved = await notifications.templates.save.$post({
+      json: { ...target, subject: "[{{ number }}] custom", html: "<p>{{ customerName }}</p>" },
+    })
     expect(saved.status).toBe(200)
-    const view = await body<TemplateBody>(
-      await h.call("notifications/templates/get", target, cookie),
-    )
+    const view = await body<TemplateBody>(await notifications.templates.get.$post({ json: target }))
     expect(view).toMatchObject({
       subject: "[{{ number }}] custom",
       html: "<p>{{ customerName }}</p>",
       customized: true,
     })
-    const list = await body<ListBody>(await h.call("notifications/list", {}, cookie))
+    const list = await body<ListBody>(await notifications.list.$post({ json: {} }))
     expect(
       list.items.find((row) => row.type === "order_placed" && row.lang === "en")?.templateStored,
     ).toBe(true)
 
-    expect((await h.call("notifications/templates/reset", target, cookie)).status).toBe(200)
+    expect((await notifications.templates.reset.$post({ json: target })).status).toBe(200)
     const reset = await body<TemplateBody>(
-      await h.call("notifications/templates/get", target, cookie),
+      await notifications.templates.get.$post({ json: target }),
     )
     expect(reset.customized).toBe(false)
     expect(reset.subject).toBe(reset.default.subject)
@@ -153,7 +156,7 @@ describe("admin notifications", () => {
       { subject: "ok", html: "x".repeat(20_001) },
     ]
     for (const input of cases) {
-      const res = await h.call("notifications/templates/save", { ...target, ...input }, cookie)
+      const res = await client(h, cookie).templates.save.$post({ json: { ...target, ...input } })
       expect(res.status).toBe(400)
       expect((await body<{ code: string }>(res)).code).toBe("BAD_REQUEST")
     }
@@ -162,16 +165,15 @@ describe("admin notifications", () => {
   it("previews unsaved content without storing it", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
-    const res = await h.call(
-      "notifications/preview",
-      { ...target, subject: "Hi {{ customerName }}", html: "<p>{{ total }}</p>" },
-      cookie,
-    )
+    const notifications = client(h, cookie)
+    const res = await notifications.preview.$post({
+      json: { ...target, subject: "Hi {{ customerName }}", html: "<p>{{ total }}</p>" },
+    })
     expect(res.status).toBe(200)
     const preview = await body<{ subject: string; html: string }>(res)
     expect(preview.subject).toBe("Hi Ada Lovelace")
     expect(preview.html).toContain("<p>$45.00</p>")
-    const list = await body<ListBody>(await h.call("notifications/list", {}, cookie))
+    const list = await body<ListBody>(await notifications.list.$post({ json: {} }))
     expect(list.items.some((row) => row.templateStored)).toBe(false)
   })
 
@@ -180,7 +182,7 @@ describe("admin notifications", () => {
     seedOtherChannel(h)
     const cookie = await setupAndLogin(h)
     const view = await body<TemplateBody>(
-      await h.call("notifications/templates/get", target, cookie),
+      await client(h, cookie).templates.get.$post({ json: target }),
     )
     expect(view.customized).toBe(false)
     expect(view.subject).toBe("Your order {{ number }} is confirmed")

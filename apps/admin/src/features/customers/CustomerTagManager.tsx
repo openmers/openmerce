@@ -18,7 +18,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 
@@ -33,12 +33,12 @@ export function CustomerTagManager() {
   const [renaming, setRenaming] = useState<{ from: string; to: string } | null>(null)
 
   const query = useQuery({
-    ...orpc.admin.customers.tags.list.queryOptions({ input: listInput }),
+    ...rpc.admin.customers.tags.list.queryOptions({ input: listInput }),
     enabled: open,
   })
   const rename = useMutation({
     mutationFn: (input: { from: string; to: string }) =>
-      api.admin.customers.tags.rename({ from: input.from, to: input.to }),
+      rpc.admin.customers.tags.rename({ from: input.from, to: input.to }),
     onSuccess: (result) => {
       toast.success(
         result.changed > 0
@@ -47,9 +47,9 @@ export function CustomerTagManager() {
       )
       setRenaming(null)
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.customers.tags.list.key({ input: listInput }),
+        queryKey: rpc.admin.customers.tags.list.key({ input: listInput }),
       })
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.customers.list.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.customers.list.key() })
     },
     onError: (error) => toast.error(toApiError(error).message),
   })

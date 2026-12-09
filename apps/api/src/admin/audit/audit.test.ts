@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { createApp } from "../../app"
 import { createNodePlatform } from "../../platform/node"
 import { openNodeSqlite } from "../../platform/node/sqlite"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
 
 const NOW = 1_700_000_000_000
 const HOST = "shop.test"
@@ -68,7 +69,8 @@ async function harness() {
         row.before ?? null,
         row.createdAt,
       )
-  return { platform, sqlite, post, login, mainId, insertAudit }
+  const client = (cookie?: string) => rpcTestClient(app, HOST, cookie).admin.audit
+  return { platform, sqlite, post, login, client, mainId, insertAudit }
 }
 
 type Body = {
@@ -81,11 +83,7 @@ type Body = {
   }[]
   nextCursor: string | null
 }
-const json = async (res: Response) => {
-  const body = (await res.json()) as { json?: Body }
-  if (!body.json) throw new Error(`missing json (status ${res.status}): ${JSON.stringify(body)}`)
-  return body.json
-}
+const json = async (res: Response) => (await res.json()) as Body
 
 describe("admin.audit.list", () => {
   it("pages newest first, applies action/entity filters, resolves the actor and hides bodies", async () => {
@@ -117,22 +115,26 @@ describe("admin.audit.list", () => {
       createdAt: NOW + 2,
     })
 
-    const first = await json(await h.post("audit/list", { limit: 2 }, cookie))
+    const first = await json(await h.client(cookie).list.$post({ json: { limit: 2 } }))
     expect(first.items.map((r) => r.id)).toEqual(["aud_c", "aud_b"])
     expect(first.items[0]?.actor).toEqual({ type: "admin", id: null, name: null })
     expect(first.nextCursor).not.toBeNull()
     expect(JSON.stringify(first)).not.toContain("secret@example.com")
 
     const second = await json(
-      await h.post("audit/list", { limit: 2, cursor: first.nextCursor }, cookie),
+      await h.client(cookie).list.$post({ json: { limit: 2, cursor: first.nextCursor as string } }),
     )
     expect(second.items.map((r) => r.id)[0]).toBe("aud_a")
     expect(second.nextCursor).toBeNull()
     expect(second.items[0]?.actor.name).toBe("Owner")
 
-    const byAction = await json(await h.post("audit/list", { action: "settings:write" }, cookie))
+    const byAction = await json(
+      await h.client(cookie).list.$post({ json: { action: "settings:write" } }),
+    )
     expect(byAction.items.map((r) => r.id)).toEqual(["aud_c", "aud_a"])
-    const byEntity = await json(await h.post("audit/list", { entityType: "order" }, cookie))
+    const byEntity = await json(
+      await h.client(cookie).list.$post({ json: { entityType: "order" } }),
+    )
     expect(byEntity.items.map((r) => r.id)).toEqual(["aud_b"])
   })
 
@@ -170,7 +172,7 @@ describe("admin.audit.list", () => {
       createdAt: NOW + 3,
     })
 
-    const ownerView = await json(await h.post("audit/list", {}, ownerCookie))
+    const ownerView = await json(await h.client(ownerCookie).list.$post({ json: {} }))
     const ownerIds = ownerView.items.map((r) => r.id)
     expect(ownerIds).toContain("aud_null")
     expect(ownerIds).toContain("aud_ch1")
@@ -184,7 +186,7 @@ describe("admin.audit.list", () => {
       role: { code: "auditor", permissions: ["audit:read"], channelId: ch },
     })
     const scoped = await h.login("scoped@example.com", "scoped-password-1")
-    const scopedView = await json(await h.post("audit/list", {}, scoped))
+    const scopedView = await json(await h.client(scoped).list.$post({ json: {} }))
     const scopedIds = scopedView.items.map((r) => r.id)
     expect(scopedIds).toContain("aud_ch1")
     expect(scopedIds).not.toContain("aud_null")
@@ -202,6 +204,6 @@ describe("admin.audit.list", () => {
       password: "norole-password-1",
     })
     const cookie = await h.login("n@example.com", "norole-password-1")
-    expect((await h.post("audit/list", {}, cookie)).status).toBe(403)
+    expect((await h.client(cookie).list.$post({ json: {} })).status).toBe(403)
   })
 })

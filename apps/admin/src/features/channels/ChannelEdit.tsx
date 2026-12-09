@@ -12,7 +12,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { type FormEvent, useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { apiErrorCode, toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { ChannelDomains } from "./ChannelDomains"
@@ -35,7 +35,7 @@ const fields: { name: ChannelField; label: string; hint?: string }[] = [
 ]
 
 export function ChannelEdit({ id }: { id: string }) {
-  const query = useQuery(orpc.admin.channels.get.queryOptions({ input: { id } }))
+  const query = useQuery(rpc.admin.channels.get.queryOptions({ input: { id } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
   return (
@@ -53,10 +53,10 @@ function SettingsForm({ channel }: { channel: ChannelDetail }) {
   const canSave = can("channels:write")
   const [values, setValues] = useState(() => toValues(channel))
   const [errors, setErrors] = useState<FieldErrors>({})
-  const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.admin.channels.key() })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: rpc.admin.channels.key() })
 
   const save = useMutation({
-    mutationFn: (input: UpdateInput) => api.admin.channels.update(input),
+    mutationFn: (input: UpdateInput) => rpc.admin.channels.update(input),
     onSuccess: () => {
       toast.success("Channel saved")
       void refresh()

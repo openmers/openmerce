@@ -1,3 +1,4 @@
+import { contract } from "@openmers/contract"
 import {
   getTemplate,
   listNotifications,
@@ -8,7 +9,17 @@ import {
   setTypeEnabled,
 } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
-import { type ApiContext, base } from "../../orpc/base"
+import { Hono } from "hono"
+import type { ApiContext } from "../../orpc/base"
+import { fromContract, guardOf } from "../../rpc/adminRoute"
+import type { RpcEnv } from "../../rpc/context"
+
+const get = fromContract(contract.admin.notifications.templates.get)
+const save = fromContract(contract.admin.notifications.templates.save)
+const reset = fromContract(contract.admin.notifications.templates.reset)
+const preview = fromContract(contract.admin.notifications.preview)
+const testSend = fromContract(contract.admin.notifications.testSend)
+const update = fromContract(contract.admin.notifications.settings.update)
 
 /** The request channel and admin actor; every handler only adds its input. */
 function scope(context: ApiContext) {
@@ -21,55 +32,58 @@ function scope(context: ApiContext) {
   }
 }
 
-const list = base.admin.notifications.list.handler(({ context }) =>
-  listNotifications(context.platform, context.ctx.channel.id, Boolean(context.notify?.email)),
-)
-
-const get = base.admin.notifications.templates.get.handler(({ input, context }) =>
-  getTemplate(context.platform, {
-    type: input.type,
-    lang: input.lang,
-    channelId: context.ctx.channel.id,
-  }),
-)
-
-const save = base.admin.notifications.templates.save.handler(async ({ input, context }) => {
-  await saveTemplate(scope(context), input)
-  return { ok: true as const }
-})
-
-const reset = base.admin.notifications.templates.reset.handler(async ({ input, context }) => {
-  await resetTemplate(scope(context), input)
-  return { ok: true as const }
-})
-
-const preview = base.admin.notifications.preview.handler(async ({ input, context }) => {
-  const rendered = await renderPreview(context.platform.db, {
-    ...input,
-    channelId: context.ctx.channel.id,
-  })
-  return { subject: rendered.subject, html: rendered.html }
-})
-
-const testSend = base.admin.notifications.testSend.handler(async ({ input, context }) => {
-  const recipient = context.admin?.email
-  if (!recipient) throw new ORPCError("UNAUTHENTICATED")
-  return sendTest(
-    context.platform,
-    { ...input, channelId: context.ctx.channel.id },
-    { email: context.notify?.email, from: context.notify?.from, recipient },
+/** Admin notifications (`/rpc/admin/notifications/*`): templates and per-type settings over `core`. */
+export const notificationsRoutes = new Hono<RpcEnv>()
+  .post("/list", guardOf(contract.admin.notifications.list), async (c) =>
+    c.json(
+      await listNotifications(
+        c.var.rpc.platform,
+        c.var.rpc.ctx.channel.id,
+        Boolean(c.var.rpc.notify?.email),
+      ),
+      200,
+    ),
   )
-})
-
-const update = base.admin.notifications.settings.update.handler(async ({ input, context }) => {
-  await setTypeEnabled(scope(context), input)
-  return { enabled: input.enabled }
-})
-
-export const notificationsRouter = {
-  list,
-  templates: { get, save, reset },
-  preview,
-  testSend,
-  settings: { update },
-}
+  .post("/templates/get", get.guard, get.input, async (c) => {
+    const input = c.req.valid("json")
+    return c.json(
+      await getTemplate(c.var.rpc.platform, {
+        type: input.type,
+        lang: input.lang,
+        channelId: c.var.rpc.ctx.channel.id,
+      }),
+      200,
+    )
+  })
+  .post("/templates/save", save.guard, save.input, async (c) => {
+    await saveTemplate(scope(c.var.rpc), c.req.valid("json"))
+    return c.json({ ok: true as const }, 200)
+  })
+  .post("/templates/reset", reset.guard, reset.input, async (c) => {
+    await resetTemplate(scope(c.var.rpc), c.req.valid("json"))
+    return c.json({ ok: true as const }, 200)
+  })
+  .post("/preview", preview.guard, preview.input, async (c) => {
+    const rendered = await renderPreview(c.var.rpc.platform.db, {
+      ...c.req.valid("json"),
+      channelId: c.var.rpc.ctx.channel.id,
+    })
+    return c.json({ subject: rendered.subject, html: rendered.html }, 200)
+  })
+  .post("/testSend", testSend.guard, testSend.input, async (c) => {
+    const recipient = c.var.rpc.admin?.email
+    if (!recipient) throw new ORPCError("UNAUTHENTICATED")
+    return c.json(
+      await sendTest(
+        c.var.rpc.platform,
+        { ...c.req.valid("json"), channelId: c.var.rpc.ctx.channel.id },
+        { email: c.var.rpc.notify?.email, from: c.var.rpc.notify?.from, recipient },
+      ),
+      200,
+    )
+  })
+  .post("/settings/update", update.guard, update.input, async (c) => {
+    const input = c.req.valid("json")
+    await setTypeEnabled(scope(c.var.rpc), input)
+    return c.json({ enabled: input.enabled }, 200)
+  })

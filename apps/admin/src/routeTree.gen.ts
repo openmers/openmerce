@@ -51,6 +51,8 @@ import { Route as AppSettingsChannelsChannelIdRouteImport } from './routes/_app/
 import { Route as AppSettingsFacetsIndexRouteImport } from './routes/_app/settings/facets/index'
 import { Route as AppSettingsFacetsFacetCodeRouteImport } from './routes/_app/settings/facets/$facetCode'
 import { Route as AppSettingsFacetsNewRouteImport } from './routes/_app/settings/facets/new'
+import { Route as AppSettingsMenusIndexRouteImport } from './routes/_app/settings/menus/index'
+import { Route as AppSettingsMenusHandleRouteImport } from './routes/_app/settings/menus/$handle'
 import { Route as AppSettingsPaymentsIndexRouteImport } from './routes/_app/settings/payments/index'
 import { Route as AppSettingsPaymentsPaymentMethodCodeRouteImport } from './routes/_app/settings/payments/$paymentMethodCode'
 import { Route as AppSettingsPaymentsNewRouteImport } from './routes/_app/settings/payments/new'
@@ -281,6 +283,16 @@ const AppSettingsFacetsNewRoute = AppSettingsFacetsNewRouteImport.update({
   path: '/settings/facets/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsMenusIndexRoute = AppSettingsMenusIndexRouteImport.update({
+  id: '/settings/menus/',
+  path: '/settings/menus/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsMenusHandleRoute = AppSettingsMenusHandleRouteImport.update({
+  id: '/settings/menus/$handle',
+  path: '/settings/menus/$handle',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsPaymentsIndexRoute =
   AppSettingsPaymentsIndexRouteImport.update({
     id: '/settings/payments/',
@@ -396,6 +408,7 @@ export interface FileRoutesByFullPath {
   '/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
   '/settings/facets/$facetCode': typeof AppSettingsFacetsFacetCodeRoute
   '/settings/facets/new': typeof AppSettingsFacetsNewRoute
+  '/settings/menus/$handle': typeof AppSettingsMenusHandleRoute
   '/settings/payments/$paymentMethodCode': typeof AppSettingsPaymentsPaymentMethodCodeRoute
   '/settings/payments/new': typeof AppSettingsPaymentsNewRoute
   '/settings/prices/$priceListId': typeof AppSettingsPricesPriceListIdRoute
@@ -408,6 +421,7 @@ export interface FileRoutesByFullPath {
   '/settings/admins/': typeof AppSettingsAdminsIndexRoute
   '/settings/channels/': typeof AppSettingsChannelsIndexRoute
   '/settings/facets/': typeof AppSettingsFacetsIndexRoute
+  '/settings/menus/': typeof AppSettingsMenusIndexRoute
   '/settings/payments/': typeof AppSettingsPaymentsIndexRoute
   '/settings/prices/': typeof AppSettingsPricesIndexRoute
   '/settings/redirects/': typeof AppSettingsRedirectsIndexRoute
@@ -452,6 +466,7 @@ export interface FileRoutesByTo {
   '/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
   '/settings/facets/$facetCode': typeof AppSettingsFacetsFacetCodeRoute
   '/settings/facets/new': typeof AppSettingsFacetsNewRoute
+  '/settings/menus/$handle': typeof AppSettingsMenusHandleRoute
   '/settings/payments/$paymentMethodCode': typeof AppSettingsPaymentsPaymentMethodCodeRoute
   '/settings/payments/new': typeof AppSettingsPaymentsNewRoute
   '/settings/prices/$priceListId': typeof AppSettingsPricesPriceListIdRoute
@@ -464,6 +479,7 @@ export interface FileRoutesByTo {
   '/settings/admins': typeof AppSettingsAdminsIndexRoute
   '/settings/channels': typeof AppSettingsChannelsIndexRoute
   '/settings/facets': typeof AppSettingsFacetsIndexRoute
+  '/settings/menus': typeof AppSettingsMenusIndexRoute
   '/settings/payments': typeof AppSettingsPaymentsIndexRoute
   '/settings/prices': typeof AppSettingsPricesIndexRoute
   '/settings/redirects': typeof AppSettingsRedirectsIndexRoute
@@ -511,6 +527,7 @@ export interface FileRoutesById {
   '/_app/settings/channels/$channelId': typeof AppSettingsChannelsChannelIdRoute
   '/_app/settings/facets/$facetCode': typeof AppSettingsFacetsFacetCodeRoute
   '/_app/settings/facets/new': typeof AppSettingsFacetsNewRoute
+  '/_app/settings/menus/$handle': typeof AppSettingsMenusHandleRoute
   '/_app/settings/payments/$paymentMethodCode': typeof AppSettingsPaymentsPaymentMethodCodeRoute
   '/_app/settings/payments/new': typeof AppSettingsPaymentsNewRoute
   '/_app/settings/prices/$priceListId': typeof AppSettingsPricesPriceListIdRoute
@@ -523,6 +540,7 @@ export interface FileRoutesById {
   '/_app/settings/admins/': typeof AppSettingsAdminsIndexRoute
   '/_app/settings/channels/': typeof AppSettingsChannelsIndexRoute
   '/_app/settings/facets/': typeof AppSettingsFacetsIndexRoute
+  '/_app/settings/menus/': typeof AppSettingsMenusIndexRoute
   '/_app/settings/payments/': typeof AppSettingsPaymentsIndexRoute
   '/_app/settings/prices/': typeof AppSettingsPricesIndexRoute
   '/_app/settings/redirects/': typeof AppSettingsRedirectsIndexRoute
@@ -569,6 +587,7 @@ export interface FileRouteTypes {
     | '/settings/channels/$channelId'
     | '/settings/facets/$facetCode'
     | '/settings/facets/new'
+    | '/settings/menus/$handle'
     | '/settings/payments/$paymentMethodCode'
     | '/settings/payments/new'
     | '/settings/prices/$priceListId'
@@ -581,6 +600,7 @@ export interface FileRouteTypes {
     | '/settings/admins/'
     | '/settings/channels/'
     | '/settings/facets/'
+    | '/settings/menus/'
     | '/settings/payments/'
     | '/settings/prices/'
     | '/settings/redirects/'
@@ -625,6 +645,7 @@ export interface FileRouteTypes {
     | '/settings/channels/$channelId'
     | '/settings/facets/$facetCode'
     | '/settings/facets/new'
+    | '/settings/menus/$handle'
     | '/settings/payments/$paymentMethodCode'
     | '/settings/payments/new'
     | '/settings/prices/$priceListId'
@@ -637,6 +658,7 @@ export interface FileRouteTypes {
     | '/settings/admins'
     | '/settings/channels'
     | '/settings/facets'
+    | '/settings/menus'
     | '/settings/payments'
     | '/settings/prices'
     | '/settings/redirects'
@@ -683,6 +705,7 @@ export interface FileRouteTypes {
     | '/_app/settings/channels/$channelId'
     | '/_app/settings/facets/$facetCode'
     | '/_app/settings/facets/new'
+    | '/_app/settings/menus/$handle'
     | '/_app/settings/payments/$paymentMethodCode'
     | '/_app/settings/payments/new'
     | '/_app/settings/prices/$priceListId'
@@ -695,6 +718,7 @@ export interface FileRouteTypes {
     | '/_app/settings/admins/'
     | '/_app/settings/channels/'
     | '/_app/settings/facets/'
+    | '/_app/settings/menus/'
     | '/_app/settings/payments/'
     | '/_app/settings/prices/'
     | '/_app/settings/redirects/'
@@ -1006,6 +1030,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsFacetsNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/menus/': {
+      id: '/_app/settings/menus/'
+      path: '/settings/menus'
+      fullPath: '/settings/menus/'
+      preLoaderRoute: typeof AppSettingsMenusIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/menus/$handle': {
+      id: '/_app/settings/menus/$handle'
+      path: '/settings/menus/$handle'
+      fullPath: '/settings/menus/$handle'
+      preLoaderRoute: typeof AppSettingsMenusHandleRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/payments/': {
       id: '/_app/settings/payments/'
       path: '/settings/payments'
@@ -1140,6 +1178,7 @@ interface AppRouteChildren {
   AppSettingsChannelsChannelIdRoute: typeof AppSettingsChannelsChannelIdRoute
   AppSettingsFacetsFacetCodeRoute: typeof AppSettingsFacetsFacetCodeRoute
   AppSettingsFacetsNewRoute: typeof AppSettingsFacetsNewRoute
+  AppSettingsMenusHandleRoute: typeof AppSettingsMenusHandleRoute
   AppSettingsPaymentsPaymentMethodCodeRoute: typeof AppSettingsPaymentsPaymentMethodCodeRoute
   AppSettingsPaymentsNewRoute: typeof AppSettingsPaymentsNewRoute
   AppSettingsPricesPriceListIdRoute: typeof AppSettingsPricesPriceListIdRoute
@@ -1152,6 +1191,7 @@ interface AppRouteChildren {
   AppSettingsAdminsIndexRoute: typeof AppSettingsAdminsIndexRoute
   AppSettingsChannelsIndexRoute: typeof AppSettingsChannelsIndexRoute
   AppSettingsFacetsIndexRoute: typeof AppSettingsFacetsIndexRoute
+  AppSettingsMenusIndexRoute: typeof AppSettingsMenusIndexRoute
   AppSettingsPaymentsIndexRoute: typeof AppSettingsPaymentsIndexRoute
   AppSettingsPricesIndexRoute: typeof AppSettingsPricesIndexRoute
   AppSettingsRedirectsIndexRoute: typeof AppSettingsRedirectsIndexRoute
@@ -1193,6 +1233,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsChannelsChannelIdRoute: AppSettingsChannelsChannelIdRoute,
   AppSettingsFacetsFacetCodeRoute: AppSettingsFacetsFacetCodeRoute,
   AppSettingsFacetsNewRoute: AppSettingsFacetsNewRoute,
+  AppSettingsMenusHandleRoute: AppSettingsMenusHandleRoute,
   AppSettingsPaymentsPaymentMethodCodeRoute:
     AppSettingsPaymentsPaymentMethodCodeRoute,
   AppSettingsPaymentsNewRoute: AppSettingsPaymentsNewRoute,
@@ -1207,6 +1248,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsAdminsIndexRoute: AppSettingsAdminsIndexRoute,
   AppSettingsChannelsIndexRoute: AppSettingsChannelsIndexRoute,
   AppSettingsFacetsIndexRoute: AppSettingsFacetsIndexRoute,
+  AppSettingsMenusIndexRoute: AppSettingsMenusIndexRoute,
   AppSettingsPaymentsIndexRoute: AppSettingsPaymentsIndexRoute,
   AppSettingsPricesIndexRoute: AppSettingsPricesIndexRoute,
   AppSettingsRedirectsIndexRoute: AppSettingsRedirectsIndexRoute,

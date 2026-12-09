@@ -60,6 +60,8 @@ import { Route as AppSettingsRolesNewRouteImport } from './routes/_app/settings/
 import { Route as AppSettingsShippingIndexRouteImport } from './routes/_app/settings/shipping/index'
 import { Route as AppSettingsShippingShippingMethodIdRouteImport } from './routes/_app/settings/shipping/$shippingMethodId'
 import { Route as AppSettingsShippingNewRouteImport } from './routes/_app/settings/shipping/new'
+import { Route as AppSettingsStockIndexRouteImport } from './routes/_app/settings/stock/index'
+import { Route as AppSettingsStockVariantPublicIdRouteImport } from './routes/_app/settings/stock/$variantPublicId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -326,6 +328,17 @@ const AppSettingsShippingNewRoute = AppSettingsShippingNewRouteImport.update({
   path: '/settings/shipping/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsStockIndexRoute = AppSettingsStockIndexRouteImport.update({
+  id: '/settings/stock/',
+  path: '/settings/stock/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsStockVariantPublicIdRoute =
+  AppSettingsStockVariantPublicIdRouteImport.update({
+    id: '/settings/stock/$variantPublicId',
+    path: '/settings/stock/$variantPublicId',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof HostIndexRoute
@@ -369,6 +382,7 @@ export interface FileRoutesByFullPath {
   '/settings/roles/new': typeof AppSettingsRolesNewRoute
   '/settings/shipping/$shippingMethodId': typeof AppSettingsShippingShippingMethodIdRoute
   '/settings/shipping/new': typeof AppSettingsShippingNewRoute
+  '/settings/stock/$variantPublicId': typeof AppSettingsStockVariantPublicIdRoute
   '/blog/tags/': typeof AppBlogTagsIndexRoute
   '/settings/admins/': typeof AppSettingsAdminsIndexRoute
   '/settings/channels/': typeof AppSettingsChannelsIndexRoute
@@ -377,6 +391,7 @@ export interface FileRoutesByFullPath {
   '/settings/redirects/': typeof AppSettingsRedirectsIndexRoute
   '/settings/roles/': typeof AppSettingsRolesIndexRoute
   '/settings/shipping/': typeof AppSettingsShippingIndexRoute
+  '/settings/stock/': typeof AppSettingsStockIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof HostIndexRoute
@@ -420,6 +435,7 @@ export interface FileRoutesByTo {
   '/settings/roles/new': typeof AppSettingsRolesNewRoute
   '/settings/shipping/$shippingMethodId': typeof AppSettingsShippingShippingMethodIdRoute
   '/settings/shipping/new': typeof AppSettingsShippingNewRoute
+  '/settings/stock/$variantPublicId': typeof AppSettingsStockVariantPublicIdRoute
   '/blog/tags': typeof AppBlogTagsIndexRoute
   '/settings/admins': typeof AppSettingsAdminsIndexRoute
   '/settings/channels': typeof AppSettingsChannelsIndexRoute
@@ -428,6 +444,7 @@ export interface FileRoutesByTo {
   '/settings/redirects': typeof AppSettingsRedirectsIndexRoute
   '/settings/roles': typeof AppSettingsRolesIndexRoute
   '/settings/shipping': typeof AppSettingsShippingIndexRoute
+  '/settings/stock': typeof AppSettingsStockIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -474,6 +491,7 @@ export interface FileRoutesById {
   '/_app/settings/roles/new': typeof AppSettingsRolesNewRoute
   '/_app/settings/shipping/$shippingMethodId': typeof AppSettingsShippingShippingMethodIdRoute
   '/_app/settings/shipping/new': typeof AppSettingsShippingNewRoute
+  '/_app/settings/stock/$variantPublicId': typeof AppSettingsStockVariantPublicIdRoute
   '/_app/blog/tags/': typeof AppBlogTagsIndexRoute
   '/_app/settings/admins/': typeof AppSettingsAdminsIndexRoute
   '/_app/settings/channels/': typeof AppSettingsChannelsIndexRoute
@@ -482,6 +500,7 @@ export interface FileRoutesById {
   '/_app/settings/redirects/': typeof AppSettingsRedirectsIndexRoute
   '/_app/settings/roles/': typeof AppSettingsRolesIndexRoute
   '/_app/settings/shipping/': typeof AppSettingsShippingIndexRoute
+  '/_app/settings/stock/': typeof AppSettingsStockIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -527,6 +546,7 @@ export interface FileRouteTypes {
     | '/settings/roles/new'
     | '/settings/shipping/$shippingMethodId'
     | '/settings/shipping/new'
+    | '/settings/stock/$variantPublicId'
     | '/blog/tags/'
     | '/settings/admins/'
     | '/settings/channels/'
@@ -535,6 +555,7 @@ export interface FileRouteTypes {
     | '/settings/redirects/'
     | '/settings/roles/'
     | '/settings/shipping/'
+    | '/settings/stock/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -578,6 +599,7 @@ export interface FileRouteTypes {
     | '/settings/roles/new'
     | '/settings/shipping/$shippingMethodId'
     | '/settings/shipping/new'
+    | '/settings/stock/$variantPublicId'
     | '/blog/tags'
     | '/settings/admins'
     | '/settings/channels'
@@ -586,6 +608,7 @@ export interface FileRouteTypes {
     | '/settings/redirects'
     | '/settings/roles'
     | '/settings/shipping'
+    | '/settings/stock'
   id:
     | '__root__'
     | '/_app'
@@ -631,6 +654,7 @@ export interface FileRouteTypes {
     | '/_app/settings/roles/new'
     | '/_app/settings/shipping/$shippingMethodId'
     | '/_app/settings/shipping/new'
+    | '/_app/settings/stock/$variantPublicId'
     | '/_app/blog/tags/'
     | '/_app/settings/admins/'
     | '/_app/settings/channels/'
@@ -639,6 +663,7 @@ export interface FileRouteTypes {
     | '/_app/settings/redirects/'
     | '/_app/settings/roles/'
     | '/_app/settings/shipping/'
+    | '/_app/settings/stock/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1007,6 +1032,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsShippingNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/stock/': {
+      id: '/_app/settings/stock/'
+      path: '/settings/stock'
+      fullPath: '/settings/stock/'
+      preLoaderRoute: typeof AppSettingsStockIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/stock/$variantPublicId': {
+      id: '/_app/settings/stock/$variantPublicId'
+      path: '/settings/stock/$variantPublicId'
+      fullPath: '/settings/stock/$variantPublicId'
+      preLoaderRoute: typeof AppSettingsStockVariantPublicIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -1048,6 +1087,7 @@ interface AppRouteChildren {
   AppSettingsRolesNewRoute: typeof AppSettingsRolesNewRoute
   AppSettingsShippingShippingMethodIdRoute: typeof AppSettingsShippingShippingMethodIdRoute
   AppSettingsShippingNewRoute: typeof AppSettingsShippingNewRoute
+  AppSettingsStockVariantPublicIdRoute: typeof AppSettingsStockVariantPublicIdRoute
   AppBlogTagsIndexRoute: typeof AppBlogTagsIndexRoute
   AppSettingsAdminsIndexRoute: typeof AppSettingsAdminsIndexRoute
   AppSettingsChannelsIndexRoute: typeof AppSettingsChannelsIndexRoute
@@ -1056,6 +1096,7 @@ interface AppRouteChildren {
   AppSettingsRedirectsIndexRoute: typeof AppSettingsRedirectsIndexRoute
   AppSettingsRolesIndexRoute: typeof AppSettingsRolesIndexRoute
   AppSettingsShippingIndexRoute: typeof AppSettingsShippingIndexRoute
+  AppSettingsStockIndexRoute: typeof AppSettingsStockIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -1098,6 +1139,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsShippingShippingMethodIdRoute:
     AppSettingsShippingShippingMethodIdRoute,
   AppSettingsShippingNewRoute: AppSettingsShippingNewRoute,
+  AppSettingsStockVariantPublicIdRoute: AppSettingsStockVariantPublicIdRoute,
   AppBlogTagsIndexRoute: AppBlogTagsIndexRoute,
   AppSettingsAdminsIndexRoute: AppSettingsAdminsIndexRoute,
   AppSettingsChannelsIndexRoute: AppSettingsChannelsIndexRoute,
@@ -1106,6 +1148,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRedirectsIndexRoute: AppSettingsRedirectsIndexRoute,
   AppSettingsRolesIndexRoute: AppSettingsRolesIndexRoute,
   AppSettingsShippingIndexRoute: AppSettingsShippingIndexRoute,
+  AppSettingsStockIndexRoute: AppSettingsStockIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

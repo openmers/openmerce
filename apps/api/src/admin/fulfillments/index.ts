@@ -9,6 +9,7 @@ import {
 import { base } from "../../orpc/base"
 import { adminScope } from "../accessScope"
 import { adminCtx } from "../commerceCtx"
+import { assertChildOrderAccess } from "../orderAccess"
 
 function view({ publicId, ...rest }: FulfillmentView) {
   return {
@@ -40,6 +41,7 @@ const create = base.admin.fulfillments.create.handler(async ({ input, context })
 })
 
 const markShipped = base.admin.fulfillments.markShipped.handler(async ({ input, context }) => {
+  await assertChildOrderAccess(context, "fulfillment", input.id)
   const { ctx } = await adminCtx(context)
   await markShippedCore(ctx, {
     fulfillmentPublicId: input.id,
@@ -50,12 +52,14 @@ const markShipped = base.admin.fulfillments.markShipped.handler(async ({ input, 
 })
 
 const markDelivered = base.admin.fulfillments.markDelivered.handler(async ({ input, context }) => {
+  await assertChildOrderAccess(context, "fulfillment", input.id)
   const { ctx } = await adminCtx(context)
   await markDeliveredCore(ctx, { fulfillmentPublicId: input.id })
   return { ok: true as const }
 })
 
 const cancel = base.admin.fulfillments.cancel.handler(async ({ input, context }) => {
+  await assertChildOrderAccess(context, "fulfillment", input.id)
   const { ctx } = await adminCtx(context)
   await cancelFulfillment(ctx, { fulfillmentPublicId: input.id })
   return { ok: true as const }

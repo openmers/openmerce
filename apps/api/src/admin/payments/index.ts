@@ -1,8 +1,10 @@
 import { capturePayment, confirmBankTransfer, refundPayment } from "@openmers/core"
 import { base } from "../../orpc/base"
 import { adminCtx } from "../commerceCtx"
+import { assertChildOrderAccess } from "../orderAccess"
 
 const capture = base.admin.payments.capture.handler(async ({ input, context }) => {
+  await assertChildOrderAccess(context, "payment", input.id)
   const { ctx, methodOf } = await adminCtx(context)
   const r = await capturePayment(ctx, {
     paymentPublicId: input.id,
@@ -13,6 +15,7 @@ const capture = base.admin.payments.capture.handler(async ({ input, context }) =
 })
 
 const refund = base.admin.payments.refund.handler(async ({ input, context }) => {
+  await assertChildOrderAccess(context, "payment", input.id)
   const { ctx, methodOf } = await adminCtx(context)
   const r = await refundPayment(ctx, {
     paymentPublicId: input.id,

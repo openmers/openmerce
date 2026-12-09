@@ -4,6 +4,7 @@ import { base } from "../../orpc/base"
 import { orderSummary, orderView } from "../../shop/orders/view"
 import { adminScope } from "../accessScope"
 import { adminCtx } from "../commerceCtx"
+import { assertOrderAccess } from "../orderAccess"
 
 const list = base.admin.orders.list.handler(async ({ input, context }) => {
   const page = await listOrders(context.platform, {
@@ -25,6 +26,7 @@ const get = base.admin.orders.get.handler(async ({ input, context }) => {
 })
 
 const transition = base.admin.orders.transition.handler(async ({ input, context }) => {
+  await assertOrderAccess(context, input.id)
   const { ctx } = await adminCtx(context)
   const moved = await transitionOrder(ctx, { orderPublicId: input.id, to: input.to })
   if (!moved) throw new ORPCError("CONFLICT", { message: "order state changed" })
@@ -32,6 +34,7 @@ const transition = base.admin.orders.transition.handler(async ({ input, context 
 })
 
 const cancel = base.admin.orders.cancel.handler(async ({ input, context }) => {
+  await assertOrderAccess(context, input.id)
   const { ctx, methodOf } = await adminCtx(context)
   const r = await cancelOrder(ctx, {
     orderPublicId: input.id,

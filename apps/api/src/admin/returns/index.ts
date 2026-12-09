@@ -1,6 +1,5 @@
 import {
   approveReturn,
-  getOrder,
   getReturn,
   listReturns,
   manualRefundDue,
@@ -15,6 +14,7 @@ import { ORPCError } from "@orpc/server"
 import { type ApiContext, base } from "../../orpc/base"
 import { adminScope } from "../accessScope"
 import { adminCtx } from "../commerceCtx"
+import { assertOrderAccess } from "../orderAccess"
 import { returnsSettingsRouter } from "./settings"
 
 function summary({ publicId, orderPublicId, ...rest }: ReturnSummary) {
@@ -38,22 +38,13 @@ function view({ publicId, orderPublicId, lines, ...rest }: ReturnView) {
 async function visibleReturn(context: ApiContext, id: string): Promise<ReturnView> {
   const channelId = context.ctx.channel.id
   const item = await getReturn({ platform: context.platform, channelId }, id)
-  await assertOrder(context, item.orderPublicId)
+  await assertOrderAccess(context, item.orderPublicId)
   return item
-}
-
-async function assertOrder(context: ApiContext, orderPublicId: string): Promise<void> {
-  const order = await getOrder(context.platform, {
-    orderPublicId,
-    channelId: context.ctx.channel.id,
-    scope: await adminScope(context, "orders"),
-  })
-  if (!order) throw new ORPCError("NOT_FOUND")
 }
 
 /** Channel- and policy-scoped list; a hidden `orderId` reads as 404. */
 const list = base.admin.returns.list.handler(async ({ input, context }) => {
-  if (input.orderId) await assertOrder(context, input.orderId)
+  if (input.orderId) await assertOrderAccess(context, input.orderId)
   const page = await listReturns(
     { platform: context.platform, channelId: context.ctx.channel.id },
     {
@@ -82,7 +73,7 @@ const get = base.admin.returns.get.handler(async ({ input, context }) => {
 
 /** Merchant-initiated return; the admin's channel and policy scope must reach the order first. */
 const create = base.admin.returns.create.handler(async ({ input, context }) => {
-  await assertOrder(context, input.orderId)
+  await assertOrderAccess(context, input.orderId)
   const { ctx } = await adminCtx(context)
   const result = await requestReturn(ctx, {
     orderPublicId: input.orderId,

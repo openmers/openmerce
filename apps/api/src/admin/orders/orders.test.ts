@@ -167,6 +167,40 @@ describe("admin order access policies", () => {
     expect((await owner.call("admin/orders/list", { limit: 100 })).json.items).toHaveLength(4)
   })
 
+  it("a restricted admin cannot change an out-of-scope order, its payment or fulfillment", async () => {
+    const h = await commerceHarness(closers)
+    const owner = await admin(h)
+    const { order } = await guestPurchase(h, 1, "hidden@example.com")
+    const detail = await owner.call("admin/orders/get", { id: order.id })
+    const line = detail.json.order.lines[0].id
+    h.run("UPDATE order_lines SET fulfillment_type = 'physical'")
+    const made = await owner.call("admin/fulfillments/create", {
+      orderId: order.id,
+      lines: [{ orderLineId: line, quantity: 1 }],
+    })
+    expect([made.status, made.json]).toEqual([200, { id: expect.any(String) }])
+    const restricted = await addAdmin(h, ["orders:read", "orders:write"])
+    insertPolicy(h, { adminId: restricted.id }, "orders", { assigned_to: restricted.id })
+    const rc = await login(h, restricted.email, restricted.password)
+
+    const calls: [string, Record<string, unknown>][] = [
+      ["admin/orders/transition", { id: order.id, to: "completed" }],
+      ["admin/orders/cancel", { id: order.id, reason: "x" }],
+      ["admin/fulfillments/markShipped", { id: made.json.id }],
+      ["admin/fulfillments/markDelivered", { id: made.json.id }],
+      ["admin/fulfillments/cancel", { id: made.json.id }],
+      ["admin/payments/capture", { id: detail.json.order.payments[0].id }],
+      [
+        "admin/payments/refund",
+        { id: detail.json.order.payments[0].id, amount: 100, idempotencyKey: "scope-refund-1" },
+      ],
+    ]
+    for (const [path, input] of calls) {
+      expect([path, (await rc.call(path, input)).status]).toEqual([path, 404])
+    }
+    expect(h.one<string>("SELECT state FROM fulfillments")).toBe("pending")
+  })
+
   it("ANDs two policies and fails closed when a stored condition is malformed", async () => {
     const h = await commerceHarness(closers)
     await admin(h)

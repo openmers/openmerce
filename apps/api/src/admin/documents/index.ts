@@ -1,4 +1,4 @@
-import { buildDocument, getOrder } from "@openmers/core"
+import { generateDocument, getOrder } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
 import { adminScope } from "../accessScope"
@@ -12,7 +12,7 @@ const get = base.admin.documents.get.handler(async ({ input, context }) => {
   })
   if (!order) throw new ORPCError("NOT_FOUND")
   const channelName = context.ctx.channel.statementName ?? context.ctx.channel.code
-  return buildDocument({ kind: input.kind, order, channelName })
+  return generateDocument(context.ctx, { kind: input.kind, order, channelName })
 })
 
 export const documentsRouter = { get }

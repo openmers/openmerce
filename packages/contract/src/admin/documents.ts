@@ -14,6 +14,8 @@ export const adminDocumentsGet = adminProcedure("orders:read")
     }),
   )
   .input(z.object({ orderId: z.string().min(1).max(64), kind: documentKindSchema }))
-  .output(z.object({ html: z.string(), filename: z.string() }))
+  .output(
+    z.object({ html: z.string(), filename: z.string(), version: z.number().int().positive() }),
+  )
 
 export const adminDocuments = { get: adminDocumentsGet }

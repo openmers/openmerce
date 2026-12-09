@@ -32,6 +32,14 @@ async function restrictedAdmin(h: Harness, permissions: string[]) {
   return c
 }
 
+type DocRow = { version: number; content_hash: string; r2_key: string }
+
+function docRows(h: Harness): DocRow[] {
+  return h.sqlite.read
+    .prepare("SELECT version, content_hash, r2_key FROM documents ORDER BY version")
+    .all() as DocRow[]
+}
+
 describe("admin documents", () => {
   it("returns standalone HTML for the order", async () => {
     const h = await commerceHarness(closers)
@@ -42,9 +50,62 @@ describe("admin documents", () => {
     expect(r.json.html).toMatch(/^<!doctype html>/)
     expect(r.json.html).toContain("Packing slip")
     expect(r.json.filename).toBe(`packing-slip-${order.number}.html`)
+    expect(r.json.version).toBe(1)
+    expect(docRows(h)).toHaveLength(1)
   })
 
-  it("another channel's order is 404", async () => {
+  it("stores one row and one object when the content is unchanged", async () => {
+    const h = await commerceHarness(closers)
+    const { order } = await guestPurchase(h)
+    const a = await admin(h)
+    const call = () => a.call("admin/documents/get", { orderId: order.id, kind: "order_summary" })
+    const first = await call()
+    const second = await call()
+    expect(first.json.version).toBe(1)
+    expect(second.json.version).toBe(1)
+    const rows = docRows(h)
+    expect(rows).toHaveLength(1)
+    expect(h.storage.keys()).toEqual([rows[0]?.r2_key])
+    expect(rows[0]?.r2_key).toMatch(new RegExp(`^private/documents/${order.id}/order_summary-`))
+  })
+
+  it("adds version 2 when the order changes and keeps version 1", async () => {
+    const h = await commerceHarness(closers)
+    const { order } = await guestPurchase(h)
+    const a = await admin(h)
+    const call = () => a.call("admin/documents/get", { orderId: order.id, kind: "order_summary" })
+    expect((await call()).json.version).toBe(1)
+    h.run("UPDATE orders SET number = ? WHERE public_id = ?", "2025-000999", order.id)
+    expect((await call()).json.version).toBe(2)
+    const rows = docRows(h)
+    expect(rows.map((row) => row.version)).toEqual([1, 2])
+    expect(rows[0]?.content_hash).not.toBe(rows[1]?.content_hash)
+    expect(h.storage.keys()).toEqual(rows.map((row) => row.r2_key))
+  })
+
+  it("two concurrent calls for the same content keep one row", async () => {
+    const h = await commerceHarness(closers)
+    const { order } = await guestPurchase(h)
+    const a = await admin(h)
+    const call = () => a.call("admin/documents/get", { orderId: order.id, kind: "delivery_note" })
+    const [first, second] = await Promise.all([call(), call()])
+    expect([first.status, second.status]).toEqual([200, 200])
+    expect([first.json.version, second.json.version]).toEqual([1, 1])
+    expect(docRows(h)).toHaveLength(1)
+  })
+
+  it("an unknown order writes no row", async () => {
+    const h = await commerceHarness(closers)
+    const a = await admin(h)
+    const r = await a.call("admin/documents/get", {
+      orderId: "ord_does_not_exist",
+      kind: "order_summary",
+    })
+    expect(r.status).toBe(404)
+    expect(docRows(h)).toHaveLength(0)
+  })
+
+  it("another channel's order is 404 and writes no row", async () => {
     const h = await commerceHarness(closers)
     const { order } = await guestPurchase(h)
     const a = await admin(h)
@@ -57,6 +118,7 @@ describe("admin documents", () => {
     h.run("UPDATE orders SET channel_id = 2 WHERE public_id = ?", order.id)
     const r = await a.call("admin/documents/get", { orderId: order.id, kind: "order_summary" })
     expect(r.status).toBe(404)
+    expect(docRows(h)).toHaveLength(0)
   })
 
   it("an admin without orders:read is refused", async () => {
@@ -66,5 +128,6 @@ describe("admin documents", () => {
     const c = await restrictedAdmin(h, ["products:read"])
     const r = await c.call("admin/documents/get", { orderId: order.id, kind: "delivery_note" })
     expect(r.status).toBe(403)
+    expect(docRows(h)).toHaveLength(0)
   })
 })

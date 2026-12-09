@@ -1,4 +1,5 @@
-import { priceLists } from "@openmers/db"
+import { channels, priceLists } from "@openmers/db"
+import { and, eq, isNull, sql } from "drizzle-orm"
 import { auditStatement } from "../../audit"
 import { auditActorOf } from "../../catalog/products/types"
 import { insertWithPublicId, PUBLIC_ID_PREFIXES } from "../../ids"
@@ -75,6 +76,19 @@ export async function createPriceList(
           },
           ctx.now,
         ),
+        // The first `base` list becomes the channel's default: the catalog index prices products
+        // from it, so a channel without one shows "Price on request" while the cart still prices.
+        ...(input.type === "base"
+          ? [
+              p.db
+                .update(channels)
+                .set({
+                  defaultPriceListId: sql`(SELECT id FROM price_lists WHERE public_id = ${publicId})`,
+                })
+                .where(and(eq(channels.id, ctx.channel.id), isNull(channels.defaultPriceListId)))
+                .toSQL(),
+            ]
+          : []),
       ],
       { prefix: PUBLIC_ID_PREFIXES.price_lists },
     )

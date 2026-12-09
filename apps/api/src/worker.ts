@@ -10,6 +10,7 @@ import {
   getSettingsVersion,
   type JobHandlers,
   loadChannels,
+  logError,
   runMaintenanceOnce,
   runOutboxOnce,
 } from "@openmers/core"
@@ -178,7 +179,7 @@ async function handleRequest(
     return withBookmark(response, platform.collectBookmark(), request)
   } catch (error) {
     if (isConfigError(error)) return configErrorResponse(error)
-    console.error("worker fetch failed", error)
+    logError("worker fetch failed", error)
     return Response.json({ error: "INTERNAL" }, { status: 500 })
   }
 }
@@ -194,7 +195,7 @@ async function tick(kind: "scheduled" | "queue", env: WorkerEnv, now: number): P
     console.log("scheduled tick", counters)
   } catch (error) {
     // The outbox row stays pending and the cron sweep retries; a poison message must not loop.
-    console.error(`${kind} tick failed`, error)
+    logError(`${kind} tick failed`, error)
   }
 }
 

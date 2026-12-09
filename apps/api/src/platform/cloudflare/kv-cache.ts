@@ -1,4 +1,4 @@
-import type { Cache } from "@openmers/core"
+import { type Cache, logError } from "@openmers/core"
 import type { KvBinding } from "./bindings"
 
 export type KvCacheOptions = {
@@ -24,7 +24,7 @@ const DEFAULT_TTL_SECONDS = 60
  */
 export function createKvCache(kv: KvBinding | undefined, opts: KvCacheOptions = {}): Cache {
   const memory = new Map<string, unknown>()
-  const log = opts.log ?? ((m, e) => console.error(m, e))
+  const log = opts.log ?? logError
   const defaultTtl = Math.max(MIN_TTL_SECONDS, opts.ttlSeconds ?? DEFAULT_TTL_SECONDS)
 
   return {

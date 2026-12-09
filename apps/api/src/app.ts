@@ -4,6 +4,7 @@ import {
   type ChannelSnapshot,
   type EmailProvider,
   LANG_HEADER,
+  logError,
   type PaymentHandler,
   type Platform,
   resolveRequestChannel,
@@ -91,6 +92,7 @@ function resolveOrNull(input: {
  */
 export function createApp(opts: AppOptions): Hono<AppEnv> {
   const app = new Hono<AppEnv>()
+  const log: (message: string, error: unknown) => void = opts.log ?? logError
   const secure = (c: Context<AppEnv>, res: Response) => secureResponse(c, res, opts)
   const adminAuth = createAdminAuth({
     db: opts.platform.db,
@@ -193,11 +195,11 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
   app.use("*", cacheHeaders())
 
   // 6) Rate limit: bucket = channel + route group + client; passes if the limiter crashes.
-  app.use("*", rateLimit({ platform: opts.platform, log: opts.log }))
+  app.use("*", rateLimit({ platform: opts.platform, log }))
 
   app.post(
     "/hooks/payments/:method",
-    paymentWebhook({ platform: opts.platform, commerce, now: opts.now, log: opts.log }),
+    paymentWebhook({ platform: opts.platform, commerce, now: opts.now, log }),
   )
 
   app.all("/api/openapi.json", async (c) => c.json(await openApiDocument()))

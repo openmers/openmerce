@@ -3,6 +3,7 @@ import {
   CheckoutError,
   getReservation,
   handleWebhook,
+  logError,
   PaymentError,
   type PaymentMethod,
   type Platform,
@@ -98,7 +99,7 @@ async function browserReturn(
  * webhook flow, so the two never mix.
  */
 export function paymentWebhook(opts: WebhookRouteOptions) {
-  const log = opts.log ?? ((m, e) => console.error(m, e))
+  const log = opts.log ?? logError
   return async (c: Context<AppEnv>): Promise<Response> => {
     const now = opts.now?.() ?? Date.now()
     const config = await opts.commerce.get(now)

@@ -12,6 +12,7 @@ import {
   defineHandlers,
   getSettingsVersion,
   loadChannels,
+  logError,
 } from "@openmers/core"
 import { createApp } from "./app"
 import { createCommerceConfig } from "./commerce/config"
@@ -67,7 +68,7 @@ const poller = createPoller({
       }),
     }),
   ),
-  onError: (error) => console.error("iş turu hatası:", error),
+  onError: (error) => logError("iş turu hatası", error),
 })
 poller.start()
 
@@ -102,7 +103,7 @@ const server = workerOnly
   : createServer((incoming, outgoing) => {
       if (sites?.handles(incoming.url ?? "/")) {
         void sites.handle(incoming, outgoing).catch((error) => {
-          console.error("statik site hatası:", error)
+          logError("statik site hatası", error)
           if (!outgoing.headersSent) outgoing.writeHead(500)
           outgoing.end()
         })

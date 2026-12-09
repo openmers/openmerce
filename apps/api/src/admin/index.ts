@@ -6,6 +6,7 @@ import { login } from "./auth/login"
 import { logout } from "./auth/logout"
 import { channelsRouter } from "./channels"
 import { collectionsRouter } from "./collections"
+import { documentsRouter } from "./documents"
 import { facetsRouter } from "./facets"
 import { fulfillmentsRouter } from "./fulfillments"
 import { invitesRouter } from "./invites"
@@ -40,6 +41,7 @@ export const adminRouter = {
   auth: { login, logout, acceptInvite },
   me: getMe,
   channels: channelsRouter,
+  documents: documentsRouter,
   invites: invitesRouter,
   roles: rolesRouter,
   admins: adminsRouter,

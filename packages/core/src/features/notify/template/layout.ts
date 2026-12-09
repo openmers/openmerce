@@ -3,6 +3,7 @@
 import { channels } from "@openmers/db"
 import { tokens } from "@openmers/tokens"
 import { eq } from "drizzle-orm"
+import { escapeHtml } from "../../../lib/html"
 import type { Db } from "../../../platform"
 
 /** `rgba(r, g, b, 1)` → `#rrggbb`; several mail clients do not read `rgba()`. */
@@ -12,10 +13,6 @@ function hex(color: string): string {
 }
 
 const light = tokens.colors.light
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`)
-}
 
 /** Wraps a rendered body. A template that is already a full document is left as written. */
 export function wrapEmail(body: string, shopName: string): string {

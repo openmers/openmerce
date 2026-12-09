@@ -44,6 +44,10 @@ export type OrderView = {
   stockException: boolean
   hasPersonalization: boolean
   placedAt: number
+  /** Order language; documents fall back to `en`. */
+  lang: string
+  /** Address snapshot copied at checkout; `null` when the order has no shipping address. */
+  shippingAddress: Record<string, unknown> | null
   lines: OrderLineView[]
   payments: OrderPaymentView[]
   fulfillments: OrderFulfillmentView[]
@@ -108,6 +112,8 @@ export async function getOrder(
     stockException: Number(o.stock_exception) === 1,
     hasPersonalization: Number(o.has_personalization) === 1,
     placedAt: Number(o.placed_at),
+    lang: String(o.lang),
+    shippingAddress: json(o.shipping_address),
     lines: lines.map((l) => ({
       publicId: String(l.public_id),
       name: String(l.name),

@@ -4,6 +4,8 @@
 // syntax. Paths only read own properties, so prototype keys never resolve.
 // 15-bildirimler §3 (limited template language, no arbitrary code).
 
+import { escapeHtml } from "../../../lib/html"
+
 export type TemplateMode = "html" | "text"
 
 export type TemplateErrorCode =
@@ -172,18 +174,6 @@ function stringify(value: unknown): string {
     return String(value)
   }
   return ""
-}
-
-const HTML_ESCAPES: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character] ?? character)
 }
 
 function renderNodes(

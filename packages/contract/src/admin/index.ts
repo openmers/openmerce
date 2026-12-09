@@ -11,6 +11,7 @@ import {
 } from "./auth"
 import { adminChannels } from "./channels"
 import { adminCollections } from "./collections"
+import { adminDocuments } from "./documents"
 import { adminFacets } from "./facets"
 import { adminFulfillments } from "./fulfillments"
 import { adminInvites } from "./invites"
@@ -57,6 +58,7 @@ export const admin = {
   stock: adminStock,
   tax: adminTax,
   themes: adminThemes,
+  documents: adminDocuments,
   orders: adminOrders,
   payments: adminPayments,
   paymentMethods: adminPaymentMethods,
@@ -120,6 +122,7 @@ export {
   collectionSetProductsInputSchema,
   collectionUpdateInputSchema,
 } from "./collections"
+export * from "./documents"
 export {
   adminFacets,
   adminFacetsCreate,
@@ -149,17 +152,7 @@ export {
   adminMediaList,
 } from "./media"
 export * from "./notifications"
-export {
-  adminOrders,
-  adminOrdersCancel,
-  adminOrdersGet,
-  adminOrdersList,
-  adminOrdersTransition,
-  adminPayments,
-  adminPaymentsCapture,
-  adminPaymentsConfirmTransfer,
-  adminPaymentsRefund,
-} from "./orders"
+export * from "./orders"
 export {
   adminOutbox,
   adminOutboxListDead,

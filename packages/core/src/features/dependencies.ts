@@ -15,6 +15,7 @@ export const featureDependencies: Record<string, readonly string[]> = {
   checkout: ["apps", "audit", "cart", "ids", "orders", "outbox", "payments", "promotions", "stock"],
   companies: [],
   customers: ["audit", "ids"],
+  documents: ["orders"],
   entitlements: [],
   facets: ["audit", "cache", "catalog", "outbox"],
   fulfillment: ["audit", "auth", "customers", "ids", "orders", "outbox", "settings", "stock"],

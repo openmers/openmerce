@@ -1,5 +1,5 @@
 import { priceLists, prices } from "@openmers/db"
-import { and, type SQL, sql } from "drizzle-orm"
+import { and, eq, type SQL, sql } from "drizzle-orm"
 import { type AtomicStatement, affected, guardedInsertStatement } from "../../../platform"
 import { auditStatement } from "../../audit"
 import { reindexForVariantStatement } from "../../catalog/products/reindexForVariant"
@@ -7,6 +7,13 @@ import { variantExistsGuard, variantIdByPublicId } from "../../catalog/products/
 import { auditActorOf } from "../../catalog/products/types"
 import { findPriceList, priceListGuard, priceListIdByPublicId } from "../priceLists/statements"
 import { isMoney, type PricingCtx, PricingError } from "../types"
+import {
+  buildSyncStatements,
+  loadAssignments,
+  loadSyncCandidates,
+  type SyncPriceItem,
+  syncApplies,
+} from "./syncPrices"
 
 /** Maximum entries per request (same as `BULK_MAX_RECORDS` in the contract). */
 export const SET_PRICES_MAX = 500
@@ -39,6 +46,8 @@ function invalidReason(item: SetPriceItem, minQty: number): string | undefined {
  * (`INVALID_INPUT`), a missing variant returns 0 rows (`NOT_FOUND`), the rest are written.
  * If the list is the channel's default list, a `reindex` job for each variant's product is in the same batch;
  * after the write the `pl:<public_id>` tag is purged (03-fiyat §5).
+ * When the channel has opted in with `sync_prices` and the written list is its default, each item is also
+ * copied to the default list of every other channel with the same currency where the variant is assigned.
  */
 export async function setPrices(
   ctx: PricingCtx,
@@ -97,6 +106,7 @@ export async function setPrices(
   })
   if (written.length === 0) return results
 
+  const auditIndex = stmts.length
   stmts.push(
     auditStatement(
       p.db,
@@ -113,10 +123,62 @@ export async function setPrices(
       listGuard,
     ),
   )
+
+  const purgeTags = [`pl:${input.priceListPublicId}`]
+  const sourceRow = (
+    await p.db
+      .select({ id: priceLists.id, publicId: priceLists.publicId, currency: priceLists.currency })
+      .from(priceLists)
+      .where(
+        and(eq(priceLists.publicId, input.priceListPublicId), eq(priceLists.channelId, channelId)),
+      )
+      .limit(1)
+  )[0]
+  if (
+    sourceRow &&
+    syncApplies({
+      syncEnabled: ctx.channel.syncPrices,
+      actingDefaultListId: ctx.channel.defaultPriceListId,
+      sourceListId: sourceRow.id,
+    })
+  ) {
+    const candidates = await loadSyncCandidates(p.db, {
+      actingChannelId: channelId,
+      currency: sourceRow.currency,
+    })
+    if (candidates.length > 0) {
+      const syncItems: SyncPriceItem[] = written.map(({ index }) => {
+        const item = items[index] as SetPriceItem
+        return {
+          variantPublicId: item.variantPublicId,
+          minQty: item.minQty ?? 1,
+          amount: item.amount,
+          compareAtAmount: item.compareAtAmount ?? null,
+        }
+      })
+      const assignments = await loadAssignments(
+        p.db,
+        syncItems.map((item) => item.variantPublicId),
+        candidates.map((candidate) => candidate.channelId),
+      )
+      const sync = buildSyncStatements({
+        db: p.db,
+        source: sourceRow,
+        candidates,
+        items: syncItems,
+        assignments,
+        actor: auditActorOf(ctx),
+        now: ctx.now,
+        requestId: ctx.requestId,
+      })
+      stmts.push(...sync.statements)
+      purgeTags.push(...sync.purgeTags)
+    }
+  }
+
   const result = await p.atomic(stmts)
   // The audit row is only written if the list exists: otherwise every entry is 0 rows and the list is `NOT_FOUND`.
-  if (!affected(result, stmts.length - 1))
-    await findPriceList(p.db, input.priceListPublicId, channelId)
+  if (!affected(result, auditIndex)) await findPriceList(p.db, input.priceListPublicId, channelId)
 
   for (const { index, stmt } of written) {
     const item = items[index] as SetPriceItem
@@ -125,6 +187,6 @@ export async function setPrices(
       ? { ok: true, index, value: { variantPublicId: item.variantPublicId, minQty } }
       : { ok: false, index, code: "NOT_FOUND", message: "varyant bulunamadı" }
   }
-  await p.purge([`pl:${input.priceListPublicId}`])
+  await p.purge(purgeTags)
   return results
 }

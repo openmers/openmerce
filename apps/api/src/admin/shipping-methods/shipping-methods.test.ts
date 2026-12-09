@@ -1,6 +1,15 @@
 import { createAdminUser } from "@openmers/test-utils"
 import { describe, expect, it } from "vitest"
-import { cookieOf, harness, NOW, OWNER, pair, setupAndLogin } from "../products/__testing__/harness"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
+import {
+  cookieOf,
+  HOST,
+  harness,
+  NOW,
+  OWNER,
+  pair,
+  setupAndLogin,
+} from "../products/__testing__/harness"
 
 const METHOD = {
   name: "Flat",
@@ -13,7 +22,8 @@ describe("admin shipping method endpoints", () => {
   it("no session 401, and settings:write is required for writes", async () => {
     const h = await harness()
     expect((await h.call("setup/create", OWNER)).status).toBe(200)
-    expect((await h.call("shippingMethods/list", {})).status).toBe(401)
+    const anonymous = rpcTestClient(h.app, HOST).admin.shippingMethods
+    expect((await anonymous.list.$post({ json: {} })).status).toBe(401)
 
     await createAdminUser(h.sqlite.write, {
       publicId: "adm_ship_reader",
@@ -27,28 +37,27 @@ describe("admin shipping method endpoints", () => {
       email: "ship-reader@example.com",
       password: "ship-reader-123",
     })
-    const cookie = pair(cookieOf(login))
-    expect((await h.call("shippingMethods/list", {}, cookie)).status).toBe(200)
-    expect((await h.call("shippingMethods/create", METHOD, cookie)).status).toBe(403)
+    const methods = rpcTestClient(h.app, HOST, pair(cookieOf(login))).admin.shippingMethods
+    expect((await methods.list.$post({ json: {} })).status).toBe(200)
+    expect((await methods.create.$post({ json: METHOD })).status).toBe(403)
     expect(
-      (await h.call("shippingMethods/setChannels", { publicId: "shm_x", channelIds: [] }, cookie))
-        .status,
+      (await methods.setChannels.$post({ json: { publicId: "shm_x", channelIds: [] } })).status,
     ).toBe(403)
-    expect((await h.call("shippingMethods/delete", { publicId: "shm_x" }, cookie)).status).toBe(403)
+    expect((await methods.delete.$post({ json: { publicId: "shm_x" } })).status).toBe(403)
   })
 
   it("create → get → list → update → setChannels → delete", async () => {
     const h = await harness()
-    const cookie = await setupAndLogin(h)
+    const methods = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.shippingMethods
 
-    const created = await h.call("shippingMethods/create", METHOD, cookie)
+    const created = await methods.create.$post({ json: METHOD })
     expect(created.status).toBe(200)
-    const { publicId } = (await created.json()).json as { publicId: string }
+    const { publicId } = (await created.json()) as { publicId: string }
     expect(publicId).toMatch(/^shm_/)
 
-    const got = await h.call("shippingMethods/get", { publicId }, cookie)
+    const got = await methods.get.$post({ json: { publicId } })
     expect(got.status).toBe(200)
-    expect((await got.json()).json).toMatchObject({
+    expect(await got.json()).toMatchObject({
       name: "Flat",
       calculatorCode: "flat",
       calculatorArgs: { amount: 500 },
@@ -56,56 +65,43 @@ describe("admin shipping method endpoints", () => {
       channelIds: ["chn_main"],
     })
 
-    const listed = await h.call("shippingMethods/list", { limit: 10 }, cookie)
+    const listed = await methods.list.$post({ json: { limit: 10 } })
     expect(listed.status).toBe(200)
     expect(
-      (await listed.json()).json.items.map((item: { publicId: string }) => item.publicId),
+      ((await listed.json()) as { items: { publicId: string }[] }).items.map(
+        (item) => item.publicId,
+      ),
     ).toEqual([publicId])
 
-    const updated = await h.call(
-      "shippingMethods/update",
-      { publicId, patch: { name: "Express", calculatorArgs: { amount: 900 } } },
-      cookie,
-    )
+    const updated = await methods.update.$post({
+      json: { publicId, patch: { name: "Express", calculatorArgs: { amount: 900 } } },
+    })
     expect(updated.status).toBe(200)
-    expect(
-      (await (await h.call("shippingMethods/get", { publicId }, cookie)).json()).json,
-    ).toMatchObject({ name: "Express", calculatorArgs: { amount: 900 } })
+    expect(await (await methods.get.$post({ json: { publicId } })).json()).toMatchObject({
+      name: "Express",
+      calculatorArgs: { amount: 900 },
+    })
 
-    const replaced = await h.call(
-      "shippingMethods/setChannels",
-      { publicId, channelIds: [] },
-      cookie,
-    )
+    const replaced = await methods.setChannels.$post({ json: { publicId, channelIds: [] } })
     expect(replaced.status).toBe(200)
+    expect(await (await methods.get.$post({ json: { publicId } })).json()).toMatchObject({
+      channelIds: [],
+    })
     expect(
-      (await (await h.call("shippingMethods/get", { publicId }, cookie)).json()).json.channelIds,
-    ).toEqual([])
-    expect(
-      (
-        await h.call(
-          "shippingMethods/setChannels",
-          { publicId, channelIds: ["chn_missing"] },
-          cookie,
-        )
-      ).status,
+      (await methods.setChannels.$post({ json: { publicId, channelIds: ["chn_missing"] } })).status,
     ).toBe(400)
 
-    const removed = await h.call("shippingMethods/delete", { publicId }, cookie)
+    const removed = await methods.delete.$post({ json: { publicId } })
     expect(removed.status).toBe(200)
-    expect((await h.call("shippingMethods/get", { publicId }, cookie)).status).toBe(404)
+    expect((await methods.get.$post({ json: { publicId } })).status).toBe(404)
   })
 
   it("an unknown calculator or invalid arguments is 400 INVALID_INPUT", async () => {
     const h = await harness()
-    const cookie = await setupAndLogin(h)
-    const bad = await h.call(
-      "shippingMethods/create",
-      { ...METHOD, calculatorCode: "nope" },
-      cookie,
-    )
+    const methods = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.shippingMethods
+    const bad = await methods.create.$post({ json: { ...METHOD, calculatorCode: "nope" } })
     expect(bad.status).toBe(400)
-    expect((await bad.json()).json.code).toBe("INVALID_INPUT")
-    expect((await h.call("shippingMethods/list", { cursor: "bad" }, cookie)).status).toBe(400)
+    expect(await bad.json()).toMatchObject({ code: "INVALID_INPUT" })
+    expect((await methods.list.$post({ json: { cursor: "bad" } })).status).toBe(400)
   })
 })

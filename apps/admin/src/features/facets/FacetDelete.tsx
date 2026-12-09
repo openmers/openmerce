@@ -14,7 +14,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { apiErrorCode, toApiError } from "../../lib/apiError"
 
 /** Confirms and deletes an unused facet; the API's 409 means products or variants still use it. */
@@ -24,10 +24,10 @@ export function FacetDelete({ code }: { code: string }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const remove = useMutation({
-    mutationFn: () => api.admin.facets.delete({ code }),
+    mutationFn: () => rpc.admin.facets.delete({ code }),
     onSuccess: () => {
       toast.success("Facet deleted")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.facets.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.facets.key() })
       void navigate({ to: "/settings/facets" })
     },
     onError: (failure) => {

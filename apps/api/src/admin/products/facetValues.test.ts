@@ -1,25 +1,25 @@
 import { reindexProduct } from "@openmers/core"
 import { describe, expect, it } from "vitest"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
 import { HOST, harness, setupAndLogin } from "./__testing__/harness"
 
 const EN = [{ lang: "en", name: "Color" }]
 
-async function addFacet(h: Awaited<ReturnType<typeof harness>>, cookie: string, code: string) {
-  const created = await h.call("facets/create", { code, translations: EN }, cookie)
+type Facets = ReturnType<typeof facetsClient>
+
+function facetsClient(h: Awaited<ReturnType<typeof harness>>, cookie: string) {
+  return rpcTestClient(h.app, HOST, cookie).admin.facets
+}
+
+async function addFacet(facets: Facets, code: string) {
+  const created = await facets.create.$post({ json: { code, translations: EN } })
   expect(created.status).toBe(200)
 }
 
-async function addValue(
-  h: Awaited<ReturnType<typeof harness>>,
-  cookie: string,
-  facetCode: string,
-  code: string,
-) {
-  const created = await h.call(
-    "facets/values/create",
-    { facetCode, code, translations: EN },
-    cookie,
-  )
+async function addValue(facets: Facets, facetCode: string, code: string) {
+  const created = await facets.values.create.$post({
+    json: { facetCode, code, translations: EN },
+  })
   expect(created.status).toBe(200)
 }
 
@@ -40,10 +40,11 @@ describe("admin product facet values", () => {
   it("create, replace, clear and omitted keep the product set", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
+    const facetClient = facetsClient(h, cookie)
     h.setup()
-    await addFacet(h, cookie, "color")
-    await addValue(h, cookie, "color", "red")
-    await addValue(h, cookie, "color", "green")
+    await addFacet(facetClient, "color")
+    await addValue(facetClient, "color", "red")
+    await addValue(facetClient, "color", "green")
 
     const created = await h.call(
       "products/create",
@@ -93,9 +94,10 @@ describe("admin product facet values", () => {
   it("unknown facet values are rejected, and an assigned value cannot be deleted", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
+    const facetClient = facetsClient(h, cookie)
     h.setup()
-    await addFacet(h, cookie, "color")
-    await addValue(h, cookie, "color", "red")
+    await addFacet(facetClient, "color")
+    await addValue(facetClient, "color", "red")
 
     const unknown = await h.call(
       "products/create",
@@ -110,21 +112,20 @@ describe("admin product facet values", () => {
       cookie,
     )
     expect(created.status).toBe(200)
-    const deleted = await h.call(
-      "facets/values/delete",
-      { facetCode: "color", code: "red" },
-      cookie,
-    )
+    const deleted = await facetClient.values.delete.$post({
+      json: { facetCode: "color", code: "red" },
+    })
     expect(deleted.status).toBe(409)
   })
 
   it("writes variant facet values on variant create and update", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
+    const facetClient = facetsClient(h, cookie)
     h.setup()
-    await addFacet(h, cookie, "size")
-    await addValue(h, cookie, "size", "s")
-    await addValue(h, cookie, "size", "m")
+    await addFacet(facetClient, "size")
+    await addValue(facetClient, "size", "s")
+    await addValue(facetClient, "size", "m")
     const created = (
       (await (await h.call("products/create", product("tee", "T-1"), cookie)).json()) as {
         json: { publicId: string }
@@ -184,10 +185,11 @@ describe("admin product facet values", () => {
   it("upsertMany applies facet values through the same schema and core path", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
+    const facetClient = facetsClient(h, cookie)
     h.setup()
-    await addFacet(h, cookie, "color")
-    await addValue(h, cookie, "color", "red")
-    await addValue(h, cookie, "color", "green")
+    await addFacet(facetClient, "color")
+    await addValue(facetClient, "color", "red")
+    await addValue(facetClient, "color", "green")
     const call = async (facetValues: unknown) => {
       const res = await h.call(
         "products/upsertMany",
@@ -210,9 +212,10 @@ describe("admin product facet values", () => {
   it("shop facet counts and filtering see the value after the reindex job", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
+    const facetClient = facetsClient(h, cookie)
     h.setup()
-    await addFacet(h, cookie, "color")
-    await addValue(h, cookie, "color", "red")
+    await addFacet(facetClient, "color")
+    await addValue(facetClient, "color", "red")
     const created = await h.call(
       "products/create",
       { ...product("tee", "S-1", [{ facetCode: "color", code: "red" }]), status: "active" },

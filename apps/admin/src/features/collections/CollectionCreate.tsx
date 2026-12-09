@@ -2,7 +2,7 @@ import { Container, Heading, toast } from "@openmers/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { orpc, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { CollectionForm, type ParentOption } from "./CollectionForm"
@@ -25,7 +25,7 @@ export function CollectionCreate() {
     enabled: canReadChannels,
   })
   const list = useQuery({
-    ...orpc.admin.collections.list.queryOptions({ input: { limit: 100 } }),
+    ...rpc.admin.collections.list.queryOptions({ input: { limit: 100 } }),
     enabled: can("products:read"),
   })
   const parents: ParentOption[] = (list.data?.items ?? []).map((item) => ({
@@ -59,8 +59,8 @@ export function CollectionCreate() {
   }, [channels.data])
 
   const create = useMutation({
-    mutationFn: (input: Parameters<typeof api.admin.collections.create>[0]) =>
-      api.admin.collections.create(input),
+    mutationFn: (input: Parameters<typeof rpc.admin.collections.create>[0]) =>
+      rpc.admin.collections.create(input),
     onSuccess: (result) => {
       toast.success("Collection created")
       void navigate({ to: "/collections/$collectionId", params: { collectionId: result.publicId } })

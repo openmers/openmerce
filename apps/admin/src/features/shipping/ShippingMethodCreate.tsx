@@ -2,7 +2,7 @@ import { Container, Heading, toast } from "@openmers/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { orpc, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { useDefaultChannel } from "../channels/useDefaultChannel"
@@ -39,9 +39,9 @@ export function ShippingMethodCreate() {
 
   const create = useMutation({
     mutationFn: async ({ input, channelIds }: Submit) => {
-      const result = await api.admin.shippingMethods.create(input)
+      const result = await rpc.admin.shippingMethods.create(input)
       if (channelIds) {
-        await api.admin.shippingMethods.setChannels({ publicId: result.publicId, channelIds })
+        await rpc.admin.shippingMethods.setChannels({ publicId: result.publicId, channelIds })
       }
       return result
     },

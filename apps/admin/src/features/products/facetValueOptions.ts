@@ -1,6 +1,6 @@
 import { useStore } from "@nanostores/react"
 import { useQueries, useQuery } from "@tanstack/react-query"
-import { orpc } from "../../lib/api"
+import { orpc, rpc } from "../../lib/api"
 import { $channel } from "../../lib/channel"
 import { usePermissions } from "../../lib/permissions"
 
@@ -24,13 +24,13 @@ export function useFacetValueOptions() {
   const { can } = usePermissions()
   const enabled = can("products:read")
   const list = useQuery({
-    ...orpc.admin.facets.list.queryOptions({ input: { limit: FACET_LIMIT } }),
+    ...rpc.admin.facets.list.queryOptions({ input: { limit: FACET_LIMIT } }),
     enabled,
   })
   const codes = list.data?.items.map((item) => item.code) ?? []
   const details = useQueries({
     queries: codes.map((code) => ({
-      ...orpc.admin.facets.get.queryOptions({ input: { code } }),
+      ...rpc.admin.facets.get.queryOptions({ input: { code } }),
       enabled,
     })),
   })

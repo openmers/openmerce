@@ -14,7 +14,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { apiErrorCode, toApiError } from "../../lib/apiError"
 
 /** Confirms and soft-deletes a collection; a 409 means it still has child collections. */
@@ -24,10 +24,10 @@ export function CollectionDelete({ publicId, version }: { publicId: string; vers
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const remove = useMutation({
-    mutationFn: () => api.admin.collections.delete({ publicId, version }),
+    mutationFn: () => rpc.admin.collections.delete({ publicId, version }),
     onSuccess: () => {
       toast.success("Collection deleted")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.collections.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.collections.key() })
       void navigate({ to: "/collections" })
     },
     onError: (failure) => {

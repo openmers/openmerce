@@ -2,7 +2,7 @@ import { Container, Heading, toast } from "@openmers/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { orpc, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { FacetForm } from "./FacetForm"
@@ -43,8 +43,8 @@ export function FacetCreate() {
   }, [channels.data])
 
   const create = useMutation({
-    mutationFn: (input: Parameters<typeof api.admin.facets.create>[0]) =>
-      api.admin.facets.create(input),
+    mutationFn: (input: Parameters<typeof rpc.admin.facets.create>[0]) =>
+      rpc.admin.facets.create(input),
     onSuccess: (result) => {
       toast.success("Facet created")
       void navigate({

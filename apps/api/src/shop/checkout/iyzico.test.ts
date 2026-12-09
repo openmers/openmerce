@@ -1,7 +1,18 @@
 import { setSecret } from "@openmers/core"
+import { hc } from "hono/client"
 import { afterEach, describe, expect, it } from "vitest"
 import { IYZICO_API_KEY, IYZICO_SECRET_KEY } from "../../commerce/iyzico"
-import { admin, commerceHarness } from "./testHarness"
+import type { RpcApp } from "../../rpc"
+import { admin, commerceHarness, HOST } from "./testHarness"
+
+/** Payment-method admin client carrying the signed-in owner's session cookie. */
+function paymentMethods(h: Awaited<ReturnType<typeof commerceHarness>>, jar: Map<string, string>) {
+  const cookie = [...jar].map(([key, value]) => `${key}=${value}`).join("; ")
+  return hc<RpcApp>(`http://${HOST}/rpc`, {
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => h.app.request(input, init),
+    headers: { cookie },
+  }).admin.paymentMethods
+}
 
 const closers: (() => void)[] = []
 afterEach(() => {
@@ -16,14 +27,16 @@ describe("iyzico payment method", () => {
     }
 
     const owner = await admin(h)
-    const created = await owner.call("admin/paymentMethods/create", {
-      code: "iyzico",
-      name: "iyzico",
-      handlerCode: "iyzico",
-      handlerArgs: { mode: "sandbox" },
+    const created = await paymentMethods(h, owner.jar).create.$post({
+      json: {
+        code: "iyzico",
+        name: "iyzico",
+        handlerCode: "iyzico",
+        handlerArgs: { mode: "sandbox" },
+      },
     })
     expect(created.status).toBe(200)
-    expect(created.json).toMatchObject({ ok: true, code: "iyzico" })
+    expect(await created.json()).toMatchObject({ ok: true, code: "iyzico" })
 
     const shopper = h.client()
     await shopper.call("shop/cart/addLine", { variant: h.variant, quantity: 1 })

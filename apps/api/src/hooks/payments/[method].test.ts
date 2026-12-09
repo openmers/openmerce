@@ -1,6 +1,8 @@
 import { setSecret } from "@openmers/core"
+import { hc } from "hono/client"
 import { afterEach, describe, expect, it } from "vitest"
 import { IYZICO_API_KEY, IYZICO_SECRET_KEY } from "../../commerce/iyzico"
+import type { RpcApp } from "../../rpc"
 import { admin, commerceHarness, type Harness, HOST } from "../../shop/checkout/testHarness"
 
 const closers: (() => void)[] = []
@@ -41,11 +43,18 @@ async function iyzicoMethod(h: Harness): Promise<number> {
     await setSecret(h.platform, ref, "sandbox-value", h.clock.now, { type: "system" })
   }
   const owner = await admin(h)
-  const created = await owner.call("admin/paymentMethods/create", {
-    code: "iyzico",
-    name: "iyzico",
-    handlerCode: "iyzico",
-    handlerArgs: { mode: "sandbox" },
+  const cookie = [...owner.jar].map(([key, value]) => `${key}=${value}`).join("; ")
+  const methods = hc<RpcApp>(`http://${HOST}/rpc`, {
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => h.app.request(input, init),
+    headers: { cookie },
+  }).admin.paymentMethods
+  const created = await methods.create.$post({
+    json: {
+      code: "iyzico",
+      name: "iyzico",
+      handlerCode: "iyzico",
+      handlerArgs: { mode: "sandbox" },
+    },
   })
   expect(created.status).toBe(200)
   return h.one<number>("SELECT id FROM payment_methods WHERE code = 'iyzico'")

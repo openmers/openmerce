@@ -1,7 +1,7 @@
 import { Alert, Badge, Button, Heading, Hint, Input, Label, Text, toast } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { orpc, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import type { CollectionDetail } from "./collectionsForm"
 
@@ -33,8 +33,8 @@ export function CollectionProducts({
       const payload = { publicId: collection.publicId, productPublicIds: [input.productPublicId] }
       const result =
         input.action === "add"
-          ? await api.admin.collections.addProducts(payload)
-          : await api.admin.collections.removeProducts(payload)
+          ? await rpc.admin.collections.addProducts(payload)
+          : await rpc.admin.collections.removeProducts(payload)
       return { result, action: input.action }
     },
     onSuccess: ({ result, action }) => {
@@ -45,7 +45,7 @@ export function CollectionProducts({
       }
       onSaved([...added])
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.collections.get.key({ input: { publicId: collection.publicId } }),
+        queryKey: rpc.admin.collections.get.key({ input: { publicId: collection.publicId } }),
       })
     },
     onError: (error) => toast.error(toApiError(error).message),

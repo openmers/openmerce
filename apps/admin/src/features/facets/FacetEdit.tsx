@@ -2,7 +2,7 @@ import { Alert, Container, Heading, Skeleton, toast } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { orpc, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { sameChannels } from "../channels/channelIds"
@@ -20,7 +20,7 @@ import {
 type Save = { input: FacetUpdateInput; channelIds?: string[] }
 
 export function FacetEdit({ code }: { code: string }) {
-  const query = useQuery(orpc.admin.facets.get.queryOptions({ input: { code } }))
+  const query = useQuery(rpc.admin.facets.get.queryOptions({ input: { code } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
   return <EditForm key={query.data.code} facet={query.data} />
@@ -45,9 +45,9 @@ function EditForm({ facet }: { facet: FacetDetail }) {
 
   const save = useMutation({
     mutationFn: async ({ input, channelIds }: Save) => {
-      const result = await api.admin.facets.update(input)
+      const result = await rpc.admin.facets.update(input)
       if (channelIds) {
-        await api.admin.facets.setChannels({ code: result.code, channelIds })
+        await rpc.admin.facets.setChannels({ code: result.code, channelIds })
       }
       return result
     },
@@ -71,7 +71,7 @@ function EditForm({ facet }: { facet: FacetDetail }) {
         channelIds,
       }))
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.facets.get.key({ input: { code: result.code } }),
+        queryKey: rpc.admin.facets.get.key({ input: { code: result.code } }),
       })
     },
     onError: (error) => setErrors({ form: toApiError(error).message }),

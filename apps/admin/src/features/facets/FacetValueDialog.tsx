@@ -15,7 +15,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { type ChannelOption, ChannelsField } from "../channels/ChannelsField"
 import { sameChannels } from "../channels/channelIds"
@@ -62,14 +62,14 @@ export function FacetValueDialog({
         const built = buildFacetValueCreate(facetCode, values)
         setErrors(built.errors)
         if (Object.keys(built.errors).length > 0) return null
-        return api.admin.facets.values.create(built.input)
+        return rpc.admin.facets.values.create(built.input)
       }
       const built = buildFacetValueUpdate(facetCode, value, values)
       setErrors(built.errors)
       if (Object.keys(built.errors).length > 0) return null
-      const result = await api.admin.facets.values.update(built.input)
+      const result = await rpc.admin.facets.values.update(built.input)
       if (channels && !sameChannels(channelIds, value.channelIds)) {
-        await api.admin.facets.values.setChannels({
+        await rpc.admin.facets.values.setChannels({
           facetCode,
           code: result.code,
           channelIds,
@@ -81,7 +81,7 @@ export function FacetValueDialog({
       if (!result) return
       toast.success(value ? "Facet value saved" : "Facet value created")
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.facets.get.key({ input: { code: facetCode } }),
+        queryKey: rpc.admin.facets.get.key({ input: { code: facetCode } }),
       })
       onSaved()
       onOpenChange(false)

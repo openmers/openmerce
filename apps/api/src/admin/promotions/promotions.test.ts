@@ -1,6 +1,15 @@
 import { createAdminUser } from "@openmers/test-utils"
 import { describe, expect, it } from "vitest"
-import { cookieOf, harness, NOW, OWNER, pair, setupAndLogin } from "../products/__testing__/harness"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
+import {
+  cookieOf,
+  HOST,
+  harness,
+  NOW,
+  OWNER,
+  pair,
+  setupAndLogin,
+} from "../products/__testing__/harness"
 
 const ACTION = { code: "linePercent", args: { bp: 1000 } }
 
@@ -8,7 +17,8 @@ describe("admin promotion endpoints", () => {
   it("no session 401, and promotions:write is required for writes", async () => {
     const h = await harness()
     expect((await h.call("setup/create", OWNER)).status).toBe(200)
-    expect((await h.call("promotions/list", {})).status).toBe(401)
+    const anonymous = rpcTestClient(h.app, HOST).admin.promotions
+    expect((await anonymous.list.$post({ json: {} })).status).toBe(401)
 
     await createAdminUser(h.sqlite.write, {
       publicId: "adm_promo_reader",
@@ -22,77 +32,74 @@ describe("admin promotion endpoints", () => {
       email: "promo-reader@example.com",
       password: "promo-reader-123",
     })
-    const cookie = pair(cookieOf(login))
-    expect((await h.call("promotions/list", {}, cookie)).status).toBe(200)
-    expect((await h.call("promotions/create", { name: "x" }, cookie)).status).toBe(403)
+    const promotions = rpcTestClient(h.app, HOST, pair(cookieOf(login))).admin.promotions
+    expect((await promotions.list.$post({ json: {} })).status).toBe(200)
+    expect((await promotions.create.$post({ json: { name: "x" } })).status).toBe(403)
     expect(
-      (await h.call("promotions/setChannels", { publicId: "prm_x", channelIds: [] }, cookie))
-        .status,
+      (await promotions.setChannels.$post({ json: { publicId: "prm_x", channelIds: [] } })).status,
     ).toBe(403)
-    expect((await h.call("promotions/delete", { publicId: "prm_x" }, cookie)).status).toBe(403)
+    expect((await promotions.delete.$post({ json: { publicId: "prm_x" } })).status).toBe(403)
   })
 
   it("create → get → list → update → setChannels → delete", async () => {
     const h = await harness()
-    const cookie = await setupAndLogin(h)
+    const promotions = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.promotions
 
-    const created = await h.call("promotions/create", { name: "Summer", actions: [ACTION] }, cookie)
+    const created = await promotions.create.$post({ json: { name: "Summer", actions: [ACTION] } })
     expect(created.status).toBe(200)
-    const { publicId } = (await created.json()).json as { publicId: string }
+    const { publicId } = (await created.json()) as { publicId: string }
     expect(publicId).toMatch(/^prm_/)
 
-    const got = await h.call("promotions/get", { publicId }, cookie)
+    const got = await promotions.get.$post({ json: { publicId } })
     expect(got.status).toBe(200)
-    expect((await got.json()).json).toMatchObject({
+    expect(await got.json()).toMatchObject({
       name: "Summer",
       enabled: true,
       channelIds: ["chn_main"],
       actions: [ACTION],
     })
 
-    const listed = await h.call("promotions/list", { limit: 10 }, cookie)
+    const listed = await promotions.list.$post({ json: { limit: 10 } })
     expect(listed.status).toBe(200)
     expect(
-      (await listed.json()).json.items.map((item: { publicId: string }) => item.publicId),
+      ((await listed.json()) as { items: { publicId: string }[] }).items.map(
+        (item) => item.publicId,
+      ),
     ).toEqual([publicId])
 
-    const updated = await h.call(
-      "promotions/update",
-      { publicId, version: 0, patch: { name: "Winter", enabled: false } },
-      cookie,
-    )
+    const updated = await promotions.update.$post({
+      json: { publicId, version: 0, patch: { name: "Winter", enabled: false } },
+    })
     expect(updated.status).toBe(200)
-    expect((await updated.json()).json).toMatchObject({ version: 1 })
+    expect(await updated.json()).toMatchObject({ version: 1 })
     expect(
-      (await h.call("promotions/update", { publicId, version: 0, patch: {} }, cookie)).status,
+      (await promotions.update.$post({ json: { publicId, version: 0, patch: {} } })).status,
     ).toBe(409)
 
-    const replaced = await h.call("promotions/setChannels", { publicId, channelIds: [] }, cookie)
+    const replaced = await promotions.setChannels.$post({ json: { publicId, channelIds: [] } })
     expect(replaced.status).toBe(200)
-    expect((await h.call("promotions/get", { publicId }, cookie)).status).toBe(200)
+    expect((await promotions.get.$post({ json: { publicId } })).status).toBe(200)
+    expect(await (await promotions.get.$post({ json: { publicId } })).json()).toMatchObject({
+      channelIds: [],
+    })
     expect(
-      (await (await h.call("promotions/get", { publicId }, cookie)).json()).json.channelIds,
-    ).toEqual([])
-    expect(
-      (await h.call("promotions/setChannels", { publicId, channelIds: ["chn_missing"] }, cookie))
+      (await promotions.setChannels.$post({ json: { publicId, channelIds: ["chn_missing"] } }))
         .status,
     ).toBe(400)
 
-    const removed = await h.call("promotions/delete", { publicId }, cookie)
+    const removed = await promotions.delete.$post({ json: { publicId } })
     expect(removed.status).toBe(200)
-    expect((await h.call("promotions/get", { publicId }, cookie)).status).toBe(404)
+    expect((await promotions.get.$post({ json: { publicId } })).status).toBe(404)
   })
 
   it("unknown condition/action codes and bad cursors are 400", async () => {
     const h = await harness()
-    const cookie = await setupAndLogin(h)
-    const badRule = await h.call(
-      "promotions/create",
-      { name: "Bad", conditions: [{ code: "nope" }] },
-      cookie,
-    )
+    const promotions = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.promotions
+    const badRule = await promotions.create.$post({
+      json: { name: "Bad", conditions: [{ code: "nope" }] },
+    })
     expect(badRule.status).toBe(400)
-    expect((await badRule.json()).json.code).toBe("INVALID_INPUT")
-    expect((await h.call("promotions/list", { cursor: "bad" }, cookie)).status).toBe(400)
+    expect(await badRule.json()).toMatchObject({ code: "INVALID_INPUT" })
+    expect((await promotions.list.$post({ json: { cursor: "bad" } })).status).toBe(400)
   })
 })

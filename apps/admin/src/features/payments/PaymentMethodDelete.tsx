@@ -14,7 +14,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { apiErrorCode, toApiError } from "../../lib/apiError"
 
 /** Confirms and deletes an unused method; a method referenced by a payment must be disabled. */
@@ -24,10 +24,10 @@ export function PaymentMethodDelete({ code }: { code: string }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const remove = useMutation({
-    mutationFn: () => api.admin.paymentMethods.delete({ code }),
+    mutationFn: () => rpc.admin.paymentMethods.delete({ code }),
     onSuccess: () => {
       toast.success("Payment method deleted")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.paymentMethods.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.paymentMethods.key() })
       void navigate({ to: "/settings/payments" })
     },
     onError: (failure) => {

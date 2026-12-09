@@ -18,7 +18,7 @@ import {
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
@@ -66,7 +66,7 @@ export function PromotionsPage() {
   const { can } = usePermissions()
   const [enabled, setEnabled] = useState<boolean | undefined>()
   const query = useQuery({
-    ...orpc.admin.promotions.list.queryOptions({
+    ...rpc.admin.promotions.list.queryOptions({
       input: { cursor: pages.cursor, limit: PROMOTIONS_PAGE_SIZE, enabled },
     }),
     placeholderData: keepPreviousData,

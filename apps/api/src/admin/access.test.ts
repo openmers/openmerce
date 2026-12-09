@@ -1,5 +1,6 @@
 import { createAdminUser } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
+import { rpcTestClient } from "../rpc/__testing__/hc"
 import { channelId, twoChannels } from "./__testing__/twoChannels"
 import type { Json } from "./agent/__testing__/harness"
 import { closeAll } from "./agent/__testing__/harness"
@@ -44,7 +45,7 @@ async function withManager() {
 
 describe("admin roles and admins for a channel-bound manager", () => {
   it("grants only roles it holds, only in its channel, never to itself", async () => {
-    const { asOwner, asManager, asB } = await withManager()
+    const { h, b, asOwner, asManager } = await withManager()
     const viewer = await asOwner("roles/create", {
       code: "viewer",
       name: "Viewer",
@@ -76,7 +77,9 @@ describe("admin roles and admins for a channel-bound manager", () => {
     expect((await asManager("roles/create", { code: "x", name: "X" })).status).toBe(403)
 
     // The grant bumped the target's session_version: its open session is gone.
-    expect((await asB("promotions/list", {})).status).toBe(401)
+    expect(
+      (await rpcTestClient(h.app, HOST, b).admin.promotions.list.$post({ json: {} })).status,
+    ).toBe(401)
     const target = await asManager("admins/get", { publicId: "adm_wholesale" })
     expect(target.body).toMatchObject({
       assignments: expect.arrayContaining([

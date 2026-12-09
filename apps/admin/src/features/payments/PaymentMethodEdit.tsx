@@ -1,7 +1,7 @@
 import { Alert, Container, Heading, Skeleton, toast } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { orpc, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { sameChannels } from "../channels/channelIds"
@@ -19,7 +19,7 @@ import {
 type Submit = { input: UpdateInput; channelIds?: string[] }
 
 export function PaymentMethodEdit({ code }: { code: string }) {
-  const query = useQuery(orpc.admin.paymentMethods.get.queryOptions({ input: { code } }))
+  const query = useQuery(rpc.admin.paymentMethods.get.queryOptions({ input: { code } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
   return <EditForm key={query.data.code} method={query.data} />
@@ -42,9 +42,9 @@ function EditForm({ method }: { method: PaymentMethodDetail }) {
 
   const save = useMutation({
     mutationFn: async ({ input, channelIds }: Submit) => {
-      const result = await api.admin.paymentMethods.update(input)
+      const result = await rpc.admin.paymentMethods.update(input)
       if (channelIds) {
-        await api.admin.paymentMethods.setChannels({ code: input.code, channelIds })
+        await rpc.admin.paymentMethods.setChannels({ code: input.code, channelIds })
       }
       return result
     },
@@ -52,7 +52,7 @@ function EditForm({ method }: { method: PaymentMethodDetail }) {
       setBase((current) => ({ ...current, channelIds: values.channelIds }))
       toast.success("Payment method saved")
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.paymentMethods.get.key({ input: { code: method.code } }),
+        queryKey: rpc.admin.paymentMethods.get.key({ input: { code: method.code } }),
       })
     },
     onError: (error) => setErrors({ form: toApiError(error).message }),

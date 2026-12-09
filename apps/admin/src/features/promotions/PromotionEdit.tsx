@@ -1,7 +1,7 @@
 import { Alert, Button, Container, Heading, Skeleton, toast } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { orpc, rpc } from "../../lib/api"
 import { apiErrorCode, toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { PromotionDelete } from "./PromotionDelete"
@@ -19,7 +19,7 @@ import {
 type Submit = { input: UpdateInput; channelIds?: string[] }
 
 export function PromotionEdit({ id }: { id: string }) {
-  const query = useQuery(orpc.admin.promotions.get.queryOptions({ input: { publicId: id } }))
+  const query = useQuery(rpc.admin.promotions.get.queryOptions({ input: { publicId: id } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
   return <EditForm key={query.data.publicId} promotion={query.data} />
@@ -42,9 +42,9 @@ function EditForm({ promotion }: { promotion: PromotionDetail }) {
 
   const save = useMutation({
     mutationFn: async ({ input, channelIds }: Submit) => {
-      const result = await api.admin.promotions.update(input)
+      const result = await rpc.admin.promotions.update(input)
       if (channelIds) {
-        await api.admin.promotions.setChannels({ publicId: input.publicId, channelIds })
+        await rpc.admin.promotions.setChannels({ publicId: input.publicId, channelIds })
       }
       return result
     },
@@ -57,7 +57,7 @@ function EditForm({ promotion }: { promotion: PromotionDetail }) {
       setConflict(false)
       toast.success("Promotion saved")
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.promotions.get.key({ input: { publicId: promotion.publicId } }),
+        queryKey: rpc.admin.promotions.get.key({ input: { publicId: promotion.publicId } }),
       })
     },
     onError: (error) => {
@@ -70,7 +70,7 @@ function EditForm({ promotion }: { promotion: PromotionDetail }) {
   })
 
   async function reload() {
-    const fresh = await api.admin.promotions.get({ publicId: promotion.publicId })
+    const fresh = await rpc.admin.promotions.get({ publicId: promotion.publicId })
     setBase(fresh)
     setValues(toValues(fresh))
     setErrors({})

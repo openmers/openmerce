@@ -2,7 +2,7 @@ import { Container, Heading, toast } from "@openmers/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { orpc, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { useDefaultChannel } from "../channels/useDefaultChannel"
@@ -37,9 +37,9 @@ export function PromotionCreate() {
 
   const create = useMutation({
     mutationFn: async ({ input, channelIds }: Submit) => {
-      const result = await api.admin.promotions.create(input)
+      const result = await rpc.admin.promotions.create(input)
       if (channelIds) {
-        await api.admin.promotions.setChannels({ publicId: result.publicId, channelIds })
+        await rpc.admin.promotions.setChannels({ publicId: result.publicId, channelIds })
       }
       return result
     },

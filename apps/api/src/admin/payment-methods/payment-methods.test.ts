@@ -1,6 +1,15 @@
 import { createAdminUser } from "@openmers/test-utils"
 import { describe, expect, it } from "vitest"
-import { cookieOf, harness, NOW, OWNER, pair, setupAndLogin } from "../products/__testing__/harness"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
+import {
+  cookieOf,
+  HOST,
+  harness,
+  NOW,
+  OWNER,
+  pair,
+  setupAndLogin,
+} from "../products/__testing__/harness"
 
 const METHOD = {
   code: "cod",
@@ -13,7 +22,8 @@ describe("admin payment method endpoints", () => {
   it("no session 401, and settings:write is required for writes", async () => {
     const h = await harness()
     expect((await h.call("setup/create", OWNER)).status).toBe(200)
-    expect((await h.call("paymentMethods/list", {})).status).toBe(401)
+    const anonymous = rpcTestClient(h.app, HOST).admin.paymentMethods
+    expect((await anonymous.list.$post({ json: {} })).status).toBe(401)
 
     await createAdminUser(h.sqlite.write, {
       publicId: "adm_pay_reader",
@@ -27,26 +37,26 @@ describe("admin payment method endpoints", () => {
       email: "pay-reader@example.com",
       password: "pay-reader-123",
     })
-    const cookie = pair(cookieOf(login))
-    expect((await h.call("paymentMethods/list", {}, cookie)).status).toBe(200)
-    expect((await h.call("paymentMethods/create", METHOD, cookie)).status).toBe(403)
+    const methods = rpcTestClient(h.app, HOST, pair(cookieOf(login))).admin.paymentMethods
+    expect((await methods.list.$post({ json: {} })).status).toBe(200)
+    expect((await methods.create.$post({ json: METHOD })).status).toBe(403)
     expect(
-      (await h.call("paymentMethods/setChannels", { code: "cod", channelIds: [] }, cookie)).status,
+      (await methods.setChannels.$post({ json: { code: "cod", channelIds: [] } })).status,
     ).toBe(403)
-    expect((await h.call("paymentMethods/delete", { code: "cod" }, cookie)).status).toBe(403)
+    expect((await methods.delete.$post({ json: { code: "cod" } })).status).toBe(403)
   })
 
   it("create → get → list → update → setChannels → delete", async () => {
     const h = await harness()
-    const cookie = await setupAndLogin(h)
+    const methods = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.paymentMethods
 
-    const created = await h.call("paymentMethods/create", METHOD, cookie)
+    const created = await methods.create.$post({ json: METHOD })
     expect(created.status).toBe(200)
-    expect((await created.json()).json).toMatchObject({ ok: true, code: "cod" })
+    expect(await created.json()).toMatchObject({ ok: true, code: "cod" })
 
-    const got = await h.call("paymentMethods/get", { code: "cod" }, cookie)
+    const got = await methods.get.$post({ json: { code: "cod" } })
     expect(got.status).toBe(200)
-    expect((await got.json()).json).toMatchObject({
+    expect(await got.json()).toMatchObject({
       code: "cod",
       name: "Cash on delivery",
       handlerCode: "cashOnDelivery",
@@ -56,65 +66,49 @@ describe("admin payment method endpoints", () => {
       channelIds: ["chn_main"],
     })
 
-    const listed = await h.call("paymentMethods/list", { limit: 10 }, cookie)
+    const listed = await methods.list.$post({ json: { limit: 10 } })
     expect(listed.status).toBe(200)
-    expect((await listed.json()).json.items.map((item: { code: string }) => item.code)).toEqual([
-      "cod",
-    ])
+    expect(
+      ((await listed.json()) as { items: { code: string }[] }).items.map((item) => item.code),
+    ).toEqual(["cod"])
 
-    const updated = await h.call(
-      "paymentMethods/update",
-      { code: "cod", patch: { name: "Cash", enabled: false } },
-      cookie,
-    )
+    const updated = await methods.update.$post({
+      json: { code: "cod", patch: { name: "Cash", enabled: false } },
+    })
     expect(updated.status).toBe(200)
-    expect(
-      (await (await h.call("paymentMethods/get", { code: "cod" }, cookie)).json()).json,
-    ).toMatchObject({ name: "Cash", enabled: false })
+    expect(await (await methods.get.$post({ json: { code: "cod" } })).json()).toMatchObject({
+      name: "Cash",
+      enabled: false,
+    })
 
-    const replaced = await h.call(
-      "paymentMethods/setChannels",
-      { code: "cod", channelIds: [] },
-      cookie,
-    )
+    const replaced = await methods.setChannels.$post({ json: { code: "cod", channelIds: [] } })
     expect(replaced.status).toBe(200)
+    expect(await (await methods.get.$post({ json: { code: "cod" } })).json()).toMatchObject({
+      channelIds: [],
+    })
     expect(
-      (await (await h.call("paymentMethods/get", { code: "cod" }, cookie)).json()).json.channelIds,
-    ).toEqual([])
-    expect(
-      (
-        await h.call(
-          "paymentMethods/setChannels",
-          { code: "cod", channelIds: ["chn_missing"] },
-          cookie,
-        )
-      ).status,
+      (await methods.setChannels.$post({ json: { code: "cod", channelIds: ["chn_missing"] } }))
+        .status,
     ).toBe(400)
 
-    const removed = await h.call("paymentMethods/delete", { code: "cod" }, cookie)
+    const removed = await methods.delete.$post({ json: { code: "cod" } })
     expect(removed.status).toBe(200)
-    expect((await h.call("paymentMethods/get", { code: "cod" }, cookie)).status).toBe(404)
+    expect((await methods.get.$post({ json: { code: "cod" } })).status).toBe(404)
   })
 
   it("an unknown handler, a secret-looking arg or a bad cursor is 400", async () => {
     const h = await harness()
-    const cookie = await setupAndLogin(h)
+    const methods = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.paymentMethods
 
-    const badHandler = await h.call(
-      "paymentMethods/create",
-      { ...METHOD, handlerCode: "nope" },
-      cookie,
-    )
+    const badHandler = await methods.create.$post({ json: { ...METHOD, handlerCode: "nope" } })
     expect(badHandler.status).toBe(400)
-    expect((await badHandler.json()).json.code).toBe("INVALID_INPUT")
+    expect(await badHandler.json()).toMatchObject({ code: "INVALID_INPUT" })
 
-    const secret = await h.call(
-      "paymentMethods/create",
-      { ...METHOD, code: "cod-secret", handlerArgs: { fee: 0, apiToken: "x" } },
-      cookie,
-    )
+    const secret = await methods.create.$post({
+      json: { ...METHOD, code: "cod-secret", handlerArgs: { fee: 0, apiToken: "x" } },
+    })
     expect(secret.status).toBe(400)
-    expect((await secret.json()).json.code).toBe("INVALID_INPUT")
-    expect((await h.call("paymentMethods/list", { cursor: "bad" }, cookie)).status).toBe(400)
+    expect(await secret.json()).toMatchObject({ code: "INVALID_INPUT" })
+    expect((await methods.list.$post({ json: { cursor: "bad" } })).status).toBe(400)
   })
 })

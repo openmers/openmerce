@@ -53,6 +53,30 @@ describe("Hono RPC app", () => {
       access: "pages:write",
       agentTool: { name: "posts_set_tags", risk: "destructive" },
     })
+    expect(rpcAdminRoutes.get("POST /admin/collections/create")).toMatchObject({
+      access: "products:write",
+      agentTool: { risk: "write" },
+    })
+    expect(rpcAdminRoutes.get("POST /admin/collections/setProducts")).toMatchObject({
+      access: "products:write",
+      agentTool: { name: "collections_set_products", risk: "destructive" },
+    })
+    expect(rpcAdminRoutes.get("POST /admin/facets/values/setChannels")).toMatchObject({
+      access: "products:write",
+      agentTool: { name: "facets_values_set_channels", risk: "destructive" },
+    })
+    expect(rpcAdminRoutes.get("POST /admin/shippingMethods/list")).toMatchObject({
+      access: "settings:read",
+      agentTool: { risk: "read" },
+    })
+    expect(rpcAdminRoutes.get("POST /admin/paymentMethods/delete")).toMatchObject({
+      access: "settings:write",
+      agentTool: { risk: "destructive" },
+    })
+    expect(rpcAdminRoutes.get("POST /admin/promotions/list")).toMatchObject({
+      access: "promotions:read",
+      agentTool: { risk: "read" },
+    })
   })
 
   it("an Admin route without requirePermission has no access meta", () => {

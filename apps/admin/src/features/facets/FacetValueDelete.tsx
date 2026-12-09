@@ -13,7 +13,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { apiErrorCode, toApiError } from "../../lib/apiError"
 import type { FacetValueDetail } from "./facetsForm"
 
@@ -29,11 +29,11 @@ export function FacetValueDelete({
   const [error, setError] = useState<string | null>(null)
   const queryClient = useQueryClient()
   const remove = useMutation({
-    mutationFn: () => api.admin.facets.values.delete({ facetCode, code: value.code }),
+    mutationFn: () => rpc.admin.facets.values.delete({ facetCode, code: value.code }),
     onSuccess: () => {
       toast.success("Facet value deleted")
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.facets.get.key({ input: { code: facetCode } }),
+        queryKey: rpc.admin.facets.get.key({ input: { code: facetCode } }),
       })
       setOpen(false)
     },

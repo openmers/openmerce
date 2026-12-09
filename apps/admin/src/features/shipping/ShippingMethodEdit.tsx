@@ -1,7 +1,7 @@
 import { Alert, Container, Heading, Skeleton, toast } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { orpc, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { sameChannels } from "../channels/channelIds"
@@ -20,7 +20,7 @@ import { useShippingOptions } from "./useShippingOptions"
 type Submit = { input: UpdateInput; channelIds?: string[] }
 
 export function ShippingMethodEdit({ id }: { id: string }) {
-  const query = useQuery(orpc.admin.shippingMethods.get.queryOptions({ input: { publicId: id } }))
+  const query = useQuery(rpc.admin.shippingMethods.get.queryOptions({ input: { publicId: id } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
   return <EditForm key={query.data.publicId} method={query.data} />
@@ -44,9 +44,9 @@ function EditForm({ method }: { method: ShippingMethodDetail }) {
 
   const save = useMutation({
     mutationFn: async ({ input, channelIds }: Submit) => {
-      const result = await api.admin.shippingMethods.update(input)
+      const result = await rpc.admin.shippingMethods.update(input)
       if (channelIds) {
-        await api.admin.shippingMethods.setChannels({
+        await rpc.admin.shippingMethods.setChannels({
           publicId: input.publicId,
           channelIds,
         })
@@ -57,7 +57,7 @@ function EditForm({ method }: { method: ShippingMethodDetail }) {
       setBase((current) => ({ ...current, channelIds: values.channelIds }))
       toast.success("Shipping method saved")
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.shippingMethods.get.key({ input: { publicId: method.publicId } }),
+        queryKey: rpc.admin.shippingMethods.get.key({ input: { publicId: method.publicId } }),
       })
     },
     onError: (error) => setErrors({ form: toApiError(error).message }),

@@ -14,7 +14,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { apiErrorCode, toApiError } from "../../lib/apiError"
 
 /** Confirms and deletes an unused promotion; an in-use promotion must be disabled instead. */
@@ -24,10 +24,10 @@ export function PromotionDelete({ publicId }: { publicId: string }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const remove = useMutation({
-    mutationFn: () => api.admin.promotions.delete({ publicId }),
+    mutationFn: () => rpc.admin.promotions.delete({ publicId }),
     onSuccess: () => {
       toast.success("Promotion deleted")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.promotions.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.promotions.key() })
       void navigate({ to: "/promotions" })
     },
     onError: (failure) => {

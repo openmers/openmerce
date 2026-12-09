@@ -1,10 +1,15 @@
 import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
+import { collectionsRoutes } from "../admin/collections"
+import { facetsRoutes } from "../admin/facets"
 import { menusRoutes } from "../admin/menus"
 import { pagesRoutes } from "../admin/pages"
+import { paymentMethodsRoutes } from "../admin/payment-methods"
 import { postTagsRoutes } from "../admin/post-tags"
 import { postsRoutes } from "../admin/posts"
+import { promotionsRoutes } from "../admin/promotions"
 import { redirectsRoutes } from "../admin/redirects"
+import { shippingMethodsRoutes } from "../admin/shipping-methods"
 import type { Invoke } from "../features/agent/tools/invoke"
 import type { ApiContext } from "../orpc/base"
 import { getHealth } from "../shop/health/get"
@@ -23,6 +28,11 @@ export const rpcApp = new Hono<RpcEnv>()
   .route("/admin/posts", postsRoutes)
   .route("/admin/post-tags", postTagsRoutes)
   .route("/admin/redirects", redirectsRoutes)
+  .route("/admin/collections", collectionsRoutes)
+  .route("/admin/facets", facetsRoutes)
+  .route("/admin/shippingMethods", shippingMethodsRoutes)
+  .route("/admin/paymentMethods", paymentMethodsRoutes)
+  .route("/admin/promotions", promotionsRoutes)
   .onError(rpcOnError)
 
 /** Public cacheable reads, mounted on `/api` before the OpenAPI handler. */

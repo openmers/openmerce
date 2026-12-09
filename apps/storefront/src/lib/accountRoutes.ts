@@ -42,6 +42,16 @@ export function accountOrderDocumentPath(lang: string, defaultLang: string, id: 
   return `${accountOrderPath(lang, defaultLang, id)}/document`
 }
 
+/** `/account/addresses` for the default language, `/{lang}/account/addresses` otherwise. */
+export function accountAddressesPath(lang: string, defaultLang: string): string {
+  return `${prefix(lang, defaultLang)}/account/addresses`
+}
+
+/** One address's edit page; the id is encoded but never parsed here. */
+export function accountAddressPath(lang: string, defaultLang: string, id: string): string {
+  return `${accountAddressesPath(lang, defaultLang)}/${encodeURIComponent(id)}`
+}
+
 export type AccountRouteResult = { lang: string } | { redirect: true } | null
 
 /**

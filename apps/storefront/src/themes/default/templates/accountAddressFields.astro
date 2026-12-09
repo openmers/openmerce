@@ -1,0 +1,59 @@
+---
+import type { AddressFormField, AddressFormModel } from "../../../lib/accountAddresses"
+
+type Props = { form: AddressFormModel; idPrefix: string }
+const { form, idPrefix } = Astro.props
+
+const inputClass = "rounded-md border border-border bg-background px-3 py-1.5 text-sm"
+const fields: {
+  name: AddressFormField
+  label: string
+  autocomplete: string
+  required?: boolean
+  maxLength?: number
+  pattern?: string
+}[] = [
+  { name: "label", label: "Label", autocomplete: "off", maxLength: 50 },
+  { name: "firstName", label: "First name", autocomplete: "given-name" },
+  { name: "lastName", label: "Last name", autocomplete: "family-name" },
+  { name: "company", label: "Company", autocomplete: "organization" },
+  { name: "addressLine1", label: "Address", autocomplete: "address-line1", required: true },
+  { name: "addressLine2", label: "Address line 2", autocomplete: "address-line2" },
+  { name: "city", label: "City", autocomplete: "address-level2", required: true },
+  { name: "region", label: "State or region", autocomplete: "address-level1" },
+  { name: "district", label: "District", autocomplete: "address-level3" },
+  { name: "postalCode", label: "Postal code", autocomplete: "postal-code", maxLength: 12 },
+  {
+    name: "country",
+    label: "Country (2 letters)",
+    autocomplete: "country",
+    required: true,
+    maxLength: 2,
+    pattern: "[A-Za-z]{2}",
+  },
+  { name: "phone", label: "Phone", autocomplete: "tel", maxLength: 16 },
+  { name: "taxId", label: "Tax ID", autocomplete: "off", maxLength: 50 },
+  { name: "taxIdType", label: "Tax ID type", autocomplete: "off", maxLength: 30 },
+]
+---
+
+{
+  fields.map((field) => (
+    <div class="flex flex-col gap-1">
+      <label for={`${idPrefix}-${field.name}`} class="txt-compact-small text-muted-foreground">
+        {field.label}
+      </label>
+      <input
+        id={`${idPrefix}-${field.name}`}
+        name={field.name}
+        type="text"
+        autocomplete={field.autocomplete}
+        required={field.required}
+        maxlength={field.maxLength}
+        pattern={field.pattern}
+        value={form[field.name]}
+        class={inputClass}
+      />
+    </div>
+  ))
+}

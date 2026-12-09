@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/client"
 import { runForgot, runReset, runSignIn, runSignOut, runSignUp, runVerify } from "./account"
 import {
   type AccountKind,
+  accountAddressesPath,
   accountOrdersPath,
   accountPath,
   resolveAccountRoute,
@@ -52,6 +53,7 @@ function paths(lang: string, defaultLang: string) {
   return {
     accountPath: accountPath(lang, defaultLang, "overview"),
     ordersPath: accountOrdersPath(lang, defaultLang),
+    addressesPath: accountAddressesPath(lang, defaultLang),
     signInPath: accountPath(lang, defaultLang, "signIn"),
     signUpPath: accountPath(lang, defaultLang, "signUp"),
     forgotPath: accountPath(lang, defaultLang, "forgot"),

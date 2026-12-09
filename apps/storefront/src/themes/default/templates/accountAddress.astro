@@ -1,0 +1,66 @@
+---
+import type { AccountAddressEditProps } from "../../../lib/accountAddressesView"
+import Layout from "../Layout.astro"
+import AccountAddressFields from "./accountAddressFields.astro"
+
+type Props = AccountAddressEditProps
+const {
+  lang,
+  defaultLang,
+  canonicalPath,
+  title,
+  description,
+  accountPath,
+  addressesPath,
+  id,
+  form,
+  version,
+  statusMessage,
+  errorMessage,
+} = Astro.props
+const linkClass = "text-sm text-fg-interactive hover:text-fg-interactive-hover"
+const actionPath = `${addressesPath}/${encodeURIComponent(id)}`
+---
+
+<Layout
+  title={title}
+  lang={lang}
+  defaultLang={defaultLang}
+  canonicalPath={canonicalPath}
+  description={description}
+  robots="noindex"
+>
+  <div class="mb-4 flex items-center justify-between gap-4">
+    <h1 class="h2-webs">{title}</h1>
+    <a href={addressesPath} class={linkClass}>Your addresses</a>
+  </div>
+
+  {
+    statusMessage && (
+      <p role="status" class="mb-6 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground">
+        {statusMessage}
+      </p>
+    )
+  }
+  {
+    errorMessage && (
+      <p role="alert" class="mb-6 rounded-lg border border-border-error bg-muted px-4 py-3 text-sm text-fg-error">
+        {errorMessage}
+      </p>
+    )
+  }
+
+  <form method="post" action={actionPath} class="flex max-w-md flex-col gap-3">
+    <input type="hidden" name="version" value={version} />
+    <AccountAddressFields form={form} idPrefix="address-edit" />
+    <button
+      type="submit"
+      class="mt-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90"
+    >
+      Save address
+    </button>
+  </form>
+
+  <a href={addressesPath} class={`${linkClass} mt-8 inline-block`}>Back to your addresses</a>
+  <a href={accountPath} class={`${linkClass} mt-2 inline-block`}>Back to your account</a>
+</Layout>

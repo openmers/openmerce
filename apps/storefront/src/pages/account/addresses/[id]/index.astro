@@ -1,0 +1,11 @@
+---
+import { handleAccountAddress } from "../../../../lib/accountAddressesPage"
+import NotFound from "../../../../themes/default/templates/404.astro"
+import AddressView from "../../../../themes/default/templates/accountAddress.astro"
+
+const result = await handleAccountAddress(Astro)
+if ("response" in result) return result.response
+---
+
+{result.view === "edit" && <AddressView {...result.props} />}
+{result.view === "missing" && <NotFound />}

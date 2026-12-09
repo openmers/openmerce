@@ -1,0 +1,137 @@
+---
+import type { AccountAddressesListProps } from "../../../lib/accountAddressesView"
+import Layout from "../Layout.astro"
+import AccountAddressFields from "./accountAddressFields.astro"
+
+type Props = AccountAddressesListProps
+const {
+  lang,
+  defaultLang,
+  canonicalPath,
+  title,
+  description,
+  accountPath,
+  addressesPath,
+  rows,
+  form,
+  version,
+  statusMessage,
+  errorMessage,
+} = Astro.props
+const linkClass = "text-sm text-fg-interactive hover:text-fg-interactive-hover"
+const secondaryButton = "rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
+---
+
+<Layout
+  title={title}
+  lang={lang}
+  defaultLang={defaultLang}
+  canonicalPath={canonicalPath}
+  description={description}
+  robots="noindex"
+>
+  <div class="mb-4 flex items-center justify-between gap-4">
+    <h1 class="h2-webs">{title}</h1>
+    <a href={accountPath} class={linkClass}>Account</a>
+  </div>
+
+  {
+    statusMessage && (
+      <p role="status" class="mb-6 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground">
+        {statusMessage}
+      </p>
+    )
+  }
+  {
+    errorMessage && (
+      <p role="alert" class="mb-6 rounded-lg border border-border-error bg-muted px-4 py-3 text-sm text-fg-error">
+        {errorMessage}
+      </p>
+    )
+  }
+
+  {
+    rows.length === 0 ? (
+      <div class="rounded-lg border border-dashed border-border p-12 text-center">
+        <p class="txt-compact-large-plus">You have no saved addresses yet</p>
+      </div>
+    ) : (
+      <ul class="mb-6 divide-y divide-border rounded-lg border border-border">
+        {rows.map((address) => (
+          <li class="flex flex-col gap-3 px-4 py-4">
+            <div class="flex flex-col gap-1">
+              <a href={address.editPath} class="font-medium text-fg-interactive hover:text-fg-interactive-hover">
+                {address.title}
+              </a>
+              {address.lines.map((line) => (
+                <span class="txt-compact-small text-muted-foreground">{line}</span>
+              ))}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              {address.isDefaultShipping && (
+                <span class="rounded-full border border-border px-3 py-1 txt-compact-small">
+                  Default shipping
+                </span>
+              )}
+              {address.isDefaultBilling && (
+                <span class="rounded-full border border-border px-3 py-1 txt-compact-small">
+                  Default billing
+                </span>
+              )}
+              {!address.isDefaultShipping && (
+                <form method="post" action={addressesPath}>
+                  <input type="hidden" name="action" value="setDefault" />
+                  <input type="hidden" name="id" value={address.id} />
+                  <input type="hidden" name="version" value={version} />
+                  <input type="hidden" name="kind" value="shipping" />
+                  <button type="submit" class={secondaryButton}>Set default shipping</button>
+                </form>
+              )}
+              {!address.isDefaultBilling && (
+                <form method="post" action={addressesPath}>
+                  <input type="hidden" name="action" value="setDefault" />
+                  <input type="hidden" name="id" value={address.id} />
+                  <input type="hidden" name="version" value={version} />
+                  <input type="hidden" name="kind" value="billing" />
+                  <button type="submit" class={secondaryButton}>Set default billing</button>
+                </form>
+              )}
+              <form method="post" action={addressesPath}>
+                <input type="hidden" name="action" value="delete" />
+                <input type="hidden" name="id" value={address.id} />
+                <input type="hidden" name="version" value={version} />
+                <button type="submit" class={secondaryButton}>Delete</button>
+              </form>
+              <a href={address.editPath} class={linkClass}>Edit</a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  <section class="max-w-md rounded-lg border border-border p-4">
+    <h2 class="txt-compact-large-plus mb-4">Add address</h2>
+    <form method="post" action={addressesPath} class="flex flex-col gap-3">
+      <input type="hidden" name="action" value="create" />
+      <input type="hidden" name="version" value={version} />
+      <AccountAddressFields form={form} idPrefix="address-new" />
+      <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="defaultShipping" value="on" />
+        Default shipping address
+      </label>
+      <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="defaultBilling" value="on" />
+        Default billing address
+      </label>
+      <button
+        type="submit"
+        class="mt-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90"
+      >
+        Add address
+      </button>
+    </form>
+  </section>
+
+  <a href={accountPath} class={`${linkClass} mt-8 inline-block`}>Back to your account</a>
+</Layout>

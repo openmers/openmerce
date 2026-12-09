@@ -45,7 +45,11 @@ export async function loadCart(context: Ctx, cartPublicId: string): Promise<Load
   const config = await context.commerce.get(context.now)
   const { channel } = context.ctx
   const promotions = config.promotions.get(channel.id) ?? []
-  const data = await loadCartData(context.platform, { cartPublicId, promotions })
+  const data = await loadCartData(context.platform, {
+    cartPublicId,
+    lang: context.ctx.lang,
+    promotions,
+  })
   if (!data) return null
   const totals = calculate(data, {
     channel: {

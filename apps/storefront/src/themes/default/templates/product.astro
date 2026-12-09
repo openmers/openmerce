@@ -14,6 +14,7 @@ type Props = {
   canonicalPath: string
   title: string
   description: string
+  cartPath: string
 }
 const {
   product,
@@ -25,6 +26,7 @@ const {
   canonicalPath,
   title,
   description,
+  cartPath,
 } = Astro.props
 const [cover, ...rest] = product.images
 const canonicalUrl = `${origin}${canonicalPath}`
@@ -92,12 +94,41 @@ const breadcrumbLd = jsonLdScript(
         product.variants.length > 0 && (
           <ul class="divide-y divide-border rounded-lg border border-border">
             {product.variants.map((v) => (
-              <li class="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-                <span>{v.label}</span>
-                <span class="flex items-center gap-3">
-                  {!v.inStock && <span class="text-fg-error">Out of stock</span>}
-                  <span>{v.priceText}</span>
-                </span>
+              <li class="flex flex-col gap-3 px-4 py-3 text-sm">
+                <div class="flex items-center justify-between gap-4">
+                  <span>{v.label}</span>
+                  <span class="flex items-center gap-3">
+                    {!v.inStock && <span class="text-fg-error">Out of stock</span>}
+                    <span>{v.priceText}</span>
+                  </span>
+                </div>
+                {v.inStock && (
+                  <form method="post" action={cartPath} class="flex items-end gap-2">
+                    <input type="hidden" name="action" value="add" />
+                    <input type="hidden" name="variant" value={v.id} />
+                    <label
+                      for={`qty-${v.id}`}
+                      class="flex flex-col gap-1 text-xs text-muted-foreground"
+                    >
+                      Quantity
+                      <input
+                        id={`qty-${v.id}`}
+                        name="quantity"
+                        type="number"
+                        min="1"
+                        max="9999"
+                        value="1"
+                        class="w-20 rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      class="rounded-md border border-border px-3 py-1.5 text-sm hover:border-foreground"
+                    >
+                      Add to cart
+                    </button>
+                  </form>
+                )}
               </li>
             ))}
           </ul>

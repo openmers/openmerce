@@ -21,6 +21,8 @@ export function cartView(loaded: LoadedCart | null, channelId: number) {
         return {
           variant: l.variantPublicId,
           lineKey: l.lineKey,
+          name: l.name,
+          sku: l.sku,
           quantity: l.quantity,
           available: p !== undefined,
           unitPrice: p?.unitPrice ?? 0,

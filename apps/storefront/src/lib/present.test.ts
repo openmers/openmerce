@@ -60,8 +60,14 @@ describe("toProduct", () => {
       price: { min: 1000, max: 1200, currency: "USD" },
       options: [{ code: "size", values: [{ code: "m", name: "Medium" }] }],
       variants: [
-        { sku: "S-M", options: { size: "m" }, prices: [{ amount: 1200 }], stock: "out" },
-        { sku: "S-X", options: {}, prices: [], stock: "in_stock" },
+        {
+          id: "var_m",
+          sku: "S-M",
+          options: { size: "m" },
+          prices: [{ amount: 1200 }],
+          stock: "out",
+        },
+        { id: "var_x", sku: "S-X", options: {}, prices: [], stock: "in_stock" },
       ],
     })
     expect(model.priceText).toBe("From $10.00")
@@ -69,8 +75,8 @@ describe("toProduct", () => {
     expect(model.seo).toEqual({ title: null, description: null })
     expect(model.hreflang).toEqual([])
     expect(model.variants).toEqual([
-      { sku: "S-M", label: "Medium", priceText: "$12.00", inStock: false },
-      { sku: "S-X", label: "S-X", priceText: "Price on request", inStock: true },
+      { id: "var_m", sku: "S-M", label: "Medium", priceText: "$12.00", inStock: false },
+      { id: "var_x", sku: "S-X", label: "S-X", priceText: "Price on request", inStock: true },
     ])
   })
 

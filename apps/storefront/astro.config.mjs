@@ -9,5 +9,7 @@ export default defineConfig({
   output: "server",
   adapter: node({ mode: "middleware" }),
   server: { port: 4321 },
+  // Behind a proxy Astro's own origin check compares against the wrong URL; middleware.ts does it.
+  security: { checkOrigin: false },
   vite: { plugins: [tailwindcss()] },
 })

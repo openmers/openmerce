@@ -1,7 +1,7 @@
 // Language-aware storefront URLs. Channel default language is prefix-less; other channel
 // languages live under `/{lang}/`. Pure functions only (no Astro, no I/O).
 
-export type Section = "products" | "collections" | "pages" | "blog"
+export type Section = "products" | "collections" | "pages" | "blog" | "cart"
 
 type SectionTable = Record<Section, string>
 
@@ -11,15 +11,40 @@ const english: SectionTable = {
   collections: "collections",
   pages: "pages",
   blog: "blog",
+  cart: "cart",
 }
 
 /** Localized section names; unknown languages fall back to English names. */
 export const sectionNames: Record<string, SectionTable> = {
   en: english,
-  tr: { products: "urunler", collections: "koleksiyonlar", pages: "sayfalar", blog: "blog" },
-  de: { products: "produkte", collections: "kollektionen", pages: "seiten", blog: "blog" },
-  fr: { products: "produits", collections: "collections", pages: "pages", blog: "blog" },
-  es: { products: "productos", collections: "colecciones", pages: "paginas", blog: "blog" },
+  tr: {
+    products: "urunler",
+    collections: "koleksiyonlar",
+    pages: "sayfalar",
+    blog: "blog",
+    cart: "sepet",
+  },
+  de: {
+    products: "produkte",
+    collections: "kollektionen",
+    pages: "seiten",
+    blog: "blog",
+    cart: "warenkorb",
+  },
+  fr: {
+    products: "produits",
+    collections: "collections",
+    pages: "pages",
+    blog: "blog",
+    cart: "panier",
+  },
+  es: {
+    products: "productos",
+    collections: "colecciones",
+    pages: "paginas",
+    blog: "blog",
+    cart: "carrito",
+  },
 }
 
 /** Localized tag path segment under a blog section (the task names them per language). */

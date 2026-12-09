@@ -90,6 +90,18 @@ describe("API shell", () => {
     expect(await res.json()).toMatchObject({ ok: false, code: "CHANNEL_UNKNOWN" })
   })
 
+  it("x-openmers-host names the channel domain for the shop RPC only", async () => {
+    const init = {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-openmers-host": HOST },
+      body: "{}",
+    }
+    const shop = await h.app.request("http://127.0.0.1/rpc/shop/catalog/channelInfo", init)
+    expect(shop.status).toBe(200)
+    const other = await h.app.request("http://127.0.0.1/api/health", init)
+    expect(other.status).toBe(404)
+  })
+
   it("unknown Host returns 404; the 404 response carries security headers, no HSTS over HTTP", async () => {
     const res = await h.app.request("http://bilinmeyen.test/api/health")
     expect(res.status).toBe(404)

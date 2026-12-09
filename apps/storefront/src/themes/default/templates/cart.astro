@@ -1,0 +1,187 @@
+---
+import type { CartModel } from "../../../lib/cartView"
+import { type Alternate, buildPath } from "../../../lib/routes"
+import Layout from "../Layout.astro"
+
+type Props = {
+  cart: CartModel | null
+  cartPath: string
+  errorMessage: string | null
+  lang: string
+  defaultLang: string
+  alternates: Alternate[]
+  languages: string[]
+  canonicalPath: string
+  title: string
+  description: string
+}
+const {
+  cart,
+  cartPath,
+  errorMessage,
+  lang,
+  defaultLang,
+  alternates,
+  languages,
+  canonicalPath,
+  title,
+  description,
+} = Astro.props
+const empty = !cart || cart.lines.length === 0
+---
+
+<Layout
+  title={title}
+  lang={lang}
+  defaultLang={defaultLang}
+  alternates={alternates}
+  languages={languages}
+  canonicalPath={canonicalPath}
+  description={description}
+  robots="noindex"
+>
+  <h1 class="h2-webs mb-6">Cart</h1>
+
+  {
+    errorMessage && (
+      <p
+        role="alert"
+        class="mb-6 rounded-lg border border-border-error bg-muted px-4 py-3 text-sm text-fg-error"
+      >
+        {errorMessage}
+      </p>
+    )
+  }
+
+  {
+    empty ? (
+      <div class="rounded-lg border border-dashed border-border p-12 text-center">
+        <p class="txt-compact-large-plus">Your cart is empty</p>
+        <a
+          href={buildPath({ lang }, defaultLang)}
+          class="mt-3 inline-block text-fg-interactive hover:text-fg-interactive-hover"
+        >
+          Continue shopping
+        </a>
+      </div>
+    ) : (
+      <div class="grid gap-10 lg:grid-cols-[1fr_20rem]">
+        <div class="flex flex-col gap-6">
+          <ul class="divide-y divide-border rounded-lg border border-border">
+            {cart.lines.map((line, index) => (
+              <li class="flex flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between">
+                <div class="flex flex-col gap-1">
+                  <span class="font-medium">{line.name}</span>
+                  <span class="txt-compact-small text-muted-foreground">{line.sku}</span>
+                  <span class="txt-compact-small">{line.unitPriceText}</span>
+                  {!line.available && <span class="text-sm text-fg-error">Unavailable</span>}
+                </div>
+                <div class="flex items-center gap-3">
+                  <form method="post" action={cartPath} class="flex items-center gap-2">
+                    <input type="hidden" name="action" value="update" />
+                    <input type="hidden" name="variant" value={line.variant} />
+                    <input type="hidden" name="lineKey" value={line.lineKey} />
+                    <label for={`qty-${index}`} class="sr-only">
+                      Quantity
+                    </label>
+                    <input
+                      id={`qty-${index}`}
+                      name="quantity"
+                      type="number"
+                      min="1"
+                      max="9999"
+                      value={line.quantity}
+                      class="w-16 rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+                    />
+                    <button
+                      type="submit"
+                      class="rounded-md border border-border px-3 py-1.5 text-sm hover:border-foreground"
+                    >
+                      Update
+                    </button>
+                  </form>
+                  <form method="post" action={cartPath}>
+                    <input type="hidden" name="action" value="remove" />
+                    <input type="hidden" name="variant" value={line.variant} />
+                    <input type="hidden" name="lineKey" value={line.lineKey} />
+                    <button
+                      type="submit"
+                      class="text-sm text-fg-error hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </form>
+                  <span class="w-24 text-right text-sm">{line.lineTotalText}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <form method="post" action={cartPath} class="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="action" value="coupon-apply" />
+            <label for="coupon" class="txt-compact-small text-muted-foreground">
+              Coupon code
+            </label>
+            <input
+              id="coupon"
+              name="code"
+              type="text"
+              autocomplete="off"
+              class="rounded-md border border-border bg-background px-3 py-1.5 text-sm"
+            />
+            <button
+              type="submit"
+              class="rounded-md border border-border px-3 py-1.5 text-sm hover:border-foreground"
+            >
+              Apply
+            </button>
+          </form>
+
+          {
+            cart.coupons.length > 0 && (
+              <ul class="flex flex-wrap gap-2" aria-label="Applied coupons">
+                {cart.coupons.map((coupon) => (
+                  <li class="flex items-center gap-2 rounded-full border border-border px-3 py-1 text-sm">
+                    <span>{coupon.code}</span>
+                    <form method="post" action={cartPath}>
+                      <input type="hidden" name="action" value="coupon-remove" />
+                      <input type="hidden" name="code" value={coupon.code} />
+                      <button type="submit" class="text-fg-error hover:underline">
+                        Remove
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+        </div>
+
+        <aside class="h-fit rounded-lg border border-border p-4">
+          <dl class="flex flex-col gap-2 text-sm">
+            <div class="flex justify-between">
+              <dt class="text-muted-foreground">Subtotal</dt>
+              <dd>{cart.totals.subtotalText}</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-muted-foreground">Discount</dt>
+              <dd>{cart.totals.discountText}</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-muted-foreground">Shipping</dt>
+              <dd>{cart.totals.shippingText}</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-muted-foreground">Tax</dt>
+              <dd>{cart.totals.taxText}</dd>
+            </div>
+            <div class="mt-2 flex justify-between border-t border-border pt-2 font-medium">
+              <dt>Total</dt>
+              <dd>{cart.totals.totalText}</dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    )
+  }
+</Layout>

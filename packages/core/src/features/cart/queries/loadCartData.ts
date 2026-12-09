@@ -32,6 +32,8 @@ function mapLine(r: Record<string, unknown>): CartLineData {
     id: Number(r.id),
     variantId: Number(r.variant_id),
     variantPublicId: String(r.variant_public_id),
+    name: String(r.name),
+    sku: String(r.sku),
     productId: Number(r.product_id),
     quantity: Number(r.quantity),
     lineKey: String(r.line_key),
@@ -56,16 +58,24 @@ function mapLine(r: Record<string, unknown>): CartLineData {
  *
  * `getPricesQuery` is not reused: raw `batch` rows are keyed by column name and its two
  * `public_id` columns would collide.
+ *
+ * Line `name`/`sku` use the same resolution as order creation (`orderChildStatements`): the
+ * request-language translation, otherwise the lowest translation id, then the variant SKU.
  */
 export async function loadCartData(
   p: P,
-  input: { cartPublicId: string; promotions?: readonly CompiledPromotion[] },
+  input: { cartPublicId: string; lang: string; promotions?: readonly CompiledPromotion[] },
 ): Promise<CartData | null> {
+  const { lang } = input
   const [cartRows = [], lineRows = []] = await p.batch([
     sqlStatement(sql`SELECT * FROM "carts" WHERE "public_id" = ${input.cartPublicId}`),
     sqlStatement(sql`SELECT l.*, v."public_id" AS variant_public_id, v."product_id",
         v."tax_category_id", v."fulfillment_type", v."track_inventory", v."weight", v."length",
-        v."width", v."height", v."personalization" AS vp, p."personalization" AS pp
+        v."width", v."height", v."personalization" AS vp, p."personalization" AS pp,
+        coalesce((SELECT t."name" FROM "product_translations" t
+          WHERE t."product_id" = v."product_id" AND t."channel_id" IS NULL
+          ORDER BY t."lang" = ${lang} DESC, t."id" LIMIT 1), v."sku") AS name,
+        v."sku"
       FROM "cart_lines" l JOIN "product_variants" v ON v."id" = l."variant_id"
       JOIN "products" p ON p."id" = v."product_id"
       WHERE l."cart_id" = (SELECT "id" FROM "carts" WHERE "public_id" = ${input.cartPublicId})

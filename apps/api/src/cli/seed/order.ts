@@ -57,7 +57,11 @@ export async function ensureOrder(
     { cartPublicId, version, patch: { shippingMethodId: shipping.id } },
   )
 
-  const data = await loadCartData(platform, { cartPublicId, promotions: [] })
+  const data = await loadCartData(platform, {
+    cartPublicId,
+    lang: ctx.lang,
+    promotions: [],
+  })
   if (!data) throw new Error("seeded cart missing after add")
   const totals = calculate(data, {
     channel: {

@@ -22,8 +22,8 @@ function product(overrides: Partial<ProductModel> = {}): ProductModel {
       { src: "https://cdn.test/lamp-2.jpg", srcset: null, alt: "Desk Lamp" },
     ],
     variants: [
-      { sku: "LAMP-1", label: "Black", priceText: "€10.00", inStock: true },
-      { sku: "LAMP-2", label: "White", priceText: "€12.00", inStock: true },
+      { id: "var_1", sku: "LAMP-1", label: "Black", priceText: "€10.00", inStock: true },
+      { id: "var_2", sku: "LAMP-2", label: "White", priceText: "€12.00", inStock: true },
     ],
     price: { min: 1000, max: 1200, currency: "EUR" },
     stockBucket: "in_stock",

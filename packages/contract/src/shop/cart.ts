@@ -23,6 +23,8 @@ export const shopCartView = z.object({
         z.object({
           variant: z.string(),
           lineKey: z.string(),
+          name: z.string(),
+          sku: z.string(),
           quantity: z.number().int(),
           /** `false`: no price in this currency; checkout rejects the cart. */
           available: z.boolean(),

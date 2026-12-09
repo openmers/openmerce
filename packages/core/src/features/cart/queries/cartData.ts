@@ -24,6 +24,9 @@ export type CartLineData = {
   id: number
   variantId: number
   variantPublicId: string
+  /** Product name in the request language (channel default fallback), resolved in the line query. */
+  name: string
+  sku: string
   productId: number
   quantity: number
   lineKey: string

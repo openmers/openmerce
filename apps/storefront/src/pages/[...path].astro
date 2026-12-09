@@ -2,6 +2,8 @@
 import { ORPCError } from "@orpc/client"
 import { createShopApi, getChannelInfo } from "../lib/api"
 import { loadBlog } from "../lib/blogPage"
+import { handleCartPost } from "../lib/cartActions"
+import { type CartModel, cartErrorMessage, toCartModel } from "../lib/cartView"
 import {
   type CardModel,
   type CollectionModel,
@@ -14,9 +16,13 @@ import {
 } from "../lib/present"
 import type { PostCardModel, PostModel } from "../lib/presentBlog"
 import { type Alternate, buildPath, parsePath } from "../lib/routes"
+import type { StoreViewName } from "../lib/view"
+import { copyResponseCookies, visitorFrom } from "../lib/visitor"
 import StoreView from "../themes/default/View.astro"
 
-type View = "home" | "product" | "collection" | "page" | "blog" | "post" | "blogTag" | "missing"
+// JS-free cart mutations: POST → 303 (the action layer copies any API `Set-Cookie` onto the redirect).
+const postResponse = await handleCartPost(Astro)
+if (postResponse) return postResponse
 
 const info = await getChannelInfo()
 const parsed = parsePath(Astro.url.pathname, {
@@ -26,7 +32,7 @@ const parsed = parsePath(Astro.url.pathname, {
 
 if (parsed && "redirect" in parsed) return Astro.redirect(parsed.redirect, 301)
 
-let view: View = "missing"
+let view: StoreViewName = "missing"
 let cards: CardModel[] = []
 let product: ProductModel | null = null
 let collection: CollectionModel | null = null
@@ -39,9 +45,13 @@ let title = "Store"
 let description = "Store"
 let alternates: Alternate[] = []
 let canonicalPath: string | undefined
+let cart: CartModel | null = null
+let errorMessage: string | null = null
+let cartPath = buildPath({ lang: info.defaultLang, section: "cart" }, info.defaultLang)
 
 if (parsed && !("redirect" in parsed)) {
   const lang = parsed.lang
+  cartPath = buildPath({ lang, section: "cart" }, info.defaultLang)
   const api = createShopApi(lang)
   canonicalPath = buildPath(
     { lang, section: parsed.section, slug: parsed.slug, tag: parsed.tag },
@@ -57,6 +67,16 @@ if (parsed && !("redirect" in parsed)) {
       path: buildPath({ lang: l }, info.defaultLang),
     }))
     view = "home"
+  } else if (parsed.section === "cart" && !parsed.slug) {
+    Astro.response.headers.set("cache-control", "no-store")
+    const visitor = visitorFrom(Astro)
+    const result = await createShopApi(lang, visitor).cart.get({})
+    cart = toCartModel(result.cart)
+    errorMessage = cartErrorMessage(Astro.url.searchParams.get("error"))
+    copyResponseCookies(visitor, Astro.response.headers)
+    title = "Cart"
+    description = "Cart"
+    view = "cart"
   } else if (parsed.section === "products" && parsed.slug) {
     const data = await api.catalog.product({ slug: parsed.slug }).then(
       (res) => res.product,
@@ -216,4 +236,7 @@ if (view === "missing") {
   description={description}
   nextPagePath={nextPagePath}
   origin={Astro.url.origin}
+  cartPath={cartPath}
+  cart={cart}
+  errorMessage={errorMessage}
 />

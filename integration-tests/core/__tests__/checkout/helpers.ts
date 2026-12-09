@@ -101,7 +101,7 @@ export async function prepareCheckout(
 ): Promise<CreateReservationInput> {
   const { rows, links } = await loadPromotions(p)
   const promotions = compilePromotions(rows, links).byChannel.get(channel.id) ?? []
-  const data = await loadCartData(p, { cartPublicId, promotions })
+  const data = await loadCartData(p, { cartPublicId, lang: "en", promotions })
   if (!data) throw new Error("sepet yok")
   const config: CalcConfig = {
     channel,

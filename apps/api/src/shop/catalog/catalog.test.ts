@@ -88,7 +88,7 @@ describe("shop catalog", () => {
 
     h.prepared.read = 0
     h.prepared.write = 0
-    expect(await loadCartData(h.platform, { cartPublicId: "cart_missing" })).toBeNull()
+    expect(await loadCartData(h.platform, { cartPublicId: "cart_missing", lang: "en" })).toBeNull()
     expect(h.prepared.write).toBeGreaterThan(0)
     expect(h.prepared.read).toBe(0)
   })

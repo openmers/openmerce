@@ -16,6 +16,8 @@ function line(id: number, over: Partial<CartLineData> = {}): CartLineData {
     id,
     variantId: id,
     variantPublicId: `var_${id}`,
+    name: `Product ${id}`,
+    sku: `SKU-${id}`,
     productId: id,
     quantity: 1,
     lineKey: "",

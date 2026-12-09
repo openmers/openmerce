@@ -138,7 +138,10 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
   app.use("*", async (c, next) => {
     const now = opts.now?.() ?? Date.now()
     let snapshot: ChannelSnapshot = await opts.channels.get(now)
-    const host = hostOf(c)
+    // The storefront calls the shop API server to server and names the visitor's domain here; it
+    // selects a channel only, which `x-openmers-channel` already lets any client do.
+    const forwarded = c.req.path.startsWith("/rpc/shop/") ? c.req.header("x-openmers-host") : null
+    const host = forwarded || hostOf(c)
     const channelHeader = c.req.header(CHANNEL_HEADER) ?? null
     const lang = c.req.header(LANG_HEADER) ?? null
     let resolved = resolveOrNull({ snapshot, host, channelHeader })

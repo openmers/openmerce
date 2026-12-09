@@ -9,7 +9,14 @@ type Card = Awaited<ReturnType<ShopClient["catalog"]["list"]>>["items"][number]
 
 export type ImageModel = { src: string; srcset: string | null; alt: string }
 export type CardModel = { href: string; name: string; priceText: string; image: ImageModel | null }
-export type VariantModel = { sku: string; label: string; priceText: string; inStock: boolean }
+export type VariantModel = {
+  /** Public variant id (`variants[].id`), the add-to-cart target. */
+  id: string
+  sku: string
+  label: string
+  priceText: string
+  inStock: boolean
+}
 export type ProductSeo = { title: string | null; description: string | null }
 export type ProductStockBucket = "out" | "low" | "in_stock"
 export type ProductModel = {
@@ -86,6 +93,7 @@ const productViewSchema = z.object({
   variants: z
     .array(
       z.object({
+        id: z.string(),
         sku: z.string(),
         options: z.record(z.string(), z.string()).catch({}),
         prices: z.array(z.object({ amount: z.number() })).catch([]),
@@ -119,6 +127,7 @@ export function toProduct(data: Record<string, unknown>): ProductModel {
     variants: view.variants.map((v) => {
       const amount = v.prices[0]?.amount ?? null
       return {
+        id: v.id,
         sku: v.sku,
         label:
           Object.entries(v.options)

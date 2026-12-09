@@ -1,19 +1,20 @@
 ---
+import type { CartModel } from "../../lib/cartView"
 import type { CardModel, CollectionModel, PageModel, ProductModel } from "../../lib/present"
 import type { PostCardModel, PostModel } from "../../lib/presentBlog"
 import type { Alternate } from "../../lib/routes"
+import type { StoreViewName } from "../../lib/view"
 import NotFound from "./templates/404.astro"
 import Blog from "./templates/blog.astro"
+import Cart from "./templates/cart.astro"
 import Collection from "./templates/collection.astro"
 import Index from "./templates/index.astro"
 import Page from "./templates/page.astro"
 import Post from "./templates/post.astro"
 import Product from "./templates/product.astro"
 
-type View = "home" | "product" | "collection" | "page" | "blog" | "post" | "blogTag" | "missing"
-
 type Props = {
-  view: View
+  view: StoreViewName
   lang: string
   defaultLang: string
   cards: CardModel[]
@@ -30,6 +31,9 @@ type Props = {
   description: string
   nextPagePath?: string
   origin: string
+  cartPath: string
+  cart: CartModel | null
+  errorMessage: string | null
 }
 const {
   view,
@@ -49,6 +53,9 @@ const {
   description,
   nextPagePath,
   origin,
+  cartPath,
+  cart,
+  errorMessage,
 } = Astro.props
 ---
 
@@ -69,6 +76,20 @@ const {
     <Product
       product={product}
       origin={origin}
+      lang={lang}
+      defaultLang={defaultLang}
+      alternates={alternates}
+      languages={languages}
+      canonicalPath={canonicalPath}
+      title={title}
+      description={description}
+      cartPath={cartPath}
+    />
+  ) : view === "cart" ? (
+    <Cart
+      cart={cart}
+      cartPath={cartPath}
+      errorMessage={errorMessage}
       lang={lang}
       defaultLang={defaultLang}
       alternates={alternates}

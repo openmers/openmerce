@@ -4,6 +4,7 @@ import { type Platform, sqlStatement } from "../../../platform"
 import type { PaymentMethod, PaymentRegistry } from "../registry/paymentMethods"
 import { PaymentError } from "../types"
 import { createRefund } from "./createRefund"
+import { auditReturnRefund } from "./returnRefundAudit"
 
 type Line = { orderLineId: number; quantity: number }
 
@@ -164,6 +165,10 @@ export function createReturnRefundHandler(
       shipping,
     })
     if (base.due <= 0) return
+    const [channelRows = []] = await ctx.platform.batch([
+      sqlStatement(sql`SELECT "channel_id" FROM "orders" WHERE "public_id" = ${order}`),
+    ])
+    const channelId = channelRows[0] ? Number(channelRows[0].channel_id) : null
     const registry = await methods(ctx)
     const all = registry.all()
     const methodOf = (id: number) => all.find((m) => m.id === id)
@@ -171,7 +176,7 @@ export function createReturnRefundHandler(
     for (const step of plan.refunds) {
       const method = methodOf(step.methodId)
       if (!method?.handler.refund) continue
-      await createRefund(ctx, {
+      const outcome = await createRefund(ctx, {
         paymentPublicId: step.paymentPublicId,
         amount: step.amount,
         idempotencyKey: `return:${ret}:${step.paymentPublicId}`,
@@ -179,6 +184,7 @@ export function createReturnRefundHandler(
         handler: method.handler,
         args: method.args,
       })
+      await auditReturnRefund(ctx, { channelId, order, ret, step, outcome })
     }
   }
 }

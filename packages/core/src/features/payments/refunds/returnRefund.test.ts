@@ -103,6 +103,11 @@ describeOnTargets("return refund job", (getDb) => {
     expect(refund).toHaveBeenCalledTimes(1)
     expect(one("SELECT count(*) FROM refunds")).toBe(1)
     expect(amount()).toBe(2400)
+    expect(
+      one(
+        "SELECT count(*) FROM audit_log WHERE action = 'payments:refund' AND actor_type = 'system'",
+      ),
+    ).toBe(1)
     expect(one("SELECT refunded_amount FROM payments WHERE public_id = 'pay_1'")).toBe(2400)
   })
 

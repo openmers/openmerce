@@ -8,6 +8,7 @@ import {
   stockLocations,
 } from "@openmers/db"
 import { and, asc, eq, gt, gte, lt, ne, sql } from "drizzle-orm"
+import { toMajorUnits } from "../../../lib/money"
 import type { Platform } from "../../../platform"
 import type { ExportRow, RowLoader } from "./rows"
 import type { ExportKind } from "./types"
@@ -57,11 +58,11 @@ function orderLoader(
         r.paymentStatus,
         r.fulfillmentStatus,
         r.currency,
-        r.subtotalNet,
-        r.taxTotal,
-        r.discountTotal,
-        r.shippingTotal,
-        r.totalGross,
+        toMajorUnits(r.subtotalNet, r.currency),
+        toMajorUnits(r.taxTotal, r.currency),
+        toMajorUnits(r.discountTotal, r.currency),
+        toMajorUnits(r.shippingTotal, r.currency),
+        toMajorUnits(r.totalGross, r.currency),
         r.customer,
         iso(r.placedAt),
       ],
@@ -86,6 +87,7 @@ function orderLineLoader(
         quantity: orderLines.quantity,
         unitPriceNet: orderLines.unitPriceNet,
         unitPriceGross: orderLines.unitPriceGross,
+        currency: orders.currency,
         stockUnits: orderLines.stockUnits,
         fulfillmentType: orderLines.fulfillmentType,
       })
@@ -109,8 +111,9 @@ function orderLineLoader(
         r.sku,
         r.name,
         r.quantity,
-        r.unitPriceNet,
-        r.unitPriceGross,
+        toMajorUnits(r.unitPriceNet, r.currency),
+        toMajorUnits(r.unitPriceGross, r.currency),
+        r.currency,
         r.stockUnits,
         r.fulfillmentType,
       ],

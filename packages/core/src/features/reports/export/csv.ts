@@ -3,12 +3,13 @@
 // quoted when it contains a delimiter or newline. Every export uses this one function.
 
 const RISKY_PREFIX = /^[=+\-@\t\r]/
+const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/
 
 /** One CSV cell: formula-guarded, quoted only when it has to be. */
 export function csvCell(value: string | number | null | undefined): string {
   const text = value === null || value === undefined ? "" : String(value)
   // Numbers cannot carry a formula, and a quoted `-5` would stop being a number.
-  const guarded = typeof value === "string" && RISKY_PREFIX.test(text) ? `'${text}` : text
+  const guarded = RISKY_PREFIX.test(text) && !PLAIN_NUMBER.test(text) ? `'${text}` : text
   return /[",\n\r]/.test(guarded) ? `"${guarded.replaceAll('"', '""')}"` : guarded
 }
 

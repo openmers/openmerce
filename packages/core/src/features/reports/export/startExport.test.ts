@@ -106,5 +106,6 @@ describe("csvCell", () => {
   it("guards text but keeps negative numbers numeric", () => {
     expect(csvCell("-5+1")).toBe("'-5+1")
     expect(csvCell(-5)).toBe("-5")
+    expect(csvCell("-5.00")).toBe("-5.00")
   })
 })

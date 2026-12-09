@@ -33,6 +33,7 @@ const TYPES: Record<string, string> = {
   jpeg: "image/jpeg",
   webp: "image/webp",
   gif: "image/gif",
+  csv: "text/csv;charset=utf-8",
 }
 
 /** `public/...` or `private/...`, no `..`, no empty segment: keys can never leave `dir`. */

@@ -37,6 +37,7 @@ export const HEADERS: Record<ExportKind, string[]> = {
     "Quantity",
     "Unit net",
     "Unit gross",
+    "Currency",
     "Stock units",
     "Fulfillment",
   ],

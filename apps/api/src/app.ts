@@ -4,6 +4,7 @@ import {
   type ChannelSnapshot,
   type EmailProvider,
   LANG_HEADER,
+  type LogFields,
   logError,
   type PaymentHandler,
   type Platform,
@@ -43,7 +44,7 @@ export type AppOptions = SecureOptions & {
   /** Public origin for Better Auth `baseURL` (`OPENMERS_PUBLIC_URL`); optional. */
   publicUrl?: string
   /** Rate limiter and webhook error log; defaults to `console.error`. */
-  log?: (message: string, error: unknown) => void
+  log?: (message: string, error: unknown, fields?: LogFields) => void
   /** Payment handlers by `handler_code`, added to the built-in manual ones. */
   paymentHandlers?: Readonly<Record<string, PaymentHandler>>
   /** Shared commerce configuration (the worker uses the same one); built from the platform if omitted. */
@@ -92,7 +93,7 @@ function resolveOrNull(input: {
  */
 export function createApp(opts: AppOptions): Hono<AppEnv> {
   const app = new Hono<AppEnv>()
-  const log: (message: string, error: unknown) => void = opts.log ?? logError
+  const log: (message: string, error: unknown, fields?: LogFields) => void = opts.log ?? logError
   const secure = (c: Context<AppEnv>, res: Response) => secureResponse(c, res, opts)
   const adminAuth = createAdminAuth({
     db: opts.platform.db,
@@ -222,7 +223,10 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
 
   // Error and 404 responses also carry security headers; internal messages are not leaked.
   app.notFound((c) => secure(c, apiError(c, 404, "NOT_FOUND")))
-  app.onError((_error, c) => secure(c, apiError(c, 500, "INTERNAL")))
+  app.onError((error, c) => {
+    log("unhandled request error", error, { requestId: c.get("requestId") })
+    return secure(c, apiError(c, 500, "INTERNAL"))
+  })
 
   return app
 }

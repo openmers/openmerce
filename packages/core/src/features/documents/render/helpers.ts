@@ -80,7 +80,7 @@ export function header(title: string, order: OrderView, channelName: string, l: 
     `<header><div><div class="brand">${escapeHtml(channelName)}</div>` +
     `<h1>${escapeHtml(title)}</h1>` +
     `<div class="meta">${escapeHtml(l.order)} #${number} · ${escapeHtml(l.date)} ${isoDate(order.placedAt)}</div>` +
-    `</div></div></header>`
+    `</div></header>`
   )
 }
 

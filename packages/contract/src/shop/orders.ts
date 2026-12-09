@@ -70,4 +70,13 @@ export const shopOrders = {
   guest: oc
     .input(z.object({ token: z.string().min(5).max(200) }))
     .output(z.object({ order: orderViewSchema })),
+  /** Printable order summary; shipping documents stay admin-only. */
+  document: oc
+    .input(
+      z.union([
+        z.object({ id: z.string().min(1).max(64) }),
+        z.object({ token: z.string().min(5).max(200) }),
+      ]),
+    )
+    .output(z.object({ html: z.string(), filename: z.string(), version: z.number().int() })),
 }

@@ -95,6 +95,13 @@ describe("buildDocument", () => {
     expect(other.html).toContain("Order summary")
   })
 
+  it("closes every div it opens", () => {
+    for (const kind of ["order_summary", "packing_slip", "delivery_note"] as const) {
+      const { html } = buildDocument({ kind, order: order(), channelName: "Shop" })
+      expect(html.match(/<div/g)?.length).toBe(html.match(/<\/div>/g)?.length)
+    }
+  })
+
   it("names the file from the kind and order number", () => {
     expect(
       buildDocument({ kind: "delivery_note", order: order(), channelName: "S" }).filename,

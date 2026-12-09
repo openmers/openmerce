@@ -53,6 +53,8 @@ describe("shop checkout", () => {
       paymentStatus: "paid",
     })
     expect(view.json.order.number).toMatch(/\d/)
+    const doc = await h.client().call("shop/orders/document", { token: back.json.guestToken })
+    expect(doc.json.html).toContain(back.json.order.number)
     expect(h.one<number>("SELECT count(*) FROM customers WHERE email = 'guest@example.com'")).toBe(
       1,
     )
@@ -78,6 +80,9 @@ describe("shop checkout", () => {
 
     const bob = await signedIn(h, "bob@example.com")
     expect((await bob.call("shop/orders/get", { id: r.json.order.id })).status).toBe(404)
+    expect((await bob.call("shop/orders/document", { id: r.json.order.id })).status).toBe(404)
+    expect(h.one<number>("SELECT count(*) FROM documents")).toBe(0)
+    expect((await jane.call("shop/orders/document", { id: r.json.order.id })).status).toBe(200)
     expect((await bob.call("shop/orders/list", {})).json.items).toEqual([])
     expect((await h.client().call("shop/orders/list", {})).status).toBe(401)
   })

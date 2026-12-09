@@ -14,6 +14,7 @@ import { fulfillmentsRouter } from "./fulfillments"
 import { invitesRouter } from "./invites"
 import { getMe } from "./me/get"
 import { mediaRouter } from "./media"
+import { menusRouter } from "./menus"
 import { notificationsRouter } from "./notifications"
 import { ordersRouter } from "./orders"
 import { outboxRouter } from "./outbox"
@@ -73,6 +74,7 @@ export const adminRouter = {
   paymentMethods: paymentMethodsRouter,
   outbox: outboxRouter,
   media: mediaRouter,
+  menus: menusRouter,
   notifications: notificationsRouter,
   agent: agentRouter,
   apps: appsRouter,

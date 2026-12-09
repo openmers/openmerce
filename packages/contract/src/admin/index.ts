@@ -18,6 +18,7 @@ import { adminFacets } from "./facets"
 import { adminFulfillments } from "./fulfillments"
 import { adminInvites } from "./invites"
 import { adminMedia } from "./media"
+import { adminMenus } from "./menus"
 import { adminNotifications } from "./notifications"
 import { adminOrders, adminPayments } from "./orders"
 import { adminOutbox } from "./outbox"
@@ -70,6 +71,7 @@ export const admin = {
   paymentMethods: adminPaymentMethods,
   outbox: adminOutbox,
   media: adminMedia,
+  menus: adminMenus,
   notifications: adminNotifications,
   agent: adminAgent,
   apps: adminApps,
@@ -151,14 +153,8 @@ export {
   facetValueUpdateInputSchema,
 } from "./facets"
 export { adminInvites } from "./invites"
-export {
-  adminMedia,
-  adminMediaConfirm,
-  adminMediaCreate,
-  adminMediaDelete,
-  adminMediaItem,
-  adminMediaList,
-} from "./media"
+export * from "./media"
+export * from "./menus"
 export * from "./notifications"
 export * from "./orders"
 export { adminOutbox, adminOutboxListDead, adminOutboxRequeue } from "./outbox"

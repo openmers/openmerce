@@ -111,6 +111,7 @@ describe("API shell", () => {
       requestId: "req_test",
     })
     expectSecurityHeaders(res)
+    expect(res.headers.get("x-request-id")).toBe("req_test")
 
     const notFound = await h.app.request(`http://${HOST}/boyle-bir-yol-yok`)
     expect(notFound.status).toBe(404)

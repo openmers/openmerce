@@ -119,6 +119,8 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
     c.set("requestId", opts.requestId?.() ?? crypto.randomUUID())
     await next()
     secure(c, c.res)
+    // Lets an operator match a reported error body's `requestId` to a response and a log line.
+    c.res.headers.set("x-request-id", c.get("requestId"))
   })
 
   // 2) CSRF: form-typed, state-changing requests must have a matching `Origin`.

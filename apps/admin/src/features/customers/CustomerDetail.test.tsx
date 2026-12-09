@@ -1,6 +1,7 @@
-import { screen } from "@testing-library/react"
+import { screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { me, mockApi } from "../../test/http"
+import { ApiFail, me, mockApi } from "../../test/http"
 import { renderApp } from "../../test/renderApp"
 
 afterEach(() => vi.unstubAllGlobals())
@@ -24,12 +25,18 @@ const customer = {
   ],
 }
 
+function base(permissions: string[], profile: Record<string, unknown> = customer) {
+  return mockApi({
+    "admin.me": me(permissions),
+    "admin.customers.get": () => ({ customer: profile }),
+  })
+}
+
+const WRITE = ["customers:read", "customers:write"]
+
 describe("CustomerDetail", () => {
   it("renders the profile and links the last orders to the order page", async () => {
-    const api = mockApi({
-      "admin.me": me(["customers:read"]),
-      "admin.customers.get": () => ({ customer }),
-    })
+    const api = base(["customers:read"])
     renderApp("/customers/cus_1?embedded=1")
 
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument()
@@ -38,5 +45,52 @@ describe("CustomerDetail", () => {
     expect(screen.getAllByText("$125.00").length).toBeGreaterThanOrEqual(1)
     expect(screen.getByRole("link", { name: "1001" })).toBeInTheDocument()
     expect(api.callsTo("admin.customers.get")[0]?.input).toEqual({ id: "cus_1" })
+  })
+
+  it("hides the anonymize button without customers:write", async () => {
+    base(["customers:read"])
+    renderApp("/customers/cus_1?embedded=1")
+
+    expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Anonymize customer" })).not.toBeInTheDocument()
+  })
+
+  it("hides the anonymize button when the customer is already anonymized", async () => {
+    base(WRITE, { ...customer, state: "anonymized" })
+    renderApp("/customers/cus_1?embedded=1")
+
+    expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Anonymize customer" })).not.toBeInTheDocument()
+  })
+
+  it("calls the anonymize API after confirming the dialog", async () => {
+    const api = base(WRITE)
+    const user = userEvent.setup()
+    renderApp("/customers/cus_1?embedded=1")
+
+    await user.click(await screen.findByRole("button", { name: "Anonymize customer" }))
+    await user.click(await screen.findByRole("button", { name: "Anonymize" }))
+
+    await waitFor(() =>
+      expect(api.callsTo("admin.customers.anonymize")[0]?.input).toEqual({ id: "cus_1" }),
+    )
+  })
+
+  it("shows a readable message when the customer is under legal hold", async () => {
+    const api = mockApi({
+      "admin.me": me(WRITE),
+      "admin.customers.get": () => ({ customer }),
+      "admin.customers.anonymize": () => {
+        throw new ApiFail("LEGAL_HOLD", 409)
+      },
+    })
+    const user = userEvent.setup()
+    renderApp("/customers/cus_1?embedded=1")
+
+    await user.click(await screen.findByRole("button", { name: "Anonymize customer" }))
+    await user.click(await screen.findByRole("button", { name: "Anonymize" }))
+
+    expect(await screen.findByText("Customer is under legal hold")).toBeInTheDocument()
+    expect(api.callsTo("admin.customers.anonymize")).toHaveLength(1)
   })
 })

@@ -1,7 +1,16 @@
 import {
   Alert,
   Badge,
+  Button,
   Container,
+  FocusModal,
+  FocusModalBody,
+  FocusModalClose,
+  FocusModalContent,
+  FocusModalDescription,
+  FocusModalFooter,
+  FocusModalHeader,
+  FocusModalTitle,
   Heading,
   Skeleton,
   Table,
@@ -11,14 +20,18 @@ import {
   TableHeaderCell,
   TableRow,
   Text,
+  toast,
 } from "@openmers/ui"
-import { useQuery } from "@tanstack/react-query"
+import { ORPCError } from "@orpc/client"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { orpc } from "../../lib/api"
+import { useState } from "react"
+import { api, orpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
+import { usePermissions } from "../../lib/permissions"
 
-/** Read-only customer profile; editing, anonymization and groups UI are out of this slice. */
+/** Customer profile with recent orders plus a destructive, irreversible GDPR anonymization. */
 export function CustomerDetail({ id }: { id: string }) {
   const query = useQuery(orpc.admin.customers.get.queryOptions({ input: { id } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
@@ -44,6 +57,7 @@ export function CustomerDetail({ id }: { id: string }) {
       <Container className="flex flex-wrap items-center gap-3">
         <Heading level="h1">{name}</Heading>
         <Badge size="2xsmall">{customer.state}</Badge>
+        {customer.state !== "anonymized" ? <AnonymizeAction id={customer.id} /> : null}
       </Container>
       <Container className="flex flex-col gap-1">
         <Heading level="h3">Profile</Heading>
@@ -94,5 +108,83 @@ export function CustomerDetail({ id }: { id: string }) {
         </Table>
       </Container>
     </div>
+  )
+}
+
+function anonymizeErrorMessage(error: unknown): string {
+  if (error instanceof ORPCError && error.code === "LEGAL_HOLD") {
+    return "Customer is under legal hold"
+  }
+  return toApiError(error).message
+}
+
+function AnonymizeAction({ id }: { id: string }) {
+  const [open, setOpen] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  const { can } = usePermissions()
+  const anonymize = useMutation({
+    mutationFn: () => api.admin.customers.anonymize({ id }),
+    onSuccess: () => {
+      toast.success("Customer anonymized")
+      void queryClient.invalidateQueries({
+        queryKey: orpc.admin.customers.get.key({ input: { id } }),
+      })
+      void queryClient.invalidateQueries({ queryKey: orpc.admin.customers.list.key() })
+      setOpen(false)
+    },
+    onError: (failure) => setError(anonymizeErrorMessage(failure)),
+  })
+
+  if (!can("customers:write")) return null
+
+  return (
+    <>
+      <Button
+        type="button"
+        size="small"
+        variant="danger"
+        className="ml-auto"
+        onClick={() => {
+          setError(null)
+          setOpen(true)
+        }}
+      >
+        Anonymize customer
+      </Button>
+      <FocusModal open={open} onOpenChange={setOpen}>
+        <FocusModalContent>
+          <FocusModalHeader>
+            <FocusModalTitle>Anonymize customer</FocusModalTitle>
+          </FocusModalHeader>
+          <FocusModalBody>
+            <FocusModalDescription>
+              This permanently erases the customer's personal data and cannot be undone. Orders,
+              payments and documents are kept.
+            </FocusModalDescription>
+            {error ? (
+              <Alert variant="error" className="mt-3">
+                {error}
+              </Alert>
+            ) : null}
+          </FocusModalBody>
+          <FocusModalFooter>
+            <FocusModalClose asChild>
+              <Button type="button" variant="secondary" disabled={anonymize.isPending}>
+                Cancel
+              </Button>
+            </FocusModalClose>
+            <Button
+              type="button"
+              variant="danger"
+              isLoading={anonymize.isPending}
+              onClick={() => anonymize.mutate()}
+            >
+              Anonymize
+            </Button>
+          </FocusModalFooter>
+        </FocusModalContent>
+      </FocusModal>
+    </>
   )
 }

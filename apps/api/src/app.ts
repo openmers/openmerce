@@ -101,6 +101,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
     platform: opts.platform,
     secret: opts.authSecret,
     baseURL: opts.publicUrl,
+    publicUrl: opts.publicUrl,
     now: opts.now,
   })
   const commerce =

@@ -1,5 +1,6 @@
 ---
 import "./theme.css"
+import { accountPath } from "../../lib/accountRoutes"
 import { type Alternate, buildPath } from "../../lib/routes"
 
 type Props = {
@@ -84,6 +85,12 @@ const others = languages
             class="txt-compact-small uppercase text-muted-foreground hover:text-foreground"
           >
             Cart
+          </a>
+          <a
+            href={accountPath(lang, defaultLang)}
+            class="txt-compact-small uppercase text-muted-foreground hover:text-foreground"
+          >
+            Account
           </a>
           {others.length > 0 && (
             <nav aria-label="Language" class="flex items-center gap-3">

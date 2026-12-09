@@ -22,7 +22,18 @@ export type CustomerAuthOptions = {
   secret: string
   /** Public origin (`OPENMERS_PUBLIC_URL`); unset keeps Better Auth's per-request inference. */
   baseURL?: string
+  /**
+   * Configured storefront origin (`OPENMERS_PUBLIC_URL`). When set, verification links point at the
+   * storefront's own `/account/verify` page. Never inferred from a request header (link poisoning).
+   */
+  publicUrl?: string
   now?: () => number
+}
+
+/** `<publicUrl>/account/verify?token=…`; only the configured origin is ever used. */
+function verificationLink(publicUrl: string, token: string): string {
+  const base = publicUrl.replace(/\/+$/, "")
+  return `${base}/account/verify?token=${encodeURIComponent(token)}`
 }
 
 /**
@@ -56,13 +67,15 @@ export function createCustomerAuth(opts: CustomerAuthOptions) {
       sendOnSignUp: true,
       autoSignInAfterVerification: false,
       async sendVerificationEmail({ user, url, token }) {
+        // Only the configured public origin builds the link; the request host is never trusted.
+        const link = opts.publicUrl ? verificationLink(opts.publicUrl, token) : url
         await platform.atomic([
           enqueueStatement(
             db,
             {
               kind: "notify",
               event: VERIFICATION_EMAIL_EVENT,
-              payload: { userId: Number(user.id), email: user.email, url, token },
+              payload: { userId: Number(user.id), email: user.email, url: link, token },
             },
             now(),
           ),

@@ -22,7 +22,7 @@ afterEach(() => {
   for (const close of closers.splice(0)) close()
 })
 
-async function harness() {
+async function harness(options: { publicUrl?: string } = {}) {
   const file = openTestDb({ file: true })
   const sqlite = openNodeSqlite(file.path)
   const platform = createNodePlatform({ sqlite, now: () => NOW, kek: "test-kek" })
@@ -39,7 +39,13 @@ async function harness() {
     load: () => loadChannels(platform),
     version: async () => 1,
   })
-  const app = createApp({ platform, channels, now: () => NOW, authSecret: SECRET })
+  const app = createApp({
+    platform,
+    channels,
+    now: () => NOW,
+    authSecret: SECRET,
+    ...(options.publicUrl ? { publicUrl: options.publicUrl } : {}),
+  })
   const call = async (path: string, input?: unknown, cookie?: string) => {
     const res = await app.request(`http://${HOST}/rpc/shop/account/${path}`, {
       method: "POST",
@@ -96,6 +102,32 @@ describe("shop account", () => {
     expect(
       h.one<number>("SELECT count(*) FROM sessions WHERE token = ?", await hashSessionToken(token)),
     ).toBe(1)
+  })
+
+  it("builds the verification link from the configured publicUrl, never from a request header", async () => {
+    const h = await harness({ publicUrl: "https://shop.example.com" })
+    expect(
+      (await h.call("auth/signUp", { email: "v@example.com", password: "correct-password-1" }))
+        .status,
+    ).toBe(200)
+    const payload = JSON.parse(
+      h.one<string>(
+        "SELECT payload FROM outbox WHERE event = 'customer.verification_email' ORDER BY id DESC LIMIT 1",
+      ),
+    ) as { token: string; url: string }
+    expect(payload.url).toBe(`https://shop.example.com/account/verify?token=${payload.token}`)
+    expect(payload.url).not.toContain(HOST)
+  })
+
+  it("keeps the Better Auth verification link when publicUrl is not configured", async () => {
+    const h = await harness()
+    await h.call("auth/signUp", { email: "w@example.com", password: "correct-password-1" })
+    const payload = JSON.parse(
+      h.one<string>(
+        "SELECT payload FROM outbox WHERE event = 'customer.verification_email' ORDER BY id DESC LIMIT 1",
+      ),
+    ) as { url: string }
+    expect(payload.url).not.toContain("/account/verify")
   })
 
   it("address CRUD with version checks, ownership 404 and no-store", async () => {

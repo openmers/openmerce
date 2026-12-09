@@ -1,0 +1,11 @@
+---
+import { handleAccountPage } from "../../../lib/accountPage"
+import NotFound from "../../../themes/default/templates/404.astro"
+import AccountView from "../../../themes/default/templates/account.astro"
+
+const result = await handleAccountPage(Astro, "overview")
+if ("response" in result) return result.response
+---
+
+{result.view === "account" && <AccountView {...result.props} />}
+{result.view === "missing" && <NotFound />}

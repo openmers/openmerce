@@ -17,7 +17,7 @@ afterEach(() => {
   for (const close of closers.splice(0)) close()
 })
 
-async function harness() {
+async function harness(options: { publicUrl?: string } = {}) {
   const file = openTestDb({ file: true })
   const sqlite = openNodeSqlite(file.path)
   const platform = createNodePlatform({ sqlite, now: () => NOW, kek: "test-kek" })
@@ -56,7 +56,13 @@ async function harness() {
     load: () => loadChannels(platform),
     version: async () => 1,
   })
-  const app = createApp({ platform, channels, now: () => NOW, authSecret: SECRET })
+  const app = createApp({
+    platform,
+    channels,
+    now: () => NOW,
+    authSecret: SECRET,
+    ...(options.publicUrl ? { publicUrl: options.publicUrl } : {}),
+  })
   const post = (path: string, input: unknown) =>
     app.request(`http://${HOST}/rpc/${path}`, {
       method: "POST",
@@ -101,6 +107,35 @@ describe("shop.account password reset", () => {
         .pluck()
         .get(token),
     ).toBe(0)
+  })
+
+  it("links the reset mail to the configured publicUrl only", async () => {
+    const h = await harness({ publicUrl: "https://shop.example.com/" })
+    await h.post("shop/account/auth/requestPasswordReset", { email: h.email })
+    const payload = JSON.parse(
+      h.sqlite.write
+        .prepare(
+          "SELECT payload FROM outbox WHERE event = 'customer.password_reset' ORDER BY id DESC",
+        )
+        .pluck()
+        .get() as string,
+    ) as { token: string; url?: string }
+    expect(payload.url).toBe(`https://shop.example.com/account/reset?token=${payload.token}`)
+    expect(payload.url).not.toContain(HOST)
+  })
+
+  it("leaves the reset link unset when publicUrl is not configured", async () => {
+    const h = await harness()
+    await h.post("shop/account/auth/requestPasswordReset", { email: h.email })
+    const payload = JSON.parse(
+      h.sqlite.write
+        .prepare(
+          "SELECT payload FROM outbox WHERE event = 'customer.password_reset' ORDER BY id DESC",
+        )
+        .pluck()
+        .get() as string,
+    ) as { url?: string }
+    expect(payload.url).toBeUndefined()
   })
 
   it("sets the new password, allows sign-in and rejects a reused token like an unknown one", async () => {

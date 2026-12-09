@@ -1,0 +1,219 @@
+---
+import { MIN_PASSWORD } from "../../../lib/account"
+import type { AccountProps } from "../../../lib/accountView"
+import Layout from "../Layout.astro"
+
+type Props = AccountProps
+const {
+  lang,
+  defaultLang,
+  canonicalPath,
+  title,
+  description,
+  kind,
+  accountPath,
+  signInPath,
+  signUpPath,
+  forgotPath,
+  resetPath,
+  verifyPath,
+  statusMessage,
+  errorMessage,
+  token,
+  customer,
+} = Astro.props
+const inputClass = "rounded-md border border-border bg-background px-3 py-1.5 text-sm"
+const buttonClass =
+  "mt-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90"
+const linkClass = "text-sm text-fg-interactive hover:text-fg-interactive-hover"
+---
+
+<Layout
+  title={title}
+  lang={lang}
+  defaultLang={defaultLang}
+  canonicalPath={canonicalPath}
+  description={description}
+  robots="noindex"
+>
+  <h1 class="h2-webs mb-6">{title}</h1>
+
+  {
+    statusMessage && (
+      <p
+        role="status"
+        class="mb-6 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground"
+      >
+        {statusMessage}
+      </p>
+    )
+  }
+  {
+    errorMessage && (
+      <p
+        role="alert"
+        class="mb-6 rounded-lg border border-border-error bg-muted px-4 py-3 text-sm text-fg-error"
+      >
+        {errorMessage}
+      </p>
+    )
+  }
+
+  {
+    kind === "overview" && customer && (
+      <div class="max-w-md rounded-lg border border-border p-6">
+        <p class="txt-compact-large-plus">{customer.displayName}</p>
+        <p class="mt-1 text-sm text-muted-foreground">{customer.email}</p>
+        <form method="post" action={accountPath} class="mt-6">
+          <button type="submit" class={buttonClass}>
+            Sign out
+          </button>
+        </form>
+      </div>
+    )
+  }
+
+  {
+    kind === "signIn" && (
+      <form method="post" action={signInPath} class="flex max-w-sm flex-col gap-3">
+        <label for="email" class="txt-compact-small text-muted-foreground">
+          Email
+        </label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autocomplete="username"
+          required
+          class={inputClass}
+        />
+        <label for="password" class="txt-compact-small text-muted-foreground">
+          Password
+        </label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          class={inputClass}
+        />
+        <button type="submit" class={buttonClass}>
+          Sign in
+        </button>
+        <div class="mt-2 flex flex-col gap-1">
+          <a href={signUpPath} class={linkClass}>
+            Create an account
+          </a>
+          <a href={forgotPath} class={linkClass}>
+            Forgot your password?
+          </a>
+        </div>
+      </form>
+    )
+  }
+
+  {
+    kind === "signUp" && (
+      <form method="post" action={signUpPath} class="flex max-w-sm flex-col gap-3">
+        <label for="name" class="txt-compact-small text-muted-foreground">
+          Name
+        </label>
+        <input id="name" name="name" type="text" autocomplete="name" class={inputClass} />
+        <label for="email" class="txt-compact-small text-muted-foreground">
+          Email
+        </label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autocomplete="username"
+          required
+          class={inputClass}
+        />
+        <label for="password" class="txt-compact-small text-muted-foreground">
+          Password
+        </label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="new-password"
+          minlength={MIN_PASSWORD}
+          required
+          class={inputClass}
+        />
+        <button type="submit" class={buttonClass}>
+          Create account
+        </button>
+        <a href={signInPath} class={`${linkClass} mt-2`}>
+          Already have an account? Sign in
+        </a>
+      </form>
+    )
+  }
+
+  {
+    kind === "forgot" && (
+      <form method="post" action={forgotPath} class="flex max-w-sm flex-col gap-3">
+        <label for="email" class="txt-compact-small text-muted-foreground">
+          Email
+        </label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autocomplete="username"
+          required
+          class={inputClass}
+        />
+        <button type="submit" class={buttonClass}>
+          Send reset link
+        </button>
+        <a href={signInPath} class={`${linkClass} mt-2`}>
+          Back to sign in
+        </a>
+      </form>
+    )
+  }
+
+  {
+    kind === "reset" && token && (
+      <form method="post" action={resetPath} class="flex max-w-sm flex-col gap-3">
+        <input type="hidden" name="token" value={token} />
+        <label for="password" class="txt-compact-small text-muted-foreground">
+          New password
+        </label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="new-password"
+          minlength={MIN_PASSWORD}
+          required
+          class={inputClass}
+        />
+        <button type="submit" class={buttonClass}>
+          Save new password
+        </button>
+      </form>
+    )
+  }
+
+  {
+    kind === "verify" && token && (
+      <div class="max-w-md rounded-lg border border-border p-6">
+        <p class="text-sm text-muted-foreground">
+          Confirm that this address belongs to you. Opening this page did not verify it; the button
+          below does.
+        </p>
+        <form method="post" action={verifyPath} class="mt-4">
+          <input type="hidden" name="token" value={token} />
+          <button type="submit" class={buttonClass}>
+            Confirm my email
+          </button>
+        </form>
+      </div>
+    )
+  }
+</Layout>

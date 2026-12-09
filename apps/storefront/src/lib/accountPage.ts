@@ -1,0 +1,149 @@
+import { ORPCError } from "@orpc/client"
+import { runForgot, runReset, runSignIn, runSignOut, runSignUp, runVerify } from "./account"
+import { type AccountKind, accountPath, resolveAccountRoute } from "./accountRoutes"
+import {
+  type AccountProps,
+  accountErrorMessage,
+  accountStatusMessage,
+  accountTitle,
+  toCustomerModel,
+} from "./accountView"
+import { createShopApi, getChannelInfo } from "./api"
+import { copyResponseCookies, type VisitorContext, visitorFrom } from "./visitor"
+
+// Shared request handling for the twelve account page files (root + language-prefixed). It returns a
+// Response for redirects/errors or the props the template renders; the pages stay thin.
+
+export type AccountPageContext = VisitorContext & {
+  request: { method: string; headers: Headers; formData: () => Promise<FormData> }
+  url: URL
+  params: Record<string, string | undefined>
+  response: { status: number; headers: Headers }
+  redirect: (location: string, status?: number) => Response
+}
+
+export type AccountPageResult =
+  | { response: Response }
+  | { view: "missing"; lang: string; defaultLang: string }
+  | { view: "account"; props: AccountProps }
+
+const MISSING_STATUS = 404
+const TOKEN_PAGES = new Set<AccountKind>(["reset", "verify"])
+
+function redirectWithCookies(
+  visitor: ReturnType<typeof visitorFrom>,
+  location: string,
+  status: number,
+  kind: AccountKind,
+): Response {
+  const headers = new Headers({ location, "cache-control": "no-store" })
+  copyResponseCookies(visitor, headers)
+  // Any redirect away from a token page keeps the token out of the referer chain.
+  if (TOKEN_PAGES.has(kind)) headers.set("referrer-policy", "no-referrer")
+  return new Response(null, { status, headers })
+}
+
+function paths(lang: string, defaultLang: string) {
+  return {
+    accountPath: accountPath(lang, defaultLang, "overview"),
+    signInPath: accountPath(lang, defaultLang, "signIn"),
+    signUpPath: accountPath(lang, defaultLang, "signUp"),
+    forgotPath: accountPath(lang, defaultLang, "forgot"),
+    resetPath: accountPath(lang, defaultLang, "reset"),
+    verifyPath: accountPath(lang, defaultLang, "verify"),
+  }
+}
+
+async function dispatch(
+  kind: AccountKind,
+  formData: FormData,
+  api: ReturnType<typeof createShopApi>,
+  context: { lang: string; defaultLang: string },
+): Promise<string> {
+  switch (kind) {
+    case "signIn":
+      return runSignIn(formData, api, context)
+    case "signUp":
+      return runSignUp(formData, api, context)
+    case "forgot":
+      return runForgot(formData, api, context)
+    case "reset":
+      return runReset(formData, api, context)
+    case "verify":
+      return runVerify(formData, api, context)
+    default:
+      return runSignOut(api, context)
+  }
+}
+
+/** Language guard + GET/POST handling for one account page (`kind` picks the route suffix). */
+export async function handleAccountPage(
+  Astro: AccountPageContext,
+  kind: AccountKind,
+): Promise<AccountPageResult> {
+  const info = await getChannelInfo()
+  Astro.response.headers.set("cache-control", "no-store")
+  if (TOKEN_PAGES.has(kind)) Astro.response.headers.set("referrer-policy", "no-referrer")
+
+  const resolved = resolveAccountRoute(Astro.params.lang, info)
+  if (resolved === null) {
+    Astro.response.status = MISSING_STATUS
+    return { view: "missing", lang: info.defaultLang, defaultLang: info.defaultLang }
+  }
+  if ("redirect" in resolved) {
+    const target = accountPath(info.defaultLang, info.defaultLang, kind)
+    const status = Astro.request.method === "GET" ? 301 : 308
+    const headers = new Headers({
+      location: `${target}${Astro.url.search}`,
+      "cache-control": "no-store",
+    })
+    // The prefix redirect keeps the query string, so a token must not leak through the referer.
+    if (TOKEN_PAGES.has(kind)) headers.set("referrer-policy", "no-referrer")
+    return { response: new Response(null, { status, headers }) }
+  }
+
+  const lang = resolved.lang
+  const defaultLang = info.defaultLang
+  const visitor = visitorFrom(Astro)
+  const api = createShopApi(lang, visitor)
+  const context = { lang, defaultLang }
+  const token =
+    kind === "reset" || kind === "verify" ? (Astro.url.searchParams.get("token")?.trim() ?? "") : ""
+
+  if (Astro.request.method === "POST") {
+    const formData = await Astro.request.formData()
+    // A reset/verify form may hide the token; fall back to the query string when it is missing.
+    if (TOKEN_PAGES.has(kind) && !formData.get("token") && token) formData.set("token", token)
+    const location = await dispatch(kind, formData, api, context)
+    return { response: redirectWithCookies(visitor, location, 303, kind) }
+  }
+
+  const base = {
+    lang,
+    defaultLang,
+    canonicalPath: accountPath(lang, defaultLang, kind),
+    title: accountTitle(kind),
+    description: accountTitle(kind),
+    kind,
+    ...paths(lang, defaultLang),
+    statusMessage: accountStatusMessage(Astro.url.searchParams.get("status")),
+    errorMessage:
+      accountErrorMessage(Astro.url.searchParams.get("error")) ??
+      (TOKEN_PAGES.has(kind) && !token ? accountErrorMessage("missing_token") : null),
+    token,
+    customer: null,
+  }
+
+  if (kind !== "overview") return { view: "account", props: base }
+
+  try {
+    const data = await api.account.me()
+    copyResponseCookies(visitor, Astro.response.headers)
+    return { view: "account", props: { ...base, customer: toCustomerModel(data.customer) } }
+  } catch (error) {
+    if (error instanceof ORPCError && error.code === "UNAUTHENTICATED") {
+      return { response: redirectWithCookies(visitor, base.signInPath, 302, kind) }
+    }
+    throw error
+  }
+}

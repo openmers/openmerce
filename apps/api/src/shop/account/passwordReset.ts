@@ -7,12 +7,21 @@ import { base } from "../../orpc/base"
 // Customer password reset (08-kimlik-dogrulama §2). Both paths carry `/auth/`, so the existing Hono
 // `rateLimit` middleware puts them in the `login` bucket; no extra per-account counter exists yet.
 
+/** Storefront reset page; only the configured origin is used, never a request header. */
+function resetUrl(publicUrl: string): string {
+  return `${publicUrl.replace(/\/+$/, "")}/account/reset`
+}
+
 /** Always `{ ok: true }`: a missing account writes nothing and returns the same body (no enumeration). */
 export const requestReset = base.shop.account.auth.requestPasswordReset.handler(
   async ({ input, context }) => {
     await requestPasswordReset(
       context.ctx.platform,
-      { email: input.email, requestId: context.ctx.requestId },
+      {
+        email: input.email,
+        requestId: context.ctx.requestId,
+        ...(context.publicUrl ? { resetUrl: resetUrl(context.publicUrl) } : {}),
+      },
       context.ctx.now,
     )
     return { ok: true as const }

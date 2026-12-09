@@ -1,7 +1,9 @@
 ---
 import "./theme.css"
 import { accountPath } from "../../lib/accountRoutes"
+import { loadMenus } from "../../lib/menus"
 import { type Alternate, buildPath } from "../../lib/routes"
+import MenuNav from "./components/MenuNav.astro"
 
 type Props = {
   title: string
@@ -35,6 +37,7 @@ const {
   siteName,
 } = Astro.props
 
+const menus = await loadMenus(Astro.request, lang)
 const origin = Astro.url.origin
 const canonical = canonicalPath ? `${origin}${canonicalPath}` : null
 const absolute = (value: string) =>
@@ -107,9 +110,21 @@ const others = languages
           )}
         </div>
       </div>
+      {menus.main.length > 0 && (
+        <div class="mx-auto max-w-6xl px-4 pb-4">
+          <MenuNav items={menus.main} label="Main" />
+        </div>
+      )}
     </header>
     <main class="mx-auto max-w-6xl px-4 py-8">
       <slot />
     </main>
+    {menus.footer.length > 0 && (
+      <footer class="border-t border-border">
+        <div class="mx-auto max-w-6xl px-4 py-8">
+          <MenuNav items={menus.footer} label="Footer" />
+        </div>
+      </footer>
+    )}
   </body>
 </html>

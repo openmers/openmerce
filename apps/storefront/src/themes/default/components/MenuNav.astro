@@ -1,0 +1,43 @@
+---
+import type { MenuLink } from "../../../lib/menus"
+
+type Props = {
+  items: MenuLink[]
+  label: string
+  class?: string
+}
+const { items, label, class: className } = Astro.props
+---
+
+{
+  items.length > 0 && (
+    <nav aria-label={label} class={className}>
+      <ul class="flex flex-wrap items-start gap-x-6 gap-y-2">
+        {items.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              class="txt-compact-small uppercase text-muted-foreground hover:text-foreground"
+            >
+              {item.label}
+            </a>
+            {item.children.length > 0 && (
+              <ul class="mt-2 flex flex-col gap-1">
+                {item.children.map((child) => (
+                  <li>
+                    <a
+                      href={child.href}
+                      class="txt-compact-small text-muted-foreground hover:text-foreground"
+                    >
+                      {child.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}

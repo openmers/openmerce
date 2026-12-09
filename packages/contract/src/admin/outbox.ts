@@ -15,6 +15,24 @@ const deadItemSchema = z.object({
   updatedAt: z.number().int(),
 })
 
+const outboxStatusSchema = z.enum(["pending", "failed", "dead"])
+
+const outboxItemSchema = deadItemSchema.extend({
+  status: outboxStatusSchema,
+  nextAttemptAt: z.number().int(),
+})
+
+/** `admin.outbox.list`: `pending` / `failed` / `dead` rows, newest first (`outbox:read`). */
+export const adminOutboxList = adminProcedure("outbox:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary: "List outbox jobs filtered by status (pending, failed or dead).",
+    }),
+  )
+  .input(cursorInputSchema.extend({ status: outboxStatusSchema.default("dead") }))
+  .output(pageSchema(outboxItemSchema))
+
 /** `admin.outbox.listDead`: `dead` rows, newest first (`outbox:read`). */
 export const adminOutboxListDead = adminProcedure("outbox:read")
   .meta(agentTool({ risk: "read", summary: "List outbox jobs that exhausted their retries." }))
@@ -33,6 +51,7 @@ export const adminOutboxRequeue = adminProcedure("outbox:write")
   .output(z.object({ ok: z.literal(true) }))
 
 export const adminOutbox = {
+  list: adminOutboxList,
   listDead: adminOutboxListDead,
   requeue: adminOutboxRequeue,
 }

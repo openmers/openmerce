@@ -50,7 +50,21 @@ async function harness() {
          VALUES ('evt_dead000001', 'webhook', 'order.placed', '{"order":"ord_1"}', 'dead', 10, 0, ?, 'HTTP 500', ?, ?)`,
       )
       .run(NOW, NOW, NOW).lastInsertRowid
-  return { platform, sqlite, post, login, deadRow }
+  const insertRow = (
+    publicId: string,
+    status: "pending" | "failed" | "dead",
+    attempts = 0,
+    nextAttemptAt = NOW,
+    lastError: string | null = null,
+  ) =>
+    sqlite.write
+      .prepare(
+        `INSERT INTO outbox (public_id, kind, event, payload, status, attempts, priority,
+           next_attempt_at, last_error, created_at, updated_at)
+         VALUES (?, 'webhook', 'order.placed', '{"order":"ord_1"}', ?, ?, 0, ?, ?, ?, ?)`,
+      )
+      .run(publicId, status, attempts, nextAttemptAt, lastError, NOW, NOW).lastInsertRowid
+  return { platform, sqlite, post, login, deadRow, insertRow }
 }
 
 describe("admin.outbox", () => {
@@ -86,6 +100,65 @@ describe("admin.outbox", () => {
     expect(row).toEqual({ status: "pending", attempts: 0 })
   })
 
+  it("filters by status, pages newest first and never returns payloads", async () => {
+    const h = await harness()
+    expect((await h.post("setup/create", OWNER)).status).toBe(200)
+    const cookie = await h.login()
+    h.insertRow("evt_pend000001", "pending")
+    h.insertRow("evt_fail000001", "failed", 3, NOW + 60_000, "HTTP 500")
+    h.insertRow("evt_dead000001", "dead", 10)
+    h.insertRow("evt_dead000002", "dead", 10)
+
+    type Page = {
+      json: {
+        items: {
+          id: string
+          status: string
+          nextAttemptAt: number
+          lastError: string | null
+        }[]
+        nextCursor: string | null
+      }
+    }
+
+    const first = await h.post("outbox/list", { status: "dead", limit: 1 }, cookie)
+    expect(first.status).toBe(200)
+    const firstBody = (await first.json()) as Page
+    expect(firstBody.json.items.map((item) => item.id)).toEqual(["evt_dead000002"])
+    expect(firstBody.json.items[0]).toMatchObject({ status: "dead", nextAttemptAt: NOW })
+    expect(firstBody.json.nextCursor).not.toBeNull()
+    expect(JSON.stringify(firstBody.json)).not.toContain("ord_1")
+
+    const second = await h.post(
+      "outbox/list",
+      { status: "dead", limit: 1, cursor: firstBody.json.nextCursor },
+      cookie,
+    )
+    const secondBody = (await second.json()) as Page
+    expect(secondBody.json.items.map((item) => item.id)).toEqual(["evt_dead000001"])
+
+    const pending = (await (
+      await h.post("outbox/list", { status: "pending" }, cookie)
+    ).json()) as Page
+    expect(pending.json.items.map((item) => item.id)).toEqual(["evt_pend000001"])
+    expect(pending.json.items[0]?.status).toBe("pending")
+
+    const failed = (await (
+      await h.post("outbox/list", { status: "failed" }, cookie)
+    ).json()) as Page
+    expect(failed.json.items[0]).toMatchObject({
+      status: "failed",
+      nextAttemptAt: NOW + 60_000,
+      lastError: "HTTP 500",
+    })
+
+    const defaulted = (await (await h.post("outbox/list", {}, cookie)).json()) as Page
+    expect(defaulted.json.items.map((item) => item.id)).toEqual([
+      "evt_dead000002",
+      "evt_dead000001",
+    ])
+  })
+
   it("answers 403 without the settings permissions", async () => {
     const h = await harness()
     expect((await h.post("setup/create", OWNER)).status).toBe(200)
@@ -99,6 +172,7 @@ describe("admin.outbox", () => {
     })
     const cookie = await h.login("n@example.com", "norole-password-1")
     h.deadRow()
+    expect((await h.post("outbox/list", {}, cookie)).status).toBe(403)
     expect((await h.post("outbox/listDead", {}, cookie)).status).toBe(403)
     expect((await h.post("outbox/requeue", { id: "evt_dead000001" }, cookie)).status).toBe(403)
   })

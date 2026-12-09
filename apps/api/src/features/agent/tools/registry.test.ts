@@ -71,6 +71,7 @@ describe("agent tool registry", () => {
       "orders_notes_list",
       "orders_notes_pin",
       "orders_transition",
+      "outbox_list",
       "outbox_listDead",
       "outbox_requeue",
       "pages_create",
@@ -241,10 +242,7 @@ describe("agent tool registry", () => {
     const result = await runTool(tools, invoke, "products_list", "{}")
     expect(result.ok).toBe(false)
     expect(JSON.parse(result.content)).toEqual({
-      error: {
-        code: "ENTITLEMENT_EXCEEDED",
-        message: "entitlement exceeded: orders.monthly",
-      },
+      error: { code: "ENTITLEMENT_EXCEEDED", message: "entitlement exceeded: orders.monthly" },
     })
   })
 })

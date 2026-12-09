@@ -2,6 +2,13 @@ export { isDead, nextAttemptDelay } from "./backoff"
 export { enqueueStatement } from "./enqueueStatement"
 export { claimBatch, claimStatement, dueCandidatesQuery } from "./queries/claimBatch"
 export {
+  type ListOutboxInput,
+  listOutbox,
+  OUTBOX_LIST_STATUSES,
+  type OutboxListItem,
+  type OutboxListStatus,
+} from "./queries/list"
+export {
   type DeadOutboxItem,
   type ListDeadOutboxInput,
   listDeadOutbox,

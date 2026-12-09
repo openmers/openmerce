@@ -12,7 +12,7 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { orpc, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { PageForm } from "./PageForm"
@@ -65,9 +65,9 @@ export function PageCreate() {
     mutationFn: async () => {
       const { input, errors: found } = buildPageCreate(values)
       if (Object.keys(found).length > 0) throw Object.assign(new Error("invalid"), { found })
-      const result = await api.admin.pages.create(input)
+      const result = await rpc.admin.pages.create(input)
       if (channelIds.length > 0) {
-        await api.admin.pages.setChannels({ publicId: result.publicId, channelIds })
+        await rpc.admin.pages.setChannels({ publicId: result.publicId, channelIds })
       }
       return result
     },
@@ -81,7 +81,7 @@ export function PageCreate() {
     },
   })
 
-  const templates = useQuery(orpc.admin.pages.legalTemplates.queryOptions())
+  const templates = useQuery(rpc.admin.pages.legalTemplates.queryOptions())
 
   function applyTemplate(key: string) {
     const template = templates.data?.find((item) => item.key === key)

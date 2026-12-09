@@ -13,7 +13,7 @@ import {
 } from "@openmers/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { useCursorPages } from "../../lib/useCursorPages"
@@ -49,7 +49,7 @@ export function PagesPage() {
   const navigate = useNavigate()
   const { can } = usePermissions()
   const query = useQuery({
-    ...orpc.admin.pages.list.queryOptions({
+    ...rpc.admin.pages.list.queryOptions({
       input: { cursor: pages.cursor, limit: PAGES_PAGE_SIZE },
     }),
     placeholderData: keepPreviousData,

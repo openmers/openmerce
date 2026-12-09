@@ -1,7 +1,7 @@
 import { Alert, Container, Heading, Skeleton, toast } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc, rpc } from "../../lib/api"
+import { orpc, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { sameChannels } from "../channels/channelIds"
@@ -16,7 +16,7 @@ import {
 } from "./postsForm"
 
 export function PostEdit({ publicId }: { publicId: string }) {
-  const query = useQuery(orpc.admin.posts.get.queryOptions({ input: { publicId } }))
+  const query = useQuery(rpc.admin.posts.get.queryOptions({ input: { publicId } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
   return <EditForm key={query.data.publicId} post={query.data} />
@@ -48,12 +48,12 @@ function EditForm({ post }: { post: PostDetail }) {
     mutationFn: async () => {
       const { input, errors: found } = buildPostUpdate(base, values)
       if (Object.keys(found).length > 0) throw Object.assign(new Error("invalid"), { found })
-      const result = await api.admin.posts.update(input)
+      const result = await rpc.admin.posts.update(input)
       if (canReadChannels && !sameChannels(channelIds, base.channelIds)) {
-        await api.admin.posts.setChannels({ publicId: result.publicId, channelIds })
+        await rpc.admin.posts.setChannels({ publicId: result.publicId, channelIds })
       }
       if (canReadTags) {
-        await api.admin.posts.setTags({ publicId: result.publicId, tagIds })
+        await rpc.admin.posts.setTags({ publicId: result.publicId, tagIds })
       }
       return result
     },
@@ -61,7 +61,7 @@ function EditForm({ post }: { post: PostDetail }) {
       toast.success("Post saved")
       setBase((current) => ({ ...current, version: result.version }))
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.posts.get.key({ input: { publicId: result.publicId } }),
+        queryKey: rpc.admin.posts.get.key({ input: { publicId: result.publicId } }),
       })
     },
     onError: (error) => {

@@ -14,7 +14,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 
 /** Confirms and soft-deletes a page. */
@@ -24,10 +24,10 @@ export function PageDelete({ publicId, version }: { publicId: string; version: n
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const remove = useMutation({
-    mutationFn: () => api.admin.pages.delete({ publicId, version }),
+    mutationFn: () => rpc.admin.pages.delete({ publicId, version }),
     onSuccess: () => {
       toast.success("Page deleted")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.pages.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.pages.key() })
       void navigate({ to: "/pages" })
     },
     onError: (failure) => setError(toApiError(failure).message),

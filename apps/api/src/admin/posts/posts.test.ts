@@ -17,7 +17,8 @@ describe("admin blog endpoints", () => {
   it("no session 401, and pages:write is required for writes", async () => {
     const h = await harness()
     expect((await h.call("setup/create", OWNER)).status).toBe(200)
-    expect((await h.call("posts/list", {})).status).toBe(401)
+    const anonymous = rpcTestClient(h.app, HOST).admin.posts
+    expect((await anonymous.list.$post({ json: {} })).status).toBe(401)
 
     await createAdminUser(h.sqlite.write, {
       publicId: "adm_post_reader",
@@ -31,56 +32,71 @@ describe("admin blog endpoints", () => {
       email: "post-reader@example.com",
       password: "post-reader-123",
     })
-    const cookie = pair(cookieOf(login))
-    expect((await h.call("posts/list", {}, cookie)).status).toBe(200)
-    expect((await h.call("posts/create", { translations: EN }, cookie)).status).toBe(403)
+    const posts = rpcTestClient(h.app, HOST, pair(cookieOf(login))).admin.posts
+    expect((await posts.list.$post({ json: {} })).status).toBe(200)
+    const denied = await posts.create.$post({ json: { translations: EN } })
+    expect(denied.status).toBe(403)
+    expect(await denied.json()).toMatchObject({ code: "FORBIDDEN" })
   })
 
   it("create → get → update → setTags → delete", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
+    const posts = rpcTestClient(h.app, HOST, cookie).admin.posts
     h.setup()
 
-    const created = await h.call(
-      "posts/create",
-      { translations: [{ lang: "en", title: "Hello World", bodyMd: "# Hi" }] },
-      cookie,
-    )
-    const body = (await created.json()) as {
-      json: { ok: boolean; publicId: string; version: number }
-    }
-    expect(body.json).toMatchObject({ ok: true, version: 0 })
-    const publicId = body.json.publicId
+    const created = await posts.create.$post({
+      json: { translations: [{ lang: "en", title: "Hello World", bodyMd: "# Hi" }] },
+    })
+    expect(created.status).toBe(200)
+    const body = (await created.json()) as { ok: boolean; publicId: string; version: number }
+    expect(body).toMatchObject({ ok: true, version: 0 })
+    const publicId = body.publicId
     expect(publicId).toMatch(/^post_/)
 
-    const got = await h.call("posts/get", { publicId }, cookie)
-    expect((await got.json()).json).toMatchObject({
+    const got = await posts.get.$post({ json: { publicId } })
+    expect(got.status).toBe(200)
+    expect(await got.json()).toMatchObject({
       publicId,
       status: "draft",
       translations: [{ lang: "en", title: "Hello World", slug: "hello-world", bodyMd: "# Hi" }],
       channelIds: ["chn_main"],
     })
 
-    const updated = await h.call(
-      "posts/update",
-      { publicId, version: 0, patch: { status: "published", authorName: "Ada" } },
-      cookie,
-    )
-    expect((await updated.json()).json).toMatchObject({ ok: true, version: 1 })
+    const updated = await posts.update.$post({
+      json: { publicId, version: 0, patch: { status: "published", authorName: "Ada" } },
+    })
+    expect(updated.status).toBe(200)
+    expect(await updated.json()).toMatchObject({ ok: true, version: 1 })
+    const stale = await posts.update.$post({ json: { publicId, version: 0, patch: {} } })
+    expect(stale.status).toBe(409)
+    expect(await stale.json()).toMatchObject({ code: "CONFLICT" })
 
     const tag = await rpcTestClient(h.app, HOST, cookie).admin["post-tags"].create.$post({
       json: { translations: [{ lang: "en", name: "News" }] },
     })
     const tagId = ((await tag.json()) as { publicId: string }).publicId
     expect(tagId).toMatch(/^ptag_/)
-    const tagged = await h.call("posts/setTags", { publicId, tagIds: [tagId] }, cookie)
+    const tagged = await posts.setTags.$post({ json: { publicId, tagIds: [tagId] } })
     expect(tagged.status).toBe(200)
-    expect((await (await h.call("posts/get", { publicId }, cookie)).json()).json.tagIds).toEqual([
-      tagId,
-    ])
+    const afterTags = await posts.get.$post({ json: { publicId } })
+    expect(((await afterTags.json()) as { tagIds: string[] }).tagIds).toEqual([tagId])
 
-    const removed = await h.call("posts/delete", { publicId, version: 1 }, cookie)
+    const removed = await posts.delete.$post({ json: { publicId, version: 1 } })
     expect(removed.status).toBe(200)
-    expect((await h.call("posts/get", { publicId }, cookie)).status).toBe(404)
+    const missing = await posts.get.$post({ json: { publicId } })
+    expect(missing.status).toBe(404)
+    expect(await missing.json()).toEqual({ code: "NOT_FOUND", message: "post not found" })
+  })
+
+  it("rejects invalid input with the failing fields", async () => {
+    const h = await harness()
+    const posts = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.posts
+
+    const res = await posts.get.$post({ json: { publicId: "" } })
+    expect(res.status).toBe(400)
+    const body = (await res.json()) as { code: string; data: { issues: { path: string[] }[] } }
+    expect(body.code).toBe("BAD_REQUEST")
+    expect(body.data.issues[0]?.path).toEqual(["publicId"])
   })
 })

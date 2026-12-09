@@ -18,10 +18,8 @@ import { notificationsRouter } from "./notifications"
 import { onboardingRouter } from "./onboarding"
 import { ordersRouter } from "./orders"
 import { outboxRouter } from "./outbox"
-import { pagesRouter } from "./pages"
 import { paymentMethodsRouter } from "./payment-methods"
 import { paymentsRouter } from "./payments"
-import { postsRouter } from "./posts"
 import { priceListsRouter } from "./price-lists"
 import { pricesRouter } from "./prices"
 import { productsRouter } from "./products"
@@ -53,8 +51,6 @@ export const adminRouter = {
   fulfillments: fulfillmentsRouter,
   collections: collectionsRouter,
   customers: customersRouter,
-  pages: pagesRouter,
-  posts: postsRouter,
   promotions: promotionsRouter,
   reports: reportsRouter,
   returns: returnsRouter,

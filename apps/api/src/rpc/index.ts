@@ -1,7 +1,9 @@
 import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { menusRoutes } from "../admin/menus"
+import { pagesRoutes } from "../admin/pages"
 import { postTagsRoutes } from "../admin/post-tags"
+import { postsRoutes } from "../admin/posts"
 import { redirectsRoutes } from "../admin/redirects"
 import type { Invoke } from "../features/agent/tools/invoke"
 import type { ApiContext } from "../orpc/base"
@@ -17,6 +19,8 @@ import { type RpcErrorBody, rpcOnError } from "./errors"
 export const rpcApp = new Hono<RpcEnv>()
   .post("/shop/health", shopContext, getHealth)
   .route("/admin/menus", menusRoutes)
+  .route("/admin/pages", pagesRoutes)
+  .route("/admin/posts", postsRoutes)
   .route("/admin/post-tags", postTagsRoutes)
   .route("/admin/redirects", redirectsRoutes)
   .onError(rpcOnError)

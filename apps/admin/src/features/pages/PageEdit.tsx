@@ -1,7 +1,7 @@
 import { Alert, Container, Heading, Skeleton, toast } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { orpc, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { sameChannels } from "../channels/channelIds"
@@ -16,7 +16,7 @@ import {
 } from "./pagesForm"
 
 export function PageEdit({ publicId }: { publicId: string }) {
-  const query = useQuery(orpc.admin.pages.get.queryOptions({ input: { publicId } }))
+  const query = useQuery(rpc.admin.pages.get.queryOptions({ input: { publicId } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
   return <EditForm key={query.data.publicId} page={query.data} />
@@ -42,9 +42,9 @@ function EditForm({ page }: { page: PageDetail }) {
     mutationFn: async () => {
       const { input, errors: found } = buildPageUpdate(base, values)
       if (Object.keys(found).length > 0) throw Object.assign(new Error("invalid"), { found })
-      const result = await api.admin.pages.update(input)
+      const result = await rpc.admin.pages.update(input)
       if (canReadChannels && !sameChannels(channelIds, base.channelIds)) {
-        await api.admin.pages.setChannels({ publicId: result.publicId, channelIds })
+        await rpc.admin.pages.setChannels({ publicId: result.publicId, channelIds })
       }
       return result
     },
@@ -66,7 +66,7 @@ function EditForm({ page }: { page: PageDetail }) {
         })),
       }))
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.pages.get.key({ input: { publicId: result.publicId } }),
+        queryKey: rpc.admin.pages.get.key({ input: { publicId: result.publicId } }),
       })
     },
     onError: (error) => {

@@ -55,19 +55,27 @@ async function unwrap(res: Response): Promise<unknown> {
  * `.queryOptions({ input })` and `.key()`. Keys match the oRPC ones, so invalidation works across both.
  */
 function procedure<E extends Post>(path: string[], endpoint: E) {
-  type Input = InferRequestType<E["$post"]> extends { json: infer I } ? I : never
+  type Input = InferRequestType<E["$post"]> extends { json: infer I } ? I : undefined
   type Output = InferResponseType<E["$post"], 200>
-  const call = async (input: Input): Promise<Output> =>
-    (await unwrap((await endpoint.$post({ json: input } as never)) as Response)) as Output
+  const send = endpoint.$post as (args?: unknown) => Promise<ClientResponse<unknown>>
+  const call = async (input?: Input): Promise<Output> =>
+    (await unwrap(
+      (await send(input === undefined ? undefined : { json: input })) as Response,
+    )) as Output
   return Object.assign(call, {
     key: (options?: { input?: Input }) =>
       options ? [path, { input: options.input, type: "query" }] : [path],
-    queryOptions: ({ input }: { input: Input }) =>
-      queryOptions({ queryKey: [path, { input, type: "query" }], queryFn: () => call(input) }),
+    queryOptions: (options: { input?: Input } = {}) =>
+      queryOptions({
+        queryKey: [path, { input: options.input, type: "query" }],
+        queryFn: () => call(options.input),
+      }),
   })
 }
 
 const menus = client.admin.menus
+const pages = client.admin.pages
+const posts = client.admin.posts
 const redirects = client.admin.redirects
 const postTags = client.admin["post-tags"]
 
@@ -80,6 +88,26 @@ export const rpc = {
       get: procedure(["admin", "menus", "get"], menus.get),
       set: procedure(["admin", "menus", "set"], menus.set),
       delete: procedure(["admin", "menus", "delete"], menus.delete),
+    },
+    pages: {
+      key: () => [["admin", "pages"]],
+      list: procedure(["admin", "pages", "list"], pages.list),
+      get: procedure(["admin", "pages", "get"], pages.get),
+      legalTemplates: procedure(["admin", "pages", "legalTemplates"], pages.legalTemplates),
+      create: procedure(["admin", "pages", "create"], pages.create),
+      update: procedure(["admin", "pages", "update"], pages.update),
+      delete: procedure(["admin", "pages", "delete"], pages.delete),
+      setChannels: procedure(["admin", "pages", "setChannels"], pages.setChannels),
+    },
+    posts: {
+      key: () => [["admin", "posts"]],
+      list: procedure(["admin", "posts", "list"], posts.list),
+      get: procedure(["admin", "posts", "get"], posts.get),
+      create: procedure(["admin", "posts", "create"], posts.create),
+      update: procedure(["admin", "posts", "update"], posts.update),
+      delete: procedure(["admin", "posts", "delete"], posts.delete),
+      setChannels: procedure(["admin", "posts", "setChannels"], posts.setChannels),
+      setTags: procedure(["admin", "posts", "setTags"], posts.setTags),
     },
     redirects: {
       key: () => [["admin", "redirects"]],

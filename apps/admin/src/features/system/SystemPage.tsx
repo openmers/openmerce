@@ -36,10 +36,11 @@ export function SystemPage() {
         <Skeleton className="h-40" />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <Card label="Version">{data.version}</Card>
             <Card label="Migrations applied">{data.migrations.applied}</Card>
             <Card label="Latest migration">{data.migrations.latest ?? "none"}</Card>
+            <Card label="Backups">{data.backup}</Card>
             <Card label="Server time">{formatDate(data.time)}</Card>
           </div>
           <Container className="flex flex-col gap-3">

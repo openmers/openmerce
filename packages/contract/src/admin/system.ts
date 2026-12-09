@@ -27,6 +27,7 @@ export const adminSystemStatus = adminProcedure("audit:read")
         latest: z.string().nullable(),
       }),
       outbox: outboxCountsSchema,
+      backup: z.enum(["configured", "missing", "disabled"]),
       time: z.number().int(),
     }),
   )

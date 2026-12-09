@@ -1,3 +1,4 @@
+export { type BackupStatus, backupStatus } from "./queries/backupStatus"
 export {
   type MigrationStatus,
   readSystemStatus,

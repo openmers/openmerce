@@ -1,4 +1,4 @@
-import { readSystemStatus } from "@openmers/core"
+import { backupStatus, readSystemStatus } from "@openmers/core"
 import apiPackage from "../../../package.json"
 import { base } from "../../orpc/base"
 
@@ -12,6 +12,7 @@ export const systemStatusRoute = base.admin.system.status.handler(async ({ conte
     version: apiPackage.version,
     migrations: status.migrations,
     outbox: status.outbox,
+    backup: backupStatus(typeof process === "undefined" ? {} : process.env),
     time: context.ctx.now,
   }
 })

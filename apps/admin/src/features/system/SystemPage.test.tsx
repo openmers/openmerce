@@ -9,6 +9,7 @@ const status = {
   version: "1.4.2",
   migrations: { applied: 36, latest: "0035_documents.sql" },
   outbox: { pending: 12, failed: 5, dead: 2 },
+  backup: "configured",
   time: 1_700_000_000_000,
 }
 

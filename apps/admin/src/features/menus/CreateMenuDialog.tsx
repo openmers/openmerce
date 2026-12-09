@@ -17,7 +17,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { MENU_HANDLE_RE, MENU_MAX_TITLE_LENGTH } from "./menuTypes"
 
@@ -37,10 +37,10 @@ export function CreateMenuDialog({
 
   const create = useMutation({
     mutationFn: () =>
-      api.admin.menus.set({ handle: handle.trim(), title: title.trim(), items: [] }),
+      rpc.admin.menus.set({ handle: handle.trim(), title: title.trim(), items: [] }),
     onSuccess: (result) => {
       toast.success("Menu created")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.menus.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.menus.key() })
       onOpenChange(false)
       setHandle("")
       setTitle("")

@@ -6,8 +6,9 @@ import type { AgentRuntime } from "../../features/agent/runtime"
 import { agentTools, type Invoke } from "../../features/agent/tools/registry"
 import type { ApiContext } from "../../orpc/base"
 import { router } from "../../router"
+import { rpcAdminRoutes, rpcInvoker, servedByRpcApp } from "../../rpc"
 
-export const agentToolList = agentTools(contract.admin)
+export const agentToolList = agentTools(contract.admin, rpcAdminRoutes)
 
 export function adminId(context: ApiContext): number {
   if (!context.admin) throw new ORPCError("UNAUTHENTICATED")
@@ -24,13 +25,15 @@ export async function ownSession(context: ApiContext, publicId: string) {
 }
 
 /**
- * Tool calls go through the real router with the sender's own request context, so the root middleware
+ * Tool calls go through the real router (or the Hono RPC app for migrated routes) with the sender's own request context, so the root middleware
  * re-checks the session and the procedure's permission on every call (§1). Response headers of these
  * background calls are dropped.
  */
 export function invokerFor(context: ApiContext): Invoke {
   const client = createRouterClient(router, { context: { ...context, resHeaders: new Headers() } })
+  const rpc = rpcInvoker(context)
   return (path, input) => {
+    if (servedByRpcApp(path)) return rpc(path, input)
     const fn = path.reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], client)
     return (fn as (input: unknown) => Promise<unknown>)(input)
   }

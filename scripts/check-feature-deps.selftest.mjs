@@ -25,6 +25,11 @@ assert.ok(
   "catches server package in browser",
 )
 
+assert.ok(
+  !errors.some((e) => e.includes("typeOnly.ts")),
+  "allows a type-only import of server code in browser",
+)
+
 const clientErrors = check({
   ...base,
   declared: { a: ["b"], b: ["a"], c: ["a"] },

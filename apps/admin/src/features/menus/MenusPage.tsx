@@ -13,7 +13,7 @@ import {
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { useCursorPages } from "../../lib/useCursorPages"
@@ -57,7 +57,7 @@ export function MenusPage() {
   const [creating, setCreating] = useState(false)
   const columns = canWrite ? [...baseColumns, actionColumn] : baseColumns
   const query = useQuery({
-    ...orpc.admin.menus.list.queryOptions({
+    ...rpc.admin.menus.list.queryOptions({
       input: { cursor: pages.cursor, limit: MENUS_PAGE_SIZE },
     }),
     placeholderData: keepPreviousData,

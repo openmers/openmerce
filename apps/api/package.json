@@ -6,6 +6,7 @@
   "license": "MIT",
   "dependencies": {
     "@hono/node-server": "2.1.8",
+    "@hono/zod-validator": "0.9.1",
     "@openmers/builtin-email-smtp": "workspace:*",
     "@openmers/builtin-payment-iyzico": "workspace:*",
     "@openmers/contract": "workspace:*",

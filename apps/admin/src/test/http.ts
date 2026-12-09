@@ -14,6 +14,14 @@ export type Call = { path: string; input: unknown; credentials?: RequestCredenti
 
 const serializer = new RPCSerializer()
 
+/** Paths the API serves from its Hono RPC app: plain JSON in and out, `{ code, message }` errors. */
+const HONO_PATHS = new Set([
+  "admin.menus.list",
+  "admin.menus.get",
+  "admin.menus.set",
+  "admin.menus.delete",
+])
+
 function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -23,7 +31,8 @@ function json(body: unknown, status: number): Response {
 
 /**
  * Replaces `fetch` at the HTTP boundary: `/rpc/admin/me` → `handlers["admin.me"]`. The wire format is
- * produced by oRPC's own serializer, so the real client decodes it. Unknown paths answer 404.
+ * produced by oRPC's own serializer (plain JSON for `HONO_PATHS`), so the real client decodes it.
+ * Unknown paths answer 404.
  */
 export function mockApi(handlers: Record<string, Handler>) {
   const calls: Call[] = []
@@ -31,15 +40,18 @@ export function mockApi(handlers: Record<string, Handler>) {
     const path = new URL(url, "http://admin.test").pathname
       .replace(/^\/rpc\//, "")
       .replace(/\//g, ".")
+    const hono = HONO_PATHS.has(path)
     const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined
-    const input = body === undefined ? undefined : serializer.deserialize(body)
+    const input = body === undefined || hono ? body : serializer.deserialize(body)
     calls.push({ path, input, credentials: init?.credentials })
     const handler = handlers[path]
     if (!handler) return json({ ok: false, code: "NOT_FOUND" }, 404)
     try {
-      return json(serializer.serialize(await handler(input)), 200)
+      const output = await handler(input)
+      return json(hono ? output : serializer.serialize(output), 200)
     } catch (error) {
       if (!(error instanceof ApiFail)) throw error
+      if (hono) return json({ code: error.code, message: error.code }, error.status)
       const payload = { defined: false, code: error.code, message: error.code }
       return json(serializer.serialize(payload), error.status)
     }

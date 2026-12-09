@@ -22,23 +22,34 @@ export type ToolResult = {
   undo?: UndoRecord | null
 }
 
+/** Agent meta of a Hono RPC route, keyed by `POST /admin/...` (see `rpc/adminRoute.ts`). */
+export type RouteToolMeta = { agentTool?: AgentToolMeta; input?: unknown }
+
+function toolOf(meta: AgentToolMeta, path: string[], input: unknown): AgentTool {
+  const name = meta.name ?? path.join("_")
+  const def: ToolDef = {
+    type: "function",
+    function: { name, description: meta.summary, parameters: toolParameters(input) },
+  }
+  return { name, path: ["admin", ...path], risk: meta.risk, def }
+}
+
 /**
- * Agent tools generated from the Admin contract: only procedures with `agentTool` meta (allow list).
+ * Agent tools generated from the Admin contract (only procedures with `agentTool` meta, allow list)
+ * and from the Hono RPC routes; a route replaces the contract tool of the same name.
  * Sorted by name so the list is identical on every request (prompt cache prefix, §8.2).
  */
-export function agentTools(admin: object): AgentTool[] {
-  const out: AgentTool[] = []
+export function agentTools(
+  admin: object,
+  routes: ReadonlyMap<string, RouteToolMeta> = new Map(),
+): AgentTool[] {
+  const out = new Map<string, AgentTool>()
   const walk = (node: object, path: string[]) => {
     if ("~orpc" in node) {
       const meta = getAgentTool(node as Proc)
       if (!meta) return
-      const name = meta.name ?? path.join("_")
-      const parameters = toolParameters((node as Proc)["~orpc"].inputSchemas?.at(-1))
-      const def: ToolDef = {
-        type: "function",
-        function: { name, description: meta.summary, parameters },
-      }
-      out.push({ name, path: ["admin", ...path], risk: meta.risk, def })
+      const tool = toolOf(meta, path, (node as Proc)["~orpc"].inputSchemas?.at(-1))
+      out.set(tool.name, tool)
       return
     }
     for (const [key, child] of Object.entries(node)) {
@@ -46,7 +57,12 @@ export function agentTools(admin: object): AgentTool[] {
     }
   }
   walk(admin, [])
-  return out.sort((a, b) => a.name.localeCompare(b.name))
+  for (const [key, meta] of routes) {
+    if (!meta.agentTool) continue
+    const tool = toolOf(meta.agentTool, key.split("/").slice(2), meta.input)
+    out.set(tool.name, tool)
+  }
+  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
 function summarize(data: unknown): string {

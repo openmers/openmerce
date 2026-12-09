@@ -30,8 +30,12 @@ function walk(dir, out = []) {
   return out
 }
 
-export function importsOf(file) {
-  const text = readFileSync(file, "utf8")
+// `import type ... from "x"`: erased at build time, so it ships no server code to the browser.
+const TYPE_IMPORT = /^\s*import\s+type\s[^"']*?from\s*["'][^"']+["']/gm
+
+export function importsOf(file, { valuesOnly = false } = {}) {
+  const raw = readFileSync(file, "utf8")
+  const text = valuesOnly ? raw.replace(TYPE_IMPORT, "") : raw
   const specs = []
   for (const m of text.matchAll(IMPORT)) specs.push(m[1] ?? m[2] ?? m[3])
   return specs
@@ -87,7 +91,7 @@ function isClientFile(dir, file) {
 }
 
 /**
- * Browser-safety: no server packages, no apps/api, no Node built-ins.
+ * Browser-safety: no server packages, no apps/api, no Node built-ins (type-only imports are allowed).
  * A dir entry is a path or `{ dir, clientOnly }`; client-only entries skip server-rendered files.
  */
 export function browserLeaks(dirs, apiDir) {
@@ -97,7 +101,7 @@ export function browserLeaks(dirs, apiDir) {
     for (const file of walk(dir)) {
       if (TEST.test(file)) continue
       if (clientOnly && !isClientFile(dir, file)) continue
-      for (const spec of importsOf(file)) {
+      for (const spec of importsOf(file, { valuesOnly: true })) {
         const bare = spec.startsWith("node:") ? spec.slice(5) : spec.split("/")[0]
         const server = SERVER_PACKAGES.some((p) => spec === p || spec.startsWith(`${p}/`))
         const builtin = spec.startsWith("node:") || BUILTINS.has(bare)

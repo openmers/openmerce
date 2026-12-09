@@ -5,7 +5,6 @@ import { accountRouter } from "./shop/account"
 import { cartRouter } from "./shop/cart"
 import { catalogRouter } from "./shop/catalog"
 import { checkoutRouter } from "./shop/checkout"
-import { getHealth } from "./shop/health/get"
 import { ordersRouter } from "./shop/orders"
 import { returnsRouter } from "./shop/returns"
 import { uploadsRouter } from "./shop/uploads"
@@ -16,7 +15,6 @@ import { uploadsRouter } from "./shop/uploads"
  */
 export const router = {
   shop: {
-    health: getHealth,
     account: accountRouter,
     catalog: catalogRouter,
     cart: cartRouter,

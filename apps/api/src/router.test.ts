@@ -29,7 +29,6 @@ describe("createApiClient", () => {
   it("exposes the router shape without a network hop", () => {
     const client = createApiClient(anonymousContext())
 
-    expect(typeof client.shop.health).toBe("function")
     expect(typeof client.shop.catalog.list).toBe("function")
     expect(typeof client.admin.me).toBe("function")
   })
@@ -37,7 +36,7 @@ describe("createApiClient", () => {
   it("runs the root middleware in-process and maps a domain error", async () => {
     const client = createApiClient(anonymousContext())
 
-    const error = await client.shop.health().catch((failure: unknown) => failure)
+    const error = await client.shop.catalog.channelInfo().catch((failure: unknown) => failure)
 
     expect(error).toBeInstanceOf(ORPCError)
     expect((error as ORPCError<string, unknown>).code).toBe("CHANNEL_UNKNOWN")

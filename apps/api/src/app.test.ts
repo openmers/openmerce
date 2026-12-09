@@ -151,8 +151,8 @@ describe("API shell", () => {
       body: "{}",
     })
     expect(post.status).toBe(200)
-    // RPC envelope: output comes back inside `{ json: ... }` (the typed client unwraps it).
-    expect(await post.json()).toEqual({ json: { ok: true, channel: "main" } })
+    // Served by the Hono RPC app: plain JSON output, no oRPC envelope.
+    expect(await post.json()).toEqual({ ok: true, channel: "main" })
   })
 
   it("/api/openapi.json exposes the public reads as GET paths", async () => {

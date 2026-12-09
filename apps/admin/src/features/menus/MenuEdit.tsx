@@ -12,7 +12,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { apiErrorCode, toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { MenuItemsEditor } from "./MenuItemsEditor"
@@ -28,7 +28,7 @@ import {
 import type { MenuDetail } from "./menuTypes"
 
 export function MenuEdit({ handle }: { handle: string }) {
-  const query = useQuery(orpc.admin.menus.get.queryOptions({ input: { handle } }))
+  const query = useQuery(rpc.admin.menus.get.queryOptions({ input: { handle } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
   return <MenuEditor key={query.data.publicId} menu={query.data} />
@@ -49,14 +49,14 @@ function MenuEditor({ menu }: { menu: MenuDetail }) {
     mutationFn: async () => {
       const found = validateDraft(title, items)
       if (hasErrors(found)) throw Object.assign(new Error("invalid"), { found })
-      return api.admin.menus.set(toMenuInput(menu.handle, title, version, items))
+      return rpc.admin.menus.set(toMenuInput(menu.handle, title, version, items))
     },
     onSuccess: (result) => {
       toast.success("Menu saved")
       setVersion(result.version)
       setConflict(null)
       setErrors({ items: {} })
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.menus.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.menus.key() })
     },
     onError: (error) => {
       const found = (error as { found?: MenuErrors }).found

@@ -109,7 +109,7 @@ function channelErrorToOrpc(): ORPCError<"CHANNEL_UNKNOWN", undefined> {
   return new ORPCError("CHANNEL_UNKNOWN", { message: "kanal çözümlenemedi" })
 }
 
-function buildRequestCtx(context: ApiInitialContext, customer?: CustomerActor | null): Ctx {
+export function buildRequestCtx(context: ApiInitialContext, customer?: CustomerActor | null): Ctx {
   let built: ReturnType<typeof buildCtx>
   try {
     built = buildCtx({

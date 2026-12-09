@@ -1,5 +1,6 @@
 import type { ErrorCode } from "@openmers/contract"
 import { MalformedResponseError, ORPCError } from "@orpc/client"
+import { RpcError } from "./api"
 
 export type ApiErrorCode = ErrorCode | "NETWORK"
 export type ApiError = { code: ApiErrorCode; message: string }
@@ -50,8 +51,9 @@ function shellCode(error: MalformedResponseError): ErrorCode | undefined {
 /** Any thrown value → a contract error code plus a user-facing message (no server text is shown). */
 export function toApiError(error: unknown): ApiError {
   let code: ApiErrorCode = "INTERNAL"
-  if (error instanceof ORPCError) code = knownCode(error.code) ?? "INTERNAL"
-  else if (error instanceof MalformedResponseError) code = shellCode(error) ?? "INTERNAL"
+  if (error instanceof ORPCError || error instanceof RpcError) {
+    code = knownCode(error.code) ?? "INTERNAL"
+  } else if (error instanceof MalformedResponseError) code = shellCode(error) ?? "INTERNAL"
   else if (error instanceof TypeError) code = "NETWORK"
   return { code, message: messages[code] }
 }

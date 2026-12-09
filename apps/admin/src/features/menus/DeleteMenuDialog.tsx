@@ -13,7 +13,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import type { MenuListItem } from "./menuTypes"
 
@@ -23,10 +23,10 @@ export function DeleteMenuDialog({ menu }: { menu: MenuListItem }) {
   const [error, setError] = useState<string | null>(null)
   const queryClient = useQueryClient()
   const remove = useMutation({
-    mutationFn: () => api.admin.menus.delete({ handle: menu.handle }),
+    mutationFn: () => rpc.admin.menus.delete({ handle: menu.handle }),
     onSuccess: () => {
       toast.success("Menu deleted")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.menus.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.menus.key() })
       setOpen(false)
     },
     onError: (failure) => setError(toApiError(failure).message),

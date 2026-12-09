@@ -33,6 +33,7 @@ import { rateLimit } from "./middleware/rateLimit"
 import type { ApiInitialContext } from "./orpc/base"
 import { openApiDocument, openApiHandler, rpcHandler } from "./orpc/handlers"
 import type { LocalStorage } from "./platform/node/localStorage"
+import { restApp, rpcApp } from "./rpc"
 
 export type AppOptions = SecureOptions & {
   platform: Platform
@@ -89,8 +90,8 @@ function resolveOrNull(input: {
 
 /**
  * Hono shell (`02-api-ve-istek-baglami` §6, §8): security headers outermost, then CSRF `Origin`,
- * channel resolution and rate limiting; `/api/*` goes to OpenAPI, `/rpc/*` to the RPC handler. Hono is
- * only the routing shell; the `hc` client is not used.
+ * channel resolution and rate limiting; `/api/*` goes to OpenAPI, `/rpc/*` to the RPC handler. Routes
+ * already migrated to Hono RPC (`rpc/`) are registered before both and win for their own paths.
  */
 export function createApp(opts: AppOptions): Hono<AppEnv> {
   const app = new Hono<AppEnv>()
@@ -208,6 +209,10 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
   )
 
   app.all("/api/openapi.json", async (c) => c.json(await openApiDocument()))
+
+  // Migrated Hono routes come first; a path they do not register falls through to oRPC below.
+  app.route("/api", restApp)
+  app.route("/rpc", rpcApp)
 
   app.all("/api/*", async (c) => {
     const { matched, response } = await openApiHandler.handle(c.req.raw, {

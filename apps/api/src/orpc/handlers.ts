@@ -1,3 +1,4 @@
+import { contract } from "@openmers/contract"
 import { SmartCoercionHandlerPlugin } from "@orpc/json-schema"
 import { OpenAPIGenerator } from "@orpc/openapi"
 import { OpenAPIHandler } from "@orpc/openapi/fetch"
@@ -24,10 +25,13 @@ export const openApiHandler = new OpenAPIHandler(router, {
 
 let document: Promise<unknown> | undefined
 
-/** `/api/openapi.json`: generated from the contract and computed once; retried if generation fails. */
+/**
+ * `/api/openapi.json`: generated from the contract (it still lists the routes already moved to Hono) and
+ * computed once; retried if generation fails.
+ */
 export function openApiDocument(): Promise<unknown> {
   document ??= new OpenAPIGenerator({ converters })
-    .generate(router, {
+    .generate(contract, {
       version: "3.1.0",
       errorStatusMap,
       base: { info: { title: "OpenMers API", version: "0.0.0" } },

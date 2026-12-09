@@ -25,6 +25,8 @@ import { type AdminGuardResult, requirePermission } from "./requirePermission"
 export type CacheParams = {
   /** Product public ids (`prd_...`) returned by the handler; never internal integer ids. */
   products: string[]
+  /** Navigation menu public id (`mnu_...`) a menu read rendered; becomes its `menu:` tag. */
+  menu?: string
 }
 
 /**

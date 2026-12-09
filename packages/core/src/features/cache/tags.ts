@@ -40,3 +40,8 @@ export function categoryTag(publicId: string): string {
 export function priceListTag(publicId: string): string {
   return `pl:${tagPart("price list public id", publicId)}`
 }
+
+/** One navigation menu; a menu write purges its tag so the next storefront read rebuilds. */
+export function menuTag(publicId: string): string {
+  return `menu:${tagPart("menu public id", publicId)}`
+}

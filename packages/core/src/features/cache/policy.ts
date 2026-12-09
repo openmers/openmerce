@@ -2,6 +2,7 @@ import {
   BLOG,
   CATALOG_LISTINGS,
   categoryTag,
+  menuTag,
   PAGES,
   priceListTag,
   productTag,
@@ -19,6 +20,8 @@ export type CacheTagParams = {
   priceLists?: readonly string[]
   /** Product public ids the response contains; each becomes a `product:` tag. */
   products?: readonly string[]
+  /** Navigation menu public id the response renders; becomes its `menu:` tag. */
+  menu?: string
 }
 
 export type CachePolicy = {
@@ -36,6 +39,13 @@ function catalogTags(params: CacheTagParams): string[] {
 /** Listings also carry the catalog-wide tag so a membership change evicts them (see `CATALOG_LISTINGS`). */
 function listingTags(params: CacheTagParams): string[] {
   return [CATALOG_LISTINGS, ...productTags(params)]
+}
+
+/** A menu read also depends on content visibility, so content writes evict it too. */
+function menuTags(params: CacheTagParams): string[] {
+  const tags = [CATALOG_LISTINGS, PAGES, BLOG]
+  if (params.menu) tags.push(menuTag(params.menu))
+  return tags
 }
 
 function productTags(params: CacheTagParams): string[] {
@@ -73,6 +83,7 @@ const PUBLIC_ROUTES: Readonly<Record<string, CachePolicy>> = {
   "/catalog/collection": { maxAge: 60, sMaxAge: 300, tags: listingTags },
   "/catalog/resolve-slug": { maxAge: 60, sMaxAge: 300, tags: listingTags },
   "/catalog/page": { maxAge: 60, sMaxAge: 300, tags: () => [PAGES] },
+  "/catalog/menu": { maxAge: 60, sMaxAge: 300, tags: menuTags },
   "/catalog/post": { maxAge: 60, sMaxAge: 300, tags: () => [BLOG] },
   "/catalog/posts": { maxAge: 60, sMaxAge: 300, tags: () => [BLOG] },
   "/catalog/post-tag": { maxAge: 60, sMaxAge: 300, tags: () => [BLOG] },

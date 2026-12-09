@@ -2,6 +2,7 @@ import { getChannelInfo } from "./channelInfo"
 import { getCatalogCollection } from "./collection"
 import { listCatalogFacets } from "./facets"
 import { listCatalog } from "./list"
+import { getCatalogMenu } from "./menu"
 import { getCatalogPage } from "./page"
 import { getCatalogPost } from "./post"
 import { listCatalogPosts } from "./posts"
@@ -21,6 +22,7 @@ export const catalogRouter = {
   product: getCatalogProduct,
   collection: getCatalogCollection,
   page: getCatalogPage,
+  menu: getCatalogMenu,
   post: getCatalogPost,
   posts: listCatalogPosts,
   postTag: getCatalogPostTag,

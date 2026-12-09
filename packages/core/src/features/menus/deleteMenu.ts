@@ -2,6 +2,7 @@ import { menuItems, menus } from "@openmers/db"
 import { and, eq } from "drizzle-orm"
 import { type AtomicStatement, affected } from "../../platform"
 import { auditStatement } from "../audit"
+import { menuTag } from "../cache"
 import { mapMenuWriteError } from "./statements"
 import { auditActorOf, type MenuAdminCtx, MenuError } from "./types"
 import { normalizeMenuHandle } from "./validation"
@@ -44,5 +45,6 @@ export async function deleteMenu(ctx: MenuAdminCtx, handle: string): Promise<{ p
     if (error instanceof MenuError) throw error
     mapMenuWriteError(error)
   }
+  await p.purge([menuTag(row.publicId)])
   return { publicId: row.publicId }
 }

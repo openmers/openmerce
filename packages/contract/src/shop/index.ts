@@ -36,11 +36,13 @@ export {
 } from "./blog"
 export { shopCart, shopCartView } from "./cart"
 export {
+  type ShopMenuItem,
   shopCatalog,
   shopCatalogCard,
   shopCatalogPage,
   shopCollection,
   shopImage,
+  shopMenu,
   shopPage,
 } from "./catalog"
 export { shopCheckout } from "./checkout"

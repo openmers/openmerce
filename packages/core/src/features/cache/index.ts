@@ -24,6 +24,7 @@ export {
   BLOG,
   CATALOG_LISTINGS,
   categoryTag,
+  menuTag,
   PAGES,
   priceListTag,
   productTag,

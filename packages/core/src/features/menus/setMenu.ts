@@ -2,6 +2,7 @@ import { menuItems, menus } from "@openmers/db"
 import { and, eq, sql } from "drizzle-orm"
 import { type AtomicStatement, affected } from "../../platform"
 import { auditStatement } from "../audit"
+import { menuTag } from "../cache"
 import { insertWithPublicId, PUBLIC_ID_PREFIXES } from "../ids"
 import {
   mapMenuWriteError,
@@ -71,6 +72,7 @@ export async function setMenu(ctx: MenuAdminCtx, input: SetMenuInput): Promise<S
       if (error instanceof MenuError) throw error
       mapMenuWriteError(error)
     }
+    await p.purge([menuTag(existing.publicId)])
     return { publicId: existing.publicId, handle, version: next }
   }
 
@@ -108,6 +110,7 @@ export async function setMenu(ctx: MenuAdminCtx, input: SetMenuInput): Promise<S
 
   try {
     const publicId = await insertWithPublicId(p, build, { prefix: PUBLIC_ID_PREFIXES.menus })
+    await p.purge([menuTag(publicId)])
     return { publicId, handle, version: 0 }
   } catch (error) {
     mapMenuWriteError(error)

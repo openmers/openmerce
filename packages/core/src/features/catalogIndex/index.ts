@@ -32,6 +32,11 @@ export {
   listFilteredQuery,
 } from "./queries/listFiltered"
 export {
+  getShopMenu,
+  type ShopMenu,
+  type ShopMenuItem,
+} from "./queries/menu"
+export {
   getShopPage,
   resolvePageSlug,
   resolvePageSlugQuery,

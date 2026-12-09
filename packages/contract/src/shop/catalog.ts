@@ -58,6 +58,26 @@ export const shopCollection = z.object({
   alternates: z.array(z.object({ lang: z.string(), slug: z.string() })),
 })
 
+/** One renderable navigation entry with resolved storefront `href` and nested children. */
+export type ShopMenuItem = {
+  label: string
+  href: string
+  children: ShopMenuItem[]
+}
+
+const shopMenuItemSchema: z.ZodType<ShopMenuItem> = z.lazy(() =>
+  z.object({
+    label: z.string(),
+    href: z.string(),
+    children: z.array(shopMenuItemSchema),
+  }),
+)
+
+export const shopMenu = z.object({
+  handle: z.string(),
+  items: z.array(shopMenuItemSchema),
+})
+
 const cursor = z.string().max(512).optional()
 const limit = z.number().int().min(1).max(100).optional()
 const filters = {
@@ -115,6 +135,13 @@ export const shopCatalog = {
     .meta(openapi({ method: "GET", path: "/catalog/page" }))
     .input(z.object({ slug: z.string().min(1).max(200) }))
     .output(shopPage),
+  /** A channel's navigation menu with resolved storefront hrefs; unknown handle is empty, not an error. */
+  menu: oc
+    .meta(openapi({ method: "GET", path: "/catalog/menu" }))
+    .input(
+      z.object({ handle: z.string().min(1).max(40), lang: z.string().min(1).max(16).optional() }),
+    )
+    .output(shopMenu),
   /** An old slug of a published product/collection/page/post/tag: the current slug (301) or 404. */
   resolveSlug: oc
     .meta(openapi({ method: "GET", path: "/catalog/resolve-slug" }))

@@ -2,6 +2,7 @@ import {
   CHANNEL_HEADER,
   type ChannelRegistry,
   type ChannelSnapshot,
+  deprecationHeaders,
   type EmailProvider,
   LANG_HEADER,
   type LogFields,
@@ -124,6 +125,9 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
     secure(c, c.res)
     // Lets an operator match a reported error body's `requestId` to a response and a log line.
     c.res.headers.set("x-request-id", c.get("requestId"))
+    for (const [name, value] of Object.entries(deprecationHeaders(c.req.path) ?? {})) {
+      c.res.headers.set(name, value)
+    }
   })
 
   // 2) CSRF: form-typed, state-changing requests must have a matching `Origin`.

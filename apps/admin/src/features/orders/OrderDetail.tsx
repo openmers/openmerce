@@ -18,6 +18,7 @@ import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
 import { DocumentsSection } from "./DocumentsSection"
 import { FulfillmentPanel } from "./FulfillmentPanel"
+import { NotesSection } from "./NotesSection"
 import { ReturnsPanel } from "./ReturnsPanel"
 
 /** Read-only order view; actions (capture, refund, cancel) come with the editing slice. */
@@ -87,6 +88,7 @@ export function OrderDetail({ id }: { id: string }) {
         </dl>
       </Container>
       <DocumentsSection orderId={order.id} />
+      <NotesSection orderId={order.id} />
       <FulfillmentPanel orderId={order.id} lines={order.lines} />
       <ReturnsPanel orderId={order.id} lines={order.lines} currency={order.currency} />
     </div>

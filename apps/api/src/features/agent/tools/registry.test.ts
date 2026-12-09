@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest"
 import { agentTools, runTool } from "./registry"
 
 const tools = agentTools(admin)
-
 describe("agent tool registry", () => {
   it("exposes read, write and risky tools generated from the contract", () => {
     expect(tools.map((t) => t.name)).toEqual([
@@ -65,6 +64,11 @@ describe("agent tool registry", () => {
       "orders_cancel",
       "orders_get",
       "orders_list",
+      "orders_notes_add",
+      "orders_notes_delete",
+      "orders_notes_edit",
+      "orders_notes_list",
+      "orders_notes_pin",
       "orders_transition",
       "outbox_listDead",
       "outbox_requeue",
@@ -159,7 +163,7 @@ describe("agent tool registry", () => {
       "themes_saveDraftSettings",
       "themes_state",
     ])
-    expect(tools.filter((t) => t.risk === "write")).toHaveLength(55)
+    expect(tools.filter((t) => t.risk === "write")).toHaveLength(59)
     const risky = (risk: string) => tools.filter((t) => t.risk === risk).map((t) => t.name)
     expect({ destructive: risky("destructive"), money: risky("money") }).toEqual({
       destructive: [
@@ -211,7 +215,6 @@ describe("agent tool registry", () => {
     const params = JSON.stringify(tools.map((t) => t.def.function.parameters))
     expect(params).not.toMatch(/minLength|maxLength|minItems|maxItems/)
   })
-
   it("exposes the procedure input fields to the model", () => {
     const create = tools.find((t) => t.name === "products_create")
     const params = create?.def.function.parameters as { properties?: Record<string, unknown> }
@@ -219,7 +222,6 @@ describe("agent tool registry", () => {
       expect.arrayContaining(["translations", "variants"]),
     )
   })
-
   it("names the failing fields of a validation error", async () => {
     const invoke = async () => {
       throw new ORPCError("BAD_REQUEST", {
@@ -230,7 +232,6 @@ describe("agent tool registry", () => {
     const result = await runTool(tools, invoke, "products_list", "{}")
     expect(result.content).toContain("variants.0.sku: Required")
   })
-
   it("keeps a domain error code in the tool result", async () => {
     const invoke = async () => {
       throw new ORPCError("ENTITLEMENT_EXCEEDED", {

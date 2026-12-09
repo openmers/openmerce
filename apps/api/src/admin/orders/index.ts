@@ -5,6 +5,7 @@ import { orderSummary, orderView } from "../../shop/orders/view"
 import { adminScope } from "../accessScope"
 import { adminCtx } from "../commerceCtx"
 import { assertOrderAccess } from "../orderAccess"
+import { notesRouter } from "./notes"
 
 const list = base.admin.orders.list.handler(async ({ input, context }) => {
   const page = await listOrders(context.platform, {
@@ -49,4 +50,4 @@ const cancel = base.admin.orders.cancel.handler(async ({ input, context }) => {
 })
 
 /** Admin orders router: same shape as `contract.admin.orders`. */
-export const ordersRouter = { list, get, transition, cancel }
+export const ordersRouter = { list, get, transition, cancel, notes: notesRouter }

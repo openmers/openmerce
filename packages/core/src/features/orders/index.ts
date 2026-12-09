@@ -8,6 +8,24 @@ export {
   refreshDerivedState,
   refreshFulfillmentState,
 } from "./derived/refreshDerivedState"
+export {
+  type AddOrderNoteInput,
+  addOrderNote,
+  type DeleteOrderNoteInput,
+  deleteOrderNote,
+  type EditOrderNoteInput,
+  editOrderNote,
+  type PinOrderNoteInput,
+  pinOrderNote,
+} from "./notes/mutations"
+export { type ListOrderNotesInput, listOrderNotes } from "./notes/read"
+export {
+  NOTE_EDIT_WINDOW_MS,
+  type OrderNoteCtx,
+  OrderNoteError,
+  type OrderNoteErrorCode,
+  type OrderNoteView,
+} from "./notes/types"
 export { buildCounterStatement, type CounterStatement } from "./number/buildCounterStatement"
 export {
   DEFAULT_ORDER_NUMBER,

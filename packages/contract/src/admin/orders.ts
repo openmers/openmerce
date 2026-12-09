@@ -65,11 +65,65 @@ export const adminPaymentsConfirmTransfer = adminProcedure("orders:write")
   .input(z.object({ reservation: id }))
   .output(z.object({ order: z.string(), number: z.string(), created: z.boolean() }))
 
+const noteId = z.number().int().positive()
+const noteBody = z.string().trim().min(1).max(5000)
+
+export const orderNoteSchema = z.object({
+  id: noteId,
+  body: z.string(),
+  pinned: z.boolean(),
+  authorId: z.number().int(),
+  authorName: z.string(),
+  createdAt: z.number().int(),
+  editedAt: z.number().int().nullable(),
+  /** Author + 15-minute window, resolved per request so the panel only offers a valid edit. */
+  editable: z.boolean(),
+})
+
+export const adminOrdersNotesList = adminProcedure("orders:read")
+  .meta(agentTool({ risk: "read", summary: "List an order's internal notes, pinned first." }))
+  .input(z.object({ orderId: id }))
+  .output(z.object({ items: z.array(orderNoteSchema) }))
+
+export const adminOrdersNotesAdd = adminProcedure("orders:write")
+  .meta(agentTool({ risk: "write", summary: "Add an internal note to an order." }))
+  .input(z.object({ orderId: id, body: noteBody }))
+  .output(z.object({ note: orderNoteSchema }))
+
+export const adminOrdersNotesEdit = adminProcedure("orders:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Edit an internal note (author only, within 15 minutes).",
+    }),
+  )
+  .input(z.object({ orderId: id, id: noteId, body: noteBody }))
+  .output(z.object({ note: orderNoteSchema }))
+
+export const adminOrdersNotesDelete = adminProcedure("orders:write")
+  .meta(agentTool({ risk: "write", summary: "Soft-delete an internal note." }))
+  .input(z.object({ orderId: id, id: noteId }))
+  .output(z.object({ ok }))
+
+export const adminOrdersNotesPin = adminProcedure("orders:write")
+  .meta(agentTool({ risk: "write", summary: "Toggle whether an internal note is pinned." }))
+  .input(z.object({ orderId: id, id: noteId }))
+  .output(z.object({ note: orderNoteSchema }))
+
+export const adminOrdersNotes = {
+  list: adminOrdersNotesList,
+  add: adminOrdersNotesAdd,
+  edit: adminOrdersNotesEdit,
+  delete: adminOrdersNotesDelete,
+  pin: adminOrdersNotesPin,
+}
+
 export const adminOrders = {
   list: adminOrdersList,
   get: adminOrdersGet,
   transition: adminOrdersTransition,
   cancel: adminOrdersCancel,
+  notes: adminOrdersNotes,
 }
 
 export const adminPayments = {

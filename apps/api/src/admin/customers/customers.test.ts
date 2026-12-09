@@ -188,4 +188,27 @@ describe("admin customers", () => {
     expect((await rc.call("admin/customers/list", {})).status).toBe(403)
     expect((await rc.call("admin/customers/get", { id: alice })).status).toBe(403)
   })
+
+  it("requires customers:write for notes and tags, while customers:read may list them", async () => {
+    const h = await commerceHarness(closers)
+    await admin(h)
+    await guestPurchase(h, 1, "notes@example.com")
+    const id = h.one<string>(
+      "SELECT public_id FROM customers WHERE email_normalized = 'notes@example.com'",
+    )
+    const reader = await addAdmin(h, ["customers:read"])
+    const rc = await login(h, reader.email, reader.password)
+
+    expect((await rc.call("admin/customers/notes/list", { customerId: id })).status).toBe(200)
+    expect(
+      (await rc.call("admin/customers/notes/add", { customerId: id, body: "nope" })).status,
+    ).toBe(403)
+    expect((await rc.call("admin/customers/tags/add", { customerId: id, tag: "vip" })).status).toBe(
+      403,
+    )
+    expect(
+      (await rc.call("admin/customers/tags/remove", { customerId: id, tag: "vip" })).status,
+    ).toBe(403)
+    expect((await rc.call("admin/customers/notes/list", { customerId: id })).status).toBe(200)
+  })
 })

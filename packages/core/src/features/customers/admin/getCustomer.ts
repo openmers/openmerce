@@ -4,6 +4,7 @@ import {
   customerGroupMembers,
   customerGroups,
   customers,
+  customerTags,
   orders,
 } from "@openmers/db"
 import { and, asc, desc, eq, sql } from "drizzle-orm"
@@ -26,6 +27,7 @@ export type AdminCustomerProfile = {
   state: string
   createdAt: number
   groups: string[]
+  tags: string[]
   addressCount: number
   defaultAddressCount: number
   orderCount: number
@@ -72,13 +74,18 @@ export async function getAdminCustomer(
     .limit(1)
   if (!row) return null
 
-  const [groups, addressRows, orderRows, lastOrders] = await Promise.all([
+  const [groups, tags, addressRows, orderRows, lastOrders] = await Promise.all([
     p.db
       .select({ name: customerGroups.name })
       .from(customerGroupMembers)
       .innerJoin(customerGroups, eq(customerGroups.id, customerGroupMembers.groupId))
       .where(eq(customerGroupMembers.customerId, row.id))
       .orderBy(asc(customerGroups.name)),
+    p.db
+      .select({ tag: customerTags.tag })
+      .from(customerTags)
+      .where(eq(customerTags.customerId, row.id))
+      .orderBy(asc(customerTags.tag)),
     p.db
       .select({ count: sql<number>`count(*)` })
       .from(addresses)
@@ -115,6 +122,7 @@ export async function getAdminCustomer(
     state: row.state,
     createdAt: row.createdAt,
     groups: groups.map((group) => group.name),
+    tags: tags.map((tag) => tag.tag),
     addressCount: Number(addressRows[0]?.count ?? 0),
     defaultAddressCount: new Set(defaults).size,
     orderCount: Number(orderRows[0]?.orderCount ?? 0),

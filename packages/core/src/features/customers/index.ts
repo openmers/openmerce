@@ -49,7 +49,38 @@ export {
   type GroupMemberInput,
   removeGroupMember,
 } from "./groups/manual/membership"
+export {
+  type AddCustomerNoteInput,
+  addCustomerNote,
+  type DeleteCustomerNoteInput,
+  deleteCustomerNote,
+  type EditCustomerNoteInput,
+  editCustomerNote,
+  normalizeBody,
+  type PinCustomerNoteInput,
+  pinCustomerNote,
+} from "./notes/mutations"
+export { type ListCustomerNotesInput, listCustomerNotes } from "./notes/read"
+export {
+  CUSTOMER_NOTE_EDIT_WINDOW_MS,
+  type CustomerNoteCtx,
+  CustomerNoteError,
+  type CustomerNoteErrorCode,
+  type CustomerNoteView,
+} from "./notes/types"
 export { COMMERCE_GROUP_LIMIT, commerceGroupIds } from "./session/commerceGroupIds"
+export {
+  type AddCustomerTagInput,
+  addCustomerTag,
+  type CustomerTagCtx,
+  type RemoveCustomerTagInput,
+  removeCustomerTag,
+} from "./tags/mutations"
+export {
+  CUSTOMER_TAG_LIMIT,
+  CUSTOMER_TAG_MAX_LENGTH,
+  normalizeTag,
+} from "./tags/normalize"
 export {
   type CustomerAdminCtx,
   CustomerError,

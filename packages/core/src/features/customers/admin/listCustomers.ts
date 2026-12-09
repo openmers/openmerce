@@ -1,4 +1,4 @@
-import { customerChannels, customers } from "@openmers/db"
+import { customerChannels, customers, customerTags } from "@openmers/db"
 import { sql } from "drizzle-orm"
 import { type AtomicStatement, type Platform, sqlStatement } from "../../../platform"
 import { CustomerError } from "../types"
@@ -18,6 +18,8 @@ export type ListAdminCustomersInput = {
   /** Free text over email, first/last name and phone; capped at 100 characters. */
   q?: string
   state?: string
+  /** Exact tag match through `customer_tags_tag_idx`; normalized to trim + lowercase. */
+  tag?: string
   cursor?: string
   limit?: number
 }
@@ -62,6 +64,11 @@ export function listAdminCustomersQuery(input: ListAdminCustomersInput): AtomicS
         AND ${customerChannels.channelId} = ${input.channelId})`,
   ]
   if (input.state) where.push(sql`${customers.state} = ${input.state}`)
+  const tag = input.tag?.trim().toLowerCase()
+  if (tag) {
+    where.push(sql`EXISTS (SELECT 1 FROM ${customerTags}
+      WHERE ${customerTags.customerId} = ${customers.id} AND ${customerTags.tag} = ${tag})`)
+  }
   const term = input.q?.trim().slice(0, 100)
   if (term) {
     const pattern = `%${escapeLike(term)}%`

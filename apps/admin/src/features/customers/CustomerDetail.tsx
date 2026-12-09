@@ -30,6 +30,8 @@ import { api, orpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
+import { CustomerNotes } from "./CustomerNotes"
+import { CustomerTags } from "./CustomerTags"
 
 /** Customer profile with recent orders plus a destructive, irreversible GDPR anonymization. */
 export function CustomerDetail({ id }: { id: string }) {
@@ -74,6 +76,7 @@ export function CustomerDetail({ id }: { id: string }) {
           ))}
         </dl>
       </Container>
+      <CustomerTags id={customer.id} tags={customer.tags} />
       <Container className="px-0">
         <Heading level="h3" className="mb-2">
           Last orders
@@ -107,6 +110,7 @@ export function CustomerDetail({ id }: { id: string }) {
           </TableBody>
         </Table>
       </Container>
+      <CustomerNotes customerId={customer.id} />
     </div>
   )
 }

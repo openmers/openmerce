@@ -1,6 +1,8 @@
 import { anonymizeCustomer, getAdminCustomer, listAdminCustomers } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
+import { notesRouter } from "./notes"
+import { tagsRouter } from "./tags"
 import { customerProfile, customerSummary } from "./view"
 
 const list = base.admin.customers.list.handler(async ({ input, context }) => {
@@ -34,4 +36,4 @@ const anonymize = base.admin.customers.anonymize.handler(async ({ input, context
 })
 
 /** Admin customers router: same shape as `contract.admin.customers`. */
-export const customersRouter = { list, get, anonymize }
+export const customersRouter = { list, get, anonymize, notes: notesRouter, tags: tagsRouter }

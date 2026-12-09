@@ -8,6 +8,16 @@ describe("admin customers anonymize: delivery traces", () => {
     await guestPurchase(h, 1, "trace@example.com")
     const id = customerId(h, "trace@example.com")
     const publicId = h.one<string>("SELECT public_id FROM customers WHERE id = ?", id)
+    const adminId = h.one<number>("SELECT id FROM admin_users LIMIT 1")
+    h.run(
+      `INSERT INTO customer_notes (public_id, customer_id, author_id, body, created_at, updated_at)
+       VALUES ('cnt_trace', ?, ?, 'call me', ?, ?)`,
+      id,
+      adminId,
+      NOW,
+      NOW,
+    )
+    h.run("INSERT INTO customer_tags (customer_id, tag) VALUES (?, 'vip')", id)
     h.run(
       `INSERT INTO notification_log (type, channel, sales_channel_id, recipient, status, outbox_public_id, created_at)
        VALUES ('order.placed', 'email', 1, 'trace@example.com', 'sent', 'obx_t1', ?)`,
@@ -36,5 +46,7 @@ describe("admin customers anonymize: delivery traces", () => {
     expect(count(h, "SELECT count(*) FROM outbox WHERE public_id = 'obx_pending'")).toBe(0)
     expect(h.one<string>("SELECT payload FROM outbox WHERE public_id = 'obx_sent'")).toBe("{}")
     expect(count(h, "SELECT count(*) FROM outbox WHERE public_id = 'obx_other'")).toBe(1)
+    expect(count(h, "SELECT count(*) FROM customer_notes WHERE customer_id = ?", id)).toBe(0)
+    expect(count(h, "SELECT count(*) FROM customer_tags WHERE customer_id = ?", id)).toBe(0)
   })
 })

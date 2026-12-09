@@ -7,6 +7,7 @@ import { pageSchema } from "../shared/pagination"
 // first/last name and phone, plus GDPR anonymization.
 
 const id = z.string().min(1).max(64)
+const ok = z.literal(true)
 const cursorInput = z.object({
   cursor: z.string().min(1).max(512).optional(),
   limit: z.number().int().min(1).max(100).optional(),
@@ -32,6 +33,7 @@ const customerOrderSchema = z.object({
 
 export const adminCustomerProfileSchema = adminCustomerSummarySchema.extend({
   groups: z.array(z.string()),
+  tags: z.array(z.string()),
   addressCount: z.number().int().nonnegative(),
   defaultAddressCount: z.number().int().nonnegative(),
   orderCount: z.number().int().nonnegative(),
@@ -51,6 +53,7 @@ export const adminCustomersList = adminProcedure("customers:read")
     cursorInput.extend({
       q: z.string().trim().max(100).optional(),
       state: z.enum(["active", "disabled", "anonymized"]).optional(),
+      tag: z.string().trim().max(40).optional(),
     }),
   )
   .output(pageSchema(adminCustomerSummarySchema))
@@ -75,8 +78,83 @@ export const adminCustomersAnonymize = adminProcedure("customers:write")
   .input(z.object({ id }))
   .output(z.object({ ok: z.literal(true), changed: z.boolean() }))
 
+const noteId = z.number().int().positive()
+const noteBody = z.string().trim().min(1).max(5000)
+const tagValue = z.string().trim().min(1).max(40)
+
+export const customerNoteSchema = z.object({
+  id: noteId,
+  body: z.string(),
+  pinned: z.boolean(),
+  authorId: z.number().int(),
+  authorName: z.string(),
+  createdAt: z.number().int(),
+  editedAt: z.number().int().nullable(),
+  /** Author + 15-minute window, resolved per request so the panel only offers a valid edit. */
+  editable: z.boolean(),
+})
+
+export const adminCustomersNotesList = adminProcedure("customers:read")
+  .meta(agentTool({ risk: "read", summary: "List a customer's internal notes, pinned first." }))
+  .input(z.object({ customerId: id }))
+  .output(z.object({ items: z.array(customerNoteSchema) }))
+
+export const adminCustomersNotesAdd = adminProcedure("customers:write")
+  .meta(agentTool({ risk: "write", summary: "Add an internal note to a customer." }))
+  .input(z.object({ customerId: id, body: noteBody }))
+  .output(z.object({ note: customerNoteSchema }))
+
+export const adminCustomersNotesUpdate = adminProcedure("customers:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Edit an internal note (author only, within 15 minutes).",
+    }),
+  )
+  .input(z.object({ customerId: id, id: noteId, body: noteBody }))
+  .output(z.object({ note: customerNoteSchema }))
+
+export const adminCustomersNotesDelete = adminProcedure("customers:write")
+  .meta(agentTool({ risk: "write", summary: "Delete an internal customer note." }))
+  .input(z.object({ customerId: id, id: noteId }))
+  .output(z.object({ ok }))
+
+export const adminCustomersNotesPin = adminProcedure("customers:write")
+  .meta(
+    agentTool({ risk: "write", summary: "Toggle whether an internal customer note is pinned." }),
+  )
+  .input(z.object({ customerId: id, id: noteId }))
+  .output(z.object({ note: customerNoteSchema }))
+
+const adminCustomersNotes = {
+  list: adminCustomersNotesList,
+  add: adminCustomersNotesAdd,
+  update: adminCustomersNotesUpdate,
+  delete: adminCustomersNotesDelete,
+  pin: adminCustomersNotesPin,
+}
+
+export const adminCustomersTagsAdd = adminProcedure("customers:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Add a tag to a customer (trimmed, lowercase, idempotent).",
+    }),
+  )
+  .input(z.object({ customerId: id, tag: tagValue }))
+  .output(z.object({ ok, added: z.boolean() }))
+
+export const adminCustomersTagsRemove = adminProcedure("customers:write")
+  .meta(agentTool({ risk: "write", summary: "Remove a tag from a customer (idempotent)." }))
+  .input(z.object({ customerId: id, tag: tagValue }))
+  .output(z.object({ ok, removed: z.boolean() }))
+
+const adminCustomersTags = { add: adminCustomersTagsAdd, remove: adminCustomersTagsRemove }
+
 export const adminCustomers = {
   list: adminCustomersList,
   get: adminCustomersGet,
   anonymize: adminCustomersAnonymize,
+  notes: adminCustomersNotes,
+  tags: adminCustomersTags,
 }

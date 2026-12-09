@@ -15,6 +15,7 @@ const customer = {
   state: "active",
   createdAt: 1_700_000_000_000,
   groups: ["VIP"],
+  tags: ["vip"],
   addressCount: 2,
   defaultAddressCount: 1,
   orderCount: 3,
@@ -25,10 +26,16 @@ const customer = {
   ],
 }
 
-function base(permissions: string[], profile: Record<string, unknown> = customer) {
+function base(
+  permissions: string[],
+  profile: Record<string, unknown> = customer,
+  extra: Record<string, (input: unknown) => unknown> = {},
+) {
   return mockApi({
     "admin.me": me(permissions),
     "admin.customers.get": () => ({ customer: profile }),
+    "admin.customers.notes.list": () => ({ items: [] }),
+    ...extra,
   })
 }
 
@@ -53,6 +60,8 @@ describe("CustomerDetail", () => {
 
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Anonymize customer" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Add tag" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Add note" })).not.toBeInTheDocument()
   })
 
   it("hides the anonymize button when the customer is already anonymized", async () => {
@@ -92,5 +101,66 @@ describe("CustomerDetail", () => {
 
     expect(await screen.findByText("Customer is under legal hold")).toBeInTheDocument()
     expect(api.callsTo("admin.customers.anonymize")).toHaveLength(1)
+  })
+
+  it("adds and removes tags with customers:write", async () => {
+    const api = base(WRITE, customer, {
+      "admin.customers.tags.add": () => ({ ok: true, added: true }),
+      "admin.customers.tags.remove": () => ({ ok: true, removed: true }),
+    })
+    const user = userEvent.setup()
+    renderApp("/customers/cus_1?embedded=1")
+
+    expect(await screen.findByText("vip")).toBeInTheDocument()
+    await user.type(screen.getByRole("textbox", { name: "New tag" }), "wholesale")
+    await user.click(screen.getByRole("button", { name: "Add tag" }))
+    await waitFor(() =>
+      expect(api.callsTo("admin.customers.tags.add")[0]?.input).toEqual({
+        customerId: "cus_1",
+        tag: "wholesale",
+      }),
+    )
+
+    await user.click(await screen.findByRole("button", { name: "Remove tag vip" }))
+    await waitFor(() =>
+      expect(api.callsTo("admin.customers.tags.remove")[0]?.input).toEqual({
+        customerId: "cus_1",
+        tag: "vip",
+      }),
+    )
+  })
+
+  it("lists and adds customer notes", async () => {
+    const first = {
+      id: 1,
+      body: "First note",
+      pinned: false,
+      authorId: 7,
+      authorName: "Ada",
+      createdAt: 1_700_000_000_000,
+      editedAt: null,
+      editable: true,
+    }
+    const notes = [first]
+    const api = base(WRITE, customer, {
+      "admin.customers.notes.list": () => ({ items: notes }),
+      "admin.customers.notes.add": (input) => {
+        const note = { ...first, id: 2, body: (input as { body: string }).body }
+        notes.push(note)
+        return { note }
+      },
+    })
+    const user = userEvent.setup()
+    renderApp("/customers/cus_1?embedded=1")
+
+    expect(await screen.findByText("First note")).toBeInTheDocument()
+    await user.type(screen.getByRole("textbox", { name: "New note" }), "Call customer")
+    await user.click(screen.getByRole("button", { name: "Add note" }))
+
+    expect(await screen.findByText("Call customer")).toBeInTheDocument()
+    expect(api.callsTo("admin.customers.notes.add")[0]?.input).toEqual({
+      customerId: "cus_1",
+      body: "Call customer",
+    })
   })
 })

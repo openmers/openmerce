@@ -17,6 +17,7 @@ export function customerProfile(row: AdminCustomerProfile) {
   return {
     ...customerSummary(row),
     groups: row.groups,
+    tags: row.tags,
     addressCount: row.addressCount,
     defaultAddressCount: row.defaultAddressCount,
     orderCount: row.orderCount,

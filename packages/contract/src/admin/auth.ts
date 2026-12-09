@@ -68,10 +68,12 @@ export const adminAuthAcceptInvite = adminProcedure("public")
   .input(z.object({ token: z.string().min(1).max(2048), password: adminPasswordSchema }))
   .output(okOutput)
 
-/** `admin.me`: the session's admin and their permissions in this channel. No internal id is returned. */
+/** `admin.me`: the session's admin, their permissions and the channel timezone. No internal id is returned. */
 export const adminMe = adminProcedure("session").output(
   z.object({
     admin: z.object({ id: z.string(), name: z.string(), email: z.string() }),
     permissions: z.array(z.string()),
+    /** IANA zone of the request channel; the dashboard cuts "today" on it. */
+    timezone: z.string(),
   }),
 )

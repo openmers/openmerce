@@ -33,6 +33,7 @@ import { adminReports } from "./reports"
 import { adminReturns } from "./returns"
 import { adminShippingMethods } from "./shippingMethods"
 import { adminStock } from "./stock"
+import { adminSystem } from "./system"
 import { adminTax } from "./tax"
 import { adminThemes } from "./themes"
 export const admin = {
@@ -60,6 +61,7 @@ export const admin = {
   priceLists: adminPriceLists,
   prices: adminPrices,
   stock: adminStock,
+  system: adminSystem,
   tax: adminTax,
   themes: adminThemes,
   documents: adminDocuments,
@@ -159,11 +161,7 @@ export {
 } from "./media"
 export * from "./notifications"
 export * from "./orders"
-export {
-  adminOutbox,
-  adminOutboxListDead,
-  adminOutboxRequeue,
-} from "./outbox"
+export { adminOutbox, adminOutboxListDead, adminOutboxRequeue } from "./outbox"
 export * from "./pages"
 export {
   adminPaymentMethods,
@@ -240,6 +238,7 @@ export {
   adminStockLocationsCreate,
   adminStockLocationsList,
 } from "./stock"
+export { adminSystem, adminSystemStatus } from "./system"
 export {
   adminTax,
   adminTaxCategoriesList,

@@ -38,6 +38,7 @@ import { Route as AppSettingsAuditRouteImport } from './routes/_app/settings/aud
 import { Route as AppSettingsNotificationsRouteImport } from './routes/_app/settings/notifications'
 import { Route as AppSettingsOutboxRouteImport } from './routes/_app/settings/outbox'
 import { Route as AppSettingsReturnsRouteImport } from './routes/_app/settings/returns'
+import { Route as AppSettingsSystemRouteImport } from './routes/_app/settings/system'
 import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as HostSSessionIdRouteImport } from './routes/_host/s/$sessionId'
 import { Route as AppBlogTagsIndexRouteImport } from './routes/_app/blog/tags/index'
@@ -211,6 +212,11 @@ const AppSettingsReturnsRoute = AppSettingsReturnsRouteImport.update({
   path: '/settings/returns',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsSystemRoute = AppSettingsSystemRouteImport.update({
+  id: '/settings/system',
+  path: '/settings/system',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsTaxRoute = AppSettingsTaxRouteImport.update({
   id: '/settings/tax',
   path: '/settings/tax',
@@ -374,6 +380,7 @@ export interface FileRoutesByFullPath {
   '/settings/notifications': typeof AppSettingsNotificationsRoute
   '/settings/outbox': typeof AppSettingsOutboxRoute
   '/settings/returns': typeof AppSettingsReturnsRoute
+  '/settings/system': typeof AppSettingsSystemRoute
   '/settings/tax': typeof AppSettingsTaxRoute
   '/s/$sessionId': typeof HostSSessionIdRoute
   '/blog/': typeof AppBlogIndexRoute
@@ -429,6 +436,7 @@ export interface FileRoutesByTo {
   '/settings/notifications': typeof AppSettingsNotificationsRoute
   '/settings/outbox': typeof AppSettingsOutboxRoute
   '/settings/returns': typeof AppSettingsReturnsRoute
+  '/settings/system': typeof AppSettingsSystemRoute
   '/settings/tax': typeof AppSettingsTaxRoute
   '/s/$sessionId': typeof HostSSessionIdRoute
   '/blog': typeof AppBlogIndexRoute
@@ -487,6 +495,7 @@ export interface FileRoutesById {
   '/_app/settings/notifications': typeof AppSettingsNotificationsRoute
   '/_app/settings/outbox': typeof AppSettingsOutboxRoute
   '/_app/settings/returns': typeof AppSettingsReturnsRoute
+  '/_app/settings/system': typeof AppSettingsSystemRoute
   '/_app/settings/tax': typeof AppSettingsTaxRoute
   '/_host/s/$sessionId': typeof HostSSessionIdRoute
   '/_app/blog/': typeof AppBlogIndexRoute
@@ -544,6 +553,7 @@ export interface FileRouteTypes {
     | '/settings/notifications'
     | '/settings/outbox'
     | '/settings/returns'
+    | '/settings/system'
     | '/settings/tax'
     | '/s/$sessionId'
     | '/blog/'
@@ -599,6 +609,7 @@ export interface FileRouteTypes {
     | '/settings/notifications'
     | '/settings/outbox'
     | '/settings/returns'
+    | '/settings/system'
     | '/settings/tax'
     | '/s/$sessionId'
     | '/blog'
@@ -656,6 +667,7 @@ export interface FileRouteTypes {
     | '/_app/settings/notifications'
     | '/_app/settings/outbox'
     | '/_app/settings/returns'
+    | '/_app/settings/system'
     | '/_app/settings/tax'
     | '/_host/s/$sessionId'
     | '/_app/blog/'
@@ -903,6 +915,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsReturnsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/system': {
+      id: '/_app/settings/system'
+      path: '/settings/system'
+      fullPath: '/settings/system'
+      preLoaderRoute: typeof AppSettingsSystemRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/tax': {
       id: '/_app/settings/tax'
       path: '/settings/tax'
@@ -1106,6 +1125,7 @@ interface AppRouteChildren {
   AppSettingsNotificationsRoute: typeof AppSettingsNotificationsRoute
   AppSettingsOutboxRoute: typeof AppSettingsOutboxRoute
   AppSettingsReturnsRoute: typeof AppSettingsReturnsRoute
+  AppSettingsSystemRoute: typeof AppSettingsSystemRoute
   AppSettingsTaxRoute: typeof AppSettingsTaxRoute
   AppBlogIndexRoute: typeof AppBlogIndexRoute
   AppCollectionsIndexRoute: typeof AppCollectionsIndexRoute
@@ -1158,6 +1178,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsNotificationsRoute: AppSettingsNotificationsRoute,
   AppSettingsOutboxRoute: AppSettingsOutboxRoute,
   AppSettingsReturnsRoute: AppSettingsReturnsRoute,
+  AppSettingsSystemRoute: AppSettingsSystemRoute,
   AppSettingsTaxRoute: AppSettingsTaxRoute,
   AppBlogIndexRoute: AppBlogIndexRoute,
   AppCollectionsIndexRoute: AppCollectionsIndexRoute,

@@ -34,6 +34,7 @@ import { createSetup } from "./setup/create"
 import { setupTaxCountries } from "./setup/taxCountries"
 import { shippingMethodsRouter } from "./shipping-methods"
 import { stockRouter } from "./stock"
+import { systemRouter } from "./system"
 import { taxRouter } from "./tax"
 import { themesRouter } from "./themes"
 
@@ -64,6 +65,7 @@ export const adminRouter = {
   priceLists: priceListsRouter,
   prices: pricesRouter,
   stock: stockRouter,
+  system: systemRouter,
   tax: taxRouter,
   themes: themesRouter,
   orders: ordersRouter,

@@ -1,6 +1,7 @@
 import { adminsRouter } from "./admins"
 import { agentRouter } from "./agent"
 import { appsRouter } from "./apps"
+import { auditRouter } from "./audit"
 import { acceptInvite } from "./auth/acceptInvite"
 import { login } from "./auth/login"
 import { logout } from "./auth/logout"
@@ -41,6 +42,7 @@ export const adminRouter = {
   setup: { create: createSetup, taxCountries: setupTaxCountries },
   auth: { login, logout, acceptInvite },
   me: getMe,
+  audit: auditRouter,
   channels: channelsRouter,
   documents: documentsRouter,
   invites: invitesRouter,

@@ -1,5 +1,5 @@
-import { auditLog } from "@openmers/db"
-import { and, desc, eq, gte, lt, lte, type SQL } from "drizzle-orm"
+import { adminUsers, auditLog } from "@openmers/db"
+import { and, desc, eq, gte, isNull, lt, lte, or, type SQL } from "drizzle-orm"
 import type { Db } from "../../../platform"
 import type { AuditActorType } from "../types"
 
@@ -12,6 +12,9 @@ export type ListAuditInput = {
   entityType?: string
   entityPublicId?: string
   action?: string
+  /** Only rows for this channel; `includeNullChannel` also returns channel-less (global) rows. */
+  channelId?: number
+  includeNullChannel?: boolean
   /** `created_at` range, epoch ms. */
   from?: number
   to?: number
@@ -22,6 +25,8 @@ export type AuditListItem = {
   publicId: string
   actorType: AuditActorType
   actorId: number | null
+  /** Resolved `admin_users.name` for an `admin` actor; `null` otherwise or when the row is gone. */
+  actorName: string | null
   action: string
   entityType: string | null
   entityPublicId: string | null
@@ -48,6 +53,14 @@ export async function listAudit(
     filters.push(eq(auditLog.entityPublicId, input.entityPublicId))
   }
   if (input.action !== undefined) filters.push(eq(auditLog.action, input.action))
+  if (input.channelId !== undefined) {
+    const sameChannel = eq(auditLog.channelId, input.channelId)
+    filters.push(
+      input.includeNullChannel
+        ? (or(sameChannel, isNull(auditLog.channelId)) ?? sameChannel)
+        : sameChannel,
+    )
+  }
   if (input.from !== undefined) filters.push(gte(auditLog.createdAt, input.from))
   if (input.to !== undefined) filters.push(lte(auditLog.createdAt, input.to))
 
@@ -57,6 +70,7 @@ export async function listAudit(
       publicId: auditLog.publicId,
       actorType: auditLog.actorType,
       actorId: auditLog.actorId,
+      actorName: adminUsers.name,
       action: auditLog.action,
       entityType: auditLog.entityType,
       entityPublicId: auditLog.entityPublicId,
@@ -68,6 +82,7 @@ export async function listAudit(
       rowHash: auditLog.rowHash,
     })
     .from(auditLog)
+    .leftJoin(adminUsers, and(eq(auditLog.actorType, "admin"), eq(adminUsers.id, auditLog.actorId)))
     .where(filters.length > 0 ? and(...filters) : undefined)
     .orderBy(desc(auditLog.seq))
     .limit(limit + 1)

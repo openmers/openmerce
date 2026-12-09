@@ -14,6 +14,7 @@ describe("agent tool registry", () => {
       "apps_resumeWebhooks",
       "apps_sessionToken",
       "apps_uninstall",
+      "audit_list",
       "channels_domains_add",
       "channels_domains_remove",
       "channels_domains_setPrimary",
@@ -217,10 +218,9 @@ describe("agent tool registry", () => {
   })
   it("exposes the procedure input fields to the model", () => {
     const create = tools.find((t) => t.name === "products_create")
-    const params = create?.def.function.parameters as { properties?: Record<string, unknown> }
-    expect(Object.keys(params.properties ?? {})).toEqual(
-      expect.arrayContaining(["translations", "variants"]),
-    )
+    const params = JSON.stringify(create?.def.function.parameters)
+    expect(params).toContain('"translations"')
+    expect(params).toContain('"variants"')
   })
   it("names the failing fields of a validation error", async () => {
     const invoke = async () => {

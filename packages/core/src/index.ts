@@ -5,8 +5,12 @@ export * from "./events"
 export * from "./features/agent"
 export * from "./features/apps"
 export {
+  type AuditListItem,
+  type AuditRow,
   auditRowHash,
   auditStatement,
+  type ListAuditInput,
+  listAudit,
   type VerifyChainInput,
   type VerifyChainResult,
   verifyChain,

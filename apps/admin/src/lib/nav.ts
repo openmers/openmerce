@@ -14,6 +14,8 @@ export const navItems: NavItem[] = [
   { to: "/orders", label: "Orders", permission: "orders:read" },
   { to: "/customers", label: "Customers", permission: "customers:read" },
   { to: "/settings/channels", label: "Channels", permission: "channels:read", group: "Settings" },
+  { to: "/settings/audit", label: "Audit log", permission: "audit:read", group: "Settings" },
+  { to: "/settings/outbox", label: "Outbox", permission: "outbox:read", group: "Settings" },
   { to: "/settings/facets", label: "Facets", permission: "products:read", group: "Settings" },
   { to: "/settings/redirects", label: "Redirects", permission: "settings:read", group: "Settings" },
   { to: "/settings/tax", label: "Tax", permission: "settings:read", group: "Settings" },

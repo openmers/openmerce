@@ -1,6 +1,7 @@
 import { adminAdmins, adminRoles } from "./access"
 import { adminAgent } from "./agent"
 import { adminApps } from "./apps"
+import { adminAudit } from "./audit"
 import {
   adminAuthAcceptInvite,
   adminAuthLogin,
@@ -38,6 +39,7 @@ export const admin = {
   setup: { create: adminSetupCreate, taxCountries: adminSetupTaxCountries },
   auth: { login: adminAuthLogin, logout: adminAuthLogout, acceptInvite: adminAuthAcceptInvite },
   me: adminMe,
+  audit: adminAudit,
   channels: adminChannels,
   invites: adminInvites,
   roles: adminRoles,
@@ -86,6 +88,7 @@ export {
   adminAppsSessionToken,
   adminAppsUninstall,
 } from "./apps"
+export { adminAudit, adminAuditList } from "./audit"
 export {
   adminAuthAcceptInvite,
   adminAuthLogin,

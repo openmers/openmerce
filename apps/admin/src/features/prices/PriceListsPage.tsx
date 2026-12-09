@@ -22,6 +22,7 @@ import { usePermissions } from "../../lib/permissions"
 import { CreatePriceListDialog } from "./CreatePriceListDialog"
 import { DeletePriceListDialog } from "./DeletePriceListDialog"
 import { EditPriceListDialog } from "./EditPriceListDialog"
+import { NoPriceVariantsSection } from "./NoPriceVariantsSection"
 import type { PriceList } from "./priceForm"
 
 function windowLabel(startsAt: number | null, endsAt: number | null): string {
@@ -119,6 +120,9 @@ export function PriceListsPage() {
           </TableBody>
         </Table>
       )}
+      <NoPriceVariantsSection
+        priceListId={query.data?.find((list) => list.type === "base")?.publicId}
+      />
       {canWrite ? (
         <>
           <CreatePriceListDialog open={creating} onOpenChange={setCreating} />

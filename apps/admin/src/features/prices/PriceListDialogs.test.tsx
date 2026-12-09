@@ -40,6 +40,7 @@ function handlers(permissions: string[]) {
   return {
     "admin.me": me(permissions),
     "admin.priceLists.list": () => [baseList, saleList],
+    "admin.prices.noPrice": () => ({ items: [], nextCursor: null }),
   }
 }
 

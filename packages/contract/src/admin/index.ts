@@ -187,6 +187,7 @@ export {
   adminPriceListsUpdate,
   adminPrices,
   adminPricesGet,
+  adminPricesNoPrice,
   adminPricesSet,
 } from "./pricing"
 export {

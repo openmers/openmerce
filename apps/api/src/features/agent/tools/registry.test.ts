@@ -106,6 +106,7 @@ describe("agent tool registry", () => {
       "priceLists_list",
       "priceLists_update",
       "prices_get",
+      "prices_noPrice",
       "prices_set",
       "products_create",
       "products_createMany",

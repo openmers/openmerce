@@ -125,4 +125,31 @@ export const adminPriceLists = {
   delete: adminPriceListsDelete,
 }
 
-export const adminPrices = { get: adminPricesGet, set: adminPricesSet }
+/** `admin.prices.noPrice`: active channel variants with no row in the default price list. */
+export const adminPricesNoPrice = adminProcedure("prices:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary: "List variants with no price in the default price list.",
+    }),
+  )
+  .input(
+    z.object({
+      cursor: z.string().min(1).max(64).optional(),
+      limit: z.number().int().min(1).max(200).optional(),
+    }),
+  )
+  .output(
+    z.object({
+      items: z.array(
+        z.object({
+          variantPublicId: z.string(),
+          sku: z.string(),
+          productPublicId: z.string(),
+        }),
+      ),
+      nextCursor: z.string().nullable(),
+    }),
+  )
+
+export const adminPrices = { get: adminPricesGet, noPrice: adminPricesNoPrice, set: adminPricesSet }

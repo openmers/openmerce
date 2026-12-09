@@ -31,6 +31,7 @@
     "@changesets/cli": "3.0.3",
     "@e2e-dev/mobile": "0.12.6",
     "@e2e-dev/web": "^0.15.5",
+    "@hono/cli": "^1.0.0",
     "@tailwindcss/cli": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^7.0.1",

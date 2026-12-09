@@ -20,6 +20,7 @@ describe("agent tool registry", () => {
         "collections_set_channels",
         "collections_set_products",
         "customers_anonymize",
+        "customers_merge",
         "facets_delete",
         "facets_set_channels",
         "facets_values_delete",

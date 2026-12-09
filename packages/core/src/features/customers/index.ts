@@ -49,6 +49,7 @@ export {
   type GroupMemberInput,
   removeGroupMember,
 } from "./groups/manual/membership"
+export { type MergeCustomersInput, mergeCustomers } from "./merge/mergeCustomers"
 export {
   ADDRESS_LIMIT_BLOCKER,
   type MergeConflicts,

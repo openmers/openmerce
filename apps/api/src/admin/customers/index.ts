@@ -2,6 +2,7 @@ import {
   anonymizeCustomer,
   getAdminCustomer,
   listAdminCustomers,
+  mergeCustomers,
   previewMerge,
 } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
@@ -49,11 +50,25 @@ const mergePreview = base.admin.customers.mergePreview.handler(async ({ input, c
   })
 })
 
+/** `admin.customers.merge` (`customers:write`): irreversible merge of `mergeId` into `keepId`. */
+const merge = base.admin.customers.merge.handler(async ({ input, context }) => {
+  const { counts } = await mergeCustomers(context.ctx.platform, {
+    keepPublicId: input.keepId,
+    mergePublicId: input.mergeId,
+    channelId: context.ctx.channel.id,
+    now: context.ctx.now,
+    requestId: context.ctx.requestId,
+    actor: context.ctx.actor,
+  })
+  return { ok: true as const, counts }
+})
+
 /** Admin customers router: same shape as `contract.admin.customers`. */
 export const customersRouter = {
   list,
   get,
   mergePreview,
+  merge,
   anonymize,
   notes: notesRouter,
   tags: tagsRouter,

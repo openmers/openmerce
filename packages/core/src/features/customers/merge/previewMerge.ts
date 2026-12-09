@@ -14,53 +14,20 @@ import { type AtomicStatement, type Platform, sqlStatement } from "../../../plat
 import { ADDRESS_LIMIT } from "../addresses/statements"
 import { customerChannelScope } from "../admin/scope"
 import { CustomerError } from "../types"
+import type {
+  MergeConflicts,
+  MergeCustomerProfile,
+  MergePreview,
+  MergePreviewInput,
+  MergeRowCounts,
+} from "./types"
 
-export type MergeCustomerProfile = {
-  id: string
-  email: string
-  firstName: string | null
-  lastName: string | null
-  state: string
-  emailVerified: boolean
-}
-
-/** Rows on the source customer a merge would move/point at the target (raw, before dedupe). */
-export type MergeRowCounts = {
-  orders: number
-  carts: number
-  addresses: number
-  groupMemberships: number
-  tags: number
-  notes: number
-  consents: number
-  channelLinks: number
-}
-
-export type MergeConflicts = {
-  /** Source tags that already exist on the target (they would dedupe). */
-  duplicateTags: string[]
-  /** Source group memberships already present on the target (they would dedupe). */
-  duplicateGroupMemberships: number
-  addressesAfterMerge: number
-  addressLimitExceeded: boolean
-  emailVerifiedDiffers: boolean
-  /** Orders of either customer in channels the acting admin cannot see; details are never exposed. */
-  hiddenChannelOrders: number
-}
-
-export type MergePreview = {
-  keep: MergeCustomerProfile
-  merge: MergeCustomerProfile
-  counts: MergeRowCounts
-  conflicts: MergeConflicts
-  canMerge: boolean
-  blockers: string[]
-}
-
-export type MergePreviewInput = {
-  keepPublicId: string
-  mergePublicId: string
-  channelId: number
+export type {
+  MergeConflicts,
+  MergeCustomerProfile,
+  MergePreview,
+  MergePreviewInput,
+  MergeRowCounts,
 }
 
 type Row = Record<string, unknown>
@@ -120,9 +87,12 @@ function profileQuery(input: { customerPublicId: string; channelId: number }): A
   return sqlStatement(sql`SELECT ${customers.id} AS "id", ${customers.publicId} AS "public_id",
       ${customers.email} AS "email", ${customers.firstName} AS "first_name",
       ${customers.lastName} AS "last_name", ${customers.state} AS "state",
-      ${customers.emailVerifiedAt} AS "email_verified_at", ${customers.mergedInto} AS "merged_into"
+      ${customers.emailVerifiedAt} AS "email_verified_at", ${customers.mergedInto} AS "merged_into",
+      ${customers.version} AS "version"
     FROM ${customers} WHERE ${customerChannelScope(input)} LIMIT 1`)
 }
+
+const nullableString = (value: unknown): string | null => (value == null ? null : String(value))
 
 function toProfile(row: Row | undefined): ScopedProfile | null {
   if (!row) return null
@@ -130,15 +100,12 @@ function toProfile(row: Row | undefined): ScopedProfile | null {
     profile: {
       id: String(row.public_id),
       email: String(row.email),
-      firstName:
-        row.first_name === null || row.first_name === undefined ? null : String(row.first_name),
-      lastName:
-        row.last_name === null || row.last_name === undefined ? null : String(row.last_name),
+      firstName: nullableString(row.first_name),
+      lastName: nullableString(row.last_name),
       state: String(row.state),
       emailVerified: row.email_verified_at !== null && row.email_verified_at !== undefined,
     },
-    mergedInto:
-      row.merged_into === null || row.merged_into === undefined ? null : Number(row.merged_into),
+    mergedInto: row.merged_into == null ? null : Number(row.merged_into),
   }
 }
 
@@ -164,6 +131,14 @@ export async function previewMerge(
   platform: Pick<Platform, "batch">,
   input: MergePreviewInput,
 ): Promise<MergePreview> {
+  return (await inspectMerge(platform, input)).preview
+}
+
+/** The preview plus the internal row ids and the source row version the merge write guards on. */
+export async function inspectMerge(
+  platform: Pick<Platform, "batch">,
+  input: MergePreviewInput,
+): Promise<{ preview: MergePreview; keepId: number; mergeId: number; mergeVersion: number }> {
   if (input.keepPublicId === input.mergePublicId) {
     throw new CustomerError("SAME_CUSTOMER", "a customer cannot be merged into itself")
   }
@@ -223,7 +198,7 @@ export async function previewMerge(
         AND ${orders.channelId} <> ${input.channelId}`),
   ])
 
-  return assembleMergePreview({
+  const preview = assembleMergePreview({
     keep: keepScoped.profile,
     merge: mergeScoped.profile,
     keepTags: tagList(keepTagRows),
@@ -241,4 +216,5 @@ export async function previewMerge(
     },
     hiddenChannelOrders: countOf(hiddenOrderRows),
   })
+  return { preview, keepId, mergeId, mergeVersion: Number(mergeRows[0]?.version ?? 0) }
 }

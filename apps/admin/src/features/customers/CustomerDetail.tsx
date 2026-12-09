@@ -32,6 +32,7 @@ import { formatDate, formatMoney } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
 import { CustomerNotes } from "./CustomerNotes"
 import { CustomerTags } from "./CustomerTags"
+import { MergeCustomerAction } from "./MergeCustomerAction"
 
 /** Customer profile with recent orders plus a destructive, irreversible GDPR anonymization. */
 export function CustomerDetail({ id }: { id: string }) {
@@ -59,7 +60,12 @@ export function CustomerDetail({ id }: { id: string }) {
       <Container className="flex flex-wrap items-center gap-3">
         <Heading level="h1">{name}</Heading>
         <Badge size="2xsmall">{customer.state}</Badge>
-        {customer.state !== "anonymized" ? <AnonymizeAction id={customer.id} /> : null}
+        {customer.state !== "anonymized" ? (
+          <div className="ml-auto flex gap-2">
+            <MergeCustomerAction id={customer.id} />
+            <AnonymizeAction id={customer.id} />
+          </div>
+        ) : null}
       </Container>
       <Container className="flex flex-col gap-1">
         <Heading level="h3">Profile</Heading>
@@ -148,7 +154,6 @@ function AnonymizeAction({ id }: { id: string }) {
         type="button"
         size="small"
         variant="danger"
-        className="ml-auto"
         onClick={() => {
           setError(null)
           setOpen(true)

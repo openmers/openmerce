@@ -133,6 +133,7 @@ export {
   collectionSetProductsInputSchema,
   collectionUpdateInputSchema,
 } from "./collections"
+export * from "./customerMerge"
 export * from "./customers"
 export * from "./documents"
 export {

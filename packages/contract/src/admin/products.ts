@@ -34,6 +34,8 @@ const productListItemSchema = z.object({
   updatedAt: z.number().int(),
   name: z.string(),
   slug: z.string(),
+  /** True when an active variant has no price in the channel's default list; false without one. */
+  hasUnpricedVariant: z.boolean().optional(),
 })
 
 const facetValueDetailSchema = z.object({ facetCode: z.string(), code: z.string() })

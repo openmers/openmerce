@@ -1,5 +1,5 @@
-import { products, productTranslations } from "@openmers/db"
-import { and, desc, eq, inArray, isNull, lt, or, type SQL } from "drizzle-orm"
+import { prices, products, productTranslations, productVariants } from "@openmers/db"
+import { and, desc, eq, inArray, isNull, lt, notExists, or, type SQL } from "drizzle-orm"
 import { type Db, inChunks } from "../../../../platform"
 import { allowAllScope, type CompiledScope, withScope } from "../../../auth"
 import type { CatalogCtx, ProductStatus } from "../types"
@@ -21,6 +21,8 @@ export type ProductListItem = {
   updatedAt: number
   name: string
   slug: string
+  /** True when at least one active variant has no price in the channel's default list. */
+  hasUnpricedVariant: boolean
 }
 
 export const PRODUCT_PAGE_DEFAULT = 50
@@ -65,9 +67,56 @@ export function listProductsQuery(db: Db, input: ListProductsInput = {}) {
     .limit(productPageSize(input.limit) + 1)
 }
 
+/**
+ * Product ids among `productIds` that have an active variant with no `prices` row in
+ * `defaultPriceListId`; `NOT EXISTS` walks the `prices` PK prefix `(price_list_id, variant_id)`.
+ * A channel with no default list returns an empty set (nothing can be checked), so the badge is
+ * hidden instead of flagging every product.
+ */
+export function unpricedVariantProductIdsQuery(
+  db: Db,
+  defaultPriceListId: number | null,
+  productIds: number[],
+) {
+  if (defaultPriceListId === null || productIds.length === 0) return null
+  return db
+    .select({ productId: productVariants.productId })
+    .from(productVariants)
+    .where(
+      and(
+        inArray(productVariants.productId, productIds),
+        isNull(productVariants.deletedAt),
+        notExists(
+          db
+            .select({ one: prices.minQty })
+            .from(prices)
+            .where(
+              and(
+                eq(prices.priceListId, defaultPriceListId),
+                eq(prices.variantId, productVariants.id),
+              ),
+            ),
+        ),
+      ),
+    )
+    .groupBy(productVariants.productId)
+}
+
+/** The page's product ids that have an unpriced active variant; one query per page. */
+async function unpricedProductIds(
+  db: Db,
+  defaultPriceListId: number | null,
+  productIds: number[],
+): Promise<Set<number>> {
+  const query = unpricedVariantProductIdsQuery(db, defaultPriceListId, productIds)
+  if (!query) return new Set()
+  const rows = await query
+  return new Set(rows.map((row) => row.productId))
+}
+
 /** Admin list: cursor-paginated `{ items, nextCursor }`; name/slug in the requested language, else the first translation. */
 export async function listProducts(
-  ctx: Pick<CatalogCtx, "platform" | "lang">,
+  ctx: Pick<CatalogCtx, "platform" | "channel" | "lang">,
   input: ListProductsInput = {},
 ): Promise<{ items: ProductListItem[]; nextCursor: string | null }> {
   const db = ctx.platform.db
@@ -87,6 +136,8 @@ export async function listProducts(
       .orderBy(productTranslations.lang),
   )
 
+  const unpriced = await unpricedProductIds(db, ctx.channel.defaultPriceListId, ids)
+
   const items = page.map((row) => {
     const forProduct = translations.filter((t) => t.productId === row.id)
     const chosen = forProduct.find((t) => t.lang === ctx.lang) ?? forProduct[0]
@@ -98,6 +149,7 @@ export async function listProducts(
       updatedAt: row.updatedAt,
       name: chosen?.name ?? "",
       slug: chosen?.slug ?? "",
+      hasUnpricedVariant: unpriced.has(row.id),
     }
   })
   const last = page.at(-1)

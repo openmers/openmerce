@@ -63,6 +63,20 @@ describe("ProductsPage", () => {
     )
   })
 
+  it("shows a No price badge only for products with an unpriced variant", async () => {
+    mockApi({
+      "admin.me": me(["products:read"]),
+      "admin.products.list": () => ({
+        items: [product(1), { ...product(2), hasUnpricedVariant: true }],
+        nextCursor: null,
+      }),
+    })
+    renderApp("/products?embedded=1")
+
+    expect(await screen.findByRole("cell", { name: "Product 1" })).toBeInTheDocument()
+    expect(screen.getAllByText("No price")).toHaveLength(1)
+  })
+
   it("disables Next on a full last page when the API returns no cursor", async () => {
     const full = Array.from({ length: PRODUCTS_PAGE_SIZE }, (_, i) => product(i + 1))
     mockApi({

@@ -1,5 +1,6 @@
 import {
   Alert,
+  Badge,
   Button,
   createDataTableColumnHelper,
   DataTable,
@@ -33,6 +34,7 @@ type Row = {
   slug: string
   status: ProductStatus
   updatedAt: number
+  hasUnpricedVariant?: boolean
 }
 
 const ALL = "all"
@@ -52,6 +54,16 @@ const columns = [
   column.accessor("updatedAt", {
     header: "Updated",
     cell: ({ row }) => formatDate(row.original.updatedAt),
+  }),
+  column.display({
+    id: "price",
+    header: "Price",
+    cell: ({ row }) =>
+      row.original.hasUnpricedVariant ? (
+        <Badge color="orange" size="2xsmall">
+          No price
+        </Badge>
+      ) : null,
   }),
 ]
 

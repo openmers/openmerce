@@ -49,6 +49,27 @@ export {
   type GroupMemberInput,
   removeGroupMember,
 } from "./groups/manual/membership"
+export {
+  type CompileRuleOptions,
+  type Cond,
+  type ConsentCondition,
+  type CountCondition,
+  type CountryCondition,
+  compileRule,
+  DAY_MS,
+  type DateCondition,
+  type FlagCondition,
+  type LabelCondition,
+  type LeafCondition,
+  RULE_MAX_CONDITIONS,
+  RULE_MAX_DEPTH,
+  type Rule,
+  type RuleGroup,
+  type SourceCondition,
+  type TotalPaidCondition,
+  type ValidateRuleResult,
+  validateRule,
+} from "./groups/smart"
 export { type MergeCustomersInput, mergeCustomers } from "./merge/mergeCustomers"
 export {
   ADDRESS_LIMIT_BLOCKER,

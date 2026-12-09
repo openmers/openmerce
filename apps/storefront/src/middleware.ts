@@ -1,4 +1,5 @@
 import { defineMiddleware } from "astro:middleware"
+import { needsNoStore } from "./lib/cacheHeader"
 import { requestHost } from "./lib/requestHost"
 
 // The admin Store tab embeds the storefront in an iframe; only the admin origin may frame it.
@@ -29,6 +30,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
   const response = await requestHost.run(request.headers.get("host") ?? "", () => next())
+  if (needsNoStore(request, response)) response.headers.set("cache-control", "private, no-store")
   response.headers.set("Content-Security-Policy", `frame-ancestors 'self' ${adminOrigin}`)
   return response
 })

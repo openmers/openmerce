@@ -16,6 +16,7 @@ import { orpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { useCursorPages } from "../../lib/useCursorPages"
+import { CustomerTagManager } from "./CustomerTagManager"
 
 const PAGE_SIZE = 20
 
@@ -73,6 +74,7 @@ export function CustomersPage() {
     <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
       <DataTableToolbar className="gap-2">
         <Heading level="h2">Customers</Heading>
+        <CustomerTagManager />
         <Input
           type="search"
           size="small"

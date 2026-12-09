@@ -1,4 +1,4 @@
-import { customerTags } from "@openmers/db"
+import { customerChannels, customerTags } from "@openmers/db"
 import { sql } from "drizzle-orm"
 import { type Platform, sqlStatement } from "../../../platform"
 
@@ -35,4 +35,32 @@ export async function hasCustomerTag(
       WHERE ${customerTags.customerId} = ${customerId} AND ${customerTags.tag} = ${tag}`),
   ])
   return Boolean(rows[0])
+}
+
+export type AdminCustomerTag = { tag: string; customerCount: number }
+
+export const ADMIN_CUSTOMER_TAG_LIMIT = 200
+
+/**
+ * Distinct tags across the customers visible in one channel with their customer counts, highest
+ * first. Drives from `customer_channels_channel_idx` and joins `customer_tags` by customer, capped
+ * at `ADMIN_CUSTOMER_TAG_LIMIT` rows so it never scans tag rows outside the channel.
+ */
+export async function listAdminCustomerTags(
+  platform: Pick<Platform, "batch">,
+  channelId: number,
+): Promise<AdminCustomerTag[]> {
+  const [rows = []] = await platform.batch([
+    sqlStatement(sql`SELECT ct."tag" AS "tag", count(*) AS "customer_count"
+      FROM ${customerChannels} cc
+      JOIN ${customerTags} ct ON ct."customer_id" = cc."customer_id"
+      WHERE cc."channel_id" = ${channelId}
+      GROUP BY ct."tag"
+      ORDER BY "customer_count" DESC, "tag" ASC
+      LIMIT ${ADMIN_CUSTOMER_TAG_LIMIT}`),
+  ])
+  return rows.map((row) => ({
+    tag: String(row.tag),
+    customerCount: Number(row.customer_count),
+  }))
 }

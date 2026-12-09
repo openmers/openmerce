@@ -74,13 +74,20 @@ export {
   addCustomerTag,
   type CustomerTagCtx,
   type RemoveCustomerTagInput,
+  type RenameCustomerTagInput,
   removeCustomerTag,
+  renameCustomerTag,
 } from "./tags/mutations"
 export {
   CUSTOMER_TAG_LIMIT,
   CUSTOMER_TAG_MAX_LENGTH,
   normalizeTag,
 } from "./tags/normalize"
+export {
+  ADMIN_CUSTOMER_TAG_LIMIT,
+  type AdminCustomerTag,
+  listAdminCustomerTags,
+} from "./tags/read"
 export {
   type CustomerAdminCtx,
   CustomerError,

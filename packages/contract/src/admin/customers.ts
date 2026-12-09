@@ -149,7 +149,41 @@ export const adminCustomersTagsRemove = adminProcedure("customers:write")
   .input(z.object({ customerId: id, tag: tagValue }))
   .output(z.object({ ok, removed: z.boolean() }))
 
-const adminCustomersTags = { add: adminCustomersTagsAdd, remove: adminCustomersTagsRemove }
+export const adminCustomersTagsList = adminProcedure("customers:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary: "List the channel's customer tags with customer counts, most used first.",
+    }),
+  )
+  .input(z.object({}))
+  .output(
+    z.object({
+      items: z.array(z.object({ tag: z.string(), customerCount: z.number().int().nonnegative() })),
+    }),
+  )
+
+export const adminCustomersTagsRename = adminProcedure("customers:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Rename a customer tag in the channel; merges into an existing tag.",
+    }),
+  )
+  .input(z.object({ from: tagValue, to: tagValue }))
+  .output(
+    z.object({
+      changed: z.number().int().nonnegative(),
+      skipped: z.number().int().nonnegative(),
+    }),
+  )
+
+const adminCustomersTags = {
+  add: adminCustomersTagsAdd,
+  remove: adminCustomersTagsRemove,
+  list: adminCustomersTagsList,
+  rename: adminCustomersTagsRename,
+}
 
 export const adminCustomers = {
   list: adminCustomersList,

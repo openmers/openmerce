@@ -1,4 +1,5 @@
-import { sql } from "drizzle-orm"
+import { customerChannels, customerTags } from "@openmers/db"
+import { type SQL, sql } from "drizzle-orm"
 import type { CtxActor } from "../../../ctx"
 import { type AtomicStatement, type Platform, sqlStatement } from "../../../platform"
 import { auditStatement } from "../../audit"
@@ -23,6 +24,7 @@ function audit(
   action: string,
   customerPublicId: string,
   after: Record<string, unknown>,
+  when?: SQL,
 ): AtomicStatement {
   return auditStatement(
     ctx.platform.db,
@@ -36,6 +38,7 @@ function audit(
       requestId: ctx.requestId,
     },
     ctx.now,
+    when,
   )
 }
 
@@ -94,4 +97,71 @@ export async function removeCustomerTag(
     audit(ctx, "customers:tag.remove", input.customerPublicId, { tag }),
   ])
   return { removed: true }
+}
+
+export type RenameCustomerTagInput = { from: string; to: string }
+
+/**
+ * Channel-scoped rename of one tag; when `to` already exists on a customer it merges (drops the
+ * duplicate). Customers already at `CUSTOMER_TAG_LIMIT` that lack `to` are skipped, not split.
+ * One atomic batch (`INSERT OR IGNORE` then `DELETE`) and one audit row on a real change.
+ */
+export async function renameCustomerTag(
+  ctx: CustomerTagCtx,
+  input: RenameCustomerTagInput,
+): Promise<{ changed: number; skipped: number }> {
+  const from = normalizeTag(input.from)
+  const to = normalizeTag(input.to)
+  if (from === to) {
+    throw new CustomerError("INVALID_INPUT", "from and to tags must differ")
+  }
+
+  const [rows = []] = await ctx.platform.batch([
+    sqlStatement(sql`SELECT
+      COALESCE(SUM(CASE WHEN EXISTS (
+          SELECT 1 FROM ${customerTags} t
+          WHERE t."customer_id" = f."customer_id" AND t."tag" = ${to}
+        ) OR (SELECT count(*) FROM ${customerTags} n
+          WHERE n."customer_id" = f."customer_id") < ${CUSTOMER_TAG_LIMIT}
+        THEN 1 ELSE 0 END), 0) AS "changed",
+      COALESCE(SUM(CASE WHEN NOT EXISTS (
+          SELECT 1 FROM ${customerTags} t
+          WHERE t."customer_id" = f."customer_id" AND t."tag" = ${to}
+        ) AND (SELECT count(*) FROM ${customerTags} n
+          WHERE n."customer_id" = f."customer_id") >= ${CUSTOMER_TAG_LIMIT}
+        THEN 1 ELSE 0 END), 0) AS "skipped"
+      FROM ${customerTags} f
+      WHERE f."tag" = ${from}
+        AND EXISTS (SELECT 1 FROM ${customerChannels} cc
+          WHERE cc."customer_id" = f."customer_id" AND cc."channel_id" = ${ctx.channelId})`),
+  ])
+  const changed = Number(rows[0]?.changed ?? 0)
+  const skipped = Number(rows[0]?.skipped ?? 0)
+
+  const insert = sql`INSERT OR IGNORE INTO ${customerTags} ("customer_id", "tag")
+    SELECT f."customer_id", ${to} FROM ${customerTags} f
+    WHERE f."tag" = ${from}
+      AND EXISTS (SELECT 1 FROM ${customerChannels} cc
+        WHERE cc."customer_id" = f."customer_id" AND cc."channel_id" = ${ctx.channelId})
+      AND NOT EXISTS (SELECT 1 FROM ${customerTags} t
+        WHERE t."customer_id" = f."customer_id" AND t."tag" = ${to})
+      AND (SELECT count(*) FROM ${customerTags} n
+        WHERE n."customer_id" = f."customer_id") < ${CUSTOMER_TAG_LIMIT}`
+  const remove = sql`DELETE FROM ${customerTags}
+    WHERE "tag" = ${from}
+      AND "customer_id" IN (
+        SELECT f."customer_id" FROM ${customerTags} f
+        WHERE f."tag" = ${from}
+          AND EXISTS (SELECT 1 FROM ${customerChannels} cc
+            WHERE cc."customer_id" = f."customer_id" AND cc."channel_id" = ${ctx.channelId})
+          AND EXISTS (SELECT 1 FROM ${customerTags} t
+            WHERE t."customer_id" = f."customer_id" AND t."tag" = ${to})
+      )`
+
+  await ctx.platform.atomic([
+    sqlStatement(insert),
+    sqlStatement(remove),
+    audit(ctx, "customers:tag.rename", from, { from, to, changed, skipped }, sql`${changed} > 0`),
+  ])
+  return { changed, skipped }
 }

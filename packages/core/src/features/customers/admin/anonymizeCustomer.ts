@@ -12,13 +12,15 @@ import {
   customerPaymentMethods,
   customers,
   customerTags,
+  notificationLog,
+  outbox,
   passkeys,
   passwordResetTokens,
   sessions,
   twoFactors,
   users,
 } from "@openmers/db"
-import { and, eq, sql } from "drizzle-orm"
+import { and, eq, inArray, sql } from "drizzle-orm"
 import { ANONYMOUS_ACTOR, type CtxActor } from "../../../ctx"
 import type { Platform } from "../../../platform"
 import { auditStatement } from "../../audit"
@@ -61,6 +63,8 @@ export async function anonymizeCustomer(
       state: customers.state,
       legalHold: customers.legalHold,
       userId: customers.userId,
+      email: customers.email,
+      phone: customers.phone,
     })
     .from(customers)
     .where(
@@ -125,6 +129,36 @@ export async function anonymizeCustomer(
       })
       .where(and(eq(customers.id, row.id), guard))
       .toSQL(),
+    // Delivery traces: the recipient column is rewritten; unsent jobs for this address are dropped
+    // and finished/dead ones lose their payload body (it carries the address and name).
+    ...[row.email, row.phone]
+      .filter((v): v is string => !!v)
+      .flatMap((value) => [
+        db
+          .update(notificationLog)
+          .set({ recipient: `anon+${row.id}@invalid` })
+          .where(eq(notificationLog.recipient, value))
+          .toSQL(),
+        db
+          .delete(outbox)
+          .where(
+            and(
+              inArray(outbox.status, ["pending", "failed"]),
+              sql`instr(${outbox.payload}, ${value}) > 0`,
+            ),
+          )
+          .toSQL(),
+        db
+          .update(outbox)
+          .set({ payload: {} })
+          .where(
+            and(
+              inArray(outbox.status, ["sent", "dead"]),
+              sql`instr(${outbox.payload}, ${value}) > 0`,
+            ),
+          )
+          .toSQL(),
+      ]),
     db.delete(sessions).where(eq(sessions.customerId, row.id)).toSQL(),
     ...(userId === null
       ? []

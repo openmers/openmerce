@@ -26,6 +26,9 @@ export {
   type SeedAdminUserInput,
   type SeedChannelInput,
   type SeedCustomerInput,
+  type SeedProductsInput,
+  type SeedProductsResult,
+  seedProducts,
 } from "./seed"
 export { openTestDb, type TestDbFile } from "./sqlite"
 export { gif, jpeg, png, webpExtended, webpLossless, webpLossy } from "./testImages"

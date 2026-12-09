@@ -79,6 +79,12 @@ const taxSummarySchema = z.object({
   ),
 })
 
+const exportInput = z.object({
+  kind: z.enum(["orders", "order_lines", "customers", "stock"]),
+  from: daySchema.optional(),
+  to: daySchema.optional(),
+})
+
 export const adminReportsOverview = adminProcedure("reports:read")
   .meta(
     agentTool({
@@ -112,9 +118,21 @@ export const adminReportsRebuild = adminProcedure("settings:write")
   .input(z.object({}))
   .output(z.literal(true))
 
+export const adminReportsExport = adminProcedure("reports:read")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary:
+        "Queue a CSV export (orders, order lines, customers or stock) for this channel; the download link arrives by e-mail.",
+    }),
+  )
+  .input(exportInput)
+  .output(z.object({ queued: z.literal(true) }))
+
 export const adminReports = {
   overview: adminReportsOverview,
   topProducts: adminReportsTopProducts,
   taxSummary: adminReportsTaxSummary,
   rebuild: adminReportsRebuild,
+  export: adminReportsExport,
 }

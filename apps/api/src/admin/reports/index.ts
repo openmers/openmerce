@@ -1,4 +1,10 @@
-import { rebuildReports, reportOverview, reportTaxSummary, reportTopProducts } from "@openmers/core"
+import {
+  rebuildReports,
+  reportOverview,
+  reportTaxSummary,
+  reportTopProducts,
+  startReportExport,
+} from "@openmers/core"
 import { base } from "../../orpc/base"
 
 /** Report reads and rebuild are always scoped to the request channel; no input carries one. */
@@ -28,4 +34,20 @@ const rebuild = base.admin.reports.rebuild.handler(async ({ context }) => {
   return true as const
 })
 
-export const reportsRouter = { overview, topProducts, taxSummary, rebuild }
+const startExport = base.admin.reports.export.handler(async ({ input, context }) => {
+  await startReportExport(
+    {
+      platform: context.platform,
+      channelId: context.ctx.channel.id,
+      now: context.now,
+      actor: context.ctx.actor,
+      requestId: context.ctx.requestId,
+      hasEmailProvider: Boolean(context.notify?.email),
+      permissions: context.ctx.actor.permissions,
+    },
+    input,
+  )
+  return { queued: true as const }
+})
+
+export const reportsRouter = { overview, topProducts, taxSummary, rebuild, export: startExport }

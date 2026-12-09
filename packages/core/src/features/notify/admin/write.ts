@@ -145,14 +145,14 @@ export async function sendTest(
   }
 }
 
-/** Enables/disables a type for the request channel; `password_reset` is always on. */
+/** Enables/disables a type for the request channel; `password_reset` and `export_ready` are always on. */
 export async function setTypeEnabled(
   ctx: Pick<NotificationAdminCtx, "platform" | "channelId" | "now" | "actor" | "requestId">,
   input: { type: string; enabled: boolean },
 ): Promise<void> {
   requireType(input.type)
-  if (input.type === "password_reset" && !input.enabled) {
-    throw new NotificationAdminError("BAD_REQUEST", "password_reset cannot be disabled")
+  if ((input.type === "password_reset" || input.type === "export_ready") && !input.enabled) {
+    throw new NotificationAdminError("BAD_REQUEST", `${input.type} cannot be disabled`)
   }
   const enabled = input.enabled
   const upsert = ctx.platform.db

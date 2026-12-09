@@ -3,6 +3,7 @@ import {
   createDefaultChannel,
   type EmailProvider,
   loadChannels,
+  type Storage,
 } from "@openmers/core"
 import { openTestDb } from "@openmers/test-utils"
 import { afterEach, expect } from "vitest"
@@ -20,13 +21,21 @@ afterEach(() => {
   for (const close of closers.splice(0)) close()
 })
 
-export type HarnessOptions = { notify?: { email?: EmailProvider; from?: string } }
+export type HarnessOptions = {
+  notify?: { email?: EmailProvider; from?: string }
+  storage?: Storage
+}
 
 /** Same pattern as `admin.test.ts`: real SQLite + migrations + default channel. */
 export async function harness(options: HarnessOptions = {}) {
   const file = openTestDb({ file: true })
   const sqlite = openNodeSqlite(file.path)
-  const platform = createNodePlatform({ sqlite, now: () => NOW, kek: "test-kek" })
+  const platform = createNodePlatform({
+    sqlite,
+    now: () => NOW,
+    kek: "test-kek",
+    storage: options.storage,
+  })
   closers.push(() => {
     platform.close()
     file.close()

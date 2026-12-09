@@ -5,14 +5,41 @@
 import { notificationLog, notificationSettings } from "@openmers/db"
 import { and, eq } from "drizzle-orm"
 import type { JobHandler } from "../../../jobs/types"
+import type { Platform } from "../../../platform"
 import type { EmailProvider } from "../ports/email"
-import { notificationType, toNotificationLang } from "../types"
+import {
+  EXPORT_LINK_TTL_SECONDS,
+  exportObjectKeyOf,
+  notificationType,
+  toNotificationLang,
+} from "../types"
 import { safeError, writeLog } from "./deliveryLog"
 import { readMessage, renderMessage, resolveChannel } from "./message"
 
 const FALLBACK_FROM = "no-reply@localhost"
 
 export type DeliveryOptions = { email?: EmailProvider; from?: string }
+
+/**
+ * `export_ready` carries only the object key; the short-lived link is signed here, at send time, so
+ * it never lands in the outbox payload or the notification log.
+ */
+async function withExportLink(
+  p: Pick<Platform, "storage">,
+  type: string,
+  data: unknown,
+  now: number,
+): Promise<unknown> {
+  if (type !== "export_ready") return data
+  const objectKey = exportObjectKeyOf(data)
+  if (!objectKey) return data
+  const url = await p.storage.signedUrl(objectKey, {
+    method: "GET",
+    expiresIn: EXPORT_LINK_TTL_SECONDS,
+    now,
+  })
+  return { ...(data as Record<string, unknown>), url }
+}
 
 /** `notify.send` and `customer.password_reset` share this handler. */
 export function createDeliveryHandler(options: DeliveryOptions = {}): JobHandler {
@@ -66,7 +93,7 @@ export function createDeliveryHandler(options: DeliveryOptions = {}): JobHandler
       // The order's language wins; the channel default covers rows without one.
       lang: typeof message.lang === "string" ? toNotificationLang(message.lang) : channel.lang,
       salesChannelId: channel.id,
-      data,
+      data: await withExportLink(p, message.type, data, ctx.now),
     })
     try {
       const result = await email.send({

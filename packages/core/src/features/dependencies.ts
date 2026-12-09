@@ -29,7 +29,7 @@ export const featureDependencies: Record<string, readonly string[]> = {
   pricing: ["audit", "catalog", "ids"],
   promotions: ["audit", "channels", "ids", "outbox", "pricing", "tax"],
   quotes: [],
-  reports: ["audit", "outbox", "tax"],
+  reports: ["audit", "notify", "outbox", "tax"],
   scheduled: [],
   secrets: ["audit"],
   seo: ["audit", "cache"],

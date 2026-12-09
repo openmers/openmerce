@@ -65,6 +65,29 @@ function setup(permissions: string[], canMerge = true) {
     "admin.me": me(permissions),
     "admin.customers.get": () => ({ customer }),
     "admin.customers.notes.list": () => ({ items: [] }),
+    "admin.customers.list": () => ({
+      items: [
+        {
+          id: "cus_1",
+          email: "ada@example.com",
+          firstName: null,
+          lastName: null,
+          phone: null,
+          state: "active",
+          createdAt: 0,
+        },
+        {
+          id: "cus_2",
+          email: "keep@example.com",
+          firstName: null,
+          lastName: null,
+          phone: null,
+          state: "active",
+          createdAt: 0,
+        },
+      ],
+      nextCursor: null,
+    }),
     "admin.customers.mergePreview": () => preview(canMerge),
     "admin.customers.merge": () => ({ ok: true, counts: preview(true).counts }),
   })
@@ -74,8 +97,8 @@ async function openPreview() {
   const user = userEvent.setup()
   renderApp("/customers/cus_1?embedded=1")
   await user.click(await screen.findByRole("button", { name: "Merge into another customer" }))
-  await user.type(screen.getByRole("textbox", { name: "Kept customer id" }), "cus_2")
-  await user.click(screen.getByRole("button", { name: "Preview" }))
+  await user.type(screen.getByRole("searchbox", { name: "Search the kept customer" }), "keep")
+  await user.click(await screen.findByRole("button", { name: "keep@example.com" }))
   return user
 }
 
@@ -96,6 +119,7 @@ describe("MergeCustomerAction", () => {
 
     expect(await screen.findByText("Keep: keep@example.com")).toBeInTheDocument()
     expect(screen.getByText("Duplicate tags: vip")).toBeInTheDocument()
+    expect(screen.getByText(/group memberships: \d+/)).toBeInTheDocument()
     expect(api.callsTo("admin.customers.mergePreview")[0]?.input).toEqual({
       keepId: "cus_2",
       mergeId: "cus_1",

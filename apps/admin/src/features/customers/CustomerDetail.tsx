@@ -62,7 +62,7 @@ export function CustomerDetail({ id }: { id: string }) {
         <Badge size="2xsmall">{customer.state}</Badge>
         {customer.state !== "anonymized" ? (
           <div className="ml-auto flex gap-2">
-            <MergeCustomerAction id={customer.id} />
+            {customer.state === "active" ? <MergeCustomerAction id={customer.id} /> : null}
             <AnonymizeAction id={customer.id} />
           </div>
         ) : null}

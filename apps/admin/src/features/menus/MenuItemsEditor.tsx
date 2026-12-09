@@ -53,7 +53,7 @@ export function MenuItemsEditor({ items, errors, canSave, depth = 1, onChange }:
                   id={`label-${item.id}`}
                   value={item.label}
                   disabled={!canSave}
-                  aria-invalid={errors.items[item.id] ? true : undefined}
+                  aria-invalid={errors.items[item.id]?.startsWith("Label") ? true : undefined}
                   onChange={(event) =>
                     onChange(updateItem(items, item.id, { label: event.target.value }))
                   }
@@ -89,7 +89,11 @@ export function MenuItemsEditor({ items, errors, canSave, depth = 1, onChange }:
                   placeholder={
                     item.targetType === "url" ? "https://example.com or /path" : "public id"
                   }
-                  aria-invalid={errors.items[item.id] ? true : undefined}
+                  aria-invalid={
+                    errors.items[item.id] && !errors.items[item.id]?.startsWith("Label")
+                      ? true
+                      : undefined
+                  }
                   onChange={(event) =>
                     onChange(updateItem(items, item.id, { target: event.target.value }))
                   }

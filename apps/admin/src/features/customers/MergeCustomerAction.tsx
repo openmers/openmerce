@@ -19,7 +19,18 @@ import { api, orpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 
-/** Irreversible merge of this customer (the source) into a kept customer chosen by id. */
+const COUNT_LABELS: Record<string, string> = {
+  orders: "orders",
+  carts: "carts",
+  addresses: "addresses",
+  groupMemberships: "group memberships",
+  tags: "tags",
+  notes: "notes",
+  consents: "consents",
+  channelLinks: "channel links",
+}
+
+/** Irreversible merge of this customer (the source) into a kept customer found by search. */
 export function MergeCustomerAction({ id }: { id: string }) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState("")
@@ -34,12 +45,21 @@ export function MergeCustomerAction({ id }: { id: string }) {
     enabled: open && keepId !== null,
     retry: false,
   })
+  const search = useQuery({
+    ...orpc.admin.customers.list.queryOptions({
+      input: { limit: 5, q: draft.trim(), state: "active" },
+    }),
+    enabled: open && draft.trim().length >= 2,
+  })
+  const candidates = (search.data?.items ?? []).filter((customer) => customer.id !== id)
   const merge = useMutation({
     mutationFn: (target: string) => api.admin.customers.merge({ keepId: target, mergeId: id }),
     onSuccess: () => {
       toast.success("Customers merged")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.customers.key() })
+      // Close first and drop the kept id so the preview is not refetched for a merged pair (409).
       setOpen(false)
+      setKeepId(null)
+      void queryClient.invalidateQueries({ queryKey: orpc.admin.customers.key() })
     },
     onError: (failure) => setError(toApiError(failure).message),
   })
@@ -47,7 +67,9 @@ export function MergeCustomerAction({ id }: { id: string }) {
   if (!can("customers:write")) return null
 
   const report = keepId !== null ? preview.data : undefined
-  const counts = report ? Object.entries(report.counts).map(([label, n]) => `${label}: ${n}`) : []
+  const counts = report
+    ? Object.entries(report.counts).map(([key, n]) => `${COUNT_LABELS[key] ?? key}: ${n}`)
+    : []
 
   return (
     <>
@@ -74,26 +96,33 @@ export function MergeCustomerAction({ id }: { id: string }) {
               Orders, carts, addresses, notes, consents, tags and groups move to the kept customer.
               This customer can no longer sign in. This cannot be undone.
             </FocusModalDescription>
-            <div className="flex items-end gap-2">
-              <Input
-                aria-label="Kept customer id"
-                placeholder="cus_..."
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-              />
-              <Button
-                type="button"
-                size="small"
-                variant="secondary"
-                disabled={draft.trim().length === 0}
-                onClick={() => {
-                  setError(null)
-                  setKeepId(draft.trim())
-                }}
-              >
-                Preview
-              </Button>
-            </div>
+            <Input
+              type="search"
+              aria-label="Search the kept customer"
+              placeholder="Search by name, email or phone"
+              value={draft}
+              onChange={(event) => {
+                setDraft(event.target.value)
+                setKeepId(null)
+                setError(null)
+              }}
+            />
+            {keepId === null && candidates.length > 0 ? (
+              <ul className="flex flex-col gap-1">
+                {candidates.map((customer) => (
+                  <li key={customer.id}>
+                    <Button
+                      type="button"
+                      size="small"
+                      variant="secondary"
+                      onClick={() => setKeepId(customer.id)}
+                    >
+                      {customer.email}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             {preview.error && keepId !== null ? (
               <Alert variant="error">{toApiError(preview.error).message}</Alert>
             ) : null}

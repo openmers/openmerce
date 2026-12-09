@@ -17,6 +17,19 @@ export {
 export { type SetDefaultAddressInput, setDefaultAddress } from "./addresses/setDefault"
 export { ADDRESS_LIMIT } from "./addresses/statements"
 export { type UpdateAddressInput, updateAddress } from "./addresses/updateAddress"
+export {
+  type AdminCustomerOrder,
+  type AdminCustomerProfile,
+  type GetAdminCustomerInput,
+  getAdminCustomer,
+} from "./admin/getCustomer"
+export {
+  ADMIN_CUSTOMER_PAGE_MAX,
+  type AdminCustomerSummary,
+  type ListAdminCustomersInput,
+  listAdminCustomers,
+  listAdminCustomersQuery,
+} from "./admin/listCustomers"
 export { normalizeEmail } from "./email/normalizeEmail"
 export {
   type UpsertCheckoutCustomerInput,

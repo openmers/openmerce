@@ -11,6 +11,7 @@ import {
 } from "./auth"
 import { adminChannels } from "./channels"
 import { adminCollections } from "./collections"
+import { adminCustomers } from "./customers"
 import { adminDocuments } from "./documents"
 import { adminFacets } from "./facets"
 import { adminFulfillments } from "./fulfillments"
@@ -45,6 +46,7 @@ export const admin = {
   facets: adminFacets,
   fulfillments: adminFulfillments,
   collections: adminCollections,
+  customers: adminCustomers,
   pages: adminPages,
   posts: adminPosts,
   postTags: adminPostTags,
@@ -122,6 +124,7 @@ export {
   collectionSetProductsInputSchema,
   collectionUpdateInputSchema,
 } from "./collections"
+export * from "./customers"
 export * from "./documents"
 export {
   adminFacets,

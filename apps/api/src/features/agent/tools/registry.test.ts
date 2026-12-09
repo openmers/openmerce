@@ -31,6 +31,8 @@ describe("agent tool registry", () => {
       "collections_set_channels",
       "collections_set_products",
       "collections_update",
+      "customers_get",
+      "customers_list",
       "documents_batch",
       "documents_get",
       "facets_create",

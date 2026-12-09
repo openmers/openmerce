@@ -6,6 +6,7 @@ import { login } from "./auth/login"
 import { logout } from "./auth/logout"
 import { channelsRouter } from "./channels"
 import { collectionsRouter } from "./collections"
+import { customersRouter } from "./customers"
 import { documentsRouter } from "./documents"
 import { facetsRouter } from "./facets"
 import { fulfillmentsRouter } from "./fulfillments"
@@ -49,6 +50,7 @@ export const adminRouter = {
   facets: facetsRouter,
   fulfillments: fulfillmentsRouter,
   collections: collectionsRouter,
+  customers: customersRouter,
   pages: pagesRouter,
   posts: postsRouter,
   postTags: postTagsRouter,

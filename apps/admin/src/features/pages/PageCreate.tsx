@@ -1,4 +1,14 @@
-import { Container, Heading, toast } from "@openmers/ui"
+import {
+  Container,
+  Heading,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  toast,
+} from "@openmers/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
@@ -71,10 +81,42 @@ export function PageCreate() {
     },
   })
 
+  const templates = useQuery(orpc.admin.pages.legalTemplates.queryOptions())
+
+  function applyTemplate(key: string) {
+    const template = templates.data?.find((item) => item.key === key)
+    if (!template) return
+    setValues((current) => ({
+      ...current,
+      translations: current.translations.map((item, index) =>
+        index === 0
+          ? { ...item, title: template.title, slug: template.slug, bodyMd: template.bodyMd }
+          : item,
+      ),
+    }))
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <Container>
+      <Container className="flex flex-col gap-3">
         <Heading level="h1">New page</Heading>
+        {templates.data ? (
+          <div className="flex max-w-sm flex-col gap-1">
+            <Label>Start from a legal draft (not legal text, needs review)</Label>
+            <Select onValueChange={applyTemplate}>
+              <SelectTrigger aria-label="Legal draft">
+                <SelectValue placeholder="No template" />
+              </SelectTrigger>
+              <SelectContent>
+                {templates.data.map((item) => (
+                  <SelectItem key={item.key} value={item.key}>
+                    {item.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
       </Container>
       <PageForm
         mode="create"

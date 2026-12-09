@@ -85,6 +85,19 @@ export const adminPagesList = adminProcedure("pages:read")
   .input(cursorInputSchema)
   .output(pageSchema(pageListItemSchema))
 
+/** `admin.pages.legalTemplates`: starter drafts (privacy, returns, distance sales); not legal text. */
+export const adminPagesLegalTemplates = adminProcedure("pages:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary:
+        "Read starter drafts for privacy, returns and distance-sales pages. They are not legal text and need review.",
+    }),
+  )
+  .output(
+    z.array(z.object({ key: z.string(), title: z.string(), slug: z.string(), bodyMd: z.string() })),
+  )
+
 /** `admin.pages.get`: one page with translations and channels. */
 export const adminPagesGet = adminProcedure("pages:read")
   .meta(agentTool({ risk: "read", summary: "Read one page with its translations." }))
@@ -124,6 +137,7 @@ export const adminPagesSetChannels = adminProcedure("pages:write")
 export const adminPages = {
   list: adminPagesList,
   get: adminPagesGet,
+  legalTemplates: adminPagesLegalTemplates,
   create: adminPagesCreate,
   update: adminPagesUpdate,
   delete: adminPagesDelete,

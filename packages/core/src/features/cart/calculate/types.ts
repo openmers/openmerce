@@ -53,6 +53,8 @@ export type ShippingTotals = {
   net: number
   tax: number
   gross: number
+  /** Rate the tax was computed with; absent when shipping is not taxed. */
+  rateBp?: number
 }
 
 export type CartTotals = {

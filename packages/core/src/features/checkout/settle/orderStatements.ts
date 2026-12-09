@@ -108,8 +108,8 @@ export function orderChildStatements(
     )
   }
   if (ship.tax > 0) {
-    // the snapshot keeps no shipping rate ids; the effective rate is recovered from the amounts
-    const rateBp = ship.net > 0 ? roundLine((ship.tax * 10_000) / ship.net) : 0
+    // older snapshots carry no rate; recovering it from rounded amounts can be a few points off
+    const rateBp = ship.rateBp ?? (ship.net > 0 ? roundLine((ship.tax * 10_000) / ship.net) : 0)
     out.push(
       guardedInsertStatement(
         orderTaxLines,

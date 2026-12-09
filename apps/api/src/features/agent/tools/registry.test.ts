@@ -119,6 +119,7 @@ describe("agent tool registry", () => {
       "redirects_list",
       "reports_overview",
       "reports_rebuild",
+      "reports_taxSummary",
       "reports_topProducts",
       "returns_approve",
       "returns_create",

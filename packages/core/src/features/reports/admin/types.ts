@@ -55,6 +55,22 @@ export type TopProducts = {
   currencies: TopProductsCurrency[]
 }
 
+export type TaxSummaryRate = {
+  rateBp: number
+  salesBase: number
+  salesTax: number
+  refundBase: number
+  refundTax: number
+}
+
+export type TaxSummaryCurrency = { currency: string; rates: TaxSummaryRate[] }
+
+export type TaxSummary = {
+  from: string
+  to: string
+  currencies: TaxSummaryCurrency[]
+}
+
 export type ReportRangeInput = { from: string; to: string }
 
 const STATUS = { BAD_REQUEST: 400 } as const

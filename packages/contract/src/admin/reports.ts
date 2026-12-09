@@ -60,6 +60,25 @@ const topProductsSchema = z.object({
   ),
 })
 
+const taxSummarySchema = z.object({
+  from: daySchema,
+  to: daySchema,
+  currencies: z.array(
+    z.object({
+      currency: z.string(),
+      rates: z.array(
+        z.object({
+          rateBp: z.number().int(),
+          salesBase: z.number().int(),
+          salesTax: z.number().int(),
+          refundBase: z.number().int(),
+          refundTax: z.number().int(),
+        }),
+      ),
+    }),
+  ),
+})
+
 export const adminReportsOverview = adminProcedure("reports:read")
   .meta(
     agentTool({
@@ -77,6 +96,17 @@ export const adminReportsTopProducts = adminProcedure("reports:read")
   .input(rangeInput.extend({ limit: z.number().int().min(1).max(50).default(10) }))
   .output(topProductsSchema)
 
+export const adminReportsTaxSummary = adminProcedure("reports:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary:
+        "Summarize sales and refund taxable base and tax by tax rate for the range, per currency.",
+    }),
+  )
+  .input(rangeInput)
+  .output(taxSummarySchema)
+
 export const adminReportsRebuild = adminProcedure("settings:write")
   .meta(agentTool({ risk: "write", summary: "Rebuild every report summary row for this channel." }))
   .input(z.object({}))
@@ -85,5 +115,6 @@ export const adminReportsRebuild = adminProcedure("settings:write")
 export const adminReports = {
   overview: adminReportsOverview,
   topProducts: adminReportsTopProducts,
+  taxSummary: adminReportsTaxSummary,
   rebuild: adminReportsRebuild,
 }

@@ -47,5 +47,5 @@ export function applyTax(
     rateBp,
     includesTax: config.channel.pricesIncludeTax,
   })
-  return { lines: out, shipping: { ...shipping, ...split } }
+  return { lines: out, shipping: { ...shipping, ...split, rateBp } }
 }

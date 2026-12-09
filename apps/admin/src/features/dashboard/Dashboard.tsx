@@ -17,6 +17,7 @@ import {
 } from "./reportMath"
 import { SalesChart } from "./SalesChart"
 import { StatCards } from "./StatCards"
+import { TaxSummarySection } from "./TaxSummarySection"
 import { TopProductsTable } from "./TopProductsTable"
 
 /** `/home`: channel-scoped sales overview, top products, recent orders and a summary rebuild. */
@@ -41,6 +42,10 @@ export function Dashboard() {
   })
   const topProducts = useQuery({
     ...orpc.admin.reports.topProducts.queryOptions({ input: range }),
+    enabled: canRead,
+  })
+  const taxSummary = useQuery({
+    ...orpc.admin.reports.taxSummary.queryOptions({ input: range }),
     enabled: canRead,
   })
 
@@ -106,6 +111,14 @@ export function Dashboard() {
               ))
             )}
           </Container>
+
+          {taxSummary.error ? (
+            <Alert variant="error">{toApiError(taxSummary.error).message}</Alert>
+          ) : !taxSummary.data ? (
+            <Skeleton className="h-32 w-full" />
+          ) : (
+            <TaxSummarySection currencies={taxSummary.data.currencies} range={range} />
+          )}
         </>
       ) : null}
 

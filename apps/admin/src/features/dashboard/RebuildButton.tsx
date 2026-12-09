@@ -13,6 +13,7 @@ export function RebuildButton() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: orpc.admin.reports.overview.key() })
       void queryClient.invalidateQueries({ queryKey: orpc.admin.reports.topProducts.key() })
+      void queryClient.invalidateQueries({ queryKey: orpc.admin.reports.taxSummary.key() })
       setMessage("Rebuild started. Numbers update in the background.")
       toast.success("Report rebuild started")
     },

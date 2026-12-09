@@ -60,6 +60,36 @@ const topProductsSchema = z.object({
   ),
 })
 
+const lowStockSchema = z.object({
+  items: z.array(
+    z.object({
+      variantPublicId: z.string(),
+      productName: z.string(),
+      variantName: z.string(),
+      sku: z.string().nullable(),
+      available: z.number().int(),
+    }),
+  ),
+})
+
+const topCustomersSchema = z.object({
+  from: daySchema,
+  to: daySchema,
+  currencies: z.array(
+    z.object({
+      currency: z.string(),
+      items: z.array(
+        z.object({
+          customerPublicId: z.string(),
+          displayName: z.string(),
+          orderCount: z.number().int(),
+          total: z.number().int(),
+        }),
+      ),
+    }),
+  ),
+})
+
 const taxSummarySchema = z.object({
   from: daySchema,
   to: daySchema,
@@ -102,6 +132,32 @@ export const adminReportsTopProducts = adminProcedure("reports:read")
   .input(rangeInput.extend({ limit: z.number().int().min(1).max(50).default(10) }))
   .output(topProductsSchema)
 
+export const adminReportsLowStock = adminProcedure("reports:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary:
+        "List tracked variants whose channel available stock is at or below the low-stock threshold, lowest first.",
+    }),
+  )
+  .input(
+    z.object({
+      threshold: z.number().int().min(0).max(10000).default(5),
+      limit: z.number().int().min(1).max(100).default(50),
+    }),
+  )
+  .output(lowStockSchema)
+
+export const adminReportsTopCustomers = adminProcedure("reports:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary: "List top customers by paid order total in the range, per currency.",
+    }),
+  )
+  .input(rangeInput.extend({ limit: z.number().int().min(1).max(50).default(10) }))
+  .output(topCustomersSchema)
+
 export const adminReportsTaxSummary = adminProcedure("reports:read")
   .meta(
     agentTool({
@@ -132,6 +188,8 @@ export const adminReportsExport = adminProcedure("reports:read")
 export const adminReports = {
   overview: adminReportsOverview,
   topProducts: adminReportsTopProducts,
+  lowStock: adminReportsLowStock,
+  topCustomers: adminReportsTopCustomers,
   taxSummary: adminReportsTaxSummary,
   rebuild: adminReportsRebuild,
   export: adminReportsExport,

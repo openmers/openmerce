@@ -1,10 +1,14 @@
+export { reportLowStock } from "./lowStock"
 export { reportOverview } from "./overview"
 export { MAX_REPORT_DAYS, validateRange } from "./range"
 export { type RebuildReportsCtx, rebuildReports } from "./rebuild"
 export { reportTaxSummary } from "./taxSummary"
+export { reportTopCustomers } from "./topCustomers"
 export { reportTopProducts } from "./topProducts"
 export {
   emptyTotals,
+  type LowStock,
+  type LowStockItem,
   ReportAdminError,
   type ReportCurrencyOverview,
   type ReportDay,
@@ -14,6 +18,9 @@ export {
   type TaxSummary,
   type TaxSummaryCurrency,
   type TaxSummaryRate,
+  type TopCustomerItem,
+  type TopCustomers,
+  type TopCustomersCurrency,
   type TopProductItem,
   type TopProducts,
   type TopProductsCurrency,

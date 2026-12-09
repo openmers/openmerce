@@ -71,6 +71,31 @@ export type TaxSummary = {
   currencies: TaxSummaryCurrency[]
 }
 
+export type LowStockItem = {
+  variantPublicId: string
+  productName: string
+  variantName: string
+  sku: string | null
+  available: number
+}
+
+export type LowStock = { items: LowStockItem[] }
+
+export type TopCustomerItem = {
+  customerPublicId: string
+  displayName: string
+  orderCount: number
+  total: number
+}
+
+export type TopCustomersCurrency = { currency: string; items: TopCustomerItem[] }
+
+export type TopCustomers = {
+  from: string
+  to: string
+  currencies: TopCustomersCurrency[]
+}
+
 export type ReportRangeInput = { from: string; to: string }
 
 const STATUS = { BAD_REQUEST: 400 } as const

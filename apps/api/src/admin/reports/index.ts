@@ -1,7 +1,9 @@
 import {
   rebuildReports,
+  reportLowStock,
   reportOverview,
   reportTaxSummary,
+  reportTopCustomers,
   reportTopProducts,
   startReportExport,
 } from "@openmers/core"
@@ -21,6 +23,17 @@ const topProducts = base.admin.reports.topProducts.handler(({ input, context }) 
     ...input,
     lang: context.ctx.lang,
   }),
+)
+
+const lowStock = base.admin.reports.lowStock.handler(({ input, context }) =>
+  reportLowStock(context.platform, context.ctx.channel.id, {
+    ...input,
+    lang: context.ctx.lang,
+  }),
+)
+
+const topCustomers = base.admin.reports.topCustomers.handler(({ input, context }) =>
+  reportTopCustomers(context.platform, context.ctx.channel.id, input),
 )
 
 const rebuild = base.admin.reports.rebuild.handler(async ({ context }) => {
@@ -50,4 +63,12 @@ const startExport = base.admin.reports.export.handler(async ({ input, context })
   return { queued: true as const }
 })
 
-export const reportsRouter = { overview, topProducts, taxSummary, rebuild, export: startExport }
+export const reportsRouter = {
+  overview,
+  topProducts,
+  lowStock,
+  topCustomers,
+  taxSummary,
+  rebuild,
+  export: startExport,
+}

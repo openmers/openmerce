@@ -29,6 +29,8 @@ export type CartLineData = {
   sku: string
   productId: number
   quantity: number
+  /** Variant minimum order quantity (`min_order_qty`); `null`/absent means no minimum. */
+  minOrderQty?: number | null
   lineKey: string
   personalization: PersonalizationValue | null
   customFields: Record<string, unknown> | null
@@ -63,4 +65,6 @@ export type CartData = {
   stock: CartStock[]
   /** Promotion `requires` values (`PromoCart.data`). */
   promoData: Record<string, unknown>
+  /** Channel minimum order amounts (currency -> minor units); `null`/absent means no minimum. */
+  minOrderAmounts?: Record<string, number> | null
 }

@@ -17,9 +17,14 @@ import { seedStock } from "../stock/helpers"
 
 /**
  * Channel + two variants (a, b) + location + USD base list (a 1000, b 2500, tax exclusive) +
- * payment method. `stock` quantities go to the first location.
+ * payment method. `stock` quantities go to the first location. `limits` optionally sets a
+ * variant minimum order quantity and/or the channel minimum order amounts.
  */
-export async function seedCheckout(conn: Database.Database, stock: { a: number; b: number }) {
+export async function seedCheckout(
+  conn: Database.Database,
+  stock: { a: number; b: number },
+  limits: { minOrderQtyA?: number; minOrderAmounts?: Record<string, number> } = {},
+) {
   const s = await seedStock(conn)
   for (const [variant, delta] of [
     [s.variants.a, stock.a],
@@ -46,6 +51,20 @@ export async function seedCheckout(conn: Database.Database, stock: { a: number; 
     Number(conn.prepare(sql).run(...args).lastInsertRowid)
   // shipping is out of scope: digital lines need no shipping, stock is still tracked
   run("UPDATE product_variants SET fulfillment_type = 'digital'")
+  if (limits.minOrderQtyA !== undefined) {
+    run(
+      "UPDATE product_variants SET min_order_qty = ? WHERE public_id = ?",
+      limits.minOrderQtyA,
+      s.variants.a,
+    )
+  }
+  if (limits.minOrderAmounts !== undefined) {
+    run(
+      "UPDATE channels SET min_order_amounts = ? WHERE id = ?",
+      JSON.stringify(limits.minOrderAmounts),
+      s.ctx.channel.id,
+    )
+  }
   const paymentMethodId = run(
     `INSERT INTO payment_methods (code, name, position, handler_code, created_at, updated_at)
      VALUES ('manual', 'Havale', 0, 'manual', ?, ?)`,

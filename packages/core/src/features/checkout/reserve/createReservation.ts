@@ -8,6 +8,7 @@ import {
   sqlStatement,
 } from "../../../platform"
 import type { CartData, CartTotals } from "../../cart"
+import { minOrderTotal, qtyRules } from "../../cart/rules"
 import { newPublicId } from "../../ids"
 import { buildUsageStatements } from "../../promotions"
 import { reserveStatements, type StockRef, stockOpGuard } from "../../stock"
@@ -31,6 +32,18 @@ function assertReservable(data: CartData, totals: CartTotals): void {
   if (totals.unavailable.length > 0) throw new CheckoutError("INVALID_INPUT", "fiyatsız satır var")
   if (totals.shipping.needsShipping && totals.shipping.methodId === null) {
     throw new CheckoutError("INVALID_INPUT", "kargo yöntemi seçilmedi")
+  }
+  // Variant minimum quantity (pure rule already in cart/rules).
+  for (const line of data.lines) {
+    const qty = qtyRules(line.quantity, { min: line.minOrderQty ?? undefined })
+    if (!qty.ok) throw new CheckoutError("INVALID_INPUT", `miktar kuralı: ${qty.code}`)
+  }
+  // Channel minimum order amount, compared on the gross total before shipping.
+  const orderGross = totals.gross - totals.shipping.gross
+  const minAmount = data.minOrderAmounts?.[data.cart.currency] ?? null
+  const total = minOrderTotal(orderGross, minAmount)
+  if (!total.ok) {
+    throw new CheckoutError("INVALID_INPUT", `asgari sepet tutarı: ${total.shortBy} eksik`)
   }
 }
 

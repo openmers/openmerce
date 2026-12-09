@@ -36,6 +36,7 @@ function mapLine(r: Record<string, unknown>): CartLineData {
     sku: String(r.sku),
     productId: Number(r.product_id),
     quantity: Number(r.quantity),
+    minOrderQty: num(r.min_order_qty),
     lineKey: String(r.line_key),
     personalization: json<PersonalizationValue>(r.personalization),
     customFields: json(r.custom_fields),
@@ -67,11 +68,12 @@ export async function loadCartData(
   input: { cartPublicId: string; lang: string; promotions?: readonly CompiledPromotion[] },
 ): Promise<CartData | null> {
   const { lang } = input
-  const [cartRows = [], lineRows = []] = await p.batch([
+  const [cartRows = [], lineRows = [], channelRows = []] = await p.batch([
     sqlStatement(sql`SELECT * FROM "carts" WHERE "public_id" = ${input.cartPublicId}`),
     sqlStatement(sql`SELECT l.*, v."public_id" AS variant_public_id, v."product_id",
         v."tax_category_id", v."fulfillment_type", v."track_inventory", v."weight", v."length",
-        v."width", v."height", v."personalization" AS vp, p."personalization" AS pp,
+        v."width", v."height", v."min_order_qty", v."personalization" AS vp,
+        p."personalization" AS pp,
         coalesce((SELECT t."name" FROM "product_translations" t
           WHERE t."product_id" = v."product_id" AND t."channel_id" IS NULL
           ORDER BY t."lang" = ${lang} DESC, t."id" LIMIT 1), v."sku") AS name,
@@ -80,16 +82,19 @@ export async function loadCartData(
       JOIN "products" p ON p."id" = v."product_id"
       WHERE l."cart_id" = (SELECT "id" FROM "carts" WHERE "public_id" = ${input.cartPublicId})
       ORDER BY l."id"`),
+    sqlStatement(sql`SELECT "min_order_amounts" FROM "channels"
+      WHERE "id" = (SELECT "channel_id" FROM "carts" WHERE "public_id" = ${input.cartPublicId})`),
   ])
   const first = cartRows[0]
   if (!first) return null
   const cart = mapCart(first)
   const lines = lineRows.map(mapLine)
+  const minOrderAmounts = json<Record<string, number>>(channelRows[0]?.min_order_amounts)
   const requirements = collectRequirements(p, input.promotions ?? [], {
     customerId: cart.customerId,
   })
   if (lines.length === 0 && requirements.queries.length === 0) {
-    return { cart, lines, prices: [], stock: [], promoData: {} }
+    return { cart, lines, prices: [], stock: [], promoData: {}, minOrderAmounts }
   }
 
   const variantIds = [...new Set(lines.map((l) => l.variantId))]
@@ -146,5 +151,6 @@ export async function loadCartData(
       priority: Number(r.priority),
     })),
     promoData: requirements.read(reqRows as BatchRows[]),
+    minOrderAmounts,
   }
 }

@@ -6,8 +6,11 @@ import { count, level } from "../stock/helpers"
 import { prepareCheckout, reserveCart, seedCheckout } from "./helpers"
 
 describeOnTargets("checkout reservation", (getDb) => {
-  const setup = async (stock: { a: number; b: number }) => {
-    const s = await seedCheckout(getDb(), stock)
+  const setup = async (
+    stock: { a: number; b: number },
+    limits: { minOrderQtyA?: number; minOrderAmounts?: Record<string, number> } = {},
+  ) => {
+    const s = await seedCheckout(getDb(), stock, limits)
     const ctx = { platform: s.p, now: NOW }
     const prepare = (cart: string) => prepareCheckout(s.p, s.ctx.channel, cart, s.paymentMethodId)
     const reserve = (cart: string) => reserveCart(s.p, s.ctx.channel, cart, s.paymentMethodId)
@@ -74,6 +77,36 @@ describeOnTargets("checkout reservation", (getDb) => {
     await expect(createReservation(s.ctx, input)).rejects.toMatchObject({ code: "CART_CHANGED" })
     expect(reservations()).toBe(0)
     expect(level(getDb(), s.ids.a)).toMatchObject({ reserved: 0 })
+  })
+
+  it("rejects a line below the variant minimum order quantity", async () => {
+    const s = await setup({ a: 5, b: 5 }, { minOrderQtyA: 2 })
+    const cart = s.cart()
+    await s.add(cart, s.variants.a, 1)
+    const input = await s.prepare(cart)
+    await expect(createReservation(s.ctx, input)).rejects.toMatchObject({ code: "INVALID_INPUT" })
+    expect(reservations()).toBe(0)
+    expect(level(getDb(), s.ids.a)).toMatchObject({ reserved: 0 })
+  })
+
+  it("rejects a cart below the channel minimum order amount", async () => {
+    const s = await setup({ a: 5, b: 5 }, { minOrderAmounts: { USD: 5000 } })
+    const cart = s.cart()
+    await s.add(cart, s.variants.a, 1)
+    const input = await s.prepare(cart)
+    await expect(createReservation(s.ctx, input)).rejects.toMatchObject({ code: "INVALID_INPUT" })
+    expect(reservations()).toBe(0)
+  })
+
+  it("reserves a cart that meets both minimums", async () => {
+    const s = await setup({ a: 5, b: 5 }, { minOrderQtyA: 2, minOrderAmounts: { USD: 4000 } })
+    const cart = s.cart()
+    await s.add(cart, s.variants.a, 2)
+    await s.add(cart, s.variants.b, 1)
+    const { publicId } = await s.reserve(cart)
+    expect(publicId).toMatch(/^rsv_/)
+    expect(reservations()).toBe(1)
+    expect(level(getDb(), s.ids.a)).toMatchObject({ reserved: 2 })
   })
 
   it("release returns stock and coupon count; second release is a no-op", async () => {

@@ -16,6 +16,7 @@ import { getMe } from "./me/get"
 import { mediaRouter } from "./media"
 import { menusRouter } from "./menus"
 import { notificationsRouter } from "./notifications"
+import { onboardingRouter } from "./onboarding"
 import { ordersRouter } from "./orders"
 import { outboxRouter } from "./outbox"
 import { pagesRouter } from "./pages"
@@ -76,6 +77,7 @@ export const adminRouter = {
   media: mediaRouter,
   menus: menusRouter,
   notifications: notificationsRouter,
+  onboarding: onboardingRouter,
   agent: agentRouter,
   apps: appsRouter,
 }

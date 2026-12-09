@@ -20,6 +20,7 @@ import { adminInvites } from "./invites"
 import { adminMedia } from "./media"
 import { adminMenus } from "./menus"
 import { adminNotifications } from "./notifications"
+import { adminOnboarding } from "./onboarding"
 import { adminOrders, adminPayments } from "./orders"
 import { adminOutbox } from "./outbox"
 import { adminPages } from "./pages"
@@ -73,6 +74,7 @@ export const admin = {
   media: adminMedia,
   menus: adminMenus,
   notifications: adminNotifications,
+  onboarding: adminOnboarding,
   agent: adminAgent,
   apps: adminApps,
 }
@@ -156,6 +158,7 @@ export { adminInvites } from "./invites"
 export * from "./media"
 export * from "./menus"
 export * from "./notifications"
+export * from "./onboarding"
 export * from "./orders"
 export { adminOutbox, adminOutboxListDead, adminOutboxRequeue } from "./outbox"
 export * from "./pages"

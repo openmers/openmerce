@@ -17,6 +17,7 @@ import {
   shiftDay,
 } from "./reportMath"
 import { SalesChart } from "./SalesChart"
+import { SetupChecklistCard } from "./SetupChecklistCard"
 import { StatCards } from "./StatCards"
 import { TaxSummarySection } from "./TaxSummarySection"
 import { TopProductsTable } from "./TopProductsTable"
@@ -53,6 +54,7 @@ export function Dashboard() {
   return (
     <div className="flex flex-col gap-4">
       <PromptHost />
+      <SetupChecklistCard />
       <Container className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <Heading level="h1">Dashboard</Heading>

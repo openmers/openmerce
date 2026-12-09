@@ -25,6 +25,7 @@ export const featureDependencies: Record<string, readonly string[]> = {
   menus: ["audit", "cache", "ids"],
   notify: ["audit", "auth", "ids", "outbox"],
   observability: [],
+  onboarding: [],
   orders: ["audit", "auth", "customers", "ids", "outbox", "payments", "stock"],
   outbox: ["ids"],
   pages: ["audit", "cache", "catalog", "ids"],

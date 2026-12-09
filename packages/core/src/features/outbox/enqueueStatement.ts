@@ -1,11 +1,14 @@
 import { outbox } from "@openmers/db"
 import type { SQL } from "drizzle-orm"
+import { assertSafePayload } from "../../jobs/payloadGuard"
 import { type AtomicStatement, type Db, guardedInsertStatement } from "../../platform"
 import { newPublicId } from "../ids/publicId"
 import { type OutboxJobInput, priorityFor } from "./types"
 
 /** Values of the outbox row; `enqueueStatement` and the conditional write use the same mapping. */
 export function outboxValues(job: OutboxJobInput, now: number): typeof outbox.$inferInsert {
+  // Outbox payloads may carry tokens (scrubbed once finished), but never a raw request context.
+  assertSafePayload(job.payload, "any")
   return {
     publicId: job.publicId ?? newPublicId("evt_"),
     kind: job.kind,

@@ -15,6 +15,11 @@ export {
   findCustomerCart,
   updateCart,
 } from "./carts/carts"
+export {
+  PURGE_EXPIRED_CARTS_LIMIT,
+  type PurgeExpiredCartsInput,
+  purgeExpiredCarts,
+} from "./jobs/purgeExpiredCarts"
 export { type AddLineInput, addLine } from "./lines/addLine"
 export { type RemoveLineInput, removeLine } from "./lines/removeLine"
 export { MAX_LINE_QUANTITY } from "./lines/shared"

@@ -6,6 +6,7 @@ import {
   sealAuditLog,
   writeAnchor,
 } from "../features/audit"
+import { purgeExpiredCarts } from "../features/cart"
 import { reconcileJob, sweepExpired } from "../features/checkout"
 import { purgeExpired } from "../features/idempotency"
 import { sweepCartUploads, sweepPending } from "../features/media"
@@ -30,6 +31,7 @@ export const MAINTENANCE_TASKS = {
   purgeIdempotency: "idempotency.purge_expired",
   sweepPendingMedia: "media.sweep_pending",
   sweepCartUploads: "media.sweep_cart_uploads",
+  purgeExpiredCarts: "carts.purge_expired",
   sealAudit: "audit.seal",
   archiveAudit: "audit.archive",
   retainAudit: "audit.retain",
@@ -69,7 +71,8 @@ function describeError(error: unknown): string {
 
 /**
  * Sweep jobs: requeue stuck `sending` rows, delete old `sent` rows, delete expired
- * idempotency keys, stale uploads and abandoned cart images; seal the audit chain, write the
+ * idempotency keys, stale uploads, abandoned cart images and unbought expired carts; seal the
+ * audit chain, write the
  * daily anchor, archive sealed rows older than `audit.retention_days` and prune only what the
  * archives proved; with a payment registry also the manual-method checkout sweep and
  * reconciliation. Each job runs **once per period** via `claimRun`; even if two
@@ -158,6 +161,9 @@ export async function runMaintenanceOnce(
     verifyReports: reports,
     sweepPendingMedia: await run(MAINTENANCE_TASKS.sweepPendingMedia, () => sweepPending(media)),
     sweepCartUploads: await run(MAINTENANCE_TASKS.sweepCartUploads, () => sweepCartUploads(media)),
+    purgeExpiredCarts: await run(MAINTENANCE_TASKS.purgeExpiredCarts, () =>
+      purgeExpiredCarts(platform, { now: input.now }),
+    ),
   }
   const { payments } = input
   if (payments) {

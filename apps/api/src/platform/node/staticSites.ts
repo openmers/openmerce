@@ -11,7 +11,16 @@ import { pathToFileURL } from "node:url"
  */
 
 /** Paths owned by the Hono app; never served from a site directory. */
-const API_PREFIXES = ["/api", "/rpc", "/hooks", "/healthz", "/uploads", "/storage", "/.well-known"]
+const API_PREFIXES = [
+  "/api",
+  "/rpc",
+  "/hooks",
+  "/healthz",
+  "/readyz",
+  "/uploads",
+  "/storage",
+  "/.well-known",
+]
 
 const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",

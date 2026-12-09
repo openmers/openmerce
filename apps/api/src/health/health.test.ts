@@ -14,7 +14,7 @@ afterEach(() => {
   for (const close of closers.splice(0)) close()
 })
 
-async function harness(over: { brokenDb?: boolean } = {}) {
+async function harness(over: { brokenDb?: boolean; dropOutbox?: boolean } = {}) {
   const file = openTestDb({ file: true })
   const sqlite = openNodeSqlite(file.path)
   const platform = createNodePlatform({ sqlite, now: () => NOW, kek: "test-kek" })
@@ -23,6 +23,7 @@ async function harness(over: { brokenDb?: boolean } = {}) {
     file.close()
   })
   await createDefaultChannel(platform, { publicId: "chn_main", code: "main", domain: HOST }, NOW)
+  if (over.dropOutbox) sqlite.write.exec("DROP TABLE outbox")
   const channels = createChannelRegistry({
     load: () => loadChannels(platform),
     version: async () => 1,
@@ -65,5 +66,52 @@ describe("GET /healthz", () => {
     expect(res.status).toBe(503)
     expect(res.headers.get("cache-control")).toBe("no-store")
     expect(await res.json()).toEqual({ ok: false })
+  })
+})
+
+describe("GET /readyz", () => {
+  it("returns 200 { ok: true } with no-store and answers HEAD when DB and outbox answer", async () => {
+    const h = await harness()
+    const res = await h.app.request(`http://${HOST}/readyz`)
+    expect(res.status).toBe(200)
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(await res.json()).toEqual({ ok: true })
+
+    const head = await h.app.request(`http://${HOST}/readyz`, { method: "HEAD" })
+    expect(head.status).toBe(200)
+    expect(await head.text()).toBe("")
+  })
+
+  it("answers before channel resolution on an unknown host", async () => {
+    const h = await harness()
+    const res = await h.app.request("http://bilinmeyen.test/readyz")
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true })
+  })
+
+  it("returns 503 { ok: false } when the database check fails", async () => {
+    const h = await harness({ brokenDb: true })
+    const res = await h.app.request(`http://${HOST}/readyz`)
+    expect(res.status).toBe(503)
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(await res.json()).toEqual({ ok: false })
+  })
+
+  it("returns 503 { ok: false } when the outbox check fails", async () => {
+    const h = await harness({ dropOutbox: true })
+    const res = await h.app.request(`http://${HOST}/readyz`)
+    expect(res.status).toBe(503)
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(await res.json()).toEqual({ ok: false })
+  })
+
+  it("leaks no detail in the body when a check fails", async () => {
+    const dbDown = await harness({ brokenDb: true })
+    const dbRes = await dbDown.app.request(`http://${HOST}/readyz`)
+    expect(await dbRes.text()).toBe('{"ok":false}')
+
+    const outboxDown = await harness({ dropOutbox: true })
+    const outboxRes = await outboxDown.app.request(`http://${HOST}/readyz`)
+    expect(await outboxRes.text()).toBe('{"ok":false}')
   })
 })

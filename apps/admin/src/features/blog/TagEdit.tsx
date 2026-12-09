@@ -1,7 +1,7 @@
 import { Alert, Container, Heading, Skeleton, toast } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { TagDelete } from "./TagDelete"
@@ -15,7 +15,7 @@ import {
 } from "./tagsForm"
 
 export function TagEdit({ publicId }: { publicId: string }) {
-  const query = useQuery(orpc.admin.postTags.get.queryOptions({ input: { publicId } }))
+  const query = useQuery(rpc.admin.postTags.get.queryOptions({ input: { publicId } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
   return <EditForm key={query.data.publicId} tag={query.data} />
@@ -34,13 +34,13 @@ function EditForm({ tag }: { tag: PostTagDetail }) {
     mutationFn: async () => {
       const { input, errors: found } = buildTagUpdate(base, values)
       if (Object.keys(found).length > 0) throw Object.assign(new Error("invalid"), { found })
-      return api.admin.postTags.update(input)
+      return rpc.admin.postTags.update(input)
     },
     onSuccess: (result) => {
       toast.success("Tag saved")
       setBase((current) => ({ ...current, version: result.version }))
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.postTags.get.key({ input: { publicId: result.publicId } }),
+        queryKey: rpc.admin.postTags.get.key({ input: { publicId: result.publicId } }),
       })
     },
     onError: (error) => {

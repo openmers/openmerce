@@ -25,6 +25,10 @@ export type ToolResult = {
 /** Agent meta of a Hono RPC route, keyed by `POST /admin/...` (see `rpc/adminRoute.ts`). */
 export type RouteToolMeta = { agentTool?: AgentToolMeta; input?: unknown }
 
+/** Kebab route segments (`post-tags`) map back to the contract's camelCase (`postTags`) tool names. */
+const camel = (segment: string) =>
+  segment.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
+
 function toolOf(meta: AgentToolMeta, path: string[], input: unknown): AgentTool {
   const name = meta.name ?? path.join("_")
   const def: ToolDef = {
@@ -59,7 +63,7 @@ export function agentTools(
   walk(admin, [])
   for (const [key, meta] of routes) {
     if (!meta.agentTool) continue
-    const tool = toolOf(meta.agentTool, key.split("/").slice(2), meta.input)
+    const tool = toolOf(meta.agentTool, key.split("/").slice(2).map(camel), meta.input)
     out.set(tool.name, tool)
   }
   return [...out.values()].sort((a, b) => a.name.localeCompare(b.name))

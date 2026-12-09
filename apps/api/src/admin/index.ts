@@ -21,13 +21,11 @@ import { outboxRouter } from "./outbox"
 import { pagesRouter } from "./pages"
 import { paymentMethodsRouter } from "./payment-methods"
 import { paymentsRouter } from "./payments"
-import { postTagsRouter } from "./post-tags"
 import { postsRouter } from "./posts"
 import { priceListsRouter } from "./price-lists"
 import { pricesRouter } from "./prices"
 import { productsRouter } from "./products"
 import { promotionsRouter } from "./promotions"
-import { redirectsRouter } from "./redirects"
 import { reportsRouter } from "./reports"
 import { returnsRouter } from "./returns"
 import { rolesRouter } from "./roles"
@@ -57,9 +55,7 @@ export const adminRouter = {
   customers: customersRouter,
   pages: pagesRouter,
   posts: postsRouter,
-  postTags: postTagsRouter,
   promotions: promotionsRouter,
-  redirects: redirectsRouter,
   reports: reportsRouter,
   returns: returnsRouter,
   shippingMethods: shippingMethodsRouter,

@@ -14,7 +14,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 
 /** Confirms and soft-deletes a blog tag. */
@@ -24,10 +24,10 @@ export function TagDelete({ publicId, version }: { publicId: string; version: nu
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const remove = useMutation({
-    mutationFn: () => api.admin.postTags.delete({ publicId, version }),
+    mutationFn: () => rpc.admin.postTags.delete({ publicId, version }),
     onSuccess: () => {
       toast.success("Tag deleted")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.postTags.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.postTags.key() })
       void navigate({ to: "/blog/tags" })
     },
     onError: (failure) => setError(toApiError(failure).message),

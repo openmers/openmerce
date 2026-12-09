@@ -2,7 +2,7 @@ import { Container, Heading, toast } from "@openmers/ui"
 import { useMutation } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { TagForm } from "./TagForm"
@@ -18,7 +18,7 @@ export function TagCreate() {
     mutationFn: async () => {
       const { input, errors: found } = buildTagCreate(values)
       if (Object.keys(found).length > 0) throw Object.assign(new Error("invalid"), { found })
-      return api.admin.postTags.create(input)
+      return rpc.admin.postTags.create(input)
     },
     onSuccess: (result) => {
       toast.success("Tag created")

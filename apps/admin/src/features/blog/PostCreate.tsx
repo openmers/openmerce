@@ -2,7 +2,7 @@ import { Container, Heading, toast } from "@openmers/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { api, orpc, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { PostForm } from "./PostForm"
@@ -28,7 +28,7 @@ export function PostCreate() {
     enabled: canReadChannels,
   })
   const tags = useQuery({
-    ...orpc.admin.postTags.list.queryOptions({ input: { limit: 100 } }),
+    ...rpc.admin.postTags.list.queryOptions({ input: { limit: 100 } }),
     enabled: canReadTags,
   })
 

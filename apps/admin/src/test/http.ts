@@ -20,6 +20,15 @@ const HONO_PATHS = new Set([
   "admin.menus.get",
   "admin.menus.set",
   "admin.menus.delete",
+  "admin.redirects.list",
+  "admin.redirects.create",
+  "admin.redirects.delete",
+  "admin.redirects.import",
+  "admin.postTags.list",
+  "admin.postTags.get",
+  "admin.postTags.create",
+  "admin.postTags.update",
+  "admin.postTags.delete",
 ])
 
 function json(body: unknown, status: number): Response {

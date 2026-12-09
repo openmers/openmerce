@@ -1,6 +1,15 @@
 import { createAdminUser } from "@openmers/test-utils"
 import { describe, expect, it } from "vitest"
-import { cookieOf, harness, NOW, OWNER, pair, setupAndLogin } from "../products/__testing__/harness"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
+import {
+  cookieOf,
+  HOST,
+  harness,
+  NOW,
+  OWNER,
+  pair,
+  setupAndLogin,
+} from "../products/__testing__/harness"
 
 const EN = [{ lang: "en", title: "Hello" }]
 
@@ -59,12 +68,10 @@ describe("admin blog endpoints", () => {
     )
     expect((await updated.json()).json).toMatchObject({ ok: true, version: 1 })
 
-    const tag = await h.call(
-      "postTags/create",
-      { translations: [{ lang: "en", name: "News" }] },
-      cookie,
-    )
-    const tagId = ((await tag.json()) as { json: { publicId: string } }).json.publicId
+    const tag = await rpcTestClient(h.app, HOST, cookie).admin["post-tags"].create.$post({
+      json: { translations: [{ lang: "en", name: "News" }] },
+    })
+    const tagId = ((await tag.json()) as { publicId: string }).publicId
     expect(tagId).toMatch(/^ptag_/)
     const tagged = await h.call("posts/setTags", { publicId, tagIds: [tagId] }, cookie)
     expect(tagged.status).toBe(200)

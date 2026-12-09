@@ -1,5 +1,8 @@
 import { createAdminUser } from "@openmers/test-utils"
+import { hc } from "hono/client"
 import { describe, expect, it } from "vitest"
+import type { RpcApp } from "../../rpc"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
 import { twoChannels } from "../__testing__/twoChannels"
 import {
   cookieOf,
@@ -15,7 +18,8 @@ describe("admin redirect endpoints", () => {
   it("requires a session and settings:write for writes", async () => {
     const h = await harness()
     expect((await h.call("setup/create", OWNER)).status).toBe(200)
-    expect((await h.call("redirects/list", {})).status).toBe(401)
+    const anonymous = rpcTestClient(h.app, HOST).admin.redirects
+    expect((await anonymous.list.$post({ json: {} })).status).toBe(401)
 
     await createAdminUser(h.sqlite.write, {
       publicId: "adm_redirect_reader",
@@ -29,67 +33,62 @@ describe("admin redirect endpoints", () => {
       email: "redirect-reader@example.com",
       password: "redirect-reader-123",
     })
-    const cookie = pair(cookieOf(login))
-    expect((await h.call("redirects/list", {}, cookie)).status).toBe(200)
-    expect(
-      (await h.call("redirects/create", { fromPath: "/a", toPath: "/b" }, cookie)).status,
-    ).toBe(403)
-    expect((await h.call("redirects/import", { items: [] }, cookie)).status).toBe(403)
+    const redirects = rpcTestClient(h.app, HOST, pair(cookieOf(login))).admin.redirects
+    expect((await redirects.list.$post({ json: {} })).status).toBe(200)
+    const created = await redirects.create.$post({ json: { fromPath: "/a", toPath: "/b" } })
+    expect(created.status).toBe(403)
+    expect((await redirects.import.$post({ json: { items: [] } })).status).toBe(403)
   })
 
   it("creates, lists, imports and deletes redirects", async () => {
     const h = await harness()
-    const cookie = await setupAndLogin(h)
+    const redirects = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.redirects
 
-    const created = await h.call(
-      "redirects/create",
-      { fromPath: "/old", toPath: "/new", status: 302 },
-      cookie,
-    )
+    const created = await redirects.create.$post({
+      json: { fromPath: "/old", toPath: "/new", status: 302 },
+    })
     expect(created.status).toBe(200)
-    expect((await created.json()).json).toMatchObject({
+    expect(await created.json()).toMatchObject({
       ok: true,
       fromPath: "/old",
       toPath: "/new",
       status: 302,
     })
     expect(
-      (await h.call("redirects/create", { fromPath: "/old", toPath: "/x" }, cookie)).status,
+      (await redirects.create.$post({ json: { fromPath: "/old", toPath: "/x" } })).status,
     ).toBe(409)
 
-    const listed = await h.call("redirects/list", { limit: 10 }, cookie)
+    const listed = await redirects.list.$post({ json: { limit: 10 } })
     expect(listed.status).toBe(200)
-    expect((await listed.json()).json.items).toMatchObject([
+    expect(((await listed.json()) as { items: unknown }).items).toMatchObject([
       { fromPath: "/old", toPath: "/new", status: 302, source: "manual" },
     ])
 
-    const imported = await h.call(
-      "redirects/import",
-      {
+    const imported = await redirects.import.$post({
+      json: {
         items: [
           { fromPath: "/a", toPath: "/b" },
           { fromPath: "/old", toPath: "/c" },
         ],
       },
-      cookie,
-    )
+    })
     expect(imported.status).toBe(200)
-    expect((await imported.json()).json).toMatchObject({ created: 1, skipped: 1 })
+    expect(await imported.json()).toMatchObject({ created: 1, skipped: 1 })
 
-    const removed = await h.call("redirects/delete", { fromPath: "/old" }, cookie)
+    const removed = await redirects.delete.$post({ json: { fromPath: "/old" } })
     expect(removed.status).toBe(200)
-    expect((await h.call("redirects/delete", { fromPath: "/old" }, cookie)).status).toBe(404)
+    expect((await redirects.delete.$post({ json: { fromPath: "/old" } })).status).toBe(404)
   })
 
-  it("serves the storefront lookup and purges the redirect tag on writes", async () => {
+  it("purges the redirect tag on writes and serves the storefront lookup", async () => {
     const h = await harness()
     const purged: string[][] = []
     h.platform.purge = async (tags: readonly string[]) => {
       purged.push([...tags])
     }
-    const cookie = await setupAndLogin(h)
+    const redirects = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.redirects
     expect(
-      (await h.call("redirects/create", { fromPath: "/old", toPath: "/new", status: 302 }, cookie))
+      (await redirects.create.$post({ json: { fromPath: "/old", toPath: "/new", status: 302 } }))
         .status,
     ).toBe(200)
     expect(purged).toContainEqual(["redirects"])
@@ -107,18 +106,24 @@ describe("admin redirect endpoints", () => {
     )
     expect(missing.status).toBe(404)
 
-    await h.call("redirects/delete", { fromPath: "/old" }, cookie)
+    await redirects.delete.$post({ json: { fromPath: "/old" } })
     expect(purged.length).toBeGreaterThanOrEqual(2)
   })
 
   it("scopes redirects to the caller's channel", async () => {
-    const { asB, asOwner } = await twoChannels()
-    expect(
-      (await asOwner("redirects/create", { fromPath: "/shared", toPath: "/main" })).status,
-    ).toBe(200)
-    const listed = await asB("redirects/list", { limit: 10 })
+    const { h, b } = await twoChannels()
+    const login = await h.call("auth/login", { email: OWNER.email, password: OWNER.password })
+    const owner = rpcTestClient(h.app, HOST, pair(cookieOf(login))).admin.redirects
+    const wholesale = hc<RpcApp>(`http://${HOST}/rpc`, {
+      fetch: (input: RequestInfo | URL, init?: RequestInit) => h.app.request(input, init),
+      headers: { cookie: b, "x-openmers-channel": "wholesale" },
+    }).admin.redirects
+
+    const created = await owner.create.$post({ json: { fromPath: "/shared", toPath: "/main" } })
+    expect(created.status).toBe(200)
+    const listed = await wholesale.list.$post({ json: { limit: 10 } })
     expect(listed.status).toBe(200)
-    expect(listed.body.items).toEqual([])
-    expect((await asB("redirects/delete", { fromPath: "/shared" })).status).toBe(404)
+    expect(((await listed.json()) as { items: unknown }).items).toEqual([])
+    expect((await wholesale.delete.$post({ json: { fromPath: "/shared" } })).status).toBe(404)
   })
 })

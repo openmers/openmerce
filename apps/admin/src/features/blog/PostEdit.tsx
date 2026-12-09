@@ -1,7 +1,7 @@
 import { Alert, Container, Heading, Skeleton, toast } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { api, orpc, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { sameChannels } from "../channels/channelIds"
@@ -34,7 +34,7 @@ function EditForm({ post }: { post: PostDetail }) {
     enabled: canReadChannels,
   })
   const tags = useQuery({
-    ...orpc.admin.postTags.list.queryOptions({ input: { limit: 100 } }),
+    ...rpc.admin.postTags.list.queryOptions({ input: { limit: 100 } }),
     enabled: canReadTags,
   })
 

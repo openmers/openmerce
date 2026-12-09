@@ -13,7 +13,7 @@ import {
 } from "@openmers/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { useCursorPages } from "../../lib/useCursorPages"
@@ -65,16 +65,16 @@ export function RedirectsPage() {
   const [importText, setImportText] = useState("")
 
   const query = useQuery({
-    ...orpc.admin.redirects.list.queryOptions({
+    ...rpc.admin.redirects.list.queryOptions({
       input: { cursor: pages.cursor, limit: REDIRECTS_PAGE_SIZE },
     }),
     placeholderData: keepPreviousData,
   })
   const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: orpc.admin.redirects.key() })
+    void queryClient.invalidateQueries({ queryKey: rpc.admin.redirects.key() })
   }
   const create = useMutation({
-    mutationFn: (input: RedirectFormValues) => api.admin.redirects.create(toCreateInput(input)),
+    mutationFn: (input: RedirectFormValues) => rpc.admin.redirects.create(toCreateInput(input)),
     onSuccess: () => {
       toast.success("Redirect added")
       setValues(emptyRedirect())
@@ -85,7 +85,7 @@ export function RedirectsPage() {
     onError: (failure) => setError(toApiError(failure).message),
   })
   const importRows = useMutation({
-    mutationFn: (text: string) => api.admin.redirects.import(parseImport(text)),
+    mutationFn: (text: string) => rpc.admin.redirects.import(parseImport(text)),
     onSuccess: (result) => {
       toast.success(`Import: ${result.created} created, ${result.skipped} skipped`)
       setImportText("")

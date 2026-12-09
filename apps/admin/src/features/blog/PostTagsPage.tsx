@@ -11,7 +11,7 @@ import {
 } from "@openmers/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { useCursorPages } from "../../lib/useCursorPages"
@@ -31,7 +31,7 @@ export function PostTagsPage() {
   const navigate = useNavigate()
   const { can } = usePermissions()
   const query = useQuery({
-    ...orpc.admin.postTags.list.queryOptions({
+    ...rpc.admin.postTags.list.queryOptions({
       input: { cursor: tags.cursor, limit: TAGS_PAGE_SIZE },
     }),
     placeholderData: keepPreviousData,

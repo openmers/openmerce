@@ -13,7 +13,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 
 /** Confirms and deletes one redirect by its source path. */
@@ -22,10 +22,10 @@ export function RedirectDelete({ fromPath }: { fromPath: string }) {
   const [error, setError] = useState<string | null>(null)
   const queryClient = useQueryClient()
   const remove = useMutation({
-    mutationFn: () => api.admin.redirects.delete({ fromPath }),
+    mutationFn: () => rpc.admin.redirects.delete({ fromPath }),
     onSuccess: () => {
       toast.success("Redirect deleted")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.redirects.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.redirects.key() })
       setOpen(false)
     },
     onError: (failure) => setError(toApiError(failure).message),

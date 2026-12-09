@@ -68,6 +68,8 @@ function procedure<E extends Post>(path: string[], endpoint: E) {
 }
 
 const menus = client.admin.menus
+const redirects = client.admin.redirects
+const postTags = client.admin["post-tags"]
 
 /** Hono RPC routes (migrated from oRPC one area at a time). */
 export const rpc = {
@@ -78,6 +80,21 @@ export const rpc = {
       get: procedure(["admin", "menus", "get"], menus.get),
       set: procedure(["admin", "menus", "set"], menus.set),
       delete: procedure(["admin", "menus", "delete"], menus.delete),
+    },
+    redirects: {
+      key: () => [["admin", "redirects"]],
+      list: procedure(["admin", "redirects", "list"], redirects.list),
+      create: procedure(["admin", "redirects", "create"], redirects.create),
+      delete: procedure(["admin", "redirects", "delete"], redirects.delete),
+      import: procedure(["admin", "redirects", "import"], redirects.import),
+    },
+    postTags: {
+      key: () => [["admin", "postTags"]],
+      list: procedure(["admin", "postTags", "list"], postTags.list),
+      get: procedure(["admin", "postTags", "get"], postTags.get),
+      create: procedure(["admin", "postTags", "create"], postTags.create),
+      update: procedure(["admin", "postTags", "update"], postTags.update),
+      delete: procedure(["admin", "postTags", "delete"], postTags.delete),
     },
   },
 }

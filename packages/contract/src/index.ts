@@ -28,5 +28,13 @@ export {
   productStatusSchema,
   productUpdateInputSchema,
 } from "./admin"
+export {
+  APP_EXTENSION_POINTS,
+  APP_SYNC_HOOKS,
+  APP_TOOL_MAX_COUNT,
+  type AppManifest,
+  appAgentToolSchema,
+  appManifestSchema,
+} from "./apps/manifest"
 export * from "./shared"
 export { admin, shop }

@@ -1,4 +1,9 @@
-import { anonymizeCustomer, getAdminCustomer, listAdminCustomers } from "@openmers/core"
+import {
+  anonymizeCustomer,
+  getAdminCustomer,
+  listAdminCustomers,
+  previewMerge,
+} from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { base } from "../../orpc/base"
 import { notesRouter } from "./notes"
@@ -35,5 +40,21 @@ const anonymize = base.admin.customers.anonymize.handler(async ({ input, context
   return { ok: true as const, changed }
 })
 
+/** `admin.customers.mergePreview` (`customers:read`): read-only merge report, nothing is written. */
+const mergePreview = base.admin.customers.mergePreview.handler(async ({ input, context }) => {
+  return previewMerge(context.platform, {
+    keepPublicId: input.keepId,
+    mergePublicId: input.mergeId,
+    channelId: context.ctx.channel.id,
+  })
+})
+
 /** Admin customers router: same shape as `contract.admin.customers`. */
-export const customersRouter = { list, get, anonymize, notes: notesRouter, tags: tagsRouter }
+export const customersRouter = {
+  list,
+  get,
+  mergePreview,
+  anonymize,
+  notes: notesRouter,
+  tags: tagsRouter,
+}

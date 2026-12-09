@@ -8,6 +8,9 @@ export type CustomerErrorCode =
   | "CONFLICT"
   | "LEGAL_HOLD"
   | "LIMIT_EXCEEDED"
+  | "SAME_CUSTOMER"
+  | "CUSTOMER_ANONYMIZED"
+  | "CUSTOMER_MERGED"
 
 const CUSTOMER_STATUS = {
   INVALID_INPUT: 400,
@@ -15,6 +18,9 @@ const CUSTOMER_STATUS = {
   CONFLICT: 409,
   LEGAL_HOLD: 409,
   LIMIT_EXCEEDED: 409,
+  SAME_CUSTOMER: 409,
+  CUSTOMER_ANONYMIZED: 409,
+  CUSTOMER_MERGED: 409,
 } as const satisfies Record<CustomerErrorCode, number>
 registerDomainStatus(CUSTOMER_STATUS)
 

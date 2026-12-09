@@ -50,6 +50,15 @@ export {
   removeGroupMember,
 } from "./groups/manual/membership"
 export {
+  ADDRESS_LIMIT_BLOCKER,
+  type MergeConflicts,
+  type MergeCustomerProfile,
+  type MergePreview,
+  type MergePreviewInput,
+  type MergeRowCounts,
+  previewMerge,
+} from "./merge/previewMerge"
+export {
   type AddCustomerNoteInput,
   addCustomerNote,
   type DeleteCustomerNoteInput,

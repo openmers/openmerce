@@ -27,6 +27,7 @@ export const EXPECTED_TOOL_NAMES = [
   "customers_anonymize",
   "customers_get",
   "customers_list",
+  "customers_mergePreview",
   "customers_notes_add",
   "customers_notes_delete",
   "customers_notes_list",

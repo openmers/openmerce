@@ -19,8 +19,12 @@ export async function unwrap(res: Response): Promise<unknown> {
   const body: unknown = await res.json().catch(() => null)
   if (res.ok) return body
   // A Hono RPC route answers `{ code, message, data }`, the API shell `{ code }`.
-  const failure = (body ?? {}) as { code?: unknown; data?: unknown }
-  throw new RpcError(String(failure.code ?? "INTERNAL"), { status: res.status, data: failure.data })
+  const failure = (body ?? {}) as { code?: unknown; message?: unknown; data?: unknown }
+  throw new RpcError(String(failure.code ?? "INTERNAL"), {
+    message: typeof failure.message === "string" ? failure.message : undefined,
+    status: res.status,
+    data: failure.data,
+  })
 }
 
 /**

@@ -49,6 +49,8 @@ export const commerceRpc = {
     transition: procedure(["admin", "orders", "transition"], orders.transition),
     cancel: procedure(["admin", "orders", "cancel"], orders.cancel),
     steps: procedure(["admin", "orders", "steps"], orders.steps),
+    amendPreview: procedure(["admin", "orders", "amendPreview"], orders.amendPreview),
+    amend: procedure(["admin", "orders", "amend"], orders.amend),
     notes: {
       list: procedure(["admin", "orders", "notes", "list"], orders.notes.list),
       add: procedure(["admin", "orders", "notes", "add"], orders.notes.add),

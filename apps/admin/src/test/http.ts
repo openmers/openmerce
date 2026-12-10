@@ -5,6 +5,7 @@ export class ApiFail {
   constructor(
     readonly code: string,
     readonly status: number,
+    readonly message = code,
   ) {}
 }
 
@@ -37,7 +38,7 @@ export function mockApi(handlers: Record<string, Handler>) {
       return json(output, 200)
     } catch (error) {
       if (!(error instanceof ApiFail)) throw error
-      return json({ code: error.code, message: error.code }, error.status)
+      return json({ code: error.code, message: error.message }, error.status)
     }
   })
   vi.stubGlobal("fetch", fetchMock)

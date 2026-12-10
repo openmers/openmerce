@@ -18,6 +18,7 @@ import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
 import { DocumentsSection } from "./DocumentsSection"
 import { DownloadsSection } from "./DownloadsSection"
+import { EditItemsPanel } from "./EditItemsPanel"
 import { FulfillmentPanel } from "./FulfillmentPanel"
 import { NotesSection } from "./NotesSection"
 import { OrderActions } from "./OrderActions"
@@ -91,6 +92,7 @@ export function OrderDetail({ id }: { id: string }) {
           ))}
         </dl>
       </Container>
+      <EditItemsPanel order={order} />
       <DocumentsSection orderId={order.id} />
       <DownloadsSection orderId={order.id} />
       <NotesSection orderId={order.id} />

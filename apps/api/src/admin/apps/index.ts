@@ -26,7 +26,7 @@ export const appsRoutes = new Hono<RpcEnv>()
   )
   .post("/installPrivate", install.guard, install.input, async (c) => {
     const adminUserId = c.var.rpc.admin?.id
-    if (adminUserId === undefined) throw new RpcError("UNAUTHENTICATED")
+    if (adminUserId === undefined) throw new RpcError("FORBIDDEN")
     const {
       app,
       token: appToken,
@@ -46,7 +46,7 @@ export const appsRoutes = new Hono<RpcEnv>()
   })
   .post("/sessionToken", token.guard, token.input, async (c) => {
     const adminPublicId = c.var.rpc.admin?.publicId
-    if (adminPublicId === undefined) throw new RpcError("UNAUTHENTICATED")
+    if (adminPublicId === undefined) throw new RpcError("FORBIDDEN")
     const app = await appByPublicId(c.var.rpc.ctx.platform, c.req.valid("json").id)
     if (!app) throw new RpcError("NOT_FOUND", { message: "uygulama kurulu değil" })
     const issuer = appSessionIssuer({
@@ -63,7 +63,7 @@ export const appsRoutes = new Hono<RpcEnv>()
   })
   .post("/uninstall", remove.guard, remove.input, async (c) => {
     const adminUserId = c.var.rpc.admin?.id
-    if (adminUserId === undefined) throw new RpcError("UNAUTHENTICATED")
+    if (adminUserId === undefined) throw new RpcError("FORBIDDEN")
     const ok = await uninstallApp(
       c.var.rpc.ctx.platform,
       { publicId: c.req.valid("json").id, adminUserId },
@@ -74,7 +74,7 @@ export const appsRoutes = new Hono<RpcEnv>()
   })
   .post("/resumeWebhooks", resume.guard, resume.input, async (c) => {
     const adminUserId = c.var.rpc.admin?.id
-    if (adminUserId === undefined) throw new RpcError("UNAUTHENTICATED")
+    if (adminUserId === undefined) throw new RpcError("FORBIDDEN")
     const ok = await resumeWebhooks(
       c.var.rpc.ctx.platform,
       { publicId: c.req.valid("json").id, adminUserId },

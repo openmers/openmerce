@@ -71,7 +71,7 @@ export const notificationsRoutes = new Hono<RpcEnv>()
   })
   .post("/testSend", testSend.guard, testSend.input, async (c) => {
     const recipient = c.var.rpc.admin?.email
-    if (!recipient) throw new RpcError("UNAUTHENTICATED")
+    if (!recipient) throw new RpcError("FORBIDDEN")
     return c.json(
       await sendTest(
         c.var.rpc.platform,

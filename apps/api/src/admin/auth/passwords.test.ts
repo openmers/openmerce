@@ -173,6 +173,51 @@ describe("admin.auth password reset", () => {
     expect(audit).not.toContain(latest.token)
   })
 
+  it("limits reset mails to three per email per hour without changing the answer", async () => {
+    const h = await harness()
+    const bodies: string[] = []
+    for (let i = 0; i < 4; i += 1) {
+      const res = await h.post("auth/requestPasswordReset", { email: OWNER.email })
+      expect(res.status).toBe(200)
+      bodies.push(await res.text())
+    }
+    expect(new Set(bodies).size).toBe(1)
+    expect(h.resetMails()).toHaveLength(3)
+  })
+
+  it("a reset link dies on suspension and stays dead after reactivation", async () => {
+    const h = await harness()
+    const cookie = await h.login()
+    await createAdminUser(h.sqlite.write, {
+      publicId: "adm_target0001",
+      name: "Target",
+      email: "t@example.com",
+      password: "target-password-1",
+      now: NOW,
+    })
+    await h.post("auth/requestPasswordReset", { email: "t@example.com" })
+    const [mail] = h.resetMails()
+    if (!mail) throw new Error("expected a reset mail")
+
+    const suspend = await h.post(
+      "admins/setStatus",
+      { adminId: "adm_target0001", status: "suspended" },
+      { cookie },
+    )
+    expect(suspend.status).toBe(200)
+    const dead = await h.post("auth/resetPassword", { token: mail.token, password: NEW_PASSWORD })
+    expect(dead.status).toBe(400)
+
+    const revive = await h.post(
+      "admins/setStatus",
+      { adminId: "adm_target0001", status: "active" },
+      { cookie },
+    )
+    expect(revive.status).toBe(200)
+    const reused = await h.post("auth/resetPassword", { token: mail.token, password: NEW_PASSWORD })
+    expect(reused.status).toBe(400)
+  })
+
   it("never redeems a reset token as an invite", async () => {
     const h = await harness()
     await h.post("auth/requestPasswordReset", { email: OWNER.email })

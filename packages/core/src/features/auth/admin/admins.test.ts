@@ -1,5 +1,6 @@
 import { describeOnTargets } from "@openmers/test-utils"
 import { expect, it } from "vitest"
+import { consumeAdminPasswordReset, requestAdminPasswordReset } from "../adminPasswordReset"
 import { createAdminInvite } from "../invites"
 import { CORE_PERMISSIONS } from "../permissions/registry"
 import { accessHarness, NOW } from "./__testing__/harness"
@@ -148,6 +149,30 @@ describeOnTargets("admin users", (getDb) => {
     await expect(
       setAdminStatus(s.owner, { adminId: target.publicId, status: "active" }),
     ).rejects.toMatchObject({ code: "CONFLICT" })
+  })
+
+  it("suspension retires the reset link and reactivation does not revive it", async () => {
+    const s = await accessHarness(getDb())
+    const target = await s.seedAdmin("t@example.com")
+    await requestAdminPasswordReset(s.p, { email: "t@example.com" }, NOW)
+    const payload = s.db
+      .prepare("SELECT payload FROM outbox WHERE event = 'admin.password_reset' ORDER BY id DESC")
+      .pluck()
+      .get() as string
+    const token = (JSON.parse(payload) as { token: string }).token
+
+    await setAdminStatus(s.owner, { adminId: target.publicId, status: "suspended" })
+    expect(s.count("admin_invites", "accepted_at IS NULL")).toBe(0)
+    expect(await consumeAdminPasswordReset(s.p, token, NOW + 1)).toEqual({
+      ok: false,
+      code: "INVALID_OR_EXPIRED",
+    })
+
+    await setAdminStatus(s.owner, { adminId: target.publicId, status: "active" })
+    expect(await consumeAdminPasswordReset(s.p, token, NOW + 2)).toEqual({
+      ok: false,
+      code: "INVALID_OR_EXPIRED",
+    })
   })
 
   it("an invite carries escalation-checked assignments that the invited admin holds", async () => {

@@ -10,6 +10,10 @@ export const ADMIN_PASSWORD_RESET_EMAIL_EVENT = "admin.password_reset"
 /** Short lived by design (`08-kimlik-dogrulama` §2). */
 export const ADMIN_PASSWORD_RESET_TTL_MS = 60 * 60 * 1000
 
+/** Per-email request budget: at most three reset mails per rolling hour (SIRA 160). */
+export const ADMIN_PASSWORD_RESET_WINDOW_MS = 60 * 60 * 1000
+export const ADMIN_PASSWORD_RESET_MAX_PER_WINDOW = 3
+
 export type RequestAdminPasswordResetInput = {
   email: string
   /** Public reset page; `#token=` is appended in the outbox payload. */
@@ -26,7 +30,8 @@ export type ConsumeAdminPasswordResetResult =
  * conditional-write storage): reset rows belong to `active` admins and invite rows to `invited`
  * ones, and each consumer checks that status, so one kind can never be redeemed as the other.
  * Unknown, invited and suspended accounts write nothing and get the same result; the token is
- * generated and hashed before the lookup either way.
+ * generated and hashed before the lookup either way. An active admin that already received the hourly
+ * budget (three reset rows in the last hour) also gets that neutral result, with no new token or mail.
  */
 export async function requestAdminPasswordReset(
   p: Pick<Platform, "db" | "atomic">,
@@ -42,6 +47,20 @@ export async function requestAdminPasswordReset(
     .where(and(eq(adminUsers.email, email), eq(adminUsers.status, "active")))
     .limit(1)
   if (!admin) return { ok: true }
+
+  // Reset rows are the short-lived family in `admin_invites`; count them even when retired so the
+  // budget reflects every mail already sent for this admin in the window (accepted or not).
+  const [recent] = await p.db
+    .select({ sent: sql<number>`count(*)` })
+    .from(adminInvites)
+    .where(
+      and(
+        eq(adminInvites.adminUserId, admin.id),
+        gt(adminInvites.createdAt, now - ADMIN_PASSWORD_RESET_WINDOW_MS),
+        sql`${adminInvites.expiresAt} - ${adminInvites.createdAt} <= ${ADMIN_PASSWORD_RESET_TTL_MS}`,
+      ),
+    )
+  if (recent && recent.sent >= ADMIN_PASSWORD_RESET_MAX_PER_WINDOW) return { ok: true }
 
   const payload: Record<string, unknown> = {
     adminPublicId: admin.publicId,

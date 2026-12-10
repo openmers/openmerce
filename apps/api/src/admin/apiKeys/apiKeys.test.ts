@@ -149,6 +149,31 @@ describe("admin API with a machine key (Authorization: Bearer)", () => {
     expect(h.sqlite.write.prepare("SELECT count(*) FROM api_keys").pluck().get()).toBe(1)
   })
 
+  it("answers 403, not 401, when a key reaches an apps route that needs a signed-in admin", async () => {
+    const h = await harness()
+    const cookie = await h.loginOwner()
+    const installed = await h.post(
+      "apps/installPrivate",
+      { name: "Embedded", permissions: [] },
+      { cookie },
+    )
+    const appId = ((await installed.json()) as { app: { id: string } }).app.id
+    const { key } = await h.issue(cookie, ["apps:read"])
+    expect((await h.post("apps/sessionToken", { id: appId }, bearer(key))).status).toBe(403)
+  })
+
+  it("answers 403, not 401, when a key sends a notification test to the signed-in admin", async () => {
+    const h = await harness()
+    const cookie = await h.loginOwner()
+    const { key } = await h.issue(cookie, ["settings:write"])
+    const res = await h.post(
+      "notifications/testSend",
+      { type: "order_placed", lang: "en" },
+      bearer(key),
+    )
+    expect(res.status).toBe(403)
+  })
+
   it("keeps the cookie session's CSRF origin rule for form-typed posts", async () => {
     const h = await harness()
     const cookie = await h.loginOwner()

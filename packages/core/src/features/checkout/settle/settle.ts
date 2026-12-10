@@ -21,7 +21,7 @@ import { CheckoutError, OPEN_RESERVATION_STATUSES } from "../types"
 import { recordSecondPayment } from "./duplicatePayment"
 import { LATE_RESERVATION_STATUSES, lateStock } from "./lateSettlement"
 import { orderChildStatements } from "./orderStatements"
-import { parseSnapshot, type SettleSnapshot } from "./snapshot"
+import { orderLegalRecord, parseSnapshot, type SettleSnapshot } from "./snapshot"
 
 export type SettlePayment = {
   amount: number
@@ -186,7 +186,7 @@ async function buildSettlement(
         pay ? [{ state: pay.state, amount: pay.amount, refunded: 0 }] : [],
       ),
       lang,
-      legalSnapshot: { legalPolicyVersion: snap.legalPolicyVersion, consents: snap.consents },
+      legalSnapshot: orderLegalRecord(snap),
       stockException: stock.stockException,
       hasPersonalization: snap.lines.some((l) => l.personalized),
       placedAt: now,

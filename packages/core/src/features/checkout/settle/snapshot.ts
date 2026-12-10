@@ -53,3 +53,9 @@ export function parseSnapshot(raw: unknown): SettleSnapshot {
     legalPages: s.legalPages ?? {},
   }
 }
+
+/** What the order keeps of the buyer's legal approvals. */
+export function orderLegalRecord(s: SettleSnapshot) {
+  const { legalPolicyVersion, consents, legalPages } = s
+  return { legalPolicyVersion, consents, legalPages }
+}

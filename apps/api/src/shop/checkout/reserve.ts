@@ -2,6 +2,7 @@ import { RpcError } from "@openmers/contract"
 import {
   createReservation,
   issueGuestToken,
+  legalSnapshot,
   type PaymentMethod,
   settle,
   upsertCheckoutCustomer,
@@ -85,6 +86,7 @@ async function place(context: Context, input: Input) {
     paymentMethodId: method.id,
     expiresAt,
     source: "web",
+    legalPages: await legalSnapshot(context.ctx),
     consents: Object.fromEntries((input.consents ?? []).map((c) => [c, now])),
   })
   const start = await method.handler.createCheckout(

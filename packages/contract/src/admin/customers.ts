@@ -41,6 +41,9 @@ export const adminCustomerProfileSchema = adminCustomerSummarySchema.extend({
   paidTotal: z.number().int().nonnegative(),
   currency: z.string(),
   lastOrders: z.array(customerOrderSchema),
+  /** Pending erasure request; the retention sweep anonymizes 10 days later unless held. */
+  deletionRequestedAt: z.number().int().nullable(),
+  legalHold: z.boolean(),
 })
 
 export const adminCustomersList = adminProcedure("customers:read")
@@ -97,6 +100,16 @@ export const adminCustomersEnable = adminProcedure("customers:write")
     }),
   )
   .input(z.object({ id }))
+  .output(z.object({ ok: z.literal(true), changed: z.boolean() }))
+
+export const adminCustomersSetLegalHold = adminProcedure("customers:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Set or clear a customer's legal hold; while on, erasure is refused.",
+    }),
+  )
+  .input(z.object({ id, on: z.boolean() }))
   .output(z.object({ ok: z.literal(true), changed: z.boolean() }))
 
 const noteId = z.number().int().positive()
@@ -214,6 +227,7 @@ export const adminCustomers = {
   anonymize: adminCustomersAnonymize,
   disable: adminCustomersDisable,
   enable: adminCustomersEnable,
+  setLegalHold: adminCustomersSetLegalHold,
   notes: adminCustomersNotes,
   tags: adminCustomersTags,
 }

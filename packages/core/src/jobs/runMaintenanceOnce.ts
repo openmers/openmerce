@@ -8,6 +8,7 @@ import {
 } from "../features/audit"
 import { purgeExpiredCarts } from "../features/cart"
 import { reconcileJob, sweepExpired } from "../features/checkout"
+import { retentionSweep } from "../features/customers/deletion/retentionSweep"
 import { purgeExpired } from "../features/idempotency"
 import { sweepCartUploads, sweepPending } from "../features/media"
 import { DEAD_MAN_SWITCH_TASK, runDeadManSwitch } from "../features/observability"
@@ -39,6 +40,7 @@ export const MAINTENANCE_TASKS = {
   archiveAudit: "audit.archive",
   retainAudit: "audit.retain",
   verifyReports: "reports.verify",
+  retentionSweep: "customers.retention_sweep",
   deadManSwitch: DEAD_MAN_SWITCH_TASK,
 } as const
 
@@ -155,6 +157,12 @@ export async function runMaintenanceOnce(
     () => verifyRecentDays(platform, { now: input.now }),
     Math.floor(input.now / DAY_MS) * DAY_MS,
   )
+  // Deletion requests past their 10-day wait are anonymized once per UTC day.
+  const retention = await run(
+    MAINTENANCE_TASKS.retentionSweep,
+    () => retentionSweep(platform, { now: input.now }),
+    Math.floor(input.now / DAY_MS) * DAY_MS,
+  )
   const tasks: MaintenanceResult["tasks"] = {
     requeueStuck: requeue,
     purgeSent: sent,
@@ -163,6 +171,7 @@ export async function runMaintenanceOnce(
     archiveAudit: archive,
     retainAudit: retain,
     verifyReports: reports,
+    retentionSweep: retention,
     sweepPendingMedia: await run(MAINTENANCE_TASKS.sweepPendingMedia, () => sweepPending(media)),
     sweepCartUploads: await run(MAINTENANCE_TASKS.sweepCartUploads, () => sweepCartUploads(media)),
     purgeExpiredCarts: await run(MAINTENANCE_TASKS.purgeExpiredCarts, () =>

@@ -7,6 +7,7 @@ import {
   getOrder,
   listOrderEntitlements,
   listOrderNotes,
+  listOrderSteps,
   listOrders,
   NOTE_EDIT_WINDOW_MS,
   type OrderNoteView,
@@ -24,6 +25,7 @@ import { assertOrderAccess } from "../orderAccess"
 const list = fromContract(contract.admin.orders.list)
 const get = fromContract(contract.admin.orders.get)
 const transition = fromContract(contract.admin.orders.transition)
+const steps = fromContract(contract.admin.orders.steps)
 const cancel = fromContract(contract.admin.orders.cancel)
 const notesList = fromContract(contract.admin.orders.notes.list)
 const notesAdd = fromContract(contract.admin.orders.notes.add)
@@ -63,6 +65,17 @@ export const ordersRoutes = new Hono<RpcEnv>()
     })
     if (!order) throw new RpcError("NOT_FOUND")
     return c.json({ order: orderView(order) }, 200)
+  })
+  .post("/steps", steps.guard, steps.input, async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    await assertOrderAccess(context, input.id)
+    const items = await listOrderSteps(context.platform, {
+      orderPublicId: input.id,
+      channelId: context.ctx.channel.id,
+      scope: await adminScope(context, "orders"),
+    })
+    return c.json({ items }, 200)
   })
   .post("/transition", transition.guard, transition.input, async (c) => {
     const context = c.var.rpc

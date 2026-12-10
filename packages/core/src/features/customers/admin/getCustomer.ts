@@ -35,6 +35,8 @@ export type AdminCustomerProfile = {
   paidTotal: number
   currency: string
   lastOrders: AdminCustomerOrder[]
+  deletionRequestedAt: number | null
+  legalHold: boolean
 }
 
 export type GetAdminCustomerInput = {
@@ -68,6 +70,8 @@ export async function getAdminCustomer(
       createdAt: customers.createdAt,
       shippingAddress: customers.defaultShippingAddressId,
       billingAddress: customers.defaultBillingAddressId,
+      deletionRequestedAt: customers.deletionRequestedAt,
+      legalHold: customers.legalHold,
     })
     .from(customers)
     .where(and(...conditions))
@@ -135,5 +139,7 @@ export async function getAdminCustomer(
       state: order.state,
       totalGross: order.totalGross,
     })),
+    deletionRequestedAt: row.deletionRequestedAt,
+    legalHold: row.legalHold,
   }
 }

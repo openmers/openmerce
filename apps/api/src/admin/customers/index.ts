@@ -6,6 +6,7 @@ import {
   mergeCustomers,
   previewMerge,
   setCustomerState,
+  setLegalHold,
 } from "@openmers/core"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
@@ -19,6 +20,7 @@ const get = fromContract(contract.admin.customers.get)
 const anonymize = fromContract(contract.admin.customers.anonymize)
 const disable = fromContract(contract.admin.customers.disable)
 const enable = fromContract(contract.admin.customers.enable)
+const legalHold = fromContract(contract.admin.customers.setLegalHold)
 const mergePreview = fromContract(contract.admin.customers.mergePreview)
 const merge = fromContract(contract.admin.customers.merge)
 
@@ -89,6 +91,18 @@ export const customersRoutes = new Hono<RpcEnv>()
       customerPublicId: c.req.valid("json").id,
       channelId: c.var.rpc.ctx.channel.id,
       action: "enable",
+      now: c.var.rpc.ctx.now,
+      requestId: c.var.rpc.ctx.requestId,
+      actor: c.var.rpc.ctx.actor,
+    })
+    return c.json({ ok: true as const, changed }, 200)
+  })
+  .post("/setLegalHold", legalHold.guard, legalHold.input, async (c) => {
+    const input = c.req.valid("json")
+    const { changed } = await setLegalHold(c.var.rpc.ctx.platform, {
+      customerPublicId: input.id,
+      channelId: c.var.rpc.ctx.channel.id,
+      on: input.on,
       now: c.var.rpc.ctx.now,
       requestId: c.var.rpc.ctx.requestId,
       actor: c.var.rpc.ctx.actor,

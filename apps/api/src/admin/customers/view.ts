@@ -30,5 +30,7 @@ export function customerProfile(row: AdminCustomerProfile) {
       state: order.state,
       totalGross: order.totalGross,
     })),
+    deletionRequestedAt: row.deletionRequestedAt,
+    legalHold: row.legalHold,
   }
 }

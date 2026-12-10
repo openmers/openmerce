@@ -21,6 +21,7 @@ import { DownloadsSection } from "./DownloadsSection"
 import { FulfillmentPanel } from "./FulfillmentPanel"
 import { NotesSection } from "./NotesSection"
 import { OrderActions } from "./OrderActions"
+import { OrderSteps } from "./OrderSteps"
 import { ReturnsPanel } from "./ReturnsPanel"
 
 /** Order view with its money actions (cancel, capture), notes, documents and fulfillment. */
@@ -95,6 +96,7 @@ export function OrderDetail({ id }: { id: string }) {
       <NotesSection orderId={order.id} />
       <FulfillmentPanel orderId={order.id} lines={order.lines} />
       <ReturnsPanel orderId={order.id} lines={order.lines} currency={order.currency} />
+      <OrderSteps orderId={order.id} />
     </div>
   )
 }

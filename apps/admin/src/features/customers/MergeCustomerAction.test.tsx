@@ -22,6 +22,8 @@ const customer = {
   paidTotal: 0,
   currency: "USD",
   lastOrders: [],
+  deletionRequestedAt: null,
+  legalHold: false,
 }
 
 const profile = (id: string, email: string) => ({

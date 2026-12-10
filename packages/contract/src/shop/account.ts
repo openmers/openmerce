@@ -92,6 +92,10 @@ export const shopAccount = {
       }),
     }),
   ),
+  /** Asks for erasure of the session customer after a 10-day wait; repeating it keeps the first date. */
+  requestDeletion: procedure.output(okOutput),
+  /** Withdraws a pending erasure request; `ok` also when none is pending. */
+  cancelDeletion: procedure.output(okOutput),
   addresses: {
     list: procedure.output(
       z.object({ version: z.number().int(), items: z.array(shopAddressOutput) }),

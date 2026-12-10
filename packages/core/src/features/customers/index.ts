@@ -58,6 +58,14 @@ export {
   unsubscribe,
   unsubscribeLink,
 } from "./consents/unsubscribe"
+export {
+  cancelDeletion,
+  DELETION_WAIT_MS,
+  type DeletionRequestInput,
+  requestDeletion,
+} from "./deletion/requestDeletion"
+export { type RetentionSweepInput, retentionSweep } from "./deletion/retentionSweep"
+export { type SetLegalHoldInput, setLegalHold } from "./deletion/setLegalHold"
 export { normalizeEmail } from "./email/normalizeEmail"
 export {
   type UpsertCheckoutCustomerInput,

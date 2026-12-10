@@ -22,6 +22,7 @@ export const newRpc = {
     anonymize: procedure(["admin", "customers", "anonymize"], customers.anonymize),
     disable: procedure(["admin", "customers", "disable"], customers.disable),
     enable: procedure(["admin", "customers", "enable"], customers.enable),
+    setLegalHold: procedure(["admin", "customers", "setLegalHold"], customers.setLegalHold),
     notes: {
       list: procedure(["admin", "customers", "notes", "list"], customers.notes.list),
       add: procedure(["admin", "customers", "notes", "add"], customers.notes.add),

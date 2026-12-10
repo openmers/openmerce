@@ -24,6 +24,8 @@ const customer = {
   lastOrders: [
     { id: "ord_1", number: "1001", placedAt: 1_700_000_000_000, state: "paid", totalGross: 12_500 },
   ],
+  deletionRequestedAt: null,
+  legalHold: false,
 }
 
 function base(
@@ -71,6 +73,26 @@ describe("CustomerDetail", () => {
 
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Anonymize customer" })).not.toBeInTheDocument()
+  })
+
+  it("shows the deletion request and toggles the legal hold", async () => {
+    const api = base(
+      WRITE,
+      { ...customer, deletionRequestedAt: 1_700_000_000_000 },
+      { "admin.customers.setLegalHold": () => ({ ok: true, changed: true }) },
+    )
+    const user = userEvent.setup()
+    renderApp("/customers/cus_1?embedded=1")
+
+    expect(await screen.findByText(/Deletion requested on/)).toBeInTheDocument()
+    await user.click(screen.getByRole("switch", { name: "Legal hold" }))
+
+    await waitFor(() =>
+      expect(api.callsTo("admin.customers.setLegalHold")[0]?.input).toEqual({
+        id: "cus_1",
+        on: true,
+      }),
+    )
   })
 
   it("disables the account after confirming the dialog", async () => {

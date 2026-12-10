@@ -29,6 +29,7 @@ import { RpcError, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
+import { CustomerErasure } from "./CustomerErasure"
 import { CustomerNotes } from "./CustomerNotes"
 import { CustomerStateAction } from "./CustomerStateAction"
 import { CustomerTags } from "./CustomerTags"
@@ -83,6 +84,13 @@ export function CustomerDetail({ id }: { id: string }) {
           ))}
         </dl>
       </Container>
+      {customer.state !== "anonymized" ? (
+        <CustomerErasure
+          id={customer.id}
+          deletionRequestedAt={customer.deletionRequestedAt}
+          legalHold={customer.legalHold}
+        />
+      ) : null}
       <CustomerTags id={customer.id} tags={customer.tags} />
       <Container className="px-0">
         <Heading level="h3" className="mb-2">

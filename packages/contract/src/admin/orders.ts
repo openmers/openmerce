@@ -132,6 +132,29 @@ export const adminOrdersNotesPin = adminProcedure("orders:write")
   .input(z.object({ orderId: id, id: noteId }))
   .output(z.object({ note: orderNoteSchema }))
 
+export const orderStepSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  topic: z.string(),
+  status: z.enum(["pending", "sending", "sent", "failed", "dead"]),
+  attempts: z.number().int(),
+  lastError: z.string().nullable(),
+  nextAttemptAt: z.number().int(),
+  createdAt: z.number().int(),
+  updatedAt: z.number().int(),
+})
+
+/** Outbox steps of one order (invoice, label, notification); never the payload body. */
+export const adminOrdersSteps = adminProcedure("orders:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary: "List an order's outbox steps (invoice, label, notification) without payloads.",
+    }),
+  )
+  .input(z.object({ id }))
+  .output(z.object({ items: z.array(orderStepSchema) }))
+
 export const adminOrdersNotes = {
   list: adminOrdersNotesList,
   add: adminOrdersNotesAdd,
@@ -145,6 +168,7 @@ export const adminOrders = {
   get: adminOrdersGet,
   transition: adminOrdersTransition,
   cancel: adminOrdersCancel,
+  steps: adminOrdersSteps,
   notes: adminOrdersNotes,
   entitlements: { list: adminOrdersEntitlementsList },
 }

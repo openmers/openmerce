@@ -1,12 +1,7 @@
-import {
-  collectionChannels,
-  collections,
-  collectionTranslations,
-  collectionVariants,
-  productVariants,
-} from "@openmers/db"
+import { collectionChannels, collections, collectionTranslations } from "@openmers/db"
 import { and, asc, eq, gt, inArray, isNull, or, type SQL, sql } from "drizzle-orm"
 import { decodeCollectionCursor, encodeCollectionCursor } from "./cursor"
+import { effectiveProductCounts } from "./effectiveCounts"
 import type { CollectionAdminCtx, CollectionListItem } from "./types"
 
 export type ListCollectionsInput = {
@@ -73,12 +68,6 @@ export async function listCollections(
       position: collections.position,
       createdAt: collections.createdAt,
       updatedAt: collections.updatedAt,
-      productCount: sql<number>`(
-        SELECT count(DISTINCT ${productVariants.productId})
-        FROM ${collectionVariants}
-        JOIN ${productVariants} ON ${productVariants.id} = ${collectionVariants.variantId}
-        WHERE ${collectionVariants.collectionId} = ${collections.id}
-      )`,
     })
     .from(collections)
     .where(and(...filters))
@@ -87,6 +76,7 @@ export async function listCollections(
 
   const page = rows.slice(0, limit)
   const ids = page.map((row) => row.id)
+  const counts = await effectiveProductCounts(db, ids)
   const [translations, parents] = await Promise.all([
     ids.length === 0
       ? []
@@ -124,7 +114,7 @@ export async function listCollections(
       position: row.position,
       name: chosen?.name ?? "",
       slug: chosen?.slug ?? "",
-      productCount: Number(row.productCount),
+      productCount: counts.get(row.id) ?? 0,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     }

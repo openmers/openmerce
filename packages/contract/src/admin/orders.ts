@@ -3,8 +3,10 @@ import { adminProcedure } from "../shared/adminProcedure"
 import { agentTool } from "../shared/agentTool"
 import { pageSchema } from "../shared/pagination"
 import { orderCursorInput, orderSummarySchema, orderViewSchema } from "../shop/orders"
+import { adminOrdersAmendPreview } from "./orderAmendment"
 import { adminOrdersEntitlementsList } from "./orderEntitlements"
 
+export * from "./orderAmendment"
 export * from "./orderEntitlements"
 
 // Admin orders and payments (07-siparis, 06-odeme §5): channel-scoped, every write audited.
@@ -169,6 +171,7 @@ export const adminOrders = {
   transition: adminOrdersTransition,
   cancel: adminOrdersCancel,
   steps: adminOrdersSteps,
+  amendPreview: adminOrdersAmendPreview,
   notes: adminOrdersNotes,
   entitlements: { list: adminOrdersEntitlementsList },
 }

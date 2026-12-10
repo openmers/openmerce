@@ -7,10 +7,27 @@ import {
   products,
   productVariants,
 } from "@openmers/db"
-import { and, asc, eq, isNull } from "drizzle-orm"
+import { and, asc, eq, inArray, isNull } from "drizzle-orm"
+import { effectiveVariantIds } from "./effectiveMembership"
+import { loadFilterNodes } from "./filterNodes"
 import type { CollectionAdminCtx, CollectionDetail } from "./types"
 
-/** Normalized admin read: collection, translations, channels, parent and member product ids. */
+/** Products behind the given variant ids, ordered by public id. */
+async function productsOfVariants(
+  db: CollectionAdminCtx["platform"]["db"],
+  variantIds: readonly number[],
+): Promise<string[]> {
+  if (variantIds.length === 0) return []
+  const rows = await db
+    .selectDistinct({ publicId: products.publicId })
+    .from(productVariants)
+    .innerJoin(products, eq(products.id, productVariants.productId))
+    .where(inArray(productVariants.id, [...variantIds]))
+    .orderBy(asc(products.publicId))
+  return rows.map((entry) => entry.publicId)
+}
+
+/** Normalized admin read: collection, translations, channels, parent and effective member products. */
 export async function getCollection(
   ctx: Pick<CollectionAdminCtx, "platform">,
   publicId: string,
@@ -25,7 +42,30 @@ export async function getCollection(
   )[0]
   if (!row) return null
 
-  const [translations, channelRows, parentRow, memberRows] = await Promise.all([
+  const nodes = await loadFilterNodes(db, [row.id])
+  const node = nodes.get(row.id)
+  const scopedIds = [row.id, ...(node ? nodes.keys() : [])].filter(
+    (id, index, all) => all.indexOf(id) === index,
+  )
+  const memberRows =
+    node === undefined
+      ? []
+      : await db
+          .select({
+            collectionId: collectionVariants.collectionId,
+            variantId: collectionVariants.variantId,
+          })
+          .from(collectionVariants)
+          .where(inArray(collectionVariants.collectionId, scopedIds))
+  const members = new Map<number, Set<number>>()
+  for (const entry of memberRows) {
+    const set = members.get(entry.collectionId) ?? new Set<number>()
+    set.add(entry.variantId)
+    members.set(entry.collectionId, set)
+  }
+  const effective = node ? effectiveVariantIds(node, members, nodes) : new Set<number>()
+
+  const [translations, channelRows, parentRow, productPublicIds] = await Promise.all([
     db
       .select({
         lang: collectionTranslations.lang,
@@ -51,13 +91,7 @@ export async function getCollection(
           .from(collections)
           .where(eq(collections.id, row.parentId))
           .limit(1),
-    db
-      .selectDistinct({ publicId: products.publicId })
-      .from(collectionVariants)
-      .innerJoin(productVariants, eq(productVariants.id, collectionVariants.variantId))
-      .innerJoin(products, eq(products.id, productVariants.productId))
-      .where(eq(collectionVariants.collectionId, row.id))
-      .orderBy(asc(products.publicId)),
+    productsOfVariants(db, [...effective]),
   ])
 
   return {
@@ -77,7 +111,7 @@ export async function getCollection(
     })),
     channelIds: channelRows.map((entry) => entry.publicId),
     // Membership is per variant; the admin picker works with products.
-    productPublicIds: memberRows.map((entry) => entry.publicId),
+    productPublicIds,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }

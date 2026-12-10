@@ -1,6 +1,7 @@
 import { contract, RpcError } from "@openmers/contract"
 import {
   addOrderNote,
+  buildAmendment,
   cancelOrder,
   deleteOrderNote,
   editOrderNote,
@@ -9,6 +10,7 @@ import {
   listOrderNotes,
   listOrderSteps,
   listOrders,
+  loadAmendmentInput,
   NOTE_EDIT_WINDOW_MS,
   type OrderNoteView,
   pinOrderNote,
@@ -24,6 +26,7 @@ import { assertOrderAccess } from "../orderAccess"
 
 const list = fromContract(contract.admin.orders.list)
 const get = fromContract(contract.admin.orders.get)
+const amendPreview = fromContract(contract.admin.orders.amendPreview)
 const transition = fromContract(contract.admin.orders.transition)
 const steps = fromContract(contract.admin.orders.steps)
 const cancel = fromContract(contract.admin.orders.cancel)
@@ -65,6 +68,20 @@ export const ordersRoutes = new Hono<RpcEnv>()
     })
     if (!order) throw new RpcError("NOT_FOUND")
     return c.json({ order: orderView(order) }, 200)
+  })
+  .post("/amendPreview", amendPreview.guard, amendPreview.input, async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    await assertOrderAccess(context, input.id)
+    const loaded = await loadAmendmentInput(context.platform, {
+      orderPublicId: input.id,
+      channelId: context.ctx.channel.id,
+      now: context.now,
+      edits: input.edits,
+      scope: await adminScope(context, "orders"),
+    })
+    if (!loaded) throw new RpcError("NOT_FOUND")
+    return c.json(buildAmendment(loaded), 200)
   })
   .post("/steps", steps.guard, steps.input, async (c) => {
     const context = c.var.rpc

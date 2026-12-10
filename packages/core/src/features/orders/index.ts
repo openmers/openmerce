@@ -9,6 +9,20 @@ export {
   refreshFulfillmentState,
 } from "./derived/refreshDerivedState"
 export {
+  type AmendmentBlocker,
+  type AmendmentEdit,
+  type AmendmentInput,
+  type AmendmentLine,
+  type AmendmentLineDiff,
+  type AmendmentLinePrices,
+  type AmendmentPreview,
+  type AmendmentStockDelta,
+  type AmendmentTotals,
+  type AmendmentVariant,
+  buildAmendment,
+} from "./edit/buildAmendment"
+export { type LoadAmendmentInput, loadAmendmentInput } from "./edit/loadAmendmentInput"
+export {
   type AddOrderNoteInput,
   addOrderNote,
   type DeleteOrderNoteInput,

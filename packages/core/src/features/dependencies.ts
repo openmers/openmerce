@@ -9,7 +9,7 @@ export const featureDependencies: Record<string, readonly string[]> = {
   cache: [],
   cart: ["ids", "media", "pricing", "promotions", "shipping", "tax"],
   catalog: ["audit", "auth", "ids", "outbox"],
-  catalogIndex: ["cache", "media", "outbox", "stock"],
+  catalogIndex: ["cache", "collections", "media", "outbox", "stock"],
   channels: ["ids", "themes"],
   collections: ["audit", "cache", "catalog", "ids", "outbox"],
   checkout: [
@@ -40,7 +40,7 @@ export const featureDependencies: Record<string, readonly string[]> = {
   notify: ["audit", "auth", "ids", "outbox"],
   observability: ["extend", "settings"],
   onboarding: [],
-  orders: ["audit", "auth", "customers", "ids", "outbox", "payments", "stock"],
+  orders: ["audit", "auth", "customers", "ids", "outbox", "payments", "pricing", "stock", "tax"],
   outbox: ["ids"],
   pages: ["audit", "cache", "catalog", "ids", "settings"],
   payments: ["audit", "checkout", "customers", "ids", "orders", "outbox", "tax"],

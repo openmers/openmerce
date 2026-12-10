@@ -2,6 +2,7 @@ import { collections, collectionVariants, products } from "@openmers/db"
 import { and, eq, inArray, isNull } from "drizzle-orm"
 import type { AtomicStatement } from "../../../platform"
 import { auditStatement } from "../../audit"
+import { inheritedBranchReindexStatements } from "./recomputeBranch"
 import {
   collectionExistsGuard,
   MAX_PRODUCTS,
@@ -88,9 +89,11 @@ export async function setCollectionProducts(
   const variantIds = await variantIdsOfProducts(p.db, productIds)
   const affected = await replaceAffectedProducts(p.db, row.id, input.productPublicIds)
   const guard = collectionExistsGuard(input.publicId)
+  const branch = await inheritedBranchReindexStatements(p.db, row.id, ctx.now, ctx.requestId, guard)
   const stmts: AtomicStatement[] = [
     audit(ctx, input.publicId, [...input.productPublicIds], "set"),
     ...reindexStatements(p.db, affected, ctx.now, ctx.requestId, guard),
+    ...branch,
     p.db.delete(collectionVariants).where(eq(collectionVariants.collectionId, row.id)).toSQL(),
     ...variantIds.map((variantId) =>
       p.db
@@ -120,9 +123,11 @@ export async function addCollectionProducts(
   const productIds = await resolveAssignableProductIds(p.db, input.productPublicIds, ctx.channel.id)
   const variantIds = await variantIdsOfProducts(p.db, productIds)
   const guard = collectionExistsGuard(input.publicId)
+  const branch = await inheritedBranchReindexStatements(p.db, row.id, ctx.now, ctx.requestId, guard)
   const stmts: AtomicStatement[] = [
     audit(ctx, input.publicId, [...input.productPublicIds], "add"),
     ...reindexStatements(p.db, input.productPublicIds, ctx.now, ctx.requestId, guard),
+    ...branch,
     ...variantIds.map((variantId) =>
       p.db
         .insert(collectionVariants)
@@ -151,9 +156,11 @@ export async function removeCollectionProducts(
   const productIds = await resolveRemovableProductIds(ctx, input.productPublicIds)
   const variantIds = await variantIdsOfProducts(p.db, productIds)
   const guard = collectionExistsGuard(input.publicId)
+  const branch = await inheritedBranchReindexStatements(p.db, row.id, ctx.now, ctx.requestId, guard)
   const stmts: AtomicStatement[] = [
     audit(ctx, input.publicId, [...input.productPublicIds], "remove"),
     ...reindexStatements(p.db, input.productPublicIds, ctx.now, ctx.requestId, guard),
+    ...branch,
   ]
   if (variantIds.length > 0) {
     stmts.push(

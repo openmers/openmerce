@@ -17,6 +17,7 @@ import {
 } from "@openmers/db"
 import { and, eq, inArray, isNull } from "drizzle-orm"
 import { type Db, inChunks } from "../../../platform"
+import { filterInheritedMemberships, loadFilterNodes } from "../../collections"
 import type { Names, SourceAsset, SourceFacetValue, SourceOption } from "../build/types"
 
 // Option, facet, asset and collection reads of the reindex loader (job path, not the storefront).
@@ -164,13 +165,16 @@ export async function loadAssets(db: Db, productId: number): Promise<SourceAsset
 
 /** Variant → collections (not deleted) and collection → visible channels. */
 export async function loadCollections(db: Db, variantIds: number[]) {
-  const memberships = await inChunks(variantIds, (chunk) =>
+  const raw = await inChunks(variantIds, (chunk) =>
     db
       .select({ variantId: collectionVariants.variantId, collectionId: collections.id })
       .from(collectionVariants)
       .innerJoin(collections, eq(collections.id, collectionVariants.collectionId))
       .where(and(inArray(collectionVariants.variantId, chunk), isNull(collections.deletedAt))),
   )
+  // Filters inherited from an ancestor narrow the collection to variants the ancestor also holds.
+  const nodes = await loadFilterNodes(db, [...new Set(raw.map((row) => row.collectionId))])
+  const memberships = filterInheritedMemberships(raw, nodes)
   const ids = [...new Set(memberships.map((m) => m.collectionId))]
   const links = await inChunks(ids, (chunk) =>
     db.select().from(collectionChannels).where(inArray(collectionChannels.collectionId, chunk)),

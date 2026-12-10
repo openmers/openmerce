@@ -10,6 +10,7 @@ import { purgeExpiredCarts } from "../features/cart"
 import { reconcileJob, sweepExpired } from "../features/checkout"
 import { purgeExpired } from "../features/idempotency"
 import { sweepCartUploads, sweepPending } from "../features/media"
+import { DEAD_MAN_SWITCH_TASK, runDeadManSwitch } from "../features/observability"
 import { purgeSent, requeueStuck } from "../features/outbox"
 import { OUTBOX_LIMITS, type OutboxLimits } from "../features/outbox/types"
 import type { PaymentRegistry } from "../features/payments"
@@ -36,6 +37,7 @@ export const MAINTENANCE_TASKS = {
   archiveAudit: "audit.archive",
   retainAudit: "audit.retain",
   verifyReports: "reports.verify",
+  deadManSwitch: DEAD_MAN_SWITCH_TASK,
 } as const
 
 /** Checkout jobs (05-sepet §4, §6); they run only when a payment registry is given. */
@@ -164,6 +166,10 @@ export async function runMaintenanceOnce(
     purgeExpiredCarts: await run(MAINTENANCE_TASKS.purgeExpiredCarts, () =>
       purgeExpiredCarts(platform, { now: input.now }),
     ),
+    deadManSwitch: await run(MAINTENANCE_TASKS.deadManSwitch, async () => {
+      const result = await runDeadManSwitch(platform, { now: input.now })
+      return result.pinged ? 1 : 0
+    }),
   }
   const { payments } = input
   if (payments) {

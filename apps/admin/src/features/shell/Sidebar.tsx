@@ -86,12 +86,12 @@ export function SettingsNav() {
   return (
     <nav
       aria-label={SETTINGS_GROUP}
-      className="flex w-60 shrink-0 flex-col gap-1 border-r border-border-secondary bg-card p-3"
+      className="flex w-60 shrink-0 flex-col gap-1 overflow-y-auto bg-nav p-2 text-nav-foreground"
     >
       <Link
         to="/home"
         aria-label="Back to home"
-        className="txt-compact-medium-plus flex items-center gap-1 rounded-lg px-1 py-1.5 text-foreground hover:bg-bg-component-hover"
+        className="txt-compact-medium-plus flex items-center gap-2 rounded-lg px-2 py-2 text-fg-on-color hover:bg-nav-hover"
       >
         <ChevronLeft />
         {SETTINGS_GROUP}
@@ -100,6 +100,7 @@ export function SettingsNav() {
         <Input
           type="search"
           size="small"
+          className="border-transparent bg-nav-hover text-fg-on-color placeholder:text-nav-muted"
           aria-label="Filter settings"
           placeholder="Search settings"
           value={filter}
@@ -107,11 +108,8 @@ export function SettingsNav() {
         />
       </div>
       {items.map((item) => (
-        <Link
-          key={item.to}
-          to={item.to}
-          className="txt-compact-small-plus rounded-lg px-2 py-1.5 text-muted-foreground hover:bg-bg-component-hover data-[status=active]:bg-bg-base-pressed data-[status=active]:text-foreground"
-        >
+        <Link key={item.to} to={item.to} className={railLink}>
+          {item.icon ? <item.icon /> : null}
           {item.label}
         </Link>
       ))}

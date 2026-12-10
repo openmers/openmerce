@@ -14,8 +14,8 @@ export function AppShell() {
   return (
     <div className="flex h-screen overflow-hidden bg-nav">
       <Sidebar />
-      <div className="my-1 mr-1 flex min-w-0 flex-1 overflow-hidden rounded-2xl bg-background">
-        {inSettings ? <SettingsNav /> : null}
+      {inSettings ? <SettingsNav /> : null}
+      <div className="my-1 mr-1 flex min-w-0 flex-1 overflow-hidden rounded-2xl bg-card">
         <main key={channel} className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
           <Outlet />
         </main>

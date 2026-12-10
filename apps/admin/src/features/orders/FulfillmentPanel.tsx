@@ -24,7 +24,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { CreateShipmentDialog } from "./CreateShipmentDialog"
@@ -36,24 +36,24 @@ export function FulfillmentPanel({ orderId, lines }: { orderId: string; lines: L
   const queryClient = useQueryClient()
   const { can } = usePermissions()
   const canWrite = can("orders:write")
-  const query = useQuery(orpc.admin.fulfillments.list.queryOptions({ input: { orderId } }))
+  const query = useQuery(rpc.admin.fulfillments.list.queryOptions({ input: { orderId } }))
   const [open, setOpen] = useState(false)
   const [cancelId, setCancelId] = useState<string | null>(null)
 
   const invalidate = () => {
     void queryClient.invalidateQueries({
-      queryKey: orpc.admin.fulfillments.list.key({ input: { orderId } }),
+      queryKey: rpc.admin.fulfillments.list.key({ input: { orderId } }),
     })
     void queryClient.invalidateQueries({
-      queryKey: orpc.admin.orders.get.key({ input: { id: orderId } }),
+      queryKey: rpc.admin.orders.get.key({ input: { id: orderId } }),
     })
   }
 
   const action = useMutation({
     mutationFn: async (input: { kind: "shipped" | "delivered" | "cancel"; id: string }) => {
-      if (input.kind === "shipped") return api.admin.fulfillments.markShipped({ id: input.id })
-      if (input.kind === "delivered") return api.admin.fulfillments.markDelivered({ id: input.id })
-      return api.admin.fulfillments.cancel({ id: input.id })
+      if (input.kind === "shipped") return rpc.admin.fulfillments.markShipped({ id: input.id })
+      if (input.kind === "delivered") return rpc.admin.fulfillments.markDelivered({ id: input.id })
+      return rpc.admin.fulfillments.cancel({ id: input.id })
     },
     onSuccess: () => {
       toast.success("Shipment updated")

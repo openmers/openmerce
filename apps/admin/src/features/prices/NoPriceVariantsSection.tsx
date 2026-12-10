@@ -13,7 +13,7 @@ import {
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { useCursorPages } from "../../lib/useCursorPages"
 
@@ -33,7 +33,7 @@ export function NoPriceVariantsSection({ priceListId }: { priceListId?: string }
   const pages = useCursorPages(PAGE_SIZE)
   const [items, setItems] = useState<NoPriceItem[]>([])
   const query = useQuery(
-    orpc.admin.prices.noPrice.queryOptions({
+    rpc.admin.prices.noPrice.queryOptions({
       input: { cursor: pages.cursor, limit: PAGE_SIZE },
     }),
   )

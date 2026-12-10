@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { usePermissions } from "../../lib/permissions"
 
 /**
@@ -12,11 +12,11 @@ export function useShippingOptions() {
   const canTax = can("products:read")
   const canStock = can("stock:read")
   const tax = useQuery({
-    ...orpc.admin.tax.categories.list.queryOptions({ input: {} }),
+    ...rpc.admin.tax.categories.list.queryOptions({ input: {} }),
     enabled: canTax,
   })
   const stock = useQuery({
-    ...orpc.admin.stock.locations.list.queryOptions({ input: {} }),
+    ...rpc.admin.stock.locations.list.queryOptions({ input: {} }),
     enabled: canStock,
   })
 

@@ -1,40 +1,48 @@
+import { contract } from "@openmers/contract"
 import { capturePayment, confirmBankTransfer, refundPayment } from "@openmers/core"
-import { base } from "../../orpc/base"
+import { Hono } from "hono"
+import { fromContract } from "../../rpc/adminRoute"
+import type { RpcEnv } from "../../rpc/context"
 import { adminCtx } from "../commerceCtx"
 import { assertChildOrderAccess } from "../orderAccess"
 
-const capture = base.admin.payments.capture.handler(async ({ input, context }) => {
-  await assertChildOrderAccess(context, "payment", input.id)
-  const { ctx, methodOf } = await adminCtx(context)
-  const r = await capturePayment(ctx, {
-    paymentPublicId: input.id,
-    amount: input.amount,
-    methodOf,
-  })
-  return { ok: true as const, state: r.state }
-})
+const capture = fromContract(contract.admin.payments.capture)
+const refund = fromContract(contract.admin.payments.refund)
+const confirmTransfer = fromContract(contract.admin.payments.confirmTransfer)
 
-const refund = base.admin.payments.refund.handler(async ({ input, context }) => {
-  await assertChildOrderAccess(context, "payment", input.id)
-  const { ctx, methodOf } = await adminCtx(context)
-  const r = await refundPayment(ctx, {
-    paymentPublicId: input.id,
-    amount: input.amount,
-    idempotencyKey: input.idempotencyKey,
-    reason: input.reason,
-    methodOf,
+/** Admin payments (`/rpc/admin/payments/*`): capture, refund and bank-transfer confirmation. */
+export const paymentsRoutes = new Hono<RpcEnv>()
+  .post("/capture", capture.guard, capture.input, async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    await assertChildOrderAccess(context, "payment", input.id)
+    const { ctx, methodOf } = await adminCtx(context)
+    const r = await capturePayment(ctx, {
+      paymentPublicId: input.id,
+      amount: input.amount,
+      methodOf,
+    })
+    return c.json({ ok: true as const, state: r.state }, 200)
   })
-  return { refund: r.refundPublicId, state: r.state }
-})
-
-const confirmTransfer = base.admin.payments.confirmTransfer.handler(async ({ input, context }) => {
-  const { ctx, methodOf } = await adminCtx(context)
-  const r = await confirmBankTransfer(ctx, {
-    reservationPublicId: input.reservation,
-    methodOf,
+  .post("/refund", refund.guard, refund.input, async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    await assertChildOrderAccess(context, "payment", input.id)
+    const { ctx, methodOf } = await adminCtx(context)
+    const r = await refundPayment(ctx, {
+      paymentPublicId: input.id,
+      amount: input.amount,
+      idempotencyKey: input.idempotencyKey,
+      reason: input.reason,
+      methodOf,
+    })
+    return c.json({ refund: r.refundPublicId, state: r.state }, 200)
   })
-  return { order: r.orderPublicId, number: r.number, created: r.created }
-})
-
-/** Admin payments router: same shape as `contract.admin.payments`. */
-export const paymentsRouter = { capture, refund, confirmTransfer }
+  .post("/confirmTransfer", confirmTransfer.guard, confirmTransfer.input, async (c) => {
+    const { ctx, methodOf } = await adminCtx(c.var.rpc)
+    const r = await confirmBankTransfer(ctx, {
+      reservationPublicId: c.req.valid("json").reservation,
+      methodOf,
+    })
+    return c.json({ order: r.orderPublicId, number: r.number, created: r.created }, 200)
+  })

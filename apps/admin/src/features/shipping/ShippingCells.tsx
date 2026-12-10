@@ -1,6 +1,6 @@
 import { Skeleton, Text } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
-import { orpc, rpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { usePermissions } from "../../lib/permissions"
 import { ChannelsCell } from "../channels/ChannelsCell"
 
@@ -8,7 +8,7 @@ import { ChannelsCell } from "../channels/ChannelsCell"
 export function ShippingZoneCell({ zoneId }: { zoneId: string | null }) {
   const { can } = usePermissions()
   const tax = useQuery({
-    ...orpc.admin.tax.categories.list.queryOptions({ input: {} }),
+    ...rpc.admin.tax.categories.list.queryOptions({ input: {} }),
     enabled: can("products:read"),
   })
   if (zoneId === null) return <Text size="small">Everywhere</Text>

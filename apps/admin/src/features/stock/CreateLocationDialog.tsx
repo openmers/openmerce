@@ -16,7 +16,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import {
   type CreateLocationInput,
@@ -55,10 +55,10 @@ export function CreateLocationDialog({
   const [values, setValues] = useState<LocationValues>(emptyLocation)
   const [error, setError] = useState<string | null>(null)
   const create = useMutation({
-    mutationFn: (input: CreateLocationInput) => api.admin.stock.locations.create(input),
+    mutationFn: (input: CreateLocationInput) => rpc.admin.stock.locations.create(input),
     onSuccess: () => {
       toast.success("Location created")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.stock.locations.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.stock.locations.key() })
       setValues(emptyLocation)
       setError(null)
       onOpenChange(false)

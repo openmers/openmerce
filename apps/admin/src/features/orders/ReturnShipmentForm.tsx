@@ -11,7 +11,7 @@ import {
 } from "@openmers/ui"
 import { useMutation } from "@tanstack/react-query"
 import { type FormEvent, useState } from "react"
-import { api } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 
 type Status = "awaiting" | "shipped" | "delivered"
@@ -34,7 +34,7 @@ export function ReturnShipmentForm({ data, onSaved }: { data: Shipment; onSaved:
 
   const save = useMutation({
     mutationFn: () =>
-      api.admin.returns.setShipment({
+      rpc.admin.returns.setShipment({
         id: data.id,
         returnCode: returnCode.trim() || undefined,
         carrier: carrier.trim() || undefined,

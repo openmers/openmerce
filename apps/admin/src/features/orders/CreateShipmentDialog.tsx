@@ -15,7 +15,7 @@ import {
 } from "@openmers/ui"
 import { useMutation } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
-import { api } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 
 type Line = { id: string; name: string; quantity: number }
@@ -50,7 +50,7 @@ export function CreateShipmentDialog({
       const selected = lines
         .filter((line) => (qty[line.id] ?? 0) > 0)
         .map((line) => ({ orderLineId: line.id, quantity: qty[line.id] ?? 0 }))
-      return api.admin.fulfillments.create({
+      return rpc.admin.fulfillments.create({
         orderId,
         lines: selected,
         carrier: carrier.trim() || undefined,

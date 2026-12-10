@@ -15,7 +15,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { type FormEvent, useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 
 export type TaxRateTarget = {
@@ -53,14 +53,14 @@ export function TaxRateDialog({ target, onClose }: { target: TaxRateTarget; onCl
   const [error, setError] = useState<string | null>(null)
   const save = useMutation({
     mutationFn: (rateBp: number | null) =>
-      api.admin.tax.rates.set({
+      rpc.admin.tax.rates.set({
         zoneId: target.zoneId,
         categoryCode: target.categoryCode,
         rateBp,
       }),
     onSuccess: (result) => {
       toast.success(changeMessages[result.change])
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.tax.categories.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.tax.categories.key() })
       onClose()
     },
     onError: (failure) => toast.error(toApiError(failure).message),

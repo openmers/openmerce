@@ -1,7 +1,7 @@
 import { Alert, Badge, Button, Checkbox, Container, Skeleton, Text, toast } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { ManualRefundNotice } from "./ManualRefundNotice"
@@ -31,25 +31,25 @@ export function ReturnItem({
   canWrite: boolean
 }) {
   const queryClient = useQueryClient()
-  const detail = useQuery(orpc.admin.returns.get.queryOptions({ input: { id: item.id } }))
+  const detail = useQuery(rpc.admin.returns.get.queryOptions({ input: { id: item.id } }))
   const [restock, setRestock] = useState<Record<string, boolean>>({})
   const names = new Map(lines.map((line) => [line.id, line.name]))
 
   const invalidate = () => {
     void queryClient.invalidateQueries({
-      queryKey: orpc.admin.returns.list.key({ input: { orderId } }),
+      queryKey: rpc.admin.returns.list.key({ input: { orderId } }),
     })
     void queryClient.invalidateQueries({
-      queryKey: orpc.admin.returns.get.key({ input: { id: item.id } }),
+      queryKey: rpc.admin.returns.get.key({ input: { id: item.id } }),
     })
   }
 
   const action = useMutation({
     mutationFn: async (kind: "approve" | "reject" | "receive") => {
-      if (kind === "approve") return api.admin.returns.approve({ id: item.id })
-      if (kind === "reject") return api.admin.returns.reject({ id: item.id })
+      if (kind === "approve") return rpc.admin.returns.approve({ id: item.id })
+      if (kind === "reject") return rpc.admin.returns.reject({ id: item.id })
       const restockLines = detail.data?.return.lines ?? []
-      return api.admin.returns.receive({
+      return rpc.admin.returns.receive({
         id: item.id,
         restock: restockLines.map((line) => ({
           orderLineId: line.orderLineId,

@@ -14,7 +14,7 @@ import {
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
 import { printHtml } from "../../lib/printHtml"
@@ -57,11 +57,11 @@ export function OrdersPage() {
   const [selection, setSelection] = useState<DataTableRowSelectionState>({})
   const selectedIds = Object.keys(selection)
   const query = useQuery({
-    ...orpc.admin.orders.list.queryOptions({ input: { cursor: pages.cursor, limit: PAGE_SIZE } }),
+    ...rpc.admin.orders.list.queryOptions({ input: { cursor: pages.cursor, limit: PAGE_SIZE } }),
     placeholderData: keepPreviousData,
   })
   const printSlips = useMutation({
-    mutationFn: (orderIds: string[]) => api.admin.documents.batch({ orderIds }),
+    mutationFn: (orderIds: string[]) => rpc.admin.documents.batch({ orderIds }),
     onSuccess: (document) => printHtml(document.html),
     onError: (error) => toast.error(toApiError(error).message),
   })

@@ -5,21 +5,31 @@ import { auditRoutes } from "../admin/audit"
 import { channelsRoutes } from "../admin/channels"
 import { collectionsRoutes } from "../admin/collections"
 import { customersRoutes } from "../admin/customers"
+import { documentsRoutes } from "../admin/documents"
 import { facetsRoutes } from "../admin/facets"
+import { fulfillmentsRoutes } from "../admin/fulfillments"
 import { invitesRoutes } from "../admin/invites"
 import { mediaRoutes } from "../admin/media"
 import { menusRoutes } from "../admin/menus"
 import { notificationsRoutes } from "../admin/notifications"
+import { ordersRoutes } from "../admin/orders"
 import { outboxRoutes } from "../admin/outbox"
 import { pagesRoutes } from "../admin/pages"
 import { paymentMethodsRoutes } from "../admin/payment-methods"
+import { paymentsRoutes } from "../admin/payments"
 import { postTagsRoutes } from "../admin/post-tags"
 import { postsRoutes } from "../admin/posts"
+import { priceListsRoutes } from "../admin/price-lists"
+import { pricesRoutes } from "../admin/prices"
 import { promotionsRoutes } from "../admin/promotions"
 import { redirectsRoutes } from "../admin/redirects"
+import { reportsRoutes } from "../admin/reports"
+import { returnsRoutes } from "../admin/returns"
 import { rolesRoutes } from "../admin/roles"
 import { shippingMethodsRoutes } from "../admin/shipping-methods"
+import { stockRoutes } from "../admin/stock"
 import { systemRoutes } from "../admin/system"
+import { taxRoutes } from "../admin/tax"
 import type { Invoke } from "../features/agent/tools/invoke"
 import type { ApiContext } from "../orpc/base"
 import { getHealth } from "../shop/health/get"
@@ -53,6 +63,16 @@ export const rpcApp = new Hono<RpcEnv>()
   .route("/admin/shippingMethods", shippingMethodsRoutes)
   .route("/admin/paymentMethods", paymentMethodsRoutes)
   .route("/admin/promotions", promotionsRoutes)
+  .route("/admin/tax", taxRoutes)
+  .route("/admin/returns", returnsRoutes)
+  .route("/admin/orders", ordersRoutes)
+  .route("/admin/reports", reportsRoutes)
+  .route("/admin/stock", stockRoutes)
+  .route("/admin/priceLists", priceListsRoutes)
+  .route("/admin/prices", pricesRoutes)
+  .route("/admin/fulfillments", fulfillmentsRoutes)
+  .route("/admin/documents", documentsRoutes)
+  .route("/admin/payments", paymentsRoutes)
   .onError(rpcOnError)
 
 /** Public cacheable reads, mounted on `/api` before the OpenAPI handler. */

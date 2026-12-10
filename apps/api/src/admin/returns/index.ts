@@ -1,3 +1,4 @@
+import { contract } from "@openmers/contract"
 import {
   approveReturn,
   getReturn,
@@ -8,14 +9,27 @@ import {
   receiveReturn,
   rejectReturn,
   requestReturn,
+  resolveReturnSettings,
   setReturnShipment,
+  updateReturnSettings,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
-import { type ApiContext, base } from "../../orpc/base"
+import { Hono } from "hono"
+import type { ApiContext } from "../../orpc/base"
+import { fromContract, guardOf } from "../../rpc/adminRoute"
+import type { RpcEnv } from "../../rpc/context"
 import { adminScope } from "../accessScope"
 import { adminCtx } from "../commerceCtx"
 import { assertOrderAccess } from "../orderAccess"
-import { returnsSettingsRouter } from "./settings"
+
+const settingsGet = guardOf(contract.admin.returns.settings.get)
+const settingsUpdate = fromContract(contract.admin.returns.settings.update)
+const list = fromContract(contract.admin.returns.list)
+const get = fromContract(contract.admin.returns.get)
+const create = fromContract(contract.admin.returns.create)
+const approve = fromContract(contract.admin.returns.approve)
+const reject = fromContract(contract.admin.returns.reject)
+const receive = fromContract(contract.admin.returns.receive)
+const setShipment = fromContract(contract.admin.returns.setShipment)
 
 function summary({ publicId, orderPublicId, ...rest }: ReturnSummary) {
   return { id: publicId, orderId: orderPublicId, ...rest }
@@ -42,103 +56,120 @@ async function visibleReturn(context: ApiContext, id: string): Promise<ReturnVie
   return item
 }
 
-/** Channel- and policy-scoped list; a hidden `orderId` reads as 404. */
-const list = base.admin.returns.list.handler(async ({ input, context }) => {
-  if (input.orderId) await assertOrderAccess(context, input.orderId)
-  const page = await listReturns(
-    { platform: context.platform, channelId: context.ctx.channel.id },
-    {
-      orderPublicId: input.orderId,
-      state: input.state,
-      cursor: input.cursor,
-      limit: input.limit,
-      scope: await adminScope(context, "orders"),
-    },
+/**
+ * Admin returns (`/rpc/admin/returns/*`): channel-scoped like orders; every write is audited in core.
+ * A hidden `orderId` reads as 404.
+ */
+export const returnsRoutes = new Hono<RpcEnv>()
+  .post("/settings/get", settingsGet, async (c) =>
+    c.json(await resolveReturnSettings(c.var.rpc.platform.db, c.var.rpc.ctx.channel.id), 200),
   )
-  return { items: page.items.map(summary), nextCursor: page.nextCursor }
-})
-
-const get = base.admin.returns.get.handler(async ({ input, context }) => {
-  const item = await visibleReturn(context, input.id)
-  const { methodOf } = await adminCtx(context)
-  const due = await manualRefundDue(context.platform, {
-    returnPublicId: input.id,
-    methodOf,
+  .post("/settings/update", settingsUpdate.guard, settingsUpdate.input, async (c) =>
+    c.json(
+      await updateReturnSettings(
+        {
+          platform: c.var.rpc.platform,
+          channelId: c.var.rpc.ctx.channel.id,
+          now: c.var.rpc.now,
+          actor: c.var.rpc.ctx.actor,
+        },
+        c.req.valid("json"),
+      ),
+      200,
+    ),
+  )
+  .post("/list", list.guard, list.input, async (c) => {
+    const input = c.req.valid("json")
+    const context = c.var.rpc
+    if (input.orderId) await assertOrderAccess(context, input.orderId)
+    const page = await listReturns(
+      { platform: context.platform, channelId: context.ctx.channel.id },
+      {
+        orderPublicId: input.orderId,
+        state: input.state,
+        cursor: input.cursor,
+        limit: input.limit,
+        scope: await adminScope(context, "orders"),
+      },
+    )
+    return c.json({ items: page.items.map(summary), nextCursor: page.nextCursor }, 200)
   })
-  return {
-    return: view(item),
-    manualRefund: due ? { paymentId: due.paymentPublicId, amount: due.amount } : null,
-  }
-})
-
-/** Merchant-initiated return; the admin's channel and policy scope must reach the order first. */
-const create = base.admin.returns.create.handler(async ({ input, context }) => {
-  await assertOrderAccess(context, input.orderId)
-  const { ctx } = await adminCtx(context)
-  const result = await requestReturn(ctx, {
-    orderPublicId: input.orderId,
-    lines: input.lines.map((line) => ({
-      orderLinePublicId: line.orderLineId,
-      quantity: line.quantity,
-      restockable: line.restockable,
-    })),
-    kind: input.kind,
-    reason: input.reason,
-    noticeChannel: input.noticeChannel,
-    byMerchant: true,
-    autoApprove: input.autoApprove,
+  .post("/get", get.guard, get.input, async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    const item = await visibleReturn(context, input.id)
+    const { methodOf } = await adminCtx(context)
+    const due = await manualRefundDue(context.platform, {
+      returnPublicId: input.id,
+      methodOf,
+    })
+    return c.json(
+      {
+        return: view(item),
+        manualRefund: due ? { paymentId: due.paymentPublicId, amount: due.amount } : null,
+      },
+      200,
+    )
   })
-  return { id: result.publicId }
-})
-
-const approve = base.admin.returns.approve.handler(async ({ input, context }) => {
-  await visibleReturn(context, input.id)
-  const { ctx } = await adminCtx(context)
-  await approveReturn(ctx, { returnPublicId: input.id })
-  return { ok: true as const }
-})
-
-const reject = base.admin.returns.reject.handler(async ({ input, context }) => {
-  await visibleReturn(context, input.id)
-  const { ctx } = await adminCtx(context)
-  await rejectReturn(ctx, { returnPublicId: input.id })
-  return { ok: true as const }
-})
-
-const receive = base.admin.returns.receive.handler(async ({ input, context }) => {
-  await visibleReturn(context, input.id)
-  const { ctx } = await adminCtx(context)
-  await receiveReturn(ctx, {
-    returnPublicId: input.id,
-    restock: input.restock?.map((line) => ({
-      orderLinePublicId: line.orderLineId,
-      restockable: line.restockable,
-    })),
+  .post("/create", create.guard, create.input, async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    await assertOrderAccess(context, input.orderId)
+    const { ctx } = await adminCtx(context)
+    const result = await requestReturn(ctx, {
+      orderPublicId: input.orderId,
+      lines: input.lines.map((line) => ({
+        orderLinePublicId: line.orderLineId,
+        quantity: line.quantity,
+        restockable: line.restockable,
+      })),
+      kind: input.kind,
+      reason: input.reason,
+      noticeChannel: input.noticeChannel,
+      byMerchant: true,
+      autoApprove: input.autoApprove,
+    })
+    return c.json({ id: result.publicId }, 200)
   })
-  return { ok: true as const }
-})
-
-const setShipment = base.admin.returns.setShipment.handler(async ({ input, context }) => {
-  await visibleReturn(context, input.id)
-  const { ctx } = await adminCtx(context)
-  await setReturnShipment(ctx, {
-    returnPublicId: input.id,
-    returnCode: input.returnCode,
-    carrier: input.carrier,
-    trackingNumber: input.trackingNumber,
-    status: input.status,
+  .post("/approve", approve.guard, approve.input, async (c) => {
+    const context = c.var.rpc
+    await visibleReturn(context, c.req.valid("json").id)
+    const { ctx } = await adminCtx(context)
+    await approveReturn(ctx, { returnPublicId: c.req.valid("json").id })
+    return c.json({ ok: true as const }, 200)
   })
-  return { ok: true as const }
-})
-
-/** Admin returns router: same shape as `contract.admin.returns`. */
-export const returnsRouter = {
-  settings: returnsSettingsRouter,
-  list,
-  get,
-  create,
-  approve,
-  reject,
-  receive,
-  setShipment,
-}
+  .post("/reject", reject.guard, reject.input, async (c) => {
+    const context = c.var.rpc
+    await visibleReturn(context, c.req.valid("json").id)
+    const { ctx } = await adminCtx(context)
+    await rejectReturn(ctx, { returnPublicId: c.req.valid("json").id })
+    return c.json({ ok: true as const }, 200)
+  })
+  .post("/receive", receive.guard, receive.input, async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    await visibleReturn(context, input.id)
+    const { ctx } = await adminCtx(context)
+    await receiveReturn(ctx, {
+      returnPublicId: input.id,
+      restock: input.restock?.map((line) => ({
+        orderLinePublicId: line.orderLineId,
+        restockable: line.restockable,
+      })),
+    })
+    return c.json({ ok: true as const }, 200)
+  })
+  .post("/setShipment", setShipment.guard, setShipment.input, async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    await visibleReturn(context, input.id)
+    const { ctx } = await adminCtx(context)
+    await setReturnShipment(ctx, {
+      returnPublicId: input.id,
+      returnCode: input.returnCode,
+      carrier: input.carrier,
+      trackingNumber: input.trackingNumber,
+      status: input.status,
+    })
+    return c.json({ ok: true as const }, 200)
+  })

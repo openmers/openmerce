@@ -22,7 +22,7 @@ import {
 import { Percent } from "@openmers/ui/icons"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { TaxRateDialog, type TaxRateTarget } from "./TaxRateDialog"
@@ -46,16 +46,16 @@ export function TaxPage() {
   const canWrite = can("settings:write")
   const [country, setCountry] = useState("")
   const [editing, setEditing] = useState<TaxRateTarget | null>(null)
-  const categories = useQuery(orpc.admin.tax.categories.list.queryOptions({ input: {} }))
-  const presets = useQuery(orpc.admin.tax.presets.list.queryOptions({ input: {} }))
+  const categories = useQuery(rpc.admin.tax.categories.list.queryOptions({ input: {} }))
+  const presets = useQuery(rpc.admin.tax.presets.list.queryOptions({ input: {} }))
 
   const apply = useMutation({
-    mutationFn: (code: string) => api.admin.tax.presets.use({ country: code }),
+    mutationFn: (code: string) => rpc.admin.tax.presets.use({ country: code }),
     onSuccess: (result) => {
       toast.success(
         `Preset applied: ${result.created} created, ${result.updated} updated, ${result.unchanged} unchanged`,
       )
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.tax.categories.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.tax.categories.key() })
     },
     onError: (failure) => toast.error(toApiError(failure).message),
   })

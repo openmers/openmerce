@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { harness, setupAndLogin } from "../products/__testing__/harness"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
+import { HOST, harness, setupAndLogin } from "../products/__testing__/harness"
 import { addStockLevel, addStockLocation } from "./__testing__/reportSeed"
 import { addChannel, addVariant, body, mainChannel } from "./__testing__/seed"
 
@@ -34,8 +35,9 @@ describe("admin reports low stock", () => {
     const h = await harness()
     seedStock(h)
     const cookie = await setupAndLogin(h)
+    const reports = rpcTestClient(h.app, HOST, cookie).admin.reports
 
-    const view = await body<LowStockBody>(await h.call("reports/lowStock", {}, cookie))
+    const view = await body<LowStockBody>(await reports.lowStock.$post({ json: {} }))
     expect(view.items.map((item) => item.sku)).toEqual(["SKU-A", "SKU-B"])
     expect(view.items.map((item) => item.available)).toEqual([0, 5])
     expect(view.items[0]).toMatchObject({
@@ -44,12 +46,10 @@ describe("admin reports low stock", () => {
       variantName: "Medium",
     })
 
-    const wide = await body<LowStockBody>(
-      await h.call("reports/lowStock", { threshold: 20 }, cookie),
-    )
+    const wide = await body<LowStockBody>(await reports.lowStock.$post({ json: { threshold: 20 } }))
     expect(wide.items.map((item) => item.sku)).toEqual(["SKU-A", "SKU-B", "SKU-C"])
 
-    const one = await body<LowStockBody>(await h.call("reports/lowStock", { limit: 1 }, cookie))
+    const one = await body<LowStockBody>(await reports.lowStock.$post({ json: { limit: 1 } }))
     expect(one.items.map((item) => item.sku)).toEqual(["SKU-A"])
   })
 
@@ -61,7 +61,7 @@ describe("admin reports low stock", () => {
     const res = await h.app.request("http://shop.test/rpc/admin/reports/lowStock", {
       method: "POST",
       headers: { "content-type": "application/json", cookie, "x-openmers-channel": "beta" },
-      body: JSON.stringify({ json: {} }),
+      body: JSON.stringify({}),
     })
     const view = await body<LowStockBody>(res)
     expect(view.items.map((item) => item.variantPublicId)).toEqual(["var_d"])
@@ -70,6 +70,7 @@ describe("admin reports low stock", () => {
   it("requires reports:read", async () => {
     const h = await harness()
     await setupAndLogin(h)
-    expect((await h.call("reports/lowStock", {})).status).toBe(401)
+    const anonymous = rpcTestClient(h.app, HOST).admin.reports
+    expect((await anonymous.lowStock.$post({ json: {} })).status).toBe(401)
   })
 })

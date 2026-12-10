@@ -10,7 +10,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatMoney } from "../../lib/format"
 import { currencySymbol, toMajorUnits } from "./money"
@@ -64,7 +64,7 @@ export function PriceEntriesTable({
 
   const save = useMutation({
     mutationFn: (items: PriceEntryItem[]) =>
-      api.admin.prices.set({ priceListPublicId: priceListId, items }),
+      rpc.admin.prices.set({ priceListPublicId: priceListId, items }),
     onSuccess: (result, items) => {
       const next: Record<string, string> = {}
       for (const entry of result) {
@@ -76,7 +76,7 @@ export function PriceEntriesTable({
       if (result.some((entry) => !entry.ok)) toast.error("Some prices were not saved")
       else toast.success("Prices saved")
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.prices.get.key({
+        queryKey: rpc.admin.prices.get.key({
           input: { variantPublicIds: variantIds, priceListPublicIds: [priceListId] },
         }),
       })

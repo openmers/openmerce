@@ -1,7 +1,7 @@
 import { Alert, Container, Heading, PromptHost, Skeleton, Text } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { meQuery } from "../../lib/session"
@@ -39,15 +39,15 @@ export function Dashboard() {
   })
 
   const overview = useQuery({
-    ...orpc.admin.reports.overview.queryOptions({ input: range }),
+    ...rpc.admin.reports.overview.queryOptions({ input: range }),
     enabled: canRead,
   })
   const topProducts = useQuery({
-    ...orpc.admin.reports.topProducts.queryOptions({ input: range }),
+    ...rpc.admin.reports.topProducts.queryOptions({ input: range }),
     enabled: canRead,
   })
   const taxSummary = useQuery({
-    ...orpc.admin.reports.taxSummary.queryOptions({ input: range }),
+    ...rpc.admin.reports.taxSummary.queryOptions({ input: range }),
     enabled: canRead,
   })
 

@@ -6,7 +6,7 @@ import { createNodePlatform } from "../../../platform/node"
 import { openNodeSqlite } from "../../../platform/node/sqlite"
 
 export const NOW = 1_700_000_000_000
-const HOST = "shop.test"
+export const HOST = "shop.test"
 const SECRET = "test-auth-secret-0123456789abcdef0123"
 const OWNER = { name: "Owner", email: "owner@example.com", password: "correct-password-123" }
 const STORE = { currency: "TRY", lang: "tr", timezone: "Europe/Istanbul", country: "TR" }
@@ -38,7 +38,7 @@ export async function harness() {
       headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
       body: JSON.stringify(input === undefined ? {} : { json: input }),
     })
-  return { sqlite, call }
+  return { app, sqlite, call }
 }
 
 export const cookieOf = (res: Response) =>

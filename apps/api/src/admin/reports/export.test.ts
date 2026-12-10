@@ -1,7 +1,8 @@
 import { memoryStorage } from "@openmers/core"
 import { createAdminUser } from "@openmers/test-utils"
 import { describe, expect, it } from "vitest"
-import { cookieOf, harness, NOW, pair, setupAndLogin } from "../products/__testing__/harness"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
+import { cookieOf, HOST, harness, NOW, pair, setupAndLogin } from "../products/__testing__/harness"
 
 const email = { send: async () => ({ providerId: "p" }) }
 
@@ -9,13 +10,12 @@ describe("admin reports export", () => {
   it("queues an export and audits the request", async () => {
     const h = await harness({ notify: { email }, storage: memoryStorage() })
     const cookie = await setupAndLogin(h)
-    const res = await h.call(
-      "reports/export",
-      { kind: "orders", from: "2026-01-01", to: "2026-01-02" },
-      cookie,
-    )
+    const reports = rpcTestClient(h.app, HOST, cookie).admin.reports
+    const res = await reports.export.$post({
+      json: { kind: "orders", from: "2026-01-01", to: "2026-01-02" },
+    })
     expect(res.status).toBe(200)
-    expect(await res.json()).toMatchObject({ json: { queued: true } })
+    expect(await res.json()).toMatchObject({ queued: true })
     const event = h.sqlite.write
       .prepare("SELECT event, request_id FROM outbox WHERE event = 'report.export'")
       .get() as { event: string; request_id: string }
@@ -41,17 +41,18 @@ describe("admin reports export", () => {
       email: "reporter@example.com",
       password: "reporter-pass-123",
     })
-    const cookie = pair(cookieOf(login))
-    const res = await h.call("reports/export", { kind: "customers" }, cookie)
+    const reports = rpcTestClient(h.app, HOST, pair(cookieOf(login))).admin.reports
+    const res = await reports.export.$post({ json: { kind: "customers" } })
     expect(res.status).toBe(403)
   })
 
   it("fails clearly when no e-mail provider is configured", async () => {
     const h = await harness({ storage: memoryStorage() })
     const cookie = await setupAndLogin(h)
-    const res = await h.call("reports/export", { kind: "stock" }, cookie)
+    const reports = rpcTestClient(h.app, HOST, cookie).admin.reports
+    const res = await reports.export.$post({ json: { kind: "stock" } })
     expect(res.status).toBe(500)
-    const body = (await res.json()) as { json: { code: string } }
-    expect(body.json.code).toBe("EXPORT_UNAVAILABLE")
+    const body = (await res.json()) as { code: string }
+    expect(body.code).toBe("EXPORT_UNAVAILABLE")
   })
 })

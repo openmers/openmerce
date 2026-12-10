@@ -13,7 +13,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatMoney } from "../../lib/format"
 
@@ -42,7 +42,7 @@ export function ManualRefundNotice({
 
   const record = useMutation({
     mutationFn: () =>
-      api.admin.payments.refund({
+      rpc.admin.payments.refund({
         id: due.paymentId,
         amount: due.amount,
         idempotencyKey: `return:${returnId}:${due.paymentId}`,
@@ -53,7 +53,7 @@ export function ManualRefundNotice({
       setOpen(false)
       onRecorded()
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.orders.get.key({ input: { id: orderId } }),
+        queryKey: rpc.admin.orders.get.key({ input: { id: orderId } }),
       })
     },
     onError: (error) => toast.error(toApiError(error).message),

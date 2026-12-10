@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { harness, setupAndLogin } from "../products/__testing__/harness"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
+import { HOST, harness, setupAndLogin } from "../products/__testing__/harness"
 import { addCustomer, addReportOrder } from "./__testing__/reportSeed"
 import { addChannel, body, mainChannel } from "./__testing__/seed"
 
@@ -73,8 +74,9 @@ describe("admin reports top customers", () => {
     const h = await harness()
     seedOrders(h)
     const cookie = await setupAndLogin(h)
+    const reports = rpcTestClient(h.app, HOST, cookie).admin.reports
 
-    const view = await body<TopCustomersBody>(await h.call("reports/topCustomers", RANGE, cookie))
+    const view = await body<TopCustomersBody>(await reports.topCustomers.$post({ json: RANGE }))
     expect(view.currencies.map((row) => row.currency)).toEqual(["EUR", "USD"])
     const usd = view.currencies.find((row) => row.currency === "USD")
     expect(usd?.items.map((item) => item.customerPublicId)).toEqual([
@@ -97,9 +99,10 @@ describe("admin reports top customers", () => {
     const h = await harness()
     seedOrders(h)
     const cookie = await setupAndLogin(h)
+    const reports = rpcTestClient(h.app, HOST, cookie).admin.reports
 
     const limited = await body<TopCustomersBody>(
-      await h.call("reports/topCustomers", { ...RANGE, limit: 1 }, cookie),
+      await reports.topCustomers.$post({ json: { ...RANGE, limit: 1 } }),
     )
     expect(limited.currencies.find((row) => row.currency === "USD")?.items).toEqual([
       { customerPublicId: "cus_bob", displayName: "Bob", orderCount: 1, total: 5000 },
@@ -108,7 +111,7 @@ describe("admin reports top customers", () => {
     const res = await h.app.request("http://shop.test/rpc/admin/reports/topCustomers", {
       method: "POST",
       headers: { "content-type": "application/json", cookie, "x-openmers-channel": "beta" },
-      body: JSON.stringify({ json: RANGE }),
+      body: JSON.stringify(RANGE),
     })
     const beta = await body<TopCustomersBody>(res)
     expect(beta.currencies[0]?.items).toEqual([
@@ -119,6 +122,7 @@ describe("admin reports top customers", () => {
   it("requires reports:read", async () => {
     const h = await harness()
     await setupAndLogin(h)
-    expect((await h.call("reports/topCustomers", RANGE)).status).toBe(401)
+    const anonymous = rpcTestClient(h.app, HOST).admin.reports
+    expect((await anonymous.topCustomers.$post({ json: RANGE })).status).toBe(401)
   })
 })

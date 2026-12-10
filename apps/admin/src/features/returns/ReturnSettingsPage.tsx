@@ -14,7 +14,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { type FormEvent, useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 
@@ -27,7 +27,7 @@ type ReturnSettings = {
 
 /** Settings → Returns: the channel's return window, policy text and request behaviour. */
 export function ReturnSettingsPage() {
-  const query = useQuery(orpc.admin.returns.settings.get.queryOptions())
+  const query = useQuery(rpc.admin.returns.settings.get.queryOptions())
 
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
@@ -55,7 +55,7 @@ function ReturnSettingsForm({ settings }: { settings: ReturnSettings }) {
 
   const save = useMutation({
     mutationFn: () =>
-      api.admin.returns.settings.update({
+      rpc.admin.returns.settings.update({
         maxDays,
         description: description.trim(),
         customerCanRequest,
@@ -63,7 +63,7 @@ function ReturnSettingsForm({ settings }: { settings: ReturnSettings }) {
       }),
     onSuccess: () => {
       toast.success("Return settings saved")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.returns.settings.get.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.returns.settings.get.key() })
     },
     onError: (error) => toast.error(toApiError(error).message),
   })

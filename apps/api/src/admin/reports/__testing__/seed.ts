@@ -170,5 +170,6 @@ export function addOrder(h: H, channelId: number) {
 }
 
 export async function body<T>(res: Response): Promise<T> {
-  return (await res.json()).json as T
+  const parsed = (await res.json()) as { json?: T }
+  return (parsed.json ?? parsed) as T
 }

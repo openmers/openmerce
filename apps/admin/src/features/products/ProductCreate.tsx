@@ -2,7 +2,7 @@ import { Container, Heading, toast } from "@openmers/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { api, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { ProductForm } from "./ProductForm"
@@ -20,7 +20,7 @@ export function ProductCreate() {
   const { can } = usePermissions()
   const [values, setValues] = useState(emptyProduct)
   const [errors, setErrors] = useState<FieldErrors>({})
-  const categories = useQuery(orpc.admin.tax.categories.list.queryOptions({ input: {} }))
+  const categories = useQuery(rpc.admin.tax.categories.list.queryOptions({ input: {} }))
 
   const create = useMutation({
     mutationFn: (input: CreateInput) => api.admin.products.create(input),

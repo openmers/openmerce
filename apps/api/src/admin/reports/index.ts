@@ -1,3 +1,4 @@
+import { contract } from "@openmers/contract"
 import {
   rebuildReports,
   reportLowStock,
@@ -7,68 +8,85 @@ import {
   reportTopProducts,
   startReportExport,
 } from "@openmers/core"
-import { base } from "../../orpc/base"
+import { Hono } from "hono"
+import { fromContract } from "../../rpc/adminRoute"
+import type { RpcEnv } from "../../rpc/context"
 
-/** Report reads and rebuild are always scoped to the request channel; no input carries one. */
-const overview = base.admin.reports.overview.handler(({ input, context }) =>
-  reportOverview(context.platform, context.ctx.channel.id, input),
-)
+const overview = fromContract(contract.admin.reports.overview)
+const topProducts = fromContract(contract.admin.reports.topProducts)
+const lowStock = fromContract(contract.admin.reports.lowStock)
+const topCustomers = fromContract(contract.admin.reports.topCustomers)
+const taxSummary = fromContract(contract.admin.reports.taxSummary)
+const rebuild = fromContract(contract.admin.reports.rebuild)
+const exportReport = fromContract(contract.admin.reports.export)
 
-const taxSummary = base.admin.reports.taxSummary.handler(({ input, context }) =>
-  reportTaxSummary(context.platform, context.ctx.channel.id, input),
-)
-
-const topProducts = base.admin.reports.topProducts.handler(({ input, context }) =>
-  reportTopProducts(context.platform, context.ctx.channel.id, {
-    ...input,
-    lang: context.ctx.lang,
-  }),
-)
-
-const lowStock = base.admin.reports.lowStock.handler(({ input, context }) =>
-  reportLowStock(context.platform, context.ctx.channel.id, {
-    ...input,
-    lang: context.ctx.lang,
-  }),
-)
-
-const topCustomers = base.admin.reports.topCustomers.handler(({ input, context }) =>
-  reportTopCustomers(context.platform, context.ctx.channel.id, input),
-)
-
-const rebuild = base.admin.reports.rebuild.handler(async ({ context }) => {
-  await rebuildReports({
-    platform: context.platform,
-    channelId: context.ctx.channel.id,
-    now: context.now,
-    actor: context.ctx.actor,
-    requestId: context.ctx.requestId,
+/** Admin reports (`/rpc/admin/reports/*`): reads and rebuild scoped to the request channel. */
+export const reportsRoutes = new Hono<RpcEnv>()
+  .post("/overview", overview.guard, overview.input, async (c) => {
+    const context = c.var.rpc
+    return c.json(
+      await reportOverview(context.platform, context.ctx.channel.id, c.req.valid("json")),
+      200,
+    )
   })
-  return true as const
-})
-
-const startExport = base.admin.reports.export.handler(async ({ input, context }) => {
-  await startReportExport(
-    {
+  .post("/topProducts", topProducts.guard, topProducts.input, async (c) => {
+    const context = c.var.rpc
+    return c.json(
+      await reportTopProducts(context.platform, context.ctx.channel.id, {
+        ...c.req.valid("json"),
+        lang: context.ctx.lang,
+      }),
+      200,
+    )
+  })
+  .post("/lowStock", lowStock.guard, lowStock.input, async (c) => {
+    const context = c.var.rpc
+    return c.json(
+      await reportLowStock(context.platform, context.ctx.channel.id, {
+        ...c.req.valid("json"),
+        lang: context.ctx.lang,
+      }),
+      200,
+    )
+  })
+  .post("/topCustomers", topCustomers.guard, topCustomers.input, async (c) => {
+    const context = c.var.rpc
+    return c.json(
+      await reportTopCustomers(context.platform, context.ctx.channel.id, c.req.valid("json")),
+      200,
+    )
+  })
+  .post("/taxSummary", taxSummary.guard, taxSummary.input, async (c) => {
+    const context = c.var.rpc
+    return c.json(
+      await reportTaxSummary(context.platform, context.ctx.channel.id, c.req.valid("json")),
+      200,
+    )
+  })
+  .post("/rebuild", rebuild.guard, rebuild.input, async (c) => {
+    const context = c.var.rpc
+    await rebuildReports({
       platform: context.platform,
       channelId: context.ctx.channel.id,
       now: context.now,
       actor: context.ctx.actor,
       requestId: context.ctx.requestId,
-      hasEmailProvider: Boolean(context.notify?.email),
-      permissions: context.ctx.actor.permissions,
-    },
-    input,
-  )
-  return { queued: true as const }
-})
-
-export const reportsRouter = {
-  overview,
-  topProducts,
-  lowStock,
-  topCustomers,
-  taxSummary,
-  rebuild,
-  export: startExport,
-}
+    })
+    return c.json(true as const, 200)
+  })
+  .post("/export", exportReport.guard, exportReport.input, async (c) => {
+    const context = c.var.rpc
+    await startReportExport(
+      {
+        platform: context.platform,
+        channelId: context.ctx.channel.id,
+        now: context.now,
+        actor: context.ctx.actor,
+        requestId: context.ctx.requestId,
+        hasEmailProvider: Boolean(context.notify?.email),
+        permissions: context.ctx.actor.permissions,
+      },
+      c.req.valid("json"),
+    )
+    return c.json({ queued: true as const }, 200)
+  })

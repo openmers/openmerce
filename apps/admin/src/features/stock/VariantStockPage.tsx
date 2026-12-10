@@ -13,7 +13,7 @@ import {
 } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { AdjustStockForm } from "./AdjustStockForm"
@@ -21,7 +21,7 @@ import { AdjustStockForm } from "./AdjustStockForm"
 /** Variant stock: levels per location plus a signed adjust form behind `stock:write`. */
 export function VariantStockPage({ variantPublicId }: { variantPublicId: string }) {
   const { can } = usePermissions()
-  const query = useQuery(orpc.admin.stock.levels.get.queryOptions({ input: { variantPublicId } }))
+  const query = useQuery(rpc.admin.stock.levels.get.queryOptions({ input: { variantPublicId } }))
 
   return (
     <Container className="flex flex-col gap-3">

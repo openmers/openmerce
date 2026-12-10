@@ -2,7 +2,8 @@ import { admin } from "@openmers/contract"
 import { createAdminUser } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
 import { agentTools } from "../../features/agent/tools/registry"
-import { closeHarnesses, cookieOf, harness, NOW, setupAndLogin } from "./__testing__/harness"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
+import { closeHarnesses, cookieOf, HOST, harness, NOW, setupAndLogin } from "./__testing__/harness"
 
 afterEach(closeHarnesses)
 
@@ -10,12 +11,13 @@ describe("admin.tax.categories.list", () => {
   it("returns the preset categories with their zone rates", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
-    const res = await h.call("tax/categories/list", {}, cookie)
+    const tax = rpcTestClient(h.app, HOST, cookie).admin.tax
+    const res = await tax.categories.list.$post({ json: {} })
     expect(res.status).toBe(200)
     const body = (await res.json()) as {
-      json: { items: { code: string; name: string; rates: unknown[] }[] }
+      items: { code: string; name: string; rates: unknown[] }[]
     }
-    expect(body.json.items).toMatchObject([
+    expect(body.items).toMatchObject([
       { code: "standard", name: "Standard", rates: [{ zone: "TR", rateBp: 2000 }] },
       { code: "reduced", name: "Reduced", rates: [{ zone: "TR", rateBp: 1000 }] },
       { code: "super_reduced", name: "Super reduced", rates: [{ zone: "TR", rateBp: 100 }] },
@@ -36,7 +38,8 @@ describe("admin.tax.categories.list", () => {
       email: "n@example.com",
       password: "no-read-password-1",
     })
-    expect((await h.call("tax/categories/list", {}, cookieOf(login))).status).toBe(403)
+    const tax = rpcTestClient(h.app, HOST, cookieOf(login)).admin.tax
+    expect((await tax.categories.list.$post({ json: {} })).status).toBe(403)
   })
 
   it("is exposed to the agent as a read tool", () => {
@@ -49,21 +52,20 @@ describe("admin.tax.presets.list", () => {
   it("returns at least 40 countries with the reviewed rates", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
-    const res = await h.call("tax/presets/list", {}, cookie)
+    const tax = rpcTestClient(h.app, HOST, cookie).admin.tax
+    const res = await tax.presets.list.$post({ json: {} })
     expect(res.status).toBe(200)
     const body = (await res.json()) as {
-      json: {
-        reviewed: string
-        items: {
-          country: string
-          pricesIncludeTax: boolean
-          rates: { code: string; rateBp: number }[]
-        }[]
-      }
+      reviewed: string
+      items: {
+        country: string
+        pricesIncludeTax: boolean
+        rates: { code: string; rateBp: number }[]
+      }[]
     }
-    expect(body.json.reviewed).toBe("2026-12")
-    expect(body.json.items.length).toBeGreaterThanOrEqual(40)
-    expect(body.json.items.find((item) => item.country === "FR")).toMatchObject({
+    expect(body.reviewed).toBe("2026-12")
+    expect(body.items.length).toBeGreaterThanOrEqual(40)
+    expect(body.items.find((item) => item.country === "FR")).toMatchObject({
       pricesIncludeTax: true,
       rates: [
         { code: "standard", rateBp: 2000 },
@@ -84,20 +86,16 @@ describe("admin.tax.presets.use", () => {
   it("applies TR on a fresh store and returns the zone rates", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
-    const res = await h.call("tax/presets/use", { country: "TR" }, cookie)
+    const tax = rpcTestClient(h.app, HOST, cookie).admin.tax
+    const res = await tax.presets.use.$post({ json: { country: "TR" } })
     expect(res.status).toBe(200)
-    expect(((await res.json()) as { json: unknown }).json).toEqual({
-      zone: "TR",
-      created: 0,
-      updated: 0,
-      unchanged: 3,
-    })
+    expect(await res.json()).toEqual({ zone: "TR", created: 0, updated: 0, unchanged: 3 })
 
-    const list = await h.call("tax/categories/list", {}, cookie)
+    const list = await tax.categories.list.$post({ json: {} })
     const body = (await list.json()) as {
-      json: { items: { code: string; rates: { zone: string; rateBp: number }[] }[] }
+      items: { code: string; rates: { zone: string; rateBp: number }[] }[]
     }
-    expect(body.json.items).toMatchObject([
+    expect(body.items).toMatchObject([
       { code: "standard", rates: [{ zone: "TR", rateBp: 2000 }] },
       { code: "reduced", rates: [{ zone: "TR", rateBp: 1000 }] },
       { code: "super_reduced", rates: [{ zone: "TR", rateBp: 100 }] },
@@ -107,10 +105,11 @@ describe("admin.tax.presets.use", () => {
   it("lists categories in preset rate order after adding a country", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
-    expect((await h.call("tax/presets/use", { country: "FR" }, cookie)).status).toBe(200)
-    const list = await h.call("tax/categories/list", {}, cookie)
-    const body = (await list.json()) as { json: { items: { code: string }[] } }
-    expect(body.json.items.map((item) => item.code)).toEqual([
+    const tax = rpcTestClient(h.app, HOST, cookie).admin.tax
+    expect((await tax.presets.use.$post({ json: { country: "FR" } })).status).toBe(200)
+    const list = await tax.categories.list.$post({ json: {} })
+    const body = (await list.json()) as { items: { code: string }[] }
+    expect(body.items.map((item) => item.code)).toEqual([
       "standard",
       "reduced",
       "reduced_low",
@@ -132,13 +131,15 @@ describe("admin.tax.presets.use", () => {
       email: "nw@example.com",
       password: "no-write-password-1",
     })
-    expect((await h.call("tax/presets/use", { country: "TR" }, cookieOf(login))).status).toBe(403)
+    const tax = rpcTestClient(h.app, HOST, cookieOf(login)).admin.tax
+    expect((await tax.presets.use.$post({ json: { country: "TR" } })).status).toBe(403)
   })
 
   it("rejects an unknown country with 400", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
-    expect((await h.call("tax/presets/use", { country: "US" }, cookie)).status).toBe(400)
+    const tax = rpcTestClient(h.app, HOST, cookie).admin.tax
+    expect((await tax.presets.use.$post({ json: { country: "US" } })).status).toBe(400)
   })
 
   it("is exposed to the agent as a money tool", () => {

@@ -2,7 +2,8 @@ import { admin } from "@openmers/contract"
 import { createAdminUser } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
 import { agentTools } from "../../features/agent/tools/registry"
-import { closeHarnesses, cookieOf, harness, NOW, setupAndLogin } from "./__testing__/harness"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
+import { closeHarnesses, cookieOf, HOST, harness, NOW, setupAndLogin } from "./__testing__/harness"
 
 afterEach(closeHarnesses)
 
@@ -26,49 +27,44 @@ describe("admin.tax.rates.set", () => {
     const h = await harness()
     await setupAndLogin(h)
     const cookie = await noWriteCookie(h)
-    const res = await h.call(
-      "tax/rates/set",
-      { zoneId: "zon_any", categoryCode: "standard", rateBp: 2000 },
-      cookie,
-    )
+    const tax = rpcTestClient(h.app, HOST, cookie).admin.tax
+    const res = await tax.rates.set.$post({
+      json: { zoneId: "zon_any", categoryCode: "standard", rateBp: 2000 },
+    })
     expect(res.status).toBe(403)
   })
 
   it("rejects an unknown zone with 404", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
-    const res = await h.call(
-      "tax/rates/set",
-      { zoneId: "zon_missing", categoryCode: "standard", rateBp: 2000 },
-      cookie,
-    )
+    const tax = rpcTestClient(h.app, HOST, cookie).admin.tax
+    const res = await tax.rates.set.$post({
+      json: { zoneId: "zon_missing", categoryCode: "standard", rateBp: 2000 },
+    })
     expect(res.status).toBe(404)
   })
 
   it("sets a rate and lists it back", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
-    const before = (await (await h.call("tax/categories/list", {}, cookie)).json()) as {
-      json: { zones: { id: string; name: string }[] }
+    const tax = rpcTestClient(h.app, HOST, cookie).admin.tax
+    const before = (await (await tax.categories.list.$post({ json: {} })).json()) as {
+      zones: { id: string; name: string }[]
     }
-    const zone = before.json.zones.find((item) => item.name === "TR")
+    const zone = before.zones.find((item) => item.name === "TR")
     expect(zone).toBeDefined()
 
-    const res = await h.call(
-      "tax/rates/set",
-      { zoneId: zone?.id, categoryCode: "standard", rateBp: 1800 },
-      cookie,
-    )
+    const res = await tax.rates.set.$post({
+      json: { zoneId: zone?.id ?? "", categoryCode: "standard", rateBp: 1800 },
+    })
     expect(res.status).toBe(200)
-    expect(((await res.json()) as { json: unknown }).json).toEqual({ change: "updated" })
+    expect(await res.json()).toEqual({ change: "updated" })
 
-    const list = (await (await h.call("tax/categories/list", {}, cookie)).json()) as {
-      json: {
-        items: { code: string; rates: { zoneId: string; rateBp: number }[] }[]
-      }
+    const list = (await (await tax.categories.list.$post({ json: {} })).json()) as {
+      items: { code: string; rates: { zoneId: string; rateBp: number }[] }[]
     }
     expect(
-      list.json.items
+      list.items
         .find((item) => item.code === "standard")
         ?.rates.find((rate) => rate.zoneId === zone?.id)?.rateBp,
     ).toBe(1800)

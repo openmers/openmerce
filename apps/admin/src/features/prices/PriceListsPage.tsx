@@ -15,7 +15,7 @@ import {
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useState } from "react"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
@@ -37,7 +37,7 @@ export function PriceListsPage() {
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<PriceList | null>(null)
   const [deleting, setDeleting] = useState<PriceList | null>(null)
-  const query = useQuery(orpc.admin.priceLists.list.queryOptions({ input: {} }))
+  const query = useQuery(rpc.admin.priceLists.list.queryOptions({ input: {} }))
 
   return (
     <Container className="flex flex-col gap-3 px-0">

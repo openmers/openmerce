@@ -1,6 +1,7 @@
 import { createAdminUser } from "@openmers/test-utils"
 import { describe, expect, it } from "vitest"
-import { cookieOf, harness, NOW, pair, setupAndLogin } from "../products/__testing__/harness"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
+import { cookieOf, HOST, harness, NOW, pair, setupAndLogin } from "../products/__testing__/harness"
 import {
   addChannel,
   addOrder,
@@ -40,8 +41,9 @@ describe("admin reports", () => {
       gross: 900,
     })
 
+    const reports = rpcTestClient(h.app, HOST, cookie).admin.reports
     const view = await body<OverviewBody>(
-      await h.call("reports/overview", { from: "2026-01-10", to: "2026-01-11" }, cookie),
+      await reports.overview.$post({ json: { from: "2026-01-10", to: "2026-01-11" } }),
     )
     expect(view.currencies.map((row) => row.currency)).toEqual(["EUR", "USD"])
     const usd = view.currencies.find((row) => row.currency === "USD")
@@ -63,7 +65,7 @@ describe("admin reports", () => {
     const res = await h.app.request("http://shop.test/rpc/admin/reports/overview", {
       method: "POST",
       headers: { "content-type": "application/json", cookie, "x-openmers-channel": "beta" },
-      body: JSON.stringify({ json: { from: "2026-01-10", to: "2026-01-10" } }),
+      body: JSON.stringify({ from: "2026-01-10", to: "2026-01-10" }),
     })
     const view = await body<OverviewBody>(res)
     expect(view.currencies[0]?.current.gross).toBe(700)
@@ -72,14 +74,15 @@ describe("admin reports", () => {
   it("rejects a reversed, over-long or impossible range", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
+    const reports = rpcTestClient(h.app, HOST, cookie).admin.reports
     const cases = [
       { from: "2026-01-11", to: "2026-01-10" },
       { from: "2026-01-01", to: "2027-01-02" },
       { from: "2026-02-31", to: "2026-03-01" },
     ]
     for (const input of cases) {
-      expect((await h.call("reports/overview", input, cookie)).status).toBe(400)
-      expect((await h.call("reports/topProducts", input, cookie)).status).toBe(400)
+      expect((await reports.overview.$post({ json: input })).status).toBe(400)
+      expect((await reports.topProducts.$post({ json: input })).status).toBe(400)
     }
   })
 
@@ -96,11 +99,10 @@ describe("admin reports", () => {
     insert.run(channel, low, 1, 500, 0)
     insert.run(channel, high, 3, 3000, 1)
 
-    const res = await h.call(
-      "reports/topProducts",
-      { from: "2026-01-10", to: "2026-01-10" },
-      cookie,
-    )
+    const reports = rpcTestClient(h.app, HOST, cookie).admin.reports
+    const res = await reports.topProducts.$post({
+      json: { from: "2026-01-10", to: "2026-01-10" },
+    })
     const view = await body<TopBody>(res)
     expect(view.currencies[0]?.items.map((item) => item.sku)).toEqual(["SKU-HIGH", "SKU-LOW"])
     expect(view.currencies[0]?.items[0]).toMatchObject({
@@ -117,8 +119,9 @@ describe("admin reports", () => {
   it("requires reports:read to read and settings:write to rebuild", async () => {
     const h = await harness()
     await setupAndLogin(h)
+    const anonymous = rpcTestClient(h.app, HOST).admin.reports
     expect(
-      (await h.call("reports/overview", { from: "2026-01-10", to: "2026-01-10" })).status,
+      (await anonymous.overview.$post({ json: { from: "2026-01-10", to: "2026-01-10" } })).status,
     ).toBe(401)
     await createAdminUser(h.sqlite.write, {
       publicId: "adm_reader",
@@ -132,11 +135,11 @@ describe("admin reports", () => {
       email: "reader@example.com",
       password: "reader-pass-123",
     })
-    const reader = pair(cookieOf(login))
+    const reports = rpcTestClient(h.app, HOST, pair(cookieOf(login))).admin.reports
     expect(
-      (await h.call("reports/overview", { from: "2026-01-10", to: "2026-01-10" }, reader)).status,
+      (await reports.overview.$post({ json: { from: "2026-01-10", to: "2026-01-10" } })).status,
     ).toBe(200)
-    expect((await h.call("reports/rebuild", {}, reader)).status).toBe(403)
+    expect((await reports.rebuild.$post({ json: {} })).status).toBe(403)
   })
 
   it("enqueues a rebuild event and audits the request", async () => {
@@ -144,7 +147,8 @@ describe("admin reports", () => {
     const cookie = await setupAndLogin(h)
     const channel = mainChannel(h)
     addOrder(h, channel)
-    const res = await h.call("reports/rebuild", {}, cookie)
+    const reports = rpcTestClient(h.app, HOST, cookie).admin.reports
+    const res = await reports.rebuild.$post({ json: {} })
     expect(res.status).toBe(200)
     expect(await body<boolean>(res)).toBe(true)
 

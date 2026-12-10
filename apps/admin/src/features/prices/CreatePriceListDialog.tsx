@@ -21,7 +21,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { type FormEvent, useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import {
   buildCreate,
@@ -61,10 +61,10 @@ export function CreatePriceListDialog({
   const [errors, setErrors] = useState<FieldErrors>({})
   const create = useMutation({
     mutationFn: (input: ReturnType<typeof buildCreate>["input"]) =>
-      api.admin.priceLists.create(input),
+      rpc.admin.priceLists.create(input),
     onSuccess: () => {
       toast.success("Price list created")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.priceLists.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.priceLists.key() })
       setValues(emptyPriceList)
       setErrors({})
       onOpenChange(false)

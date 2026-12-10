@@ -1,7 +1,7 @@
 import { Alert, Button, prompt, toast } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 
 /** Confirmed, audited full summary rebuild; it runs in the background. */
@@ -9,11 +9,11 @@ export function RebuildButton() {
   const queryClient = useQueryClient()
   const [message, setMessage] = useState<string | null>(null)
   const rebuild = useMutation({
-    mutationFn: () => api.admin.reports.rebuild({}),
+    mutationFn: () => rpc.admin.reports.rebuild({}),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.reports.overview.key() })
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.reports.topProducts.key() })
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.reports.taxSummary.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.reports.overview.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.reports.topProducts.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.reports.taxSummary.key() })
       setMessage("Rebuild started. Numbers update in the background.")
       toast.success("Report rebuild started")
     },

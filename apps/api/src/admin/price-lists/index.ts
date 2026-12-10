@@ -1,32 +1,34 @@
+import { contract } from "@openmers/contract"
 import { createPriceList, deletePriceList, listPriceLists, updatePriceList } from "@openmers/core"
-import { base } from "../../orpc/base"
+import { Hono } from "hono"
+import { fromContract } from "../../rpc/adminRoute"
+import type { RpcEnv } from "../../rpc/context"
 
-/** `admin.priceLists.list`: lists of `ctx.channel`. */
-const listPriceListsRoute = base.admin.priceLists.list.handler(({ context }) =>
-  listPriceLists(context.ctx),
-)
+const list = fromContract(contract.admin.priceLists.list)
+const create = fromContract(contract.admin.priceLists.create)
+const update = fromContract(contract.admin.priceLists.update)
+const remove = fromContract(contract.admin.priceLists.delete)
 
-/** `admin.priceLists.create`: one `base` per channel × currency (409). */
-const createPriceListRoute = base.admin.priceLists.create.handler(async ({ input, context }) => ({
-  ok: true as const,
-  ...(await createPriceList(context.ctx, input)),
-}))
-
-const updatePriceListRoute = base.admin.priceLists.update.handler(async ({ input, context }) => ({
-  ok: true as const,
-  ...(await updatePriceList(context.ctx, input)),
-}))
-
-/** `admin.priceLists.delete`: a `base` list returns 409. */
-const deletePriceListRoute = base.admin.priceLists.delete.handler(async ({ input, context }) => ({
-  ok: true as const,
-  ...(await deletePriceList(context.ctx, input)),
-}))
-
-/** Admin price list router: same shape as the contract (`contract.admin.priceLists`). */
-export const priceListsRouter = {
-  list: listPriceListsRoute,
-  create: createPriceListRoute,
-  update: updatePriceListRoute,
-  delete: deletePriceListRoute,
-}
+/** Admin price lists (`/rpc/admin/priceLists/*`): one `base` list per channel × currency (409). */
+export const priceListsRoutes = new Hono<RpcEnv>()
+  .post("/list", list.guard, list.input, async (c) =>
+    c.json(await listPriceLists(c.var.rpc.ctx), 200),
+  )
+  .post("/create", create.guard, create.input, async (c) =>
+    c.json(
+      { ok: true as const, ...(await createPriceList(c.var.rpc.ctx, c.req.valid("json"))) },
+      200,
+    ),
+  )
+  .post("/update", update.guard, update.input, async (c) =>
+    c.json(
+      { ok: true as const, ...(await updatePriceList(c.var.rpc.ctx, c.req.valid("json"))) },
+      200,
+    ),
+  )
+  .post("/delete", remove.guard, remove.input, async (c) =>
+    c.json(
+      { ok: true as const, ...(await deletePriceList(c.var.rpc.ctx, c.req.valid("json"))) },
+      200,
+    ),
+  )

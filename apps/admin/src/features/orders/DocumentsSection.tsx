@@ -1,6 +1,6 @@
 import { Button, Container, Heading, toast } from "@openmers/ui"
 import { useMutation } from "@tanstack/react-query"
-import { api } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { printHtml } from "../../lib/printHtml"
 
@@ -14,7 +14,7 @@ const DOCUMENTS = [
 export function DocumentsSection({ orderId }: { orderId: string }) {
   const print = useMutation({
     mutationFn: (kind: (typeof DOCUMENTS)[number]["kind"]) =>
-      api.admin.documents.get({ orderId, kind }),
+      rpc.admin.documents.get({ orderId, kind }),
     onSuccess: (document) => printHtml(document.html),
     onError: (error) => toast.error(toApiError(error).message),
   })

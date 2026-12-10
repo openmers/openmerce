@@ -2,7 +2,7 @@ import { Alert, Button, Container, Heading, Input, Skeleton, Text } from "@openm
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { type FormEvent, useState } from "react"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { PriceEntriesTable } from "./PriceEntriesTable"
@@ -13,9 +13,9 @@ export function PriceListDetailPage({ priceListId }: { priceListId: string }) {
   const canWrite = can("prices:write")
   const [variantId, setVariantId] = useState("")
   const [variantIds, setVariantIds] = useState<string[]>([])
-  const lists = useQuery(orpc.admin.priceLists.list.queryOptions({ input: {} }))
+  const lists = useQuery(rpc.admin.priceLists.list.queryOptions({ input: {} }))
   const prices = useQuery({
-    ...orpc.admin.prices.get.queryOptions({
+    ...rpc.admin.prices.get.queryOptions({
       input: { variantPublicIds: variantIds, priceListPublicIds: [priceListId] },
     }),
     enabled: variantIds.length > 0,

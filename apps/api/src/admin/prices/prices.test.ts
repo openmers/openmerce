@@ -1,6 +1,15 @@
 import { createAdminUser } from "@openmers/test-utils"
 import { describe, expect, it } from "vitest"
-import { cookieOf, harness, NOW, OWNER, pair, setupAndLogin } from "../products/__testing__/harness"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
+import {
+  cookieOf,
+  HOST,
+  harness,
+  NOW,
+  OWNER,
+  pair,
+  setupAndLogin,
+} from "../products/__testing__/harness"
 
 const setupCatalog = async (h: Awaited<ReturnType<typeof harness>>) => {
   h.setup()
@@ -69,7 +78,8 @@ describe("admin prices noPrice endpoint", () => {
     const h = await harness()
     expect((await h.call("setup/create", OWNER)).status).toBe(200)
     await setupCatalog(h)
-    expect((await h.call("prices/noPrice", {})).status).toBe(401)
+    const anonymous = rpcTestClient(h.app, HOST).admin.prices
+    expect((await anonymous.noPrice.$post({ json: {} })).status).toBe(401)
 
     await createAdminUser(h.sqlite.write, {
       publicId: "adm_noprice",
@@ -82,8 +92,8 @@ describe("admin prices noPrice endpoint", () => {
       email: "noprice@example.com",
       password: "noprice-parola-1",
     })
-    const cookie = pair(cookieOf(login))
-    expect((await h.call("prices/noPrice", {}, cookie)).status).toBe(403)
+    const prices = rpcTestClient(h.app, HOST, pair(cookieOf(login))).admin.prices
+    expect((await prices.noPrice.$post({ json: {} })).status).toBe(403)
   })
 
   it("lists the channel's unpriced variants only", async () => {
@@ -118,19 +128,18 @@ describe("admin prices noPrice endpoint", () => {
       .prepare("INSERT INTO product_channels (product_id, channel_id, created_at) VALUES (?,?,?)")
       .run(otherProduct, otherChannelId, NOW)
 
-    const res = await h.call("prices/noPrice", { limit: 10 }, cookie)
+    const prices = rpcTestClient(h.app, HOST, cookie).admin.prices
+    const res = await prices.noPrice.$post({ json: { limit: 10 } })
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({
-      json: {
-        items: [
-          {
-            variantPublicId: "vrn_unpriced",
-            sku: "SKU-UNPRICED",
-            productPublicId: "prod_unpriced",
-          },
-        ],
-        nextCursor: null,
-      },
+      items: [
+        {
+          variantPublicId: "vrn_unpriced",
+          sku: "SKU-UNPRICED",
+          productPublicId: "prod_unpriced",
+        },
+      ],
+      nextCursor: null,
     })
     expect(channelId).toBeGreaterThan(0)
   })

@@ -13,7 +13,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { apiErrorCode, toApiError } from "../../lib/apiError"
 import type { PriceList } from "./priceForm"
 
@@ -22,10 +22,10 @@ export function DeletePriceListDialog({ list, onClose }: { list: PriceList; onCl
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
   const remove = useMutation({
-    mutationFn: () => api.admin.priceLists.delete({ publicId: list.publicId }),
+    mutationFn: () => rpc.admin.priceLists.delete({ publicId: list.publicId }),
     onSuccess: () => {
       toast.success("Price list deleted")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.priceLists.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.priceLists.key() })
       onClose()
     },
     onError: (failure) => {

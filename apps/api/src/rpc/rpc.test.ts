@@ -25,99 +25,58 @@ describe("Hono RPC app", () => {
       .map((route) => `${route.method} ${route.path}`)
       .filter((key) => !rpcAdminRoutes.has(key))
     expect(open).toEqual([])
-    expect(rpcAdminRoutes.get("POST /admin/menus/set")).toMatchObject({
-      access: "pages:write",
-      agentTool: { risk: "write" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/redirects/delete")).toMatchObject({
-      access: "settings:write",
-      agentTool: { risk: "destructive" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/post-tags/list")).toMatchObject({
-      access: "pages:read",
-      agentTool: { risk: "read" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/pages/create")).toMatchObject({
-      access: "pages:write",
-      agentTool: { risk: "write" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/pages/legalTemplates")).toMatchObject({
-      access: "pages:read",
-      agentTool: { risk: "read" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/posts/delete")).toMatchObject({
-      access: "pages:write",
-      agentTool: { risk: "destructive" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/posts/setTags")).toMatchObject({
-      access: "pages:write",
-      agentTool: { name: "posts_set_tags", risk: "destructive" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/collections/create")).toMatchObject({
-      access: "products:write",
-      agentTool: { risk: "write" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/collections/setProducts")).toMatchObject({
-      access: "products:write",
-      agentTool: { name: "collections_set_products", risk: "destructive" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/facets/values/setChannels")).toMatchObject({
-      access: "products:write",
-      agentTool: { name: "facets_values_set_channels", risk: "destructive" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/shippingMethods/list")).toMatchObject({
-      access: "settings:read",
-      agentTool: { risk: "read" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/paymentMethods/delete")).toMatchObject({
-      access: "settings:write",
-      agentTool: { risk: "destructive" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/promotions/list")).toMatchObject({
-      access: "promotions:read",
-      agentTool: { risk: "read" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/customers/list")).toMatchObject({
-      access: "customers:read",
-      agentTool: { risk: "read" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/customers/anonymize")).toMatchObject({
-      access: "customers:write",
-      agentTool: { risk: "destructive" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/media/delete")).toMatchObject({
-      access: "media:write",
-      agentTool: { risk: "destructive" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/channels/update")).toMatchObject({
-      access: "channels:write",
-      agentTool: { risk: "write" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/outbox/requeue")).toMatchObject({
-      access: "outbox:write",
-      agentTool: { risk: "destructive" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/audit/list")).toMatchObject({
-      access: "audit:read",
-      agentTool: { risk: "read" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/system/status")).toMatchObject({
-      access: "audit:read",
-      agentTool: { risk: "read" },
-    })
-    expect(rpcAdminRoutes.get("POST /admin/admins/assign")).toMatchObject({
-      access: "admins:write",
-    })
-    expect(rpcAdminRoutes.get("POST /admin/invites/create")).toMatchObject({
-      access: "admins:write",
-    })
-    expect(rpcAdminRoutes.get("POST /admin/roles/setPermissions")).toMatchObject({
-      access: "roles:write",
-    })
-    expect(rpcAdminRoutes.get("POST /admin/notifications/testSend")).toMatchObject({
-      access: "settings:write",
-      agentTool: { risk: "external" },
-    })
+    const expected: [string, string, { risk: string; name?: string } | undefined][] = [
+      ["menus/set", "pages:write", { risk: "write" }],
+      ["redirects/delete", "settings:write", { risk: "destructive" }],
+      ["post-tags/list", "pages:read", { risk: "read" }],
+      ["pages/create", "pages:write", { risk: "write" }],
+      ["pages/legalTemplates", "pages:read", { risk: "read" }],
+      ["posts/delete", "pages:write", { risk: "destructive" }],
+      ["posts/setTags", "pages:write", { risk: "destructive", name: "posts_set_tags" }],
+      ["collections/create", "products:write", { risk: "write" }],
+      [
+        "collections/setProducts",
+        "products:write",
+        { risk: "destructive", name: "collections_set_products" },
+      ],
+      [
+        "facets/values/setChannels",
+        "products:write",
+        { risk: "destructive", name: "facets_values_set_channels" },
+      ],
+      ["shippingMethods/list", "settings:read", { risk: "read" }],
+      ["paymentMethods/delete", "settings:write", { risk: "destructive" }],
+      ["promotions/list", "promotions:read", { risk: "read" }],
+      ["customers/list", "customers:read", { risk: "read" }],
+      ["customers/anonymize", "customers:write", { risk: "destructive" }],
+      ["media/delete", "media:write", { risk: "destructive" }],
+      ["channels/update", "channels:write", { risk: "write" }],
+      ["outbox/requeue", "outbox:write", { risk: "destructive" }],
+      ["audit/list", "audit:read", { risk: "read" }],
+      ["system/status", "audit:read", { risk: "read" }],
+      ["admins/assign", "admins:write", undefined],
+      ["invites/create", "admins:write", undefined],
+      ["roles/setPermissions", "roles:write", undefined],
+      ["notifications/testSend", "settings:write", { risk: "external" }],
+      ["tax/categories/list", "products:read", { risk: "read" }],
+      ["tax/presets/use", "settings:write", { risk: "money" }],
+      ["returns/settings/get", "settings:read", { risk: "read" }],
+      ["returns/create", "orders:write", { risk: "write" }],
+      ["orders/cancel", "orders:write", { risk: "money" }],
+      ["orders/notes/pin", "orders:write", { risk: "write" }],
+      ["reports/overview", "reports:read", { risk: "read" }],
+      ["reports/export", "reports:read", { risk: "write" }],
+      ["stock/levels/adjust", "stock:write", { risk: "write" }],
+      ["priceLists/delete", "prices:write", { risk: "destructive" }],
+      ["prices/set", "prices:write", { risk: "destructive" }],
+      ["fulfillments/create", "orders:write", { risk: "write" }],
+      ["documents/get", "orders:read", { risk: "read" }],
+      ["payments/refund", "orders:write", { risk: "money" }],
+    ]
+    for (const [path, access, agentTool] of expected) {
+      const meta = rpcAdminRoutes.get(`POST /admin/${path}`)
+      expect(meta, path).toMatchObject(agentTool ? { access, agentTool } : { access })
+    }
   })
 
   it("an Admin route without requirePermission has no access meta", () => {

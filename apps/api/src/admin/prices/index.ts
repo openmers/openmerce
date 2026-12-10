@@ -1,23 +1,21 @@
+import { contract } from "@openmers/contract"
 import { getPrices, listNoPriceVariants, setPrices } from "@openmers/core"
-import { base } from "../../orpc/base"
+import { Hono } from "hono"
+import { fromContract } from "../../rpc/adminRoute"
+import type { RpcEnv } from "../../rpc/context"
 
-/** `admin.prices.get`: a single `IN` query (via the PK). */
-const getPricesRoute = base.admin.prices.get.handler(({ input, context }) =>
-  getPrices(context.ctx, input),
-)
+const get = fromContract(contract.admin.prices.get)
+const noPrice = fromContract(contract.admin.prices.noPrice)
+const set = fromContract(contract.admin.prices.set)
 
-/** `admin.prices.noPrice`: active variants without a row in the channel's default price list. */
-const noPriceVariantsRoute = base.admin.prices.noPrice.handler(({ input, context }) =>
-  listNoPriceVariants(context.ctx, input),
-)
-
-/** `admin.prices.set`: one result per entry; unknown list 404. */
-const setPricesRoute = base.admin.prices.set.handler(({ input, context }) =>
-  setPrices(context.ctx, input),
-)
-
-export const pricesRouter = {
-  get: getPricesRoute,
-  noPrice: noPriceVariantsRoute,
-  set: setPricesRoute,
-}
+/** Admin prices (`/rpc/admin/prices/*`): read rows, list unpriced variants and bulk upsert. */
+export const pricesRoutes = new Hono<RpcEnv>()
+  .post("/get", get.guard, get.input, async (c) =>
+    c.json(await getPrices(c.var.rpc.ctx, c.req.valid("json")), 200),
+  )
+  .post("/noPrice", noPrice.guard, noPrice.input, async (c) =>
+    c.json(await listNoPriceVariants(c.var.rpc.ctx, c.req.valid("json")), 200),
+  )
+  .post("/set", set.guard, set.input, async (c) =>
+    c.json(await setPrices(c.var.rpc.ctx, c.req.valid("json")), 200),
+  )

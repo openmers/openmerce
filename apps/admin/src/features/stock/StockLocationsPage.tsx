@@ -16,7 +16,7 @@ import {
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { type FormEvent, useState } from "react"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { CreateLocationDialog } from "./CreateLocationDialog"
@@ -27,7 +27,7 @@ export function StockLocationsPage() {
   const { can } = usePermissions()
   const [creating, setCreating] = useState(false)
   const [variantId, setVariantId] = useState("")
-  const query = useQuery(orpc.admin.stock.locations.list.queryOptions({ input: {} }))
+  const query = useQuery(rpc.admin.stock.locations.list.queryOptions({ input: {} }))
 
   function openVariant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

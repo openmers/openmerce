@@ -23,7 +23,7 @@ import {
 } from "@openmers/ui"
 import { useMutation } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
-import { api } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 
 type Line = { id: string; name: string; quantity: number }
@@ -70,7 +70,7 @@ export function StartReturnDialog({
           // Left untouched, the server decides (custom or digital goods never restock).
           restockable: restock[line.id],
         }))
-      return api.admin.returns.create({
+      return rpc.admin.returns.create({
         orderId,
         lines: selected,
         kind,

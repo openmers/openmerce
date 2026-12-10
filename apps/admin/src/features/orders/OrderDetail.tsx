@@ -13,7 +13,7 @@ import {
   Text,
 } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
 import { DocumentsSection } from "./DocumentsSection"
@@ -23,7 +23,7 @@ import { ReturnsPanel } from "./ReturnsPanel"
 
 /** Read-only order view; actions (capture, refund, cancel) come with the editing slice. */
 export function OrderDetail({ id }: { id: string }) {
-  const query = useQuery(orpc.admin.orders.get.queryOptions({ input: { id } }))
+  const query = useQuery(rpc.admin.orders.get.queryOptions({ input: { id } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
 

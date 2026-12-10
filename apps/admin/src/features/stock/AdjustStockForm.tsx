@@ -13,7 +13,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { type FormEvent, useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import type { StockLevel } from "./stockForm"
 
@@ -33,7 +33,7 @@ export function AdjustStockForm({
   const selected = location || levels[0]?.location || ""
   const adjust = useMutation({
     mutationFn: (value: number) =>
-      api.admin.stock.levels.adjust({
+      rpc.admin.stock.levels.adjust({
         variantPublicId,
         locationPublicId: selected,
         delta: value,
@@ -43,7 +43,7 @@ export function AdjustStockForm({
       setDelta("")
       setError(null)
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.stock.levels.get.key({ input: { variantPublicId } }),
+        queryKey: rpc.admin.stock.levels.get.key({ input: { variantPublicId } }),
       })
     },
     onError: (failure) => setError(toApiError(failure).message),

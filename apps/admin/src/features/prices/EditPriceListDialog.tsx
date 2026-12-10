@@ -16,7 +16,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { type FormEvent, useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import {
   buildUpdate,
@@ -33,10 +33,10 @@ export function EditPriceListDialog({ list, onClose }: { list: PriceList; onClos
   const [errors, setErrors] = useState<FieldErrors>({})
   const save = useMutation({
     mutationFn: (input: ReturnType<typeof buildUpdate>["input"]) =>
-      api.admin.priceLists.update(input),
+      rpc.admin.priceLists.update(input),
     onSuccess: () => {
       toast.success("Price list saved")
-      void queryClient.invalidateQueries({ queryKey: orpc.admin.priceLists.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.priceLists.key() })
       onClose()
     },
     onError: (failure) => setErrors({ form: toApiError(failure).message }),

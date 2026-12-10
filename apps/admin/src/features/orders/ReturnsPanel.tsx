@@ -1,7 +1,7 @@
 import { Alert, Button, Container, Heading, Skeleton, Text } from "@openmers/ui"
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { ReturnItem } from "./ReturnItem"
@@ -24,7 +24,7 @@ export function ReturnsPanel({
   const [startOpen, setStartOpen] = useState(false)
   const queryClient = useQueryClient()
   const query = useInfiniteQuery(
-    orpc.admin.returns.list.infiniteOptions<string | undefined>({
+    rpc.admin.returns.list.infiniteOptions<string | undefined>({
       input: (cursor) => ({ orderId, cursor }),
       initialPageParam: undefined,
       getNextPageParam: (last) => last.nextCursor ?? undefined,
@@ -39,7 +39,7 @@ export function ReturnsPanel({
 
   const invalidate = () => {
     void queryClient.invalidateQueries({
-      queryKey: orpc.admin.returns.list.key({ input: { orderId } }),
+      queryKey: rpc.admin.returns.list.key({ input: { orderId } }),
     })
   }
 

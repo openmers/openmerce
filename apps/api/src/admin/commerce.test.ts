@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { createApp } from "../app"
 import { createNodePlatform } from "../platform/node"
 import { openNodeSqlite } from "../platform/node/sqlite"
+import { servedByRpcApp } from "../rpc"
 
 // Price + stock admin endpoints; same layout as `products/products.test.ts` (real SQLite + HTTP).
 
@@ -31,13 +32,15 @@ async function harness() {
     version: async () => 1,
   })
   const app = createApp({ platform, channels, now: () => NOW, authSecret: SECRET })
-  const call = (path: string, input: unknown, cookie?: string) =>
-    app.request(`http://${HOST}/rpc/admin/${path}`, {
+  const call = (path: string, input: unknown, cookie?: string) => {
+    const hono = servedByRpcApp(["admin", ...path.split("/")])
+    return app.request(`http://${HOST}/rpc/admin/${path}`, {
       method: "POST",
       headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
-      body: JSON.stringify({ json: input }),
+      body: JSON.stringify(hono ? input : { json: input }),
     })
-  return { sqlite, call }
+  }
+  return { app, sqlite, call }
 }
 
 type H = Awaited<ReturnType<typeof harness>>
@@ -59,7 +62,10 @@ async function owner(h: H): Promise<string> {
   return login(h, OWNER.email, OWNER.password)
 }
 
-const json = async (res: Response) => ((await res.json()) as { json: unknown }).json
+const json = async (res: Response) => {
+  const body = (await res.json()) as { json?: unknown }
+  return body.json ?? body
+}
 
 describe("admin price and stock endpoints", () => {
   it("no session 401, no permission 403", async () => {

@@ -1,3 +1,4 @@
+import { contract } from "@openmers/contract"
 import {
   adjustStock,
   createLocation,
@@ -5,46 +6,41 @@ import {
   linkLocationToChannel,
   listLocations,
 } from "@openmers/core"
-import { base } from "../../orpc/base"
+import { Hono } from "hono"
+import { fromContract } from "../../rpc/adminRoute"
+import type { RpcEnv } from "../../rpc/context"
 import { assertRecordAccess } from "../accessScope"
 
-const listLocationsRoute = base.admin.stock.locations.list.handler(({ context }) =>
-  listLocations(context.ctx),
-)
+const locationsList = fromContract(contract.admin.stock.locations.list)
+const locationsCreate = fromContract(contract.admin.stock.locations.create)
+const levelsGet = fromContract(contract.admin.stock.levels.get)
+const levelsAdjust = fromContract(contract.admin.stock.levels.adjust)
 
-/** Warehouse + (optionally) channel link; two separate writes, the link is idempotent (upsert). */
-const createLocationRoute = base.admin.stock.locations.create.handler(
-  async ({ input, context }) => {
-    const { channelPriority, ...location } = input
-    const created = await createLocation(context.ctx, location)
+/** Admin stock (`/rpc/admin/stock/*`): warehouse list/create and variant stock reads/writes. */
+export const stockRoutes = new Hono<RpcEnv>()
+  .post("/locations/list", locationsList.guard, locationsList.input, async (c) =>
+    c.json(await listLocations(c.var.rpc.ctx), 200),
+  )
+  .post("/locations/create", locationsCreate.guard, locationsCreate.input, async (c) => {
+    const { channelPriority, ...location } = c.req.valid("json")
+    const created = await createLocation(c.var.rpc.ctx, location)
     if (channelPriority !== undefined) {
-      await linkLocationToChannel(context.ctx, {
+      await linkLocationToChannel(c.var.rpc.ctx, {
         locationPublicId: created.publicId,
         priority: channelPriority,
       })
     }
-    return { ok: true as const, ...created }
-  },
-)
-
-const getLevelsRoute = base.admin.stock.levels.get.handler(({ input, context }) =>
-  getStockLevels(context.ctx, input.variantPublicId),
-)
-
-/**
- * `admin.stock.levels.adjust`: level + movement in one `atomic()`; negative result 400. Both the
- * variant's product channels and the location's linked channels must grant the permission.
- */
-const adjustRoute = base.admin.stock.levels.adjust.handler(
-  async ({ input, context, procedure }) => {
+    return c.json({ ok: true as const, ...created }, 200)
+  })
+  .post("/levels/get", levelsGet.guard, levelsGet.input, async (c) =>
+    c.json(await getStockLevels(c.var.rpc.ctx, c.req.valid("json").variantPublicId), 200),
+  )
+  .post("/levels/adjust", levelsAdjust.guard, levelsAdjust.input, async (c) => {
+    const input = c.req.valid("json")
+    const context = c.var.rpc
+    const procedure = contract.admin.stock.levels.adjust
     await assertRecordAccess(context, procedure, "variants", input.variantPublicId)
     await assertRecordAccess(context, procedure, "locations", input.locationPublicId)
     await adjustStock(context.ctx, input)
-    return { ok: true as const }
-  },
-)
-
-export const stockRouter = {
-  locations: { list: listLocationsRoute, create: createLocationRoute },
-  levels: { get: getLevelsRoute, adjust: adjustRoute },
-}
+    return c.json({ ok: true as const }, 200)
+  })

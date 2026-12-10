@@ -12,13 +12,13 @@ import {
 } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 
 /** The five newest orders from the indexed order table, each linked to its detail screen. */
 export function RecentOrders() {
-  const query = useQuery(orpc.admin.orders.list.queryOptions({ input: { limit: 5 } }))
+  const query = useQuery(rpc.admin.orders.list.queryOptions({ input: { limit: 5 } }))
 
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-32 w-full" />

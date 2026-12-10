@@ -16,7 +16,7 @@ import {
 } from "@openmers/ui"
 import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
-import { api } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 
 const KINDS = [
@@ -37,7 +37,7 @@ export function ExportSection({ today }: { today: string }) {
   const needsRange = RANGE_KINDS.has(kind)
 
   const start = useMutation({
-    mutationFn: () => api.admin.reports.export(needsRange ? { kind, from, to } : { kind }),
+    mutationFn: () => rpc.admin.reports.export(needsRange ? { kind, from, to } : { kind }),
     onSuccess: () => toast.success("Export queued"),
     onError: (error) => toast.error(toApiError(error).message),
   })

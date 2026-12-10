@@ -36,7 +36,8 @@ const SESSION_ONLY_PERMISSIONS = new Set([
 
 /**
  * `Authorization: Bearer <machine key>`: the key alone authenticates (no cookie fallback), limited to
- * its own permissions in its own channels. Unknown, malformed or revoked keys answer 401; a missing
+ * its own permissions in its own channels, further capped by what its issuer currently holds.
+ * Unknown, malformed, revoked or expired keys answer 401; a missing
  * permission, another channel or a session-only route answers 403.
  */
 async function apiKeyGuard(
@@ -46,16 +47,14 @@ async function apiKeyGuard(
   authorization: string,
 ): Promise<AdminGuardResult> {
   const bearer = /^Bearer +(\S+) *$/i.exec(authorization)?.[1]
-  const key = bearer ? await authenticateApiKey(context.platform, bearer) : null
+  const key = bearer ? await authenticateApiKey(context.platform, bearer, ctx.now) : null
   if (!key) throw new RpcError("UNAUTHENTICATED")
   if (access === "session" || SESSION_ONLY_PERMISSIONS.has(access)) {
     throw new RpcError("FORBIDDEN")
   }
-  const permissions = key.permissions.filter((p) => !SESSION_ONLY_PERMISSIONS.has(p))
-  const assignments: RoleAssignment[] = (key.channelIds ?? [null]).map((channelId) => ({
-    roleCode: "apiKey",
-    channelId,
-    permissions,
+  const assignments: RoleAssignment[] = key.assignments.map((a) => ({
+    ...a,
+    permissions: a.permissions.filter((p) => !SESSION_ONLY_PERMISSIONS.has(p)),
   }))
   const held = resolvePermissions(assignments, ctx.channel.id)
   if (!held.has(access)) throw new RpcError("FORBIDDEN")

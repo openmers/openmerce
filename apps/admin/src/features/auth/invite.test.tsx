@@ -25,6 +25,26 @@ describe("admin invite accept page", () => {
     })
   })
 
+  it("removes the token from the address bar but still uses it after a failed try", async () => {
+    const api = mockApi({
+      "admin.me": unauthenticated,
+      "admin.auth.acceptInvite": () => ({ ok: true }),
+    })
+    const user = userEvent.setup()
+    const { router } = renderApp("/invite#token=otk_abc")
+
+    await user.type(await screen.findByLabelText("New password"), "short")
+    await user.click(screen.getByRole("button", { name: "Set password" }))
+    await waitFor(() => expect(router.state.location.hash).toBe(""))
+
+    await user.clear(screen.getByLabelText("New password"))
+    await user.type(screen.getByLabelText("New password"), "correct-horse")
+    await user.click(screen.getByRole("button", { name: "Set password" }))
+    await waitFor(() =>
+      expect(api.callsTo("admin.auth.acceptInvite")[0]?.input).toMatchObject({ token: "otk_abc" }),
+    )
+  })
+
   it("rejects a short password before calling the API", async () => {
     const api = mockApi({ "admin.me": unauthenticated })
     const user = userEvent.setup()

@@ -9,8 +9,8 @@ const create = fromContract(contract.admin.apiKeys.create)
 const revoke = fromContract(contract.admin.apiKeys.revoke)
 
 /**
- * Machine API keys (`/rpc/admin/apiKeys/*`) over `core`. Presenting a key as a bearer credential is
- * not wired yet; these routes only issue, list and revoke.
+ * Machine API keys (`/rpc/admin/apiKeys/*`) over `core`: issue, list and revoke. Presenting a key as
+ * a bearer credential is handled by the admin guard (`rpc/adminGuard.ts`).
  */
 export const apiKeysRoutes = new Hono<RpcEnv>()
   .post("/list", guardOf(contract.admin.apiKeys.list), async (c) =>

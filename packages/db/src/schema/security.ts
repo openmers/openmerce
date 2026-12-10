@@ -62,6 +62,8 @@ export const apiKeys = sqliteTable(
       .notNull()
       .references(() => adminUsers.id),
     lastUsedAt: integer("last_used_at"),
+    // NULL = never expires
+    expiresAt: integer("expires_at"),
     revokedAt: integer("revoked_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

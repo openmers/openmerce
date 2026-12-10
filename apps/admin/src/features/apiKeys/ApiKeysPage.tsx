@@ -68,6 +68,18 @@ export function ApiKeysPage() {
         ),
     }),
     column.display({
+      id: "expiresAt",
+      header: "Expires",
+      cell: ({ row }) =>
+        row.original.expiresAt === null ? (
+          <Text size="small" className="text-muted-foreground">
+            Never
+          </Text>
+        ) : (
+          formatDate(row.original.expiresAt)
+        ),
+    }),
+    column.display({
       id: "status",
       header: "Status",
       cell: ({ row }) => (

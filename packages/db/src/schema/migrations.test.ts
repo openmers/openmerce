@@ -52,6 +52,7 @@ describe("migrations", () => {
       "0034_reports-stats.sql",
       "0035_documents.sql",
       "0036_navigation.sql",
+      "0037_api-key-expiry.sql",
     ])
   })
 
@@ -82,6 +83,7 @@ describe("migrations", () => {
         "0034_reports-stats.sql",
         "0035_documents.sql",
         "0036_navigation.sql",
+        "0037_api-key-expiry.sql",
       ])
       const pairs = (table: string) =>
         old.prepare(`SELECT channel_id FROM ${table} ORDER BY channel_id`).pluck().all()

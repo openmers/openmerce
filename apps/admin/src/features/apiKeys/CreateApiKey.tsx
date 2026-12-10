@@ -174,6 +174,26 @@ export function CreateApiKey() {
                   )}
                   <Hint>Leave every channel unchecked to allow all channels.</Hint>
                 </div>
+
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="api-key-expires">Expires</Label>
+                  <Input
+                    id="api-key-expires"
+                    type="date"
+                    value={values.expiresOn}
+                    disabled={create.isPending}
+                    aria-invalid={errors.expiresOn ? true : undefined}
+                    aria-describedby={errors.expiresOn ? "api-key-expires-error" : undefined}
+                    onChange={(event) => setValues({ ...values, expiresOn: event.target.value })}
+                  />
+                  {errors.expiresOn ? (
+                    <Hint id="api-key-expires-error" variant="error">
+                      {errors.expiresOn}
+                    </Hint>
+                  ) : (
+                    <Hint>Optional. The key stops working after this day.</Hint>
+                  )}
+                </div>
               </FocusModalBody>
               <FocusModalFooter>
                 <FocusModalClose asChild>

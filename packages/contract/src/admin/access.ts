@@ -121,6 +121,8 @@ const apiKeySchema = z.object({
   /** Channel `public_id`s; `null` = every channel. */
   channelIds: z.array(z.string()).nullable(),
   lastUsedAt: z.number().int().nullable(),
+  /** Epoch ms after which the key is refused; `null` = never expires. */
+  expiresAt: z.number().int().nullable(),
   revokedAt: z.number().int().nullable(),
   createdAt: z.number().int(),
 })
@@ -144,6 +146,8 @@ export const adminApiKeys = {
         /** Channel `public_id`s; omit for every channel. */
         channelIds: z.array(publicIdSchema).min(1).max(50).optional(),
         prefix: z.enum(["live", "test"]).default("live"),
+        /** Epoch ms, in the future; omit for a key that never expires. */
+        expiresAt: z.number().int().positive().optional(),
       }),
     )
     .output(

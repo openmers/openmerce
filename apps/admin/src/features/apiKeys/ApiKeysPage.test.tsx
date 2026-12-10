@@ -14,6 +14,7 @@ const keys = () => [
     permissions: ["products:read"],
     channelIds: null,
     lastUsedAt: null,
+    expiresAt: null,
     revokedAt: null,
     createdAt: 0,
   },
@@ -24,6 +25,7 @@ const keys = () => [
     permissions: ["products:read", "products:write"],
     channelIds: ["chn_main"],
     lastUsedAt: 0,
+    expiresAt: null,
     revokedAt: 0,
     createdAt: 0,
   },
@@ -43,7 +45,14 @@ function handlers(permissions: string[]) {
 
 describe("ApiKeysPage", () => {
   it("lists keys with prefix, channels and status", async () => {
-    mockApi(handlers(["apiKeys:read"]))
+    const expired = {
+      ...keys()[0],
+      publicId: "key_9",
+      name: "Expired bot",
+      keyPrefix: "om_live_ef",
+      expiresAt: 1,
+    }
+    mockApi({ ...handlers(["apiKeys:read"]), "admin.apiKeys.list": () => [...keys(), expired] })
     renderApp("/settings/api-keys?embedded=1")
 
     expect(await screen.findByRole("cell", { name: "Deploy bot" })).toBeInTheDocument()
@@ -51,6 +60,7 @@ describe("ApiKeysPage", () => {
     expect(screen.getAllByText("All channels").length).toBeGreaterThan(0)
     expect(await screen.findByText("Active")).toBeInTheDocument()
     expect(await screen.findByText("Revoked")).toBeInTheDocument()
+    expect(await screen.findByText("Expired")).toBeInTheDocument()
   })
 
   it("hides create and revoke without apiKeys:write", async () => {
@@ -90,6 +100,36 @@ describe("ApiKeysPage", () => {
 
     await user.click(screen.getByRole("button", { name: "Done" }))
     expect(screen.queryByDisplayValue("om_live_secret_value")).not.toBeInTheDocument()
+  })
+
+  it("sends the chosen expiry date as the end of that day", async () => {
+    const api = mockApi({
+      ...handlers(["apiKeys:read", "apiKeys:write", "products:read"]),
+      "admin.apiKeys.create": () => ({
+        ok: true,
+        publicId: "k",
+        key: "om_live_x",
+        keyPrefix: "om",
+      }),
+    })
+    const user = userEvent.setup()
+    renderApp("/settings/api-keys?embedded=1")
+
+    await user.click(await screen.findByRole("button", { name: "Create API key" }))
+    await user.type(await screen.findByLabelText("Name"), "Temp")
+    await user.click(await screen.findByRole("checkbox", { name: "products:read" }))
+    await user.type(screen.getByLabelText("Expires"), "2000-01-01")
+    await user.click(screen.getByRole("button", { name: "Create key" }))
+    expect(await screen.findByText("Pick a future date.")).toBeInTheDocument()
+    expect(api.callsTo("admin.apiKeys.create")).toHaveLength(0)
+
+    await user.clear(screen.getByLabelText("Expires"))
+    await user.type(screen.getByLabelText("Expires"), "2999-06-30")
+    await user.click(screen.getByRole("button", { name: "Create key" }))
+    await waitFor(() => expect(api.callsTo("admin.apiKeys.create")).toHaveLength(1))
+    expect(api.callsTo("admin.apiKeys.create")[0]?.input).toMatchObject({
+      expiresAt: new Date("2999-06-30T23:59:59.999").getTime(),
+    })
   })
 
   it("revokes an active key after confirmation", async () => {

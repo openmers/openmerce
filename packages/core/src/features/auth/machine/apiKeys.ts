@@ -1,4 +1,4 @@
-import { adminUsers, apiKeys, channels, PUBLIC_ID_PREFIXES } from "@openmers/db"
+import { apiKeys, channels, PUBLIC_ID_PREFIXES } from "@openmers/db"
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm"
 import { auditStatement } from "../../audit"
 import { newPublicId } from "../../ids"
@@ -6,7 +6,7 @@ import { assertCanGrant } from "../admin/escalation"
 import { auditActor, resolveChannel, validPermissions } from "../admin/statements"
 import { type AdminAccessCtx, AdminAccessError } from "../admin/types"
 import { isPermission } from "../permissions/registry"
-import { isMachineKey, issueKey, sha256Hex, verifyKey } from "./machineKey"
+import { issueKey } from "./machineKey"
 
 /** Characters of the plain key kept for display (`omk_live_ab1`); the rest exists only as a digest. */
 export const API_KEY_DISPLAY_PREFIX_LENGTH = 12
@@ -17,6 +17,8 @@ export type CreateApiKeyInput = {
   /** Channel `public_id`s; omitted or `null` = every channel. */
   channelIds?: readonly string[] | null
   prefix?: "live" | "test"
+  /** Epoch ms after which the key is refused; omitted = never expires. */
+  expiresAt?: number
 }
 
 export type CreateApiKeyResult = { publicId: string; key: string; keyPrefix: string }
@@ -29,6 +31,7 @@ export type ApiKeyItem = {
   /** Channel `public_id`s; `null` = every channel. */
   channelIds: string[] | null
   lastUsedAt: number | null
+  expiresAt: number | null
   revokedAt: number | null
   createdAt: number
 }
@@ -63,6 +66,10 @@ export async function createApiKey(
   if (permissions.length === 0) {
     throw new AdminAccessError("INVALID_INPUT", "a key needs at least one permission")
   }
+  const expiresAt = input.expiresAt ?? null
+  if (expiresAt !== null && expiresAt <= ctx.now) {
+    throw new AdminAccessError("INVALID_INPUT", "expiresAt must be in the future")
+  }
   const channelPublicIds = input.channelIds ? [...new Set(input.channelIds)] : null
   if (channelPublicIds?.length === 0) {
     throw new AdminAccessError("INVALID_INPUT", "channelIds cannot be empty; omit it for all")
@@ -85,6 +92,7 @@ export async function createApiKey(
         keyHash: digest,
         permissions,
         channelIds,
+        expiresAt,
         createdByAdminId: ctx.actor.id,
         createdAt: ctx.now,
         updatedAt: ctx.now,
@@ -97,7 +105,9 @@ export async function createApiKey(
         action: "apiKeys:write",
         entityType: "api_key",
         entityPublicId: publicId,
-        after: { create: { name, keyPrefix, permissions, channelIds: channelPublicIds } },
+        after: {
+          create: { name, keyPrefix, permissions, channelIds: channelPublicIds, expiresAt },
+        },
         requestId: ctx.requestId,
       },
       ctx.now,
@@ -119,6 +129,7 @@ export async function listApiKeys(
       permissions: apiKeys.permissions,
       channelIds: apiKeys.channelIds,
       lastUsedAt: apiKeys.lastUsedAt,
+      expiresAt: apiKeys.expiresAt,
       revokedAt: apiKeys.revokedAt,
       createdAt: apiKeys.createdAt,
     })
@@ -182,48 +193,4 @@ export async function revokeApiKey(
     ),
     p.db.update(apiKeys).set({ revokedAt: ctx.now, updatedAt: ctx.now }).where(active).toSQL(),
   ])
-}
-
-/** An authenticated machine key: what the admin guard needs to scope the request. */
-export type ApiKeyPrincipal = {
-  id: number
-  publicId: string
-  createdByAdminId: number
-  permissions: string[]
-  /** Internal channel ids; `null` = every channel. */
-  channelIds: number[] | null
-}
-
-/**
- * The active key matching a presented bearer value, found by its digest; the plain value is never
- * stored or logged. `null` for a malformed, unknown or revoked key, or one whose issuing admin is no
- * longer active (a suspended admin's keys stop with them).
- */
-export async function authenticateApiKey(
-  p: Pick<AdminAccessCtx["platform"], "db">,
-  presented: string,
-): Promise<ApiKeyPrincipal | null> {
-  if (!isMachineKey(presented)) return null
-  const [row] = await p.db
-    .select({
-      id: apiKeys.id,
-      publicId: apiKeys.publicId,
-      keyHash: apiKeys.keyHash,
-      createdByAdminId: apiKeys.createdByAdminId,
-      permissions: apiKeys.permissions,
-      channelIds: apiKeys.channelIds,
-    })
-    .from(apiKeys)
-    .innerJoin(adminUsers, eq(adminUsers.id, apiKeys.createdByAdminId))
-    .where(
-      and(
-        eq(apiKeys.keyHash, await sha256Hex(presented)),
-        isNull(apiKeys.revokedAt),
-        eq(adminUsers.status, "active"),
-      ),
-    )
-    .limit(1)
-  if (!row || !(await verifyKey(presented, row.keyHash))) return null
-  const { keyHash: _, ...principal } = row
-  return principal
 }

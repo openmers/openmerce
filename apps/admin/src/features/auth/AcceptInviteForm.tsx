@@ -1,8 +1,9 @@
 import { useMutation } from "@tanstack/react-query"
-import { useLocation, useNavigate } from "@tanstack/react-router"
+import { useNavigate } from "@tanstack/react-router"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { AuthCard } from "./AuthCard"
+import { useFragmentToken } from "./useFragmentToken"
 
 const fields = [
   { name: "password", label: "New password", type: "password", autoComplete: "new-password" },
@@ -19,7 +20,7 @@ const LOCAL_MESSAGES = new Set([MISSING_TOKEN, INVALID_INVITE, PASSWORD_LENGTH])
  */
 export function AcceptInviteForm() {
   const navigate = useNavigate()
-  const token = useLocation({ select: (l) => new URLSearchParams(l.hash).get("token") ?? "" })
+  const token = useFragmentToken()
   const accept = useMutation({
     mutationFn: async (password: string) => {
       if (!token) throw new Error(MISSING_TOKEN)

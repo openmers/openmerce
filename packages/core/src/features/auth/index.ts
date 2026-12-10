@@ -49,14 +49,18 @@ export {
 export {
   API_KEY_DISPLAY_PREFIX_LENGTH,
   type ApiKeyItem,
-  type ApiKeyPrincipal,
-  authenticateApiKey,
   type CreateApiKeyInput,
   type CreateApiKeyResult,
   createApiKey,
   listApiKeys,
   revokeApiKey,
 } from "./machine/apiKeys"
+export {
+  API_KEY_LAST_USED_INTERVAL_MS,
+  type ApiKeyPrincipal,
+  authenticateApiKey,
+  keyAssignments,
+} from "./machine/authenticateApiKey"
 export {
   type ConsumePasswordResetResult,
   consumePasswordResetToken,

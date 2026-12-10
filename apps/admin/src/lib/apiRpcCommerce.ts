@@ -51,6 +51,9 @@ export const commerceRpc = {
       delete: procedure(["admin", "orders", "notes", "delete"], orders.notes.delete),
       pin: procedure(["admin", "orders", "notes", "pin"], orders.notes.pin),
     },
+    entitlements: {
+      list: procedure(["admin", "orders", "entitlements", "list"], orders.entitlements.list),
+    },
   },
   reports: {
     key: () => [["admin", "reports"]],

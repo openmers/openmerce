@@ -10,6 +10,7 @@ import {
   ENTITLEMENT_TTL_MS,
   ensureEntitlements,
   listDownloads,
+  listOrderEntitlements,
 } from "./entitlements"
 
 function setup(db: Database.Database) {
@@ -108,6 +109,31 @@ describeOnTargets("digital entitlements", (getDb) => {
       "DOWNLOAD_UNAVAILABLE",
     )
     expect(await listDownloads(at(NOW), ref)).toEqual([])
+  })
+
+  it("lists entitlements read-only, without granting missing ones", async () => {
+    const { ref, one, at } = setup(getDb())
+    expect(await listOrderEntitlements(at(NOW), ref)).toEqual([])
+    expect(one("SELECT count(*) FROM digital_entitlements")).toBe(0)
+    await listDownloads(at(NOW), ref)
+    const [row] = await listOrderEntitlements(at(NOW), ref)
+    expect(row).toMatchObject({
+      publicId: expect.stringMatching(/^ent_/),
+      label: "v2",
+      downloads: 0,
+      downloadLimit: ENTITLEMENT_DOWNLOAD_LIMIT,
+      remaining: ENTITLEMENT_DOWNLOAD_LIMIT,
+      expiresAt: NOW + ENTITLEMENT_TTL_MS,
+      revokedAt: null,
+    })
+  })
+
+  it("includes revoked entitlements with their revoked time", async () => {
+    const { s, ref, at } = setup(getDb())
+    await listDownloads(at(NOW), ref)
+    s.run("UPDATE digital_entitlements SET revoked_at = ?", NOW)
+    const [row] = await listOrderEntitlements(at(NOW), ref)
+    expect(row?.revokedAt).toBe(NOW)
   })
 
   it("another owner sees NOT_FOUND", async () => {

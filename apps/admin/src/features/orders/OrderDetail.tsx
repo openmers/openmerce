@@ -17,6 +17,7 @@ import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
 import { DocumentsSection } from "./DocumentsSection"
+import { DownloadsSection } from "./DownloadsSection"
 import { FulfillmentPanel } from "./FulfillmentPanel"
 import { NotesSection } from "./NotesSection"
 import { ReturnsPanel } from "./ReturnsPanel"
@@ -88,6 +89,7 @@ export function OrderDetail({ id }: { id: string }) {
         </dl>
       </Container>
       <DocumentsSection orderId={order.id} />
+      <DownloadsSection orderId={order.id} />
       <NotesSection orderId={order.id} />
       <FulfillmentPanel orderId={order.id} lines={order.lines} />
       <ReturnsPanel orderId={order.id} lines={order.lines} currency={order.currency} />

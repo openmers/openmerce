@@ -36,6 +36,17 @@ export type DownloadOwnership =
 
 export type DownloadView = { publicId: string; label: string; remaining: number; expiresAt: number }
 
+/** Admin/agent view; no token data. `revokedAt` is set once the entitlement is revoked. */
+export type OrderEntitlementView = {
+  publicId: string
+  label: string
+  downloads: number
+  downloadLimit: number
+  remaining: number
+  expiresAt: number
+  revokedAt: number | null
+}
+
 // Same "paid" set the fulfillment guard uses; a cancelled order never grants downloads.
 const PAID = sql`o."state" <> 'cancelled' AND o."payment_status" IN ('paid', 'partially_refunded')`
 
@@ -101,6 +112,41 @@ export async function listDownloads(
     remaining: Math.max(0, Number(r.remaining)),
     expiresAt: Number(r.expires_at),
   }))
+}
+
+/**
+ * Admin/agent read of every entitlement of the order, including revoked and expired ones.
+ * Read-only by design: unlike `listDownloads`, it never grants missing entitlements.
+ */
+export async function listOrderEntitlements(
+  ctx: DigitalCtx,
+  order: DigitalOrderRef,
+): Promise<OrderEntitlementView[]> {
+  const [rows = []] = await ctx.platform.batch([
+    sqlStatement(sql`SELECT e."public_id", e."downloads", e."download_limit", e."expires_at",
+        e."revoked_at",
+        coalesce((SELECT a."label" FROM "digital_assets" a
+          WHERE a."media_id" = e."media_id" AND a."variant_id" = l."variant_id"
+          ORDER BY a."version" DESC LIMIT 1), l."name") AS "label"
+      FROM "digital_entitlements" e
+      JOIN "order_lines" l ON l."id" = e."order_line_id"
+      JOIN "orders" o ON o."id" = l."order_id"
+      WHERE o."public_id" = ${order.orderPublicId} AND o."channel_id" = ${order.channelId}
+      ORDER BY l."id"`),
+  ])
+  return rows.map((r) => {
+    const downloadLimit = Number(r.download_limit)
+    const downloads = Number(r.downloads)
+    return {
+      publicId: String(r.public_id),
+      label: String(r.label),
+      downloads,
+      downloadLimit,
+      remaining: Math.max(0, downloadLimit - downloads),
+      expiresAt: Number(r.expires_at),
+      revokedAt: r.revoked_at == null ? null : Number(r.revoked_at),
+    }
+  })
 }
 
 function owned(ownership: DownloadOwnership): SQL {

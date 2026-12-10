@@ -5,6 +5,7 @@ import {
   deleteOrderNote,
   editOrderNote,
   getOrder,
+  listOrderEntitlements,
   listOrderNotes,
   listOrders,
   NOTE_EDIT_WINDOW_MS,
@@ -29,6 +30,7 @@ const notesAdd = fromContract(contract.admin.orders.notes.add)
 const notesEdit = fromContract(contract.admin.orders.notes.edit)
 const notesDelete = fromContract(contract.admin.orders.notes.delete)
 const notesPin = fromContract(contract.admin.orders.notes.pin)
+const entitlementsList = fromContract(contract.admin.orders.entitlements.list)
 
 /** Contract shape: `editable` is resolved here so the panel never guesses the author/window. */
 function noteView(note: OrderNoteView, adminId: number | undefined, now: number) {
@@ -152,4 +154,14 @@ export const ordersRoutes = new Hono<RpcEnv>()
       scope: await adminScope(context, "orders"),
     })
     return c.json({ note: noteView(note, context.admin?.id, context.now) }, 200)
+  })
+  .post("/entitlements/list", entitlementsList.guard, entitlementsList.input, async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    await assertOrderAccess(context, input.orderId)
+    const items = await listOrderEntitlements(
+      { platform: context.platform, now: context.now },
+      { orderPublicId: input.orderId, channelId: context.ctx.channel.id },
+    )
+    return c.json({ items }, 200)
   })

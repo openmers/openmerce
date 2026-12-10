@@ -9,4 +9,6 @@ export {
   ENTITLEMENT_TTL_MS,
   ensureEntitlements,
   listDownloads,
+  listOrderEntitlements,
+  type OrderEntitlementView,
 } from "./entitlements"

@@ -4,7 +4,11 @@
 import { channels, notificationTemplates } from "@openmers/db"
 import { and, eq } from "drizzle-orm"
 import type { Platform } from "../../../platform"
-import { ADMIN_INVITE_EMAIL_EVENT, PASSWORD_RESET_EMAIL_EVENT } from "../../auth"
+import {
+  ADMIN_INVITE_EMAIL_EVENT,
+  ADMIN_PASSWORD_RESET_EMAIL_EVENT,
+  PASSWORD_RESET_EMAIL_EVENT,
+} from "../../auth"
 import { renderTemplate } from "../template/engine"
 import { layoutForChannel } from "../template/layout"
 import {
@@ -35,12 +39,12 @@ export function readMessage(
   payload: Record<string, unknown>,
   topic: string,
 ): DeliveryMessage | null {
-  if (topic === ADMIN_INVITE_EMAIL_EVENT) {
+  if (topic === ADMIN_INVITE_EMAIL_EVENT || topic === ADMIN_PASSWORD_RESET_EMAIL_EVENT) {
     const data = buildAdminInviteData(payload)
     if (data.email.length === 0) return null
     const token = typeof payload.token === "string" ? payload.token : ""
     return {
-      type: "admin_invite",
+      type: topic === ADMIN_INVITE_EMAIL_EVENT ? "admin_invite" : "admin_password_reset",
       channel: "email",
       recipient: data.email,
       // Admin mail is not tied to a storefront; the default channel supplies layout and language.

@@ -2,7 +2,11 @@
 
 import { defineHandlers } from "../../../jobs/registry"
 import type { JobHandler, JobHandlers } from "../../../jobs/types"
-import { ADMIN_INVITE_EMAIL_EVENT, PASSWORD_RESET_EMAIL_EVENT } from "../../auth"
+import {
+  ADMIN_INVITE_EMAIL_EVENT,
+  ADMIN_PASSWORD_RESET_EMAIL_EVENT,
+  PASSWORD_RESET_EMAIL_EVENT,
+} from "../../auth"
 import { createDeliveryHandler, type DeliveryOptions } from "./delivery"
 import { newOrderAdminHandler } from "./newOrderAdmin"
 import { orderDeliveredHandler } from "./orderDelivered"
@@ -20,7 +24,7 @@ const orderPlacedFanout: JobHandler = async (job, ctx) => {
 /**
  * `order.placed`, `fulfillment.shipped`, `fulfillment.delivered`, `return.approved` and
  * `refund.settled` fan out to delivery rows; `notify.send`, `customer.password_reset` and
- * `admin.invite` all go through the same delivery handler. With no provider configured a notify row is logged
+ * `admin.invite`/`admin.password_reset` all go through the same delivery handler. With no provider configured a notify row is logged
  * `skipped_no_provider` and succeeds (15-bildirimler §6).
  */
 export function createNotifyHandlers(options: DeliveryOptions = {}): JobHandlers {
@@ -34,5 +38,6 @@ export function createNotifyHandlers(options: DeliveryOptions = {}): JobHandlers
     [NOTIFY_SEND_TOPIC]: deliver,
     [PASSWORD_RESET_EMAIL_EVENT]: deliver,
     [ADMIN_INVITE_EMAIL_EVENT]: deliver,
+    [ADMIN_PASSWORD_RESET_EMAIL_EVENT]: deliver,
   })
 }

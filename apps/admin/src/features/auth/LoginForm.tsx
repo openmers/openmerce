@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { meQuery, safeRedirect } from "../../lib/session"
@@ -31,6 +31,11 @@ export function LoginForm({ redirect }: { redirect?: string }) {
       pending={login.isPending}
       error={login.error ? toApiError(login.error).message : undefined}
       onSubmit={(values) => login.mutate(values)}
+      footer={
+        <Link to="/forgot-password" className="txt-compact-small self-center hover:underline">
+          Forgot password?
+        </Link>
+      }
     />
   )
 }

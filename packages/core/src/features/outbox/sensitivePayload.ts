@@ -8,6 +8,7 @@ import type { SQLiteColumn } from "drizzle-orm/sqlite-core"
 const SENSITIVE_PAYLOAD_KEYS: Readonly<Record<string, readonly string[]>> = {
   "customer.password_reset": ["email", "token", "url"],
   "admin.invite": ["email", "token", "url"],
+  "admin.password_reset": ["email", "token", "url"],
   // Delivery rows carry the rendered snapshot and the raw address until they are sent or dead.
   "notify.send": ["data", "email", "recipient", "token", "url"],
 }

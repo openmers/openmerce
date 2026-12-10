@@ -68,6 +68,42 @@ export const adminAuthAcceptInvite = adminProcedure("public")
   .input(z.object({ token: z.string().min(1).max(2048), password: adminPasswordSchema }))
   .output(okOutput)
 
+/**
+ * `admin.auth.changePassword`: session only (machine keys are refused). A wrong current password is
+ * `INVALID_INPUT`; on success every session of the admin ends and a fresh one is set for the caller.
+ */
+export const adminAuthChangePassword = adminProcedure("session")
+  .input(
+    z.object({ currentPassword: z.string().min(1).max(128), newPassword: adminPasswordSchema }),
+  )
+  .output(okOutput)
+
+/**
+ * `admin.auth.requestPasswordReset`: public; mails a one-hour reset link to an active admin. The
+ * response is the same for unknown, invited and suspended accounts (no account enumeration).
+ */
+export const adminAuthRequestPasswordReset = adminProcedure("public")
+  .input(z.object({ email: adminEmailSchema }))
+  .output(okOutput)
+
+/**
+ * `admin.auth.resetPassword`: public; the reset token and the new password. Unknown, expired and used
+ * tokens get the same error; success ends every session of the admin.
+ */
+export const adminAuthResetPassword = adminProcedure("public")
+  .input(z.object({ token: z.string().min(1).max(2048), password: adminPasswordSchema }))
+  .output(okOutput)
+
+/** `admin.auth.*` router entry. */
+export const adminAuth = {
+  login: adminAuthLogin,
+  logout: adminAuthLogout,
+  acceptInvite: adminAuthAcceptInvite,
+  changePassword: adminAuthChangePassword,
+  requestPasswordReset: adminAuthRequestPasswordReset,
+  resetPassword: adminAuthResetPassword,
+}
+
 /** `admin.me`: the session's admin, their permissions and the channel timezone. No internal id is returned. */
 export const adminMe = adminProcedure("session").output(
   z.object({

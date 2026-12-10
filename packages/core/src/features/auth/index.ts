@@ -18,6 +18,14 @@ export {
 } from "./accessPolicies"
 export * from "./admin"
 export {
+  ADMIN_PASSWORD_RESET_EMAIL_EVENT,
+  ADMIN_PASSWORD_RESET_TTL_MS,
+  type ConsumeAdminPasswordResetResult,
+  consumeAdminPasswordReset,
+  type RequestAdminPasswordResetInput,
+  requestAdminPasswordReset,
+} from "./adminPasswordReset"
+export {
   type ExchangeHandoffResult,
   exchangeHandoff,
   HANDOFF_TOKEN_PREFIX,

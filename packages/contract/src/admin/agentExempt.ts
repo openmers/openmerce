@@ -11,6 +11,9 @@ export const AGENT_EXEMPT: Record<string, string> = {
   "auth.login": "Establishes the admin session; only a human may sign in.",
   "auth.logout": "Ends the admin session that carries the agent's own context.",
   "auth.acceptInvite": "Sets a first password from an invite token; human-only.",
+  "auth.changePassword": "Changes the signed-in admin's own password; human-only.",
+  "auth.requestPasswordReset": "Mails a password reset link before login; human-only.",
+  "auth.resetPassword": "Sets a new password from a mailed reset token; human-only.",
   me: "Describes the caller's own session and permissions.",
   // The chat surface itself (sessions, streaming, approval, undo) is not a tool for the model.
   "agent.status": "Chat runtime status for the UI, not an admin action.",

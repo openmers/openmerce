@@ -2,14 +2,7 @@ import { adminAdmins, adminApiKeys, adminRoles } from "./access"
 import { adminAgent } from "./agent"
 import { adminApps } from "./apps"
 import { adminAudit } from "./audit"
-import {
-  adminAuthAcceptInvite,
-  adminAuthLogin,
-  adminAuthLogout,
-  adminMe,
-  adminSetupCreate,
-  adminSetupTaxCountries,
-} from "./auth"
+import { adminAuth, adminMe, adminSetupCreate, adminSetupTaxCountries } from "./auth"
 import { adminChannels } from "./channels"
 import { adminCollections } from "./collections"
 import { adminCustomers } from "./customers"
@@ -40,7 +33,7 @@ import { adminTax } from "./tax"
 import { adminThemes } from "./themes"
 export const admin = {
   setup: { create: adminSetupCreate, taxCountries: adminSetupTaxCountries },
-  auth: { login: adminAuthLogin, logout: adminAuthLogout, acceptInvite: adminAuthAcceptInvite },
+  auth: adminAuth,
   me: adminMe,
   audit: adminAudit,
   channels: adminChannels,
@@ -98,8 +91,11 @@ export {
 export { adminAudit, adminAuditList } from "./audit"
 export {
   adminAuthAcceptInvite,
+  adminAuthChangePassword,
   adminAuthLogin,
   adminAuthLogout,
+  adminAuthRequestPasswordReset,
+  adminAuthResetPassword,
   adminEmailSchema,
   adminMe,
   adminPasswordSchema,

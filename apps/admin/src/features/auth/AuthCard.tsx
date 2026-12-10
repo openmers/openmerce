@@ -11,6 +11,7 @@ export function AuthCard({
   error,
   pending,
   children,
+  footer,
   onSubmit,
 }: {
   title: string
@@ -20,6 +21,8 @@ export function AuthCard({
   pending: boolean
   /** Extra controls posted with the form (e.g. named selects); their values join the result. */
   children?: ReactNode
+  /** Shown under the form (e.g. a link to another auth page). */
+  footer?: ReactNode
   onSubmit: (values: Record<string, string>) => void
 }) {
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -51,6 +54,7 @@ export function AuthCard({
             {submitLabel}
           </Button>
         </form>
+        {footer}
       </Container>
     </div>
   )

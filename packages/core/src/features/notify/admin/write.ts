@@ -146,8 +146,8 @@ export async function sendTest(
 }
 
 /**
- * Enables/disables a type for the request channel; `password_reset`, `export_ready` and
- * `admin_invite` are always on.
+ * Enables/disables a type for the request channel; `password_reset`, `export_ready`,
+ * `admin_invite` and `admin_password_reset` are always on.
  */
 export async function setTypeEnabled(
   ctx: Pick<NotificationAdminCtx, "platform" | "channelId" | "now" | "actor" | "requestId">,
@@ -157,7 +157,8 @@ export async function setTypeEnabled(
   if (
     (input.type === "password_reset" ||
       input.type === "export_ready" ||
-      input.type === "admin_invite") &&
+      input.type === "admin_invite" ||
+      input.type === "admin_password_reset") &&
     !input.enabled
   ) {
     throw new NotificationAdminError("BAD_REQUEST", `${input.type} cannot be disabled`)

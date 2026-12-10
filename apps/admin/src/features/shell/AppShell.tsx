@@ -1,4 +1,5 @@
 import { useStore } from "@nanostores/react"
+import { cn } from "@openmers/ui"
 import { Outlet, useSearch } from "@tanstack/react-router"
 import { $channel } from "../../lib/channel"
 import { SettingsNav, Sidebar, useInSettings } from "./Sidebar"
@@ -16,8 +17,10 @@ export function AppShell() {
       <Sidebar />
       {inSettings ? <SettingsNav /> : null}
       <div className="my-1 mr-1 flex min-w-0 flex-1 overflow-hidden rounded-2xl bg-card">
-        <main key={channel} className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
-          <Outlet />
+        <main key={channel} className="min-w-0 flex-1 overflow-y-auto p-6">
+          <div className={cn("flex flex-col gap-4", inSettings && "mx-auto max-w-3xl")}>
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

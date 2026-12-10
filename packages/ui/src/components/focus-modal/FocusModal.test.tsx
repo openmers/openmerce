@@ -19,12 +19,12 @@ describe("FocusModal", () => {
     expect(dialog()).toBeNull()
   })
 
-  it("opens as a full screen panel with the kit content styles", async () => {
+  it("opens as a centered panel with the kit content styles", async () => {
     const user = userEvent.setup()
     render(<FocusModalExample />)
 
     const content = await openModal(user)
-    expect(content).toHaveClass("fixed", "inset-2", "flex-col", "overflow-hidden", "rounded-lg")
+    expect(content).toHaveClass("fixed", "max-w-xl", "flex-col", "overflow-y-auto", "rounded-2xl")
     expect(content).toHaveClass("bg-card", "shadow-elevation-modal", "border")
     expect(screen.getByText("Yeni ürün oluştur")).toBeInTheDocument()
   })

@@ -46,6 +46,8 @@ export type AmendmentInput = {
   /** Catalog facts for the `add` edits only; an absent variant is reported as unknown. */
   variants: readonly AmendmentVariant[]
   edits: readonly AmendmentEdit[]
+  /** Optimistic token read from `orders.updated_at`; the builder only passes it through. */
+  version?: number
 }
 
 export type AmendmentBlocker =
@@ -83,6 +85,8 @@ export type AmendmentStockDelta = { variantId: string; units: number }
 export type AmendmentPreview = {
   currency: string
   state: OrderState
+  /** `orders.updated_at` at preview time; an apply call must send it back as `expectedVersion`. */
+  version?: number
   lines: AmendmentLineDiff[]
   totals: { before: AmendmentTotals; after: AmendmentTotals }
   stockDelta: AmendmentStockDelta[]

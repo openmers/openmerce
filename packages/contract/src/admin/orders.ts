@@ -3,7 +3,7 @@ import { adminProcedure } from "../shared/adminProcedure"
 import { agentTool } from "../shared/agentTool"
 import { pageSchema } from "../shared/pagination"
 import { orderCursorInput, orderSummarySchema, orderViewSchema } from "../shop/orders"
-import { adminOrdersAmendPreview } from "./orderAmendment"
+import { adminOrdersAmend, adminOrdersAmendPreview } from "./orderAmendment"
 import { adminOrdersEntitlementsList } from "./orderEntitlements"
 
 export * from "./orderAmendment"
@@ -172,6 +172,7 @@ export const adminOrders = {
   cancel: adminOrdersCancel,
   steps: adminOrdersSteps,
   amendPreview: adminOrdersAmendPreview,
+  amend: adminOrdersAmend,
   notes: adminOrdersNotes,
   entitlements: { list: adminOrdersEntitlementsList },
 }

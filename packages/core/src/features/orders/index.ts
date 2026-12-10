@@ -9,6 +9,11 @@ export {
   refreshFulfillmentState,
 } from "./derived/refreshDerivedState"
 export {
+  type ApplyAmendmentInput,
+  type ApplyAmendmentResult,
+  applyAmendment,
+} from "./edit/applyAmendment"
+export {
   type AmendmentBlocker,
   type AmendmentEdit,
   type AmendmentInput,

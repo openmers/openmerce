@@ -78,6 +78,7 @@ export const EXPECTED_TOOL_NAMES = [
   "notifications_templates_save",
   "notifications_testSend",
   "onboarding_checklist",
+  "orders_amend",
   "orders_amendPreview",
   "orders_cancel",
   "orders_entitlements_list",

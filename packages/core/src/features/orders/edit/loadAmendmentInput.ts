@@ -47,9 +47,9 @@ export async function loadAmendmentInput(
   }).where
 
   const [orderRows = [], lineRows = []] = await platform.batch([
-    sqlStatement(sql`SELECT "orders"."state", "orders"."currency", "orders"."lang",
-        "orders"."shipping_address", "channels"."prices_include_tax",
-        "channels"."default_tax_zone_id"
+    sqlStatement(sql`SELECT "orders"."id", "orders"."state", "orders"."currency", "orders"."lang",
+        "orders"."shipping_address", "orders"."updated_at",
+        "channels"."prices_include_tax", "channels"."default_tax_zone_id"
       FROM "orders" JOIN "channels" ON "channels"."id" = "orders"."channel_id"
       WHERE ${where ?? sql`1 = 1`}`),
     sqlStatement(sql`SELECT l."public_id", l."quantity", l."unit_price_net", l."unit_price_gross",
@@ -91,6 +91,7 @@ export async function loadAmendmentInput(
   return {
     state: String(order.state) as OrderState,
     currency: String(order.currency),
+    version: Number(order.updated_at),
     lines,
     variants: await addedVariants(platform, {
       channelId: input.channelId,

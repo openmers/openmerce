@@ -235,6 +235,7 @@ export function buildAmendment(input: AmendmentInput): AmendmentPreview {
   return {
     currency: input.currency,
     state: input.state,
+    version: input.version,
     lines: diffs,
     totals: { before: totalsOf(before), after: totalsOf(after) },
     stockDelta: [...units].map(

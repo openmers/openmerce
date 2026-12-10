@@ -49,6 +49,8 @@ const amendmentBlockerSchema = z.object({
 export const orderAmendmentPreviewSchema = z.object({
   currency: z.string(),
   state: z.string(),
+  /** `orders.updated_at`; send it back as `expectedVersion` when applying. */
+  version: z.number().int(),
   lines: z.array(
     z.object({
       lineId: z.string().nullable(),
@@ -77,3 +79,26 @@ export const adminOrdersAmendPreview = adminProcedure("orders:write")
   )
   .input(z.object({ id, edits: z.array(orderAmendmentEditSchema).min(1).max(100) }))
   .output(orderAmendmentPreviewSchema)
+
+export const adminOrdersAmend = adminProcedure("orders:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary:
+        "Apply an order amendment: update lines, reserved stock and totals, guarded by version.",
+    }),
+  )
+  .input(
+    z.object({
+      id,
+      edits: z.array(orderAmendmentEditSchema).min(1).max(100),
+      expectedVersion: z.number().int().min(0),
+    }),
+  )
+  .output(
+    z.object({
+      applied: z.boolean(),
+      version: z.number().int(),
+      preview: orderAmendmentPreviewSchema,
+    }),
+  )

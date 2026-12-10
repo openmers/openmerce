@@ -3,12 +3,13 @@ import { DomainError, registerDomainStatus } from "../../errors"
 
 export type OrderState = (typeof orderStates)[number]
 
-export type OrderErrorCode = "INVALID_INPUT" | "NOT_FOUND" | "INVALID_TRANSITION"
+export type OrderErrorCode = "INVALID_INPUT" | "NOT_FOUND" | "INVALID_TRANSITION" | "CONFLICT"
 
 const ORDER_STATUS = {
   INVALID_INPUT: 400,
   NOT_FOUND: 404,
   INVALID_TRANSITION: 409,
+  CONFLICT: 409,
 } as const satisfies Record<OrderErrorCode, number>
 registerDomainStatus(ORDER_STATUS)
 

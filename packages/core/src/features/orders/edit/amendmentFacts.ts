@@ -39,7 +39,7 @@ export type AmendmentFacts = {
   held: number
   lines: Map<string, LineFacts>
   variants: Map<string, VariantFacts>
-  /** Sellable stock of the added variants in the channel's locations, priority order. */
+  /** Sellable stock of the added and already ordered variants in the channel's locations, priority order. */
   locations: { variantId: number; locationId: number; sellable: number }[]
 }
 
@@ -88,7 +88,9 @@ export async function loadAmendmentFacts(
         JOIN "channel_stock_locations" c
           ON c."location_id" = s."location_id" AND c."channel_id" = ${input.channelId}
         JOIN "product_variants" v ON v."id" = s."variant_id"
-        WHERE v."public_id" IN (${ids}) ORDER BY c."priority", s."location_id"`),
+        WHERE v."public_id" IN (${ids}) OR s."variant_id" IN
+          (SELECT "variant_id" FROM "order_lines" WHERE "order_id" = ${orderId})
+        ORDER BY c."priority", s."location_id"`),
     ])
   const order = orderRows[0]
   if (!order) return null

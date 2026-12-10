@@ -6,11 +6,13 @@ import {
   cancelOrder,
   deleteOrderNote,
   editOrderNote,
+  evaluateAmendment,
   getOrder,
   listOrderEntitlements,
   listOrderNotes,
   listOrderSteps,
   listOrders,
+  loadAmendmentFacts,
   loadAmendmentInput,
   NOTE_EDIT_WINDOW_MS,
   type OrderNoteView,
@@ -83,7 +85,18 @@ export const ordersRoutes = new Hono<RpcEnv>()
       scope: await adminScope(context, "orders"),
     })
     if (!loaded) throw new RpcError("NOT_FOUND")
-    return c.json(buildAmendment(loaded), 200)
+    const preview = buildAmendment(loaded)
+    // The same refusal rules apply uses, evaluated read-only; line blockers already stop apply.
+    if (preview.blockers.length === 0) {
+      const facts = await loadAmendmentFacts(context.platform, {
+        orderPublicId: input.id,
+        channelId: context.ctx.channel.id,
+        requestId: context.requestId,
+        addIds: input.edits.flatMap((edit) => (edit.kind === "add" ? [edit.variantId] : [])),
+      })
+      if (facts) preview.blockers.push(...evaluateAmendment(facts, preview).blockers)
+    }
+    return c.json(preview, 200)
   })
   .post("/amend", amend.guard, amend.input, async (c) => {
     const context = c.var.rpc

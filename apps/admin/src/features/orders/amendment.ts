@@ -21,6 +21,16 @@ export type AmendmentBlocker = {
     | "INVALID_QUANTITY"
     | "LINE_SHIPPED"
     | "BELOW_SHIPPED"
+    | "ORDER_HAS_DISCOUNTS"
+    | "TOTAL_BELOW_HELD"
+    | "ADD_MULTI_UNIT"
+    | "INSUFFICIENT_STOCK"
+    | "LINE_HAS_DOWNLOADS"
+    | "MULTIPLE_TAX_ROWS"
+    | "LINE_FULFILLED"
+    | "LINE_MULTI_UNIT"
+    | "STOCK_NOT_RESERVED"
+    | "RESERVATION_INSUFFICIENT"
   lineId?: string
   variantId?: string
   state?: string
@@ -107,6 +117,16 @@ const BLOCKER_TEXT: Record<AmendmentBlocker["code"], string> = {
   INVALID_QUANTITY: "A quantity is outside the allowed range.",
   LINE_SHIPPED: "A shipped line cannot be changed.",
   BELOW_SHIPPED: "The quantity is below the shipped quantity.",
+  ORDER_HAS_DISCOUNTS: "The order has discounts; adjust them before editing lines.",
+  TOTAL_BELOW_HELD: "The new total is below the amount already captured or authorized.",
+  ADD_MULTI_UNIT: "A bundle or multi-unit variant cannot be added.",
+  INSUFFICIENT_STOCK: "There is not enough sellable stock.",
+  LINE_HAS_DOWNLOADS: "A line with granted downloads cannot be removed.",
+  MULTIPLE_TAX_ROWS: "A line with several tax rows cannot be changed.",
+  LINE_FULFILLED: "A line with fulfillments cannot be changed.",
+  LINE_MULTI_UNIT: "A bundle or multi-unit line cannot be changed.",
+  STOCK_NOT_RESERVED: "The order's stock is no longer held by its reservation.",
+  RESERVATION_INSUFFICIENT: "The reservation does not cover the change.",
 }
 
 /** Human sentence for one server blocker. */

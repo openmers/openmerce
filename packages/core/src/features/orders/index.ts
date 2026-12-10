@@ -8,6 +8,12 @@ export {
   refreshDerivedState,
   refreshFulfillmentState,
 } from "./derived/refreshDerivedState"
+export { type AmendmentFacts, loadAmendmentFacts } from "./edit/amendmentFacts"
+export {
+  type AmendmentEvaluation,
+  type AmendmentPlan,
+  evaluateAmendment,
+} from "./edit/amendmentPlan"
 export {
   type ApplyAmendmentInput,
   type ApplyAmendmentResult,

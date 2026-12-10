@@ -57,6 +57,16 @@ export type AmendmentBlocker =
   | { code: "INVALID_QUANTITY"; lineId?: string; variantId?: string }
   | { code: "LINE_SHIPPED"; lineId: string; shippedQuantity: number }
   | { code: "BELOW_SHIPPED"; lineId: string; quantity: number; shippedQuantity: number }
+  | { code: "ORDER_HAS_DISCOUNTS" }
+  | { code: "TOTAL_BELOW_HELD" }
+  | { code: "ADD_MULTI_UNIT"; variantId: string }
+  | { code: "INSUFFICIENT_STOCK"; variantId: string }
+  | { code: "LINE_HAS_DOWNLOADS"; lineId: string }
+  | { code: "MULTIPLE_TAX_ROWS"; lineId: string }
+  | { code: "LINE_FULFILLED"; lineId: string }
+  | { code: "LINE_MULTI_UNIT"; lineId: string }
+  | { code: "STOCK_NOT_RESERVED" }
+  | { code: "RESERVATION_INSUFFICIENT" }
 
 export type AmendmentLinePrices = {
   quantity: number

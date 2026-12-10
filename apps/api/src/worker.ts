@@ -13,6 +13,7 @@ import {
   logError,
   runMaintenanceOnce,
   runOutboxOnce,
+  unconsumedEventHandlers,
 } from "@openmers/core"
 import { createApp } from "./app"
 import { createCommerceConfig } from "./commerce/config"
@@ -59,6 +60,7 @@ const JOB_HANDLERS: JobHandlers = composeJobHandlers(
   // SMTP is Node-only for now; the Worker keeps skipping e-mail (no provider).
   createNotifyHandlers(),
   createReportHandlers(),
+  unconsumedEventHandlers,
   defineHandlers({
     "return.refund_requested": createReturnRefundHandler(
       async ({ platform, now }) => (await createCommerceConfig({ platform }).get(now)).payments,

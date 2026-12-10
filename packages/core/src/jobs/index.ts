@@ -18,3 +18,4 @@ export type {
   OutboxJob,
   OutboxRunCounters,
 } from "./types"
+export { unconsumedEventHandlers } from "./unconsumed"

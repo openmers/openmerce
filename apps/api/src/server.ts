@@ -13,6 +13,7 @@ import {
   getSettingsVersion,
   loadChannels,
   logError,
+  unconsumedEventHandlers,
 } from "@openmers/core"
 import { createApp } from "./app"
 import { createCommerceConfig } from "./commerce/config"
@@ -61,6 +62,7 @@ const poller = createPoller({
     catalogIndexHandlers,
     createNotifyHandlers({ email: notifyEmail?.email, from: notifyEmail?.from }),
     createReportHandlers(),
+    unconsumedEventHandlers,
     defineHandlers({
       "return.refund_requested": createReturnRefundHandler(
         async ({ now }) => (await commerce.get(now)).payments,

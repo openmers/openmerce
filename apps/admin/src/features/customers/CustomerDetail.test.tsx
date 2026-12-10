@@ -14,6 +14,7 @@ const customer = {
   phone: "+15550001",
   state: "active",
   createdAt: 1_700_000_000_000,
+  emailBouncedAt: null,
   groups: ["VIP"],
   tags: ["vip"],
   addressCount: 2,
@@ -158,6 +159,32 @@ describe("CustomerDetail", () => {
 
     expect(await screen.findByText("Customer is under legal hold")).toBeInTheDocument()
     expect(api.callsTo("admin.customers.anonymize")).toHaveLength(1)
+  })
+
+  it("shows the mail bounced badge and clears the mark after confirming", async () => {
+    const api = base(
+      WRITE,
+      { ...customer, emailBouncedAt: 1_700_000_000_000 },
+      { "admin.customers.clearBounce": () => ({ ok: true, changed: true }) },
+    )
+    const user = userEvent.setup()
+    renderApp("/customers/cus_1?embedded=1")
+
+    expect(await screen.findByText("Mail bounced")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Clear bounce mark" }))
+    await user.click(await screen.findByRole("button", { name: "Clear bounce" }))
+
+    await waitFor(() =>
+      expect(api.callsTo("admin.customers.clearBounce")[0]?.input).toEqual({ id: "cus_1" }),
+    )
+  })
+
+  it("keeps the bounce badge but hides clearing without customers:write", async () => {
+    base(["customers:read"], { ...customer, emailBouncedAt: 1_700_000_000_000 })
+    renderApp("/customers/cus_1?embedded=1")
+
+    expect(await screen.findByText("Mail bounced")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Clear bounce mark" })).not.toBeInTheDocument()
   })
 
   it("adds and removes tags with customers:write", async () => {

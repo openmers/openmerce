@@ -1,6 +1,7 @@
 import { contract, RpcError } from "@openmers/contract"
 import {
   anonymizeCustomer,
+  clearBounce,
   getAdminCustomer,
   listAdminCustomers,
   mergeCustomers,
@@ -18,6 +19,7 @@ import { customerProfile, customerSummary } from "./view"
 const list = fromContract(contract.admin.customers.list)
 const get = fromContract(contract.admin.customers.get)
 const anonymize = fromContract(contract.admin.customers.anonymize)
+const clearBounceRoute = fromContract(contract.admin.customers.clearBounce)
 const disable = fromContract(contract.admin.customers.disable)
 const enable = fromContract(contract.admin.customers.enable)
 const legalHold = fromContract(contract.admin.customers.setLegalHold)
@@ -67,6 +69,16 @@ export const customersRoutes = new Hono<RpcEnv>()
   })
   .post("/anonymize", anonymize.guard, anonymize.input, async (c) => {
     const { changed } = await anonymizeCustomer(c.var.rpc.ctx.platform, {
+      customerPublicId: c.req.valid("json").id,
+      channelId: c.var.rpc.ctx.channel.id,
+      now: c.var.rpc.ctx.now,
+      requestId: c.var.rpc.ctx.requestId,
+      actor: c.var.rpc.ctx.actor,
+    })
+    return c.json({ ok: true as const, changed }, 200)
+  })
+  .post("/clearBounce", clearBounceRoute.guard, clearBounceRoute.input, async (c) => {
+    const { changed } = await clearBounce(c.var.rpc.ctx.platform, {
       customerPublicId: c.req.valid("json").id,
       channelId: c.var.rpc.ctx.channel.id,
       now: c.var.rpc.ctx.now,

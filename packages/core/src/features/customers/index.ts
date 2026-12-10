@@ -26,6 +26,7 @@ export {
   type AnonymizePreconditionResult,
   checkAnonymizePreconditions,
 } from "./admin/anonymizePreconditions"
+export { type ClearBounceInput, clearBounce } from "./admin/clearBounce"
 export {
   type AdminCustomerOrder,
   type AdminCustomerProfile,

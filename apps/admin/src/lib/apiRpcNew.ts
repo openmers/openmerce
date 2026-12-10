@@ -20,6 +20,7 @@ export const newRpc = {
     mergePreview: procedure(["admin", "customers", "mergePreview"], customers.mergePreview),
     merge: procedure(["admin", "customers", "merge"], customers.merge),
     anonymize: procedure(["admin", "customers", "anonymize"], customers.anonymize),
+    clearBounce: procedure(["admin", "customers", "clearBounce"], customers.clearBounce),
     disable: procedure(["admin", "customers", "disable"], customers.disable),
     enable: procedure(["admin", "customers", "enable"], customers.enable),
     setLegalHold: procedure(["admin", "customers", "setLegalHold"], customers.setLegalHold),

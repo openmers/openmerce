@@ -34,6 +34,7 @@ export {
   type CollectionDetail,
   CollectionError,
   type CollectionErrorCode,
+  type CollectionInheritedFilters,
   type CollectionListItem,
   type CollectionPatch,
   type CollectionTranslation,

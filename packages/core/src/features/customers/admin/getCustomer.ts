@@ -26,6 +26,8 @@ export type AdminCustomerProfile = {
   phone: string | null
   state: string
   createdAt: number
+  /** Set when the address hard-bounced; delivery skips it until cleared. */
+  emailBouncedAt: number | null
   groups: string[]
   tags: string[]
   addressCount: number
@@ -68,6 +70,7 @@ export async function getAdminCustomer(
       phone: customers.phone,
       state: customers.state,
       createdAt: customers.createdAt,
+      emailBouncedAt: customers.emailBouncedAt,
       shippingAddress: customers.defaultShippingAddressId,
       billingAddress: customers.defaultBillingAddressId,
       deletionRequestedAt: customers.deletionRequestedAt,
@@ -125,6 +128,7 @@ export async function getAdminCustomer(
     phone: row.phone,
     state: row.state,
     createdAt: row.createdAt,
+    emailBouncedAt: row.emailBouncedAt,
     groups: groups.map((group) => group.name),
     tags: tags.map((tag) => tag.tag),
     addressCount: Number(addressRows[0]?.count ?? 0),

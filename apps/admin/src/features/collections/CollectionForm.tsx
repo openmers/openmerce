@@ -10,10 +10,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Switch,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
+  Text,
   Textarea,
 } from "@openmers/ui"
 import type { FormEvent, ReactNode } from "react"
@@ -22,7 +24,9 @@ import type {
   CollectionErrors,
   CollectionFormValues,
   CollectionTranslationValues,
+  InheritedFilterGroup,
 } from "./collectionsForm"
+import { inheritedFilterGroups } from "./collectionsForm"
 
 export type ParentOption = { publicId: string; label: string }
 
@@ -34,6 +38,7 @@ export function CollectionForm({
   canSave,
   pending,
   parents,
+  inheritedFilters = [],
   channels,
   channelIds,
   onChange,
@@ -47,6 +52,8 @@ export function CollectionForm({
   canSave: boolean
   pending: boolean
   parents: ParentOption[]
+  /** Ancestors whose filters this collection inherits; empty when there is none. */
+  inheritedFilters?: InheritedFilterGroup[]
   /** `undefined` when the admin cannot list channels; the section is then hidden. */
   channels?: ChannelOption[]
   channelIds: string[]
@@ -59,6 +66,8 @@ export function CollectionForm({
     event.preventDefault()
     onSubmit()
   }
+
+  const inherited = inheritedFilterGroups(inheritedFilters)
 
   function rename(index: number, patch: Partial<CollectionTranslationValues>) {
     onChange({
@@ -98,6 +107,40 @@ export function CollectionForm({
               <Hint>
                 Moving a collection under summarises it under the new parent and reorders it.
               </Hint>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <Switch
+                id="inheritFilters"
+                checked={values.inheritFilters}
+                onCheckedChange={(checked) => onChange({ ...values, inheritFilters: checked })}
+              />
+              <Label htmlFor="inheritFilters">Inherit filters from parent</Label>
+            </div>
+            {values.parentId !== "" && values.inheritFilters ? (
+              <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3">
+                {inherited.length === 0 ? (
+                  <Text size="small">No filters to inherit from this parent chain.</Text>
+                ) : (
+                  inherited.map((group) => (
+                    <div key={group.parentId} className="flex flex-col gap-1">
+                      <Text size="small" weight="plus">
+                        Inherited from {group.parentName}
+                      </Text>
+                      <ul className="list-disc pl-5 text-sm">
+                        {group.labels.map((label) => (
+                          <li key={`${group.parentId}-${label}`}>{label}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))
+                )}
+                <Hint>
+                  Products must match this collection's own filters and every inherited filter.
+                </Hint>
+              </div>
             ) : null}
           </div>
 

@@ -103,6 +103,7 @@ function EditForm({ collection }: { collection: CollectionDetail }) {
         canSave={canSave}
         pending={save.isPending}
         parents={parents}
+        inheritedFilters={base.inheritedFilters}
         channels={canReadChannels ? channels.data : undefined}
         channelIds={channelIds}
         onChannelChange={setChannelIds}

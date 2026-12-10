@@ -44,6 +44,8 @@ export const adminCustomerProfileSchema = adminCustomerSummarySchema.extend({
   /** Pending erasure request; the retention sweep anonymizes 10 days later unless held. */
   deletionRequestedAt: z.number().int().nullable(),
   legalHold: z.boolean(),
+  /** Set when the address hard-bounced; delivery skips it until cleared. */
+  emailBouncedAt: z.number().int().nullable(),
 })
 
 export const adminCustomersList = adminProcedure("customers:read")
@@ -77,6 +79,17 @@ export const adminCustomersAnonymize = adminProcedure("customers:write")
     agentTool({
       risk: "destructive",
       summary: "Erase a customer's personal data and linked account; orders are retained.",
+    }),
+  )
+  .input(z.object({ id }))
+  .output(z.object({ ok: z.literal(true), changed: z.boolean() }))
+
+export const adminCustomersClearBounce = adminProcedure("customers:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary:
+        "Clear a customer's e-mail bounce mark so delivery may try the address again; consent is unchanged.",
     }),
   )
   .input(z.object({ id }))
@@ -225,6 +238,7 @@ export const adminCustomers = {
   mergePreview: adminCustomersMergePreview,
   merge: adminCustomersMerge,
   anonymize: adminCustomersAnonymize,
+  clearBounce: adminCustomersClearBounce,
   disable: adminCustomersDisable,
   enable: adminCustomersEnable,
   setLegalHold: adminCustomersSetLegalHold,

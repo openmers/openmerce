@@ -28,7 +28,11 @@ describeOnTargets("collection filter inheritance", (getDb) => {
       productPublicIds: ["prod_keep", "prod_only"],
     })
 
-    expect((await getCollection(s.ctx, child.publicId))?.productPublicIds).toEqual(["prod_keep"])
+    const detail = await getCollection(s.ctx, child.publicId)
+    expect(detail?.productPublicIds).toEqual(["prod_keep"])
+    expect(detail?.inheritedFilters).toEqual([
+      { publicId: parent.publicId, name: "Parent", filters: [] },
+    ])
     const listed = (await listCollections(s.ctx, { limit: 10 })).items.find(
       (item) => item.publicId === child.publicId,
     )

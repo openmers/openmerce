@@ -1,6 +1,7 @@
 import type { Ctx } from "../../../ctx"
 import { DomainError, registerDomainStatus } from "../../../errors"
 import type { AuditActor } from "../../audit"
+import type { CollectionFilterOp } from "./resolveFilters"
 
 /** Expected collection admin errors are typed, not values. */
 export type CollectionErrorCode = "INVALID_INPUT" | "NOT_FOUND" | "CONFLICT"
@@ -38,6 +39,13 @@ export type CollectionTranslation = {
   description: string | null
   seoTitle: string | null
   seoDescription: string | null
+}
+
+/** One filter-bearing ancestor in the inheritance chain, nearest first. */
+export type CollectionInheritedFilters = {
+  publicId: string
+  name: string
+  filters: CollectionFilterOp[]
 }
 
 export type CollectionPatch = {
@@ -87,6 +95,7 @@ export type CollectionDetail = {
   parentId: string | null
   position: number
   inheritFilters: boolean
+  inheritedFilters: CollectionInheritedFilters[]
   robots: string | null
   translations: CollectionTranslation[]
   channelIds: string[]

@@ -5,6 +5,8 @@ import {
   type CollectionDetail,
   type CollectionFormValues,
   emptyCollection,
+  filterLabel,
+  inheritedFilterGroups,
   mergeLangs,
   toCollectionValues,
 } from "./collectionsForm"
@@ -15,6 +17,13 @@ const detail: CollectionDetail = {
   parentId: null,
   position: 0,
   inheritFilters: true,
+  inheritedFilters: [
+    {
+      publicId: "col_parent",
+      name: "Parent",
+      filters: [{ code: "inStock", args: {} }],
+    },
+  ],
   robots: null,
   translations: [
     {
@@ -53,6 +62,7 @@ describe("collections form", () => {
     const values = toCollectionValues(detail, ["en", "tr"])
     expect(values.translations.map((item) => item.lang)).toEqual(["en", "tr"])
     expect(values.translations[0]).toMatchObject({ name: "Summer", slug: "summer" })
+    expect(values.inheritFilters).toBe(true)
 
     const empty = emptyCollection(["en"])
     const invalid = buildCollectionCreate(empty)
@@ -78,12 +88,27 @@ describe("collections form", () => {
     expect(created.input).toMatchObject({
       parentId: null,
       position: 3,
+      inheritFilters: true,
       translations: [{ lang: "en", name: "Sale", slug: "sale" }],
     })
 
     const updated = buildCollectionUpdate(detail, values)
     expect(updated.errors).toEqual({})
-    expect(updated.input).toMatchObject({ publicId: "col_1", version: 2 })
+    expect(updated.input).toMatchObject({ publicId: "col_1", version: 2, patch: {} })
     expect(updated.input.translations?.map((item) => item.slug)).toEqual(["summer", "yaz"])
+
+    const toggled = buildCollectionUpdate(detail, { ...values, inheritFilters: false })
+    expect(toggled.errors).toEqual({})
+    expect(toggled.input.patch).toEqual({ inheritFilters: false })
+  })
+
+  it("labels inherited filters in human-readable form", () => {
+    expect(filterLabel({ code: "inStock", args: {} })).toBe("In stock")
+    expect(filterLabel({ code: "price_between", args: { min: 10, max: 20 } })).toBe(
+      "Price between (min: 10, max: 20)",
+    )
+    expect(inheritedFilterGroups(detail.inheritedFilters)).toEqual([
+      { parentId: "col_parent", parentName: "Parent", labels: ["In stock"] },
+    ])
   })
 })

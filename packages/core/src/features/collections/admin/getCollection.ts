@@ -10,6 +10,7 @@ import {
 import { and, asc, eq, inArray, isNull } from "drizzle-orm"
 import { effectiveVariantIds } from "./effectiveMembership"
 import { loadFilterNodes } from "./filterNodes"
+import { inheritedAncestorIds } from "./resolveFilters"
 import type { CollectionAdminCtx, CollectionDetail } from "./types"
 
 /** Products behind the given variant ids, ordered by public id. */
@@ -29,7 +30,7 @@ async function productsOfVariants(
 
 /** Normalized admin read: collection, translations, channels, parent and effective member products. */
 export async function getCollection(
-  ctx: Pick<CollectionAdminCtx, "platform">,
+  ctx: Pick<CollectionAdminCtx, "platform" | "lang">,
   publicId: string,
 ): Promise<CollectionDetail | null> {
   const db = ctx.platform.db
@@ -64,8 +65,16 @@ export async function getCollection(
     members.set(entry.collectionId, set)
   }
   const effective = node ? effectiveVariantIds(node, members, nodes) : new Set<number>()
+  const ancestorIds = node ? inheritedAncestorIds(node, nodes) : []
 
-  const [translations, channelRows, parentRow, productPublicIds] = await Promise.all([
+  const [
+    translations,
+    channelRows,
+    parentRow,
+    productPublicIds,
+    ancestorRows,
+    ancestorTranslations,
+  ] = await Promise.all([
     db
       .select({
         lang: collectionTranslations.lang,
@@ -92,7 +101,35 @@ export async function getCollection(
           .where(eq(collections.id, row.parentId))
           .limit(1),
     productsOfVariants(db, [...effective]),
+    ancestorIds.length === 0
+      ? Promise.resolve([])
+      : db
+          .select({ id: collections.id, publicId: collections.publicId })
+          .from(collections)
+          .where(inArray(collections.id, ancestorIds)),
+    ancestorIds.length === 0
+      ? Promise.resolve([])
+      : db
+          .select({
+            collectionId: collectionTranslations.collectionId,
+            lang: collectionTranslations.lang,
+            name: collectionTranslations.name,
+          })
+          .from(collectionTranslations)
+          .where(inArray(collectionTranslations.collectionId, ancestorIds))
+          .orderBy(asc(collectionTranslations.lang)),
   ])
+
+  const ancestorPublicId = new Map(ancestorRows.map((entry) => [entry.id, entry.publicId]))
+  const inheritedFilters = ancestorIds.map((id) => {
+    const names = ancestorTranslations.filter((entry) => entry.collectionId === id)
+    const chosen = names.find((entry) => entry.lang === ctx.lang) ?? names[0]
+    return {
+      publicId: ancestorPublicId.get(id) ?? String(id),
+      name: chosen?.name ?? "",
+      filters: [...(nodes.get(id)?.filters ?? [])],
+    }
+  })
 
   return {
     publicId: row.publicId,
@@ -100,6 +137,7 @@ export async function getCollection(
     parentId: parentRow[0]?.publicId ?? null,
     position: row.position,
     inheritFilters: row.inheritFilters,
+    inheritedFilters,
     robots: row.robots,
     translations: translations.map((entry) => ({
       lang: entry.lang,

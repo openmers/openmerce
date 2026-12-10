@@ -16,6 +16,7 @@ export function customerSummary(row: AdminCustomerSummary) {
 export function customerProfile(row: AdminCustomerProfile) {
   return {
     ...customerSummary(row),
+    emailBouncedAt: row.emailBouncedAt,
     groups: row.groups,
     tags: row.tags,
     addressCount: row.addressCount,

@@ -26,7 +26,11 @@ export type CollectionFormValues = {
   translations: CollectionTranslationValues[]
   parentId: string
   position: string
+  inheritFilters: boolean
 }
+
+export type InheritedFilterGroup = CollectionDetail["inheritedFilters"][number]
+export type CollectionFilterOp = InheritedFilterGroup["filters"][number]
 
 export type CollectionField = "translations" | "parentId" | "position"
 export type CollectionErrors = Partial<Record<CollectionField | "form", string>>
@@ -60,6 +64,7 @@ export function emptyCollection(languages: readonly string[]): CollectionFormVal
     })),
     parentId: "",
     position: "",
+    inheritFilters: true,
   }
 }
 
@@ -82,6 +87,7 @@ export function toCollectionValues(
     }),
     parentId: detail.parentId ?? "",
     position: String(detail.position),
+    inheritFilters: detail.inheritFilters,
   }
 }
 
@@ -118,6 +124,7 @@ export function buildCollectionCreate(values: CollectionFormValues): {
   const input = {
     parentId: values.parentId === "" ? null : values.parentId,
     position: position(values),
+    inheritFilters: values.inheritFilters,
     translations: translations(values),
   }
   const result = collectionCreateInputSchema.safeParse(input)
@@ -132,7 +139,10 @@ export function buildCollectionUpdate(
     publicId: base.publicId,
     version: base.version,
     translations: translations(values),
-    patch: {},
+    patch:
+      values.inheritFilters === base.inheritFilters
+        ? {}
+        : { inheritFilters: values.inheritFilters },
   }
   const result = collectionUpdateInputSchema.safeParse(input)
   return { input, errors: result.success ? {} : collect(result.error.issues) }
@@ -149,4 +159,37 @@ export function channelLanguages(
     if (lang !== "") seen.add(lang)
   }
   return [...seen]
+}
+
+function formatFilterArg(value: unknown): string {
+  if (typeof value === "string") return value
+  if (typeof value === "number" || typeof value === "boolean") return String(value)
+  return JSON.stringify(value) ?? String(value)
+}
+
+/** Human-readable label for one stored filter operation, e.g. `inStock` becomes `In stock`. */
+export function filterLabel(op: CollectionFilterOp): string {
+  const words = op.code
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim()
+  const normalized = words.toLowerCase()
+  const label =
+    normalized === "" ? op.code : normalized.charAt(0).toUpperCase() + normalized.slice(1)
+  const args = Object.entries(op.args)
+  if (args.length === 0) return label
+  return `${label} (${args.map(([key, value]) => `${key}: ${formatFilterArg(value)}`).join(", ")})`
+}
+
+/** Parent chain with display names and readable filter labels, nearest parent first. */
+export function inheritedFilterGroups(groups: readonly InheritedFilterGroup[]): {
+  parentId: string
+  parentName: string
+  labels: string[]
+}[] {
+  return groups.map((group) => ({
+    parentId: group.publicId,
+    parentName: group.name || group.publicId,
+    labels: group.filters.map(filterLabel),
+  }))
 }

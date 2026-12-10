@@ -30,6 +30,17 @@ const storedTranslationSchema = z.object({
   seoDescription: z.string().nullable(),
 })
 
+const collectionFilterOpSchema = z.object({
+  code: z.string(),
+  args: z.record(z.string(), z.unknown()),
+})
+
+const inheritedFilterGroupSchema = z.object({
+  publicId: z.string(),
+  name: z.string(),
+  filters: z.array(collectionFilterOpSchema),
+})
+
 export const collectionCreateInputSchema = z.object({
   publicId: z.string().min(1).max(64).optional(),
   parentId: z.string().min(1).max(64).nullable().optional(),
@@ -86,6 +97,8 @@ const collectionDetailSchema = z.object({
   parentId: z.string().nullable(),
   position: z.number().int(),
   inheritFilters: z.boolean(),
+  /** Ancestors whose filters this collection inherits, nearest first. */
+  inheritedFilters: z.array(inheritedFilterGroupSchema),
   robots: z.string().nullable(),
   translations: z.array(storedTranslationSchema),
   channelIds: z.array(z.string()),

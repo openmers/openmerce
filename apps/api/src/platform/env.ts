@@ -48,6 +48,10 @@ export const envSchema = z.object({
   OPENMERS_LLM_MODEL: z.string().min(1).optional(),
   OPENMERS_LLM_REASONING_EFFORT: z.enum(["low", "high", "max"]).default("high"),
   // Dev/test only: allow localhost/private webhook targets (SSRF guard off). Default off; never set in production.
+  /** External tax HTTP endpoint; HTTPS required except localhost. Unset = adapter off. */
+  OPENMERS_EXTERNAL_TAX_URL: z.string().url().optional(),
+  /** Bearer token for the external tax endpoint; never logged. */
+  OPENMERS_EXTERNAL_TAX_TOKEN: z.string().min(1).optional(),
   OPENMERS_WEBHOOK_ALLOW_PRIVATE: z
     .enum(["0", "1"])
     .default("0")

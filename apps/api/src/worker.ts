@@ -16,6 +16,7 @@ import {
 } from "@openmers/core"
 import { createApp } from "./app"
 import { createCommerceConfig } from "./commerce/config"
+import { httpExternalTaxPort } from "./commerce/httpExternalTax"
 import {
   type CloudflareEnv,
   type CloudflarePlatform,
@@ -167,6 +168,7 @@ async function handleRequest(
       }),
       authSecret: config.OPENMERS_AUTH_SECRET,
       publicUrl: config.OPENMERS_PUBLIC_URL,
+      externalTax: httpExternalTaxPort(config),
       edge: cache
         ? {
             cache: createEdgeCache(cache),

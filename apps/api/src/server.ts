@@ -17,6 +17,7 @@ import {
 import { createApp } from "./app"
 import { createCommerceConfig } from "./commerce/config"
 import { fakeExternalTaxPort } from "./commerce/fakeExternalTax"
+import { httpExternalTaxPort } from "./commerce/httpExternalTax"
 import { agentRuntimeFromEnv } from "./features/agent/runtime"
 import { emailConfigFromEnv } from "./platform/email"
 import { readEnv } from "./platform/env"
@@ -49,7 +50,7 @@ const platform = createNodePlatform({ sqlite, kek: env.OPENMERS_KEK, storage })
 const commerce = createCommerceConfig({
   platform,
   publicUrl: env.OPENMERS_PUBLIC_URL,
-  externalTax: fakeExternalTaxPort(),
+  externalTax: httpExternalTaxPort() ?? fakeExternalTaxPort(),
 })
 
 // Handlers arrive with their own features; unregistered topics become `failed`.

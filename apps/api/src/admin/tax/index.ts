@@ -1,8 +1,10 @@
 import { contract } from "@openmers/contract"
 import {
   applyTaxPreset,
+  externalTaxEnabled,
   loadTaxConfig,
   seedTaxPreset,
+  setExternalTaxEnabled,
   setTaxRate,
   TAX_PRESET_CODES,
   TAX_PRESETS,
@@ -10,10 +12,12 @@ import {
   taxPreset,
 } from "@openmers/core"
 import { Hono } from "hono"
-import { fromContract } from "../../rpc/adminRoute"
+import { fromContract, guardOf } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
 
 const categoriesList = fromContract(contract.admin.tax.categories.list)
+const externalGet = guardOf(contract.admin.tax.external.get)
+const externalUpdate = fromContract(contract.admin.tax.external.update)
 const presetsList = fromContract(contract.admin.tax.presets.list)
 const presetsUse = fromContract(contract.admin.tax.presets.use)
 const ratesSet = fromContract(contract.admin.tax.rates.set)
@@ -26,6 +30,36 @@ const rank = (code: string) => (codes.includes(code) ? codes.indexOf(code) : cod
  * Existing installs may have no categories; the unknown-country fallback is seeded on first read.
  */
 export const taxRoutes = new Hono<RpcEnv>()
+  .post("/external/get", externalGet, async (c) => {
+    const rpc = c.var.rpc
+    const config = await rpc.commerce.get(rpc.now)
+    return c.json(
+      {
+        enabled: await externalTaxEnabled(rpc.platform.db, rpc.ctx.channel.id),
+        configured: config.externalTax !== undefined,
+      },
+      200,
+    )
+  })
+  .post("/external/update", externalUpdate.guard, externalUpdate.input, async (c) => {
+    const rpc = c.var.rpc
+    const actor = rpc.ctx.actor
+    const auditActor =
+      actor.type === "admin" || actor.type === "app" || actor.type === "apiKey"
+        ? { type: actor.type, id: actor.id }
+        : { type: "system" as const }
+    const enabled = await setExternalTaxEnabled(
+      {
+        platform: rpc.platform,
+        channelId: rpc.ctx.channel.id,
+        now: rpc.now,
+        actor: auditActor,
+      },
+      c.req.valid("json").enabled,
+    )
+    const config = await rpc.commerce.get(rpc.now)
+    return c.json({ enabled, configured: config.externalTax !== undefined }, 200)
+  })
   .post("/categories/list", categoriesList.guard, categoriesList.input, async (c) => {
     const platform = c.var.rpc.platform
     let config = await loadTaxConfig(platform)

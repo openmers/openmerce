@@ -35,6 +35,8 @@ const categories = () => ({
   ],
 })
 
+const external = () => ({ enabled: false, configured: true })
+
 const presets = () => ({
   reviewed: "2026-12",
   items: [
@@ -64,6 +66,7 @@ describe("Tax settings", () => {
     const api = mockApi({
       "admin.me": me(["settings:read", "settings:write"]),
       "admin.tax.categories.list": categories,
+      "admin.tax.external.get": external,
       "admin.tax.presets.list": presets,
       "admin.tax.presets.use": () => ({ zone: "FR", created: 4, updated: 0, unchanged: 0 }),
     })
@@ -93,6 +96,7 @@ describe("Tax settings", () => {
     mockApi({
       "admin.me": me(["settings:read"]),
       "admin.tax.categories.list": categories,
+      "admin.tax.external.get": external,
       "admin.tax.presets.list": () => ({ reviewed: "2026-12", items: [] }),
     })
     renderApp("/settings/tax?embedded=1")
@@ -105,6 +109,7 @@ describe("Tax settings", () => {
     const api = mockApi({
       "admin.me": me(["settings:read", "settings:write"]),
       "admin.tax.categories.list": categories,
+      "admin.tax.external.get": external,
       "admin.tax.presets.list": () => ({ reviewed: "2026-12", items: [] }),
       "admin.tax.rates.set": (input) => ({
         change: (input as { rateBp: number | null }).rateBp === null ? "deleted" : "updated",
@@ -141,6 +146,7 @@ describe("Tax settings", () => {
     mockApi({
       "admin.me": me(["settings:read"]),
       "admin.tax.categories.list": categories,
+      "admin.tax.external.get": external,
       "admin.tax.presets.list": () => ({ reviewed: "2026-12", items: [] }),
     })
     renderApp("/settings/tax?embedded=1")
@@ -150,5 +156,25 @@ describe("Tax settings", () => {
       screen.queryByRole("button", { name: /^Edit FR Standard rate,/ }),
     ).not.toBeInTheDocument()
     expect(screen.getAllByRole("cell", { name: "20%" }).length).toBeGreaterThan(0)
+  })
+  it("saves the external tax toggle", async () => {
+    const api = mockApi({
+      "admin.me": me(["settings:read", "settings:write"]),
+      "admin.tax.categories.list": categories,
+      "admin.tax.external.get": external,
+      "admin.tax.presets.list": () => ({ reviewed: "2026-12", items: [] }),
+      "admin.tax.external.update": (input) => ({
+        enabled: Boolean((input as { enabled: boolean }).enabled),
+        configured: true,
+      }),
+    })
+    const user = userEvent.setup()
+    renderApp("/settings/tax?embedded=1")
+
+    await user.click(await screen.findByRole("switch", { name: "Use external tax service" }))
+    await user.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() =>
+      expect(api.callsTo("admin.tax.external.update")[0]?.input).toEqual({ enabled: true }),
+    )
   })
 })

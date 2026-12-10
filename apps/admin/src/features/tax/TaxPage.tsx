@@ -25,6 +25,7 @@ import { useState } from "react"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
+import { ExternalTaxSection } from "./ExternalTaxSection"
 import { TaxRateDialog, type TaxRateTarget } from "./TaxRateDialog"
 
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" })
@@ -80,6 +81,7 @@ export function TaxPage() {
       <Heading level="h2" className="px-6">
         Tax
       </Heading>
+      <ExternalTaxSection />
       {categories.error ? (
         <Alert variant="error" className="mx-6">
           {toApiError(categories.error).message}

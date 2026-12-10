@@ -76,8 +76,36 @@ export const adminTaxRatesSet = adminProcedure("settings:write")
   )
   .output(z.object({ change: rateChangeSchema }))
 
+/** Whether external tax is on for this channel and whether the server has a provider configured. */
+const externalTaxStateSchema = z.object({
+  enabled: z.boolean(),
+  configured: z.boolean(),
+})
+
+/** `admin.tax.external.get`: channel opt-in flag plus the server provider state. */
+export const adminTaxExternalGet = adminProcedure("settings:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary: "Read whether external tax is on for this channel and configured on the server.",
+    }),
+  )
+  .output(externalTaxStateSchema)
+
+/** `admin.tax.external.update`: turns the channel's external tax opt-in on or off. */
+export const adminTaxExternalUpdate = adminProcedure("settings:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Turn external tax on or off for the current channel.",
+    }),
+  )
+  .input(z.object({ enabled: z.boolean() }))
+  .output(externalTaxStateSchema)
+
 export const adminTax = {
   categories: { list: adminTaxCategoriesList },
+  external: { get: adminTaxExternalGet, update: adminTaxExternalUpdate },
   presets: { list: adminTaxPresetsList, use: adminTaxPresetsApply },
   rates: { set: adminTaxRatesSet },
 }

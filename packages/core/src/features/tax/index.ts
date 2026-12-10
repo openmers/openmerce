@@ -13,7 +13,12 @@ export {
   type TaxQuoteResult,
   type TaxQuoteSource,
 } from "./hooks/externalTaxPort"
-export { externalTaxEnabled, TAX_EXTERNAL_ENABLED_KEY } from "./hooks/externalTaxSetting"
+export {
+  type ExternalTaxSettingCtx,
+  externalTaxEnabled,
+  setExternalTaxEnabled,
+  TAX_EXTERNAL_ENABLED_KEY,
+} from "./hooks/externalTaxSetting"
 export {
   TAX_PRESET_CATEGORY_NAMES,
   TAX_PRESET_CODES,

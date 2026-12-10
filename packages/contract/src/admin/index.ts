@@ -240,11 +240,5 @@ export {
   adminStockLocationsList,
 } from "./stock"
 export { adminSystem, adminSystemStatus } from "./system"
-export {
-  adminTax,
-  adminTaxCategoriesList,
-  adminTaxPresetsApply,
-  adminTaxPresetsList,
-  adminTaxRatesSet,
-} from "./tax"
+export * from "./tax"
 export * from "./themes"

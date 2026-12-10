@@ -30,6 +30,10 @@ export const workerEnvSchema = z.object({
   OPENMERS_S3_ACCESS_KEY_ID: z.string().min(1).optional(),
   OPENMERS_S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   OPENMERS_S3_PATH_STYLE: z.enum(["true", "false"]).default("true"),
+  /** External tax HTTP endpoint; HTTPS required except localhost. Unset = adapter off. */
+  OPENMERS_EXTERNAL_TAX_URL: z.string().url().optional(),
+  /** Bearer token for the external tax endpoint; never logged. */
+  OPENMERS_EXTERNAL_TAX_TOKEN: z.string().min(1).optional(),
 })
 
 export type WorkerConfig = z.infer<typeof workerEnvSchema>

@@ -4,6 +4,7 @@ import {
   type ChannelSnapshot,
   deprecationHeaders,
   type EmailProvider,
+  type ExternalTaxPort,
   LANG_HEADER,
   type LogFields,
   logError,
@@ -50,6 +51,8 @@ export type AppOptions = SecureOptions & {
   paymentHandlers?: Readonly<Record<string, PaymentHandler>>
   /** Shared commerce configuration (the worker uses the same one); built from the platform if omitted. */
   commerce?: CommerceConfigSource
+  /** External tax port for the built commerce configuration; ignored when `commerce` is passed. */
+  externalTax?: ExternalTaxPort
   /** Local disk driver: its signed `/storage/*` links are served here (S3/R2 serve their own). */
   localStorage?: LocalStorage
   /** Admin agent LLM runtime (`agentRuntimeFromEnv`); omitted = agent off. */
@@ -114,6 +117,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
       platform: opts.platform,
       handlers: opts.paymentHandlers,
       publicUrl: opts.publicUrl,
+      externalTax: opts.externalTax,
     })
   const cartSigner = createCartSigner(opts.authSecret)
   const ensureFirstChannel = firstChannel(opts.platform, opts.channels)

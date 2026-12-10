@@ -18,6 +18,10 @@ export const commerceRpc = {
       key: () => [["admin", "tax", "categories"]],
       list: procedure(["admin", "tax", "categories", "list"], tax.categories.list),
     },
+    external: {
+      get: procedure(["admin", "tax", "external", "get"], tax.external.get),
+      update: procedure(["admin", "tax", "external", "update"], tax.external.update),
+    },
     presets: {
       list: procedure(["admin", "tax", "presets", "list"], tax.presets.list),
       use: procedure(["admin", "tax", "presets", "use"], tax.presets.use),

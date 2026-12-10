@@ -110,30 +110,36 @@ function LegalPagesForm({
         save.mutate()
       }}
     >
-      <fieldset className="grid gap-3 sm:grid-cols-2" disabled={!canSave}>
-        {ROLES.map(({ role, label }) => (
-          <div key={role} className="flex flex-col gap-1">
-            <Label htmlFor={`legal-role-${role}`}>{label}</Label>
-            <Select
-              value={values[role]}
-              onValueChange={(value) => setValues((current) => ({ ...current, [role]: value }))}
-            >
-              <SelectTrigger id={`legal-role-${role}`} aria-label={label}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE}>Not assigned</SelectItem>
-                {pages.map((page) => (
-                  <SelectItem key={page.publicId} value={page.publicId}>
-                    {page.title || page.slug || page.publicId}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        ))}
-      </fieldset>
-      {canSave ? (
+      {pages.length === 0 ? (
+        <Text size="small" className="text-muted-foreground">
+          Publish a page first.
+        </Text>
+      ) : (
+        <fieldset className="grid gap-3 sm:grid-cols-2" disabled={!canSave}>
+          {ROLES.map(({ role, label }) => (
+            <div key={role} className="flex flex-col gap-1">
+              <Label htmlFor={`legal-role-${role}`}>{label}</Label>
+              <Select
+                value={values[role]}
+                onValueChange={(value) => setValues((current) => ({ ...current, [role]: value }))}
+              >
+                <SelectTrigger id={`legal-role-${role}`} aria-label={label}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE}>Not assigned</SelectItem>
+                  {pages.map((page) => (
+                    <SelectItem key={page.publicId} value={page.publicId}>
+                      {page.title || page.slug || page.publicId}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ))}
+        </fieldset>
+      )}
+      {canSave && pages.length > 0 ? (
         <div className="flex justify-end">
           <Button type="submit" isLoading={save.isPending}>
             Save

@@ -51,7 +51,7 @@ export function orderChildStatements(
         won,
       ),
     )
-    if (l.taxRateIds.length > 0) {
+    if (l.taxRateIds.length > 0 || l.rateBp !== undefined) {
       const ids = sql.join(
         l.taxRateIds.map((id) => sql`${id}`),
         sql`, `,
@@ -62,7 +62,10 @@ export function orderChildStatements(
           {
             orderId,
             orderLineId: lineId,
-            rateBp: sql`coalesce((SELECT sum("rate_bp") FROM "tax_rates" WHERE "id" IN (${ids})), 0)`,
+            // external quotes carry their own rate; internal lines sum their tax rate ids
+            rateBp:
+              l.rateBp ??
+              sql`coalesce((SELECT sum("rate_bp") FROM "tax_rates" WHERE "id" IN (${ids})), 0)`,
             amount: l.tax,
             taxCategory: sql`(SELECT "code" FROM "tax_categories" WHERE "id" = ${l.taxCategoryId})`,
           },

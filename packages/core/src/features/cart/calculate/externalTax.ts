@@ -38,13 +38,19 @@ function validated(port: ExternalTaxPort, inclusive: ReadonlySet<string>): Exter
   }
 }
 
+/** Rate the external quote implies for a line: the reported basis points, else tax over net. */
+function externalRateBp(reported: number | undefined, tax: number, net: number): number {
+  if (reported !== undefined && Number.isFinite(reported)) return Math.max(0, Math.round(reported))
+  return net > 0 ? Math.round((tax * 10_000) / net) : 0
+}
+
 /** Replaces the line's tax keeping the price side fixed: gross for tax-inclusive, net otherwise. */
-function retax(l: TotalsLine, tax: number): TotalsLine {
+function retax(l: TotalsLine, tax: number, reportedRateBp: number | undefined): TotalsLine {
   const amount = l.amount - l.discount
-  // taxRateIds stay the internal ones so the order keeps its tax line rows; the amount is external
-  return l.includesTax
-    ? { ...l, tax, net: amount - tax, gross: amount }
-    : { ...l, tax, net: amount, gross: amount + tax }
+  // taxRateIds stay the internal ones so the order keeps its tax line rows; amount and rate are external
+  const net = l.includesTax ? amount - tax : amount
+  const gross = l.includesTax ? amount : amount + tax
+  return { ...l, tax, net, gross, rateBp: externalRateBp(reportedRateBp, tax, net) }
 }
 
 /**
@@ -83,8 +89,11 @@ export async function calculateWithExternalTax(
     options,
   )
   if (quoted.source === "fallback") return { ...internal, taxSource: "fallback" }
-  const taxes = new Map(quoted.taxes.map((t) => [t.id, t.tax]))
-  const lines = internal.lines.map((l) => retax(l, taxes.get(l.key) ?? l.tax))
+  const taxes = new Map(quoted.taxes.map((t) => [t.id, t]))
+  const lines = internal.lines.map((l) => {
+    const quotedLine = taxes.get(l.key)
+    return retax(l, quotedLine?.tax ?? l.tax, quotedLine?.rateBp)
+  })
   return {
     ...internal,
     lines,

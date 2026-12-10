@@ -1,7 +1,12 @@
 import { contract } from "@openmers/contract"
-import { capturePayment, confirmBankTransfer, refundPayment } from "@openmers/core"
+import {
+  capturePayment,
+  confirmBankTransfer,
+  listPendingTransfers,
+  refundPayment,
+} from "@openmers/core"
 import { Hono } from "hono"
-import { fromContract } from "../../rpc/adminRoute"
+import { fromContract, guardOf } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
 import { adminCtx } from "../commerceCtx"
 import { assertChildOrderAccess } from "../orderAccess"
@@ -9,6 +14,7 @@ import { assertChildOrderAccess } from "../orderAccess"
 const capture = fromContract(contract.admin.payments.capture)
 const refund = fromContract(contract.admin.payments.refund)
 const confirmTransfer = fromContract(contract.admin.payments.confirmTransfer)
+const pendingTransfers = guardOf(contract.admin.payments.pendingTransfers)
 
 /** Admin payments (`/rpc/admin/payments/*`): capture, refund and bank-transfer confirmation. */
 export const paymentsRoutes = new Hono<RpcEnv>()
@@ -45,4 +51,17 @@ export const paymentsRoutes = new Hono<RpcEnv>()
       methodOf,
     })
     return c.json({ order: r.orderPublicId, number: r.number, created: r.created }, 200)
+  })
+  .post("/pendingTransfers", pendingTransfers, async (c) => {
+    const rpc = c.var.rpc
+    const config = await rpc.commerce.get(rpc.now)
+    const methodIds = config.payments
+      .all()
+      .filter((m) => m.handler.kind === "manual" && !m.handler.settleOnConfirm)
+      .map((m) => m.id)
+    const items = await listPendingTransfers(rpc.platform, {
+      channelId: rpc.ctx.channel.id,
+      methodIds,
+    })
+    return c.json({ items }, 200)
   })

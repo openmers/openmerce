@@ -48,6 +48,21 @@ describe("PagesPage", () => {
     })
   })
 
+  it("asks for a published page instead of empty legal role selects", async () => {
+    mockApi({
+      "admin.me": me(["pages:read", "pages:write"]),
+      "admin.pages.list": () => ({
+        items: [{ ...item(1), status: "draft" }],
+        nextCursor: null,
+      }),
+      "admin.pages.legalRoles.get": () => ({}),
+    })
+    renderApp("/pages?embedded=1")
+
+    expect(await screen.findByText("Publish a page first.")).toBeInTheDocument()
+    expect(screen.queryAllByRole("combobox")).toHaveLength(0)
+  })
+
   it("hides the create button without pages:write and shows the mapped error", async () => {
     mockApi({
       "admin.me": me(["pages:read"]),

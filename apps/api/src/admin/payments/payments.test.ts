@@ -49,6 +49,39 @@ describe("admin payments", () => {
     expect(h.one<number>("SELECT count(*) FROM orders")).toBe(0)
   })
 
+  it("lists open bank-transfer reservations and leaves card holds out", async () => {
+    const h = await commerceHarness(closers)
+    const guest = h.client()
+    await guest.call("shop/cart/addLine", { variant: h.variant, quantity: 2 })
+    const bank = await guest.call(
+      "shop/checkout/reserve",
+      { paymentMethod: "bank", email: "pending@example.com" },
+      { "idempotency-key": "pending-key-0001" },
+    )
+    const other = h.client()
+    await other.call("shop/cart/addLine", { variant: h.variant, quantity: 1 })
+    await other.call(
+      "shop/checkout/reserve",
+      { paymentMethod: "card", email: "card@example.com" },
+      { "idempotency-key": "pending-key-0002" },
+    )
+
+    const a = await admin(h)
+    const res = await a.call("admin/payments/pendingTransfers")
+    expect(res.status).toBe(200)
+    expect(res.json.items).toEqual([
+      {
+        id: bank.json.reservation,
+        email: "pending@example.com",
+        amount: 2000,
+        currency: "USD",
+        created: 1_700_000_000_000,
+        expires: 1_700_003_600_000,
+      },
+    ])
+    expect((await h.client().call("admin/payments/pendingTransfers")).status).toBe(401)
+  })
+
   it("captures an authorized card payment through the handler", async () => {
     const h = await commerceHarness(closers)
     const c = h.client()

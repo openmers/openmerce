@@ -19,6 +19,7 @@ import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
 import { printHtml } from "../../lib/printHtml"
 import { useCursorPages } from "../../lib/useCursorPages"
+import { PendingTransfersCard } from "./PendingTransfersCard"
 
 const PAGE_SIZE = 20
 const MAX_BATCH = 50
@@ -82,29 +83,32 @@ export function OrdersPage() {
   const canPrint = selectedIds.length > 0 && selectedIds.length <= MAX_BATCH
 
   return (
-    <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
-      <DataTableToolbar>
-        <Heading level="h2">Orders</Heading>
-        <Button
-          type="button"
-          size="small"
-          className="ml-auto"
-          disabled={!canPrint || printSlips.isPending}
-          onClick={() => printSlips.mutate(selectedIds)}
-        >
-          Print packing slips{selectedIds.length > 0 ? ` (${selectedIds.length})` : ""}
-        </Button>
-      </DataTableToolbar>
-      {query.error ? (
-        <Alert variant="error" className="m-6">
-          {toApiError(query.error).message}
-        </Alert>
-      ) : (
-        <DataTableTable
-          emptyState={{ empty: { heading: "No orders", description: "Orders appear here." } }}
-        />
-      )}
-      <DataTablePagination />
-    </DataTable>
+    <div className="flex flex-col gap-6">
+      <PendingTransfersCard />
+      <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
+        <DataTableToolbar>
+          <Heading level="h2">Orders</Heading>
+          <Button
+            type="button"
+            size="small"
+            className="ml-auto"
+            disabled={!canPrint || printSlips.isPending}
+            onClick={() => printSlips.mutate(selectedIds)}
+          >
+            Print packing slips{selectedIds.length > 0 ? ` (${selectedIds.length})` : ""}
+          </Button>
+        </DataTableToolbar>
+        {query.error ? (
+          <Alert variant="error" className="m-6">
+            {toApiError(query.error).message}
+          </Alert>
+        ) : (
+          <DataTableTable
+            emptyState={{ empty: { heading: "No orders", description: "Orders appear here." } }}
+          />
+        )}
+        <DataTablePagination />
+      </DataTable>
+    </div>
   )
 }

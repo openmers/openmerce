@@ -41,6 +41,8 @@ export type TotalsLine = PricedLine & {
   tax: number
   gross: number
   taxRateIds: number[]
+  /** External tax rate the amount was quoted with; absent means the internal rate ids apply. */
+  rateBp?: number
 }
 
 export type ShippingTotals = {

@@ -199,4 +199,28 @@ describe("calculateWithExternalTax", () => {
     expect(t.taxSource).toBe("internal")
     expect(sent).toEqual([])
   })
+
+  it("records the rate the external quote reports", async () => {
+    const port: ExternalTaxPort = {
+      quote: async (input) => ({
+        ok: true,
+        taxes: input.lines.map((l) => ({ id: l.id, tax: 500, rateBp: 1234 })),
+      }),
+    }
+    const t = await calculateWithExternalTax(data(false), config, port)
+    expect(t.lines.map((l) => l.rateBp)).toEqual([1234, 1234])
+  })
+
+  it("derives the rate from tax over net when the quote reports none", async () => {
+    const exclusive = await calculateWithExternalTax(data(false), config, tenPercentPort())
+    expect(exclusive.lines.map((l) => [l.tax, l.net, l.rateBp])).toEqual([
+      [500, 5000, 1000],
+      [333, 3333, 999],
+    ])
+    const inclusive = await calculateWithExternalTax(data(true), config, tenPercentPort())
+    expect(inclusive.lines.map((l) => [l.tax, l.net, l.rateBp])).toEqual([
+      [500, 4500, 1111],
+      [333, 3000, 1110],
+    ])
+  })
 })

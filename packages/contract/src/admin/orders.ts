@@ -68,6 +68,25 @@ export const adminPaymentsConfirmTransfer = adminProcedure("orders:write")
   .input(z.object({ reservation: id }))
   .output(z.object({ order: z.string(), number: z.string(), created: z.boolean() }))
 
+export const pendingTransferSchema = z.object({
+  id: z.string(),
+  email: z.string().nullable(),
+  amount: z.number().int(),
+  currency: z.string(),
+  created: z.number().int(),
+  expires: z.number().int(),
+})
+
+/** Manual-transfer reservations still waiting for money, newest first. */
+export const adminPaymentsPendingTransfers = adminProcedure("orders:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary: "List bank-transfer reservations waiting for confirmation.",
+    }),
+  )
+  .output(z.object({ items: z.array(pendingTransferSchema) }))
+
 const noteId = z.number().int().positive()
 const noteBody = z.string().trim().min(1).max(5000)
 
@@ -134,4 +153,5 @@ export const adminPayments = {
   capture: adminPaymentsCapture,
   refund: adminPaymentsRefund,
   confirmTransfer: adminPaymentsConfirmTransfer,
+  pendingTransfers: adminPaymentsPendingTransfers,
 }

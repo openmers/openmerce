@@ -13,6 +13,11 @@ export {
   PAYMENT_METHOD_PAGE_DEFAULT,
   PAYMENT_METHOD_PAGE_MAX,
 } from "./admin/listPaymentMethods"
+export {
+  type ListPendingTransfersInput,
+  listPendingTransfers,
+  type PendingTransfer,
+} from "./admin/listPendingTransfers"
 export { setPaymentMethodChannels } from "./admin/setPaymentMethodChannels"
 export {
   type CreatePaymentMethodInput,

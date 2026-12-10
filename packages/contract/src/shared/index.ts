@@ -18,3 +18,12 @@ export {
   pageSchema,
   withTotal,
 } from "./pagination"
+export {
+  type AnyProcedure,
+  type ContractClient,
+  isProcedure,
+  Procedure,
+  type ProcedureCall,
+  procedure,
+} from "./procedure"
+export { RpcError, type RpcErrorOptions } from "./rpcError"

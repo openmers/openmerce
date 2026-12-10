@@ -1,5 +1,4 @@
-import type { contract } from "@openmers/contract"
-import type { ContractRouterClient } from "@orpc/contract"
+import type { ContractClient, contract } from "@openmers/contract"
 import {
   type CalcForm,
   calculatorToForm,
@@ -8,7 +7,7 @@ import {
   parseCalculatorArgs,
 } from "./shippingCalculators"
 
-type Client = ContractRouterClient<typeof contract>
+type Client = ContractClient<typeof contract>
 export type ShippingMethodDetail = Awaited<ReturnType<Client["admin"]["shippingMethods"]["get"]>>
 export type ShippingMethodListItem = Awaited<
   ReturnType<Client["admin"]["shippingMethods"]["list"]>

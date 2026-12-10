@@ -1,5 +1,5 @@
+import { RpcError } from "@openmers/contract"
 import { getAccountProfile } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { type RpcEnv, shopContext } from "../../rpc/context"
 import { addressesRoutes } from "./addresses"
@@ -14,7 +14,7 @@ export const accountRoutes = new Hono<RpcEnv>()
     const context = c.var.rpc
     const customer = requireCustomer(context)
     const profile = await getAccountProfile(context.platform, customer.id)
-    if (!profile) throw new ORPCError("UNAUTHENTICATED")
+    if (!profile) throw new RpcError("UNAUTHENTICATED")
     return c.json(
       {
         customer: {

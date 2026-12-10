@@ -1,10 +1,10 @@
+import { RpcError } from "@openmers/contract"
 import { exchangeHandoff, issueHandoff } from "@openmers/core"
 import { carts, customers } from "@openmers/db"
-import { ORPCError } from "@orpc/server"
 import { and, eq } from "drizzle-orm"
 import { CART_COOKIE, readCookie } from "../../auth/cartToken"
 import { startCustomerSession } from "../../auth/customerSession"
-import type { ApiContext } from "../../orpc/base"
+import type { ApiContext } from "../../rpc/base"
 
 /**
  * `shop.checkout.handoff.issue`: public, but the signed `om_c` cart cookie must name a usable cart
@@ -13,7 +13,7 @@ import type { ApiContext } from "../../orpc/base"
 export async function issue(context: ApiContext) {
   const raw = readCookie(context.reqHeaders, CART_COOKIE)
   const cartPublicId = raw ? await context.cartSigner.verify(raw) : null
-  if (!cartPublicId) throw new ORPCError("INVALID_INPUT", { message: "no cart" })
+  if (!cartPublicId) throw new RpcError("INVALID_INPUT", { message: "no cart" })
 
   const [row] = await context.platform.db
     .select({ userId: customers.userId })
@@ -28,7 +28,7 @@ export async function issue(context: ApiContext) {
       ),
     )
     .limit(1)
-  if (!row?.userId) throw new ORPCError("INVALID_INPUT", { message: "no cart" })
+  if (!row?.userId) throw new RpcError("INVALID_INPUT", { message: "no cart" })
 
   const { token, expiresAt } = await issueHandoff(
     context.ctx.platform,
@@ -44,7 +44,7 @@ export async function issue(context: ApiContext) {
  */
 export async function redeem(context: ApiContext, input: { code: string }) {
   const result = await exchangeHandoff(context.ctx.platform, input.code, context.ctx.now)
-  if (!result.ok) throw new ORPCError("INVALID_INPUT", { message: "invalid or expired code" })
+  if (!result.ok) throw new RpcError("INVALID_INPUT", { message: "invalid or expired code" })
 
   const started = await startCustomerSession(
     context.customerAuth,
@@ -52,6 +52,6 @@ export async function redeem(context: ApiContext, input: { code: string }) {
     context.https,
     context.resHeaders,
   )
-  if (!started) throw new ORPCError("INVALID_INPUT", { message: "invalid or expired code" })
+  if (!started) throw new RpcError("INVALID_INPUT", { message: "invalid or expired code" })
   return { ok: true as const }
 }

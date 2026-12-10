@@ -1,4 +1,4 @@
-import { ORPCError } from "@orpc/client"
+import { RpcError } from "@openmers/contract/client"
 import { isChecked, parseAddressForm, parseVersion } from "./accountAddresses"
 import type { ShopClient } from "./api"
 
@@ -38,7 +38,7 @@ function mapError(
   context: AddressActionContext,
   errorPath: string,
 ): AddressActionResult {
-  if (error instanceof ORPCError) {
+  if (error instanceof RpcError) {
     if (error.code === "UNAUTHENTICATED") return redirect(context.signInPath, 302)
     if (error.code === "NOT_FOUND") return { kind: "missing" }
     if (error.code === "CONFLICT") return withError(errorPath, "stale")

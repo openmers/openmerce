@@ -1,5 +1,4 @@
-import { contract } from "@openmers/contract"
-import { ORPCError } from "@orpc/server"
+import { contract, RpcError } from "@openmers/contract"
 import { Hono } from "hono"
 import { adminsRoutes } from "../admin/admins"
 import { agentRoutes } from "../admin/agent"
@@ -40,7 +39,6 @@ import { systemRoutes } from "../admin/system"
 import { taxRoutes } from "../admin/tax"
 import { themesRoutes } from "../admin/themes"
 import type { Invoke } from "../features/agent/tools/invoke"
-import type { ApiContext } from "../orpc/base"
 import { accountRoutes } from "../shop/account"
 import { cartRoutes } from "../shop/cart"
 import { catalogRoutes } from "../shop/catalog"
@@ -50,6 +48,7 @@ import { ordersRoutes as shopOrdersRoutes } from "../shop/orders"
 import { returnsRoutes as shopReturnsRoutes } from "../shop/returns"
 import { uploadsRoutes } from "../shop/uploads"
 import { adminRouteMetas } from "./adminRoute"
+import type { ApiContext } from "./base"
 import { type RpcEnv, shopContext } from "./context"
 import { type RpcErrorBody, rpcOnError } from "./errors"
 import { openApiDocument } from "./openapi"
@@ -134,7 +133,7 @@ export function servedByRpcApp(path: readonly string[]): boolean {
 /**
  * In-process call of a migrated route with an already-resolved request context (the agent's tool
  * calls). The route's own guard runs again, so the caller's session and permission still apply.
- * Errors come back as `ORPCError`, the shape the agent registry already reads.
+ * Errors come back as `RpcError`, the shape the agent registry already reads.
  */
 export function rpcInvoker(context: ApiContext): Invoke {
   const app = new Hono<RpcEnv>()
@@ -153,7 +152,7 @@ export function rpcInvoker(context: ApiContext): Invoke {
     const body = (await res.json()) as unknown
     if (res.ok) return body
     const failure = body as Partial<RpcErrorBody>
-    throw new ORPCError(failure.code ?? "INTERNAL", {
+    throw new RpcError(failure.code ?? "INTERNAL", {
       message: failure.message,
       data: failure.data,
     })

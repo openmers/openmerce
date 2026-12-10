@@ -1,5 +1,5 @@
-import { oc } from "@orpc/contract"
 import { z } from "zod"
+import { procedure } from "../shared/procedure"
 
 // Customer uploads (12-medya): personalization images of the caller's cart. RPC only, `no-store`.
 // The file goes straight to storage with the signed URL; confirm checks the real bytes.
@@ -29,7 +29,7 @@ export const uploadCreateInput = z.object({
 })
 
 export const shopUploads = {
-  create: oc.input(uploadCreateInput).output(uploadTicketSchema),
+  create: procedure.input(uploadCreateInput).output(uploadTicketSchema),
   /** File not uploaded yet → 409 `CONFLICT`; retry after the `PUT`. */
-  confirm: oc.input(z.object({ id })).output(uploadResultSchema),
+  confirm: procedure.input(z.object({ id })).output(uploadResultSchema),
 }

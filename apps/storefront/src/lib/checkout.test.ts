@@ -1,4 +1,4 @@
-import { ORPCError } from "@orpc/client"
+import { RpcError } from "@openmers/contract/client"
 import { describe, expect, it, vi } from "vitest"
 import type { ShopClient } from "./api"
 import { runCheckoutAction, safeRedirectUrl } from "./checkout"
@@ -182,8 +182,8 @@ describe("runCheckoutAction place", () => {
 
   it("maps reserve errors to known checkout codes", async () => {
     const cases: [unknown, string][] = [
-      [new ORPCError("CART_CHANGED"), "cart_changed"],
-      [new ORPCError("NOT_FOUND"), "cart_empty"],
+      [new RpcError("CART_CHANGED"), "cart_changed"],
+      [new RpcError("NOT_FOUND"), "cart_empty"],
       [new Error("boom"), "checkout_failed"],
     ]
     for (const [error, code] of cases) {

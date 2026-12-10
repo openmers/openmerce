@@ -1,6 +1,5 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { ADMIN_UPLOADS, confirmUpload, createUpload, deleteMedia, listMedia } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -40,7 +39,7 @@ export const mediaRoutes = new Hono<RpcEnv>()
     const input = c.req.valid("json")
     const cursor = input.cursor === undefined ? undefined : Number(input.cursor)
     if (cursor !== undefined && !Number.isSafeInteger(cursor)) {
-      throw new ORPCError("INVALID_INPUT", { message: "invalid cursor" })
+      throw new RpcError("INVALID_INPUT", { message: "invalid cursor" })
     }
     const page = await listMedia(c.var.rpc.ctx, { cursor, limit: input.limit })
     return c.json(

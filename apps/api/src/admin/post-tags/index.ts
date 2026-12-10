@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   createPostTag,
   deletePostTag,
@@ -6,7 +6,6 @@ import {
   listPostTags,
   updatePostTag,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -24,7 +23,7 @@ export const postTagsRoutes = new Hono<RpcEnv>()
   )
   .post("/get", get.guard, get.input, async (c) => {
     const tag = await getPostTag(c.var.rpc.ctx, c.req.valid("json").publicId)
-    if (!tag) throw new ORPCError("NOT_FOUND", { message: "tag not found" })
+    if (!tag) throw new RpcError("NOT_FOUND", { message: "tag not found" })
     return c.json(tag, 200)
   })
   .post("/create", create.guard, create.input, async (c) => {

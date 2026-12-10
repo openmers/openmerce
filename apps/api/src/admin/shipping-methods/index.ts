@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   createShippingMethod,
   deleteShippingMethod,
@@ -7,7 +7,6 @@ import {
   setShippingMethodChannels,
   updateShippingMethod,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -34,7 +33,7 @@ export const shippingMethodsRoutes = new Hono<RpcEnv>()
       publicId,
     )
     const method = await getShippingMethod(c.var.rpc.ctx, publicId)
-    if (!method) throw new ORPCError("NOT_FOUND", { message: "shipping method not found" })
+    if (!method) throw new RpcError("NOT_FOUND", { message: "shipping method not found" })
     return c.json(method, 200)
   })
   .post("/create", create.guard, create.input, async (c) => {

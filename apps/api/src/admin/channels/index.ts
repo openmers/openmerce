@@ -1,6 +1,5 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { updateChannel } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract, guardOf } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -57,7 +56,7 @@ export const channelsRoutes = new Hono<RpcEnv>()
     } catch (error) {
       rethrowChannel(error)
     }
-    if (n === 0) throw new ORPCError("CONFLICT", { message: "channel was changed elsewhere" })
+    if (n === 0) throw new RpcError("CONFLICT", { message: "channel was changed elsewhere" })
     c.var.rpc.invalidateChannels()
     return c.json({ ok: true as const, id, version: version + 1 }, 200)
   })

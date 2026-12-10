@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   createPaymentMethod,
   deletePaymentMethod,
@@ -7,7 +7,6 @@ import {
   setPaymentMethodChannels,
   updatePaymentMethod,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -29,7 +28,7 @@ export const paymentMethodsRoutes = new Hono<RpcEnv>()
     const { code } = c.req.valid("json")
     await assertRecordAccess(c.var.rpc, contract.admin.paymentMethods.get, "paymentMethods", code)
     const method = await getPaymentMethod(c.var.rpc.ctx, code)
-    if (!method) throw new ORPCError("NOT_FOUND", { message: "payment method not found" })
+    if (!method) throw new RpcError("NOT_FOUND", { message: "payment method not found" })
     return c.json(method, 200)
   })
   .post("/create", create.guard, create.input, async (c) => {

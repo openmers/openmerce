@@ -1,7 +1,6 @@
-import type { contract } from "@openmers/contract"
-import type { ContractRouterClient } from "@orpc/contract"
+import type { ContractClient, contract } from "@openmers/contract"
 
-type Client = ContractRouterClient<typeof contract>
+type Client = ContractClient<typeof contract>
 export type AdminListItem = Awaited<ReturnType<Client["admin"]["admins"]["list"]>>[number]
 export type AdminDetail = Awaited<ReturnType<Client["admin"]["admins"]["get"]>>
 export type AdminAssignment = AdminDetail["assignments"][number]

@@ -1,4 +1,3 @@
-import { eventIterator } from "@orpc/contract"
 import { z } from "zod"
 import { adminProcedure } from "../shared/adminProcedure"
 
@@ -92,10 +91,13 @@ export const adminAgentUndo = adminProcedure("agent:use")
     }),
   )
 
-/** Live loop events of a session; ends with `done` (immediately if no loop is running). */
+/**
+ * Live loop events of a session, streamed over SSE (the output is one event); ends with `done`
+ * (immediately if no loop is running).
+ */
 export const adminAgentEvents = adminProcedure("agent:use")
   .input(z.object({ sessionId: id }))
-  .output(eventIterator(agentEventSchema))
+  .output(agentEventSchema)
 
 /**
  * Approves or rejects one parked risky call. The server runs an approved call with the approver's own

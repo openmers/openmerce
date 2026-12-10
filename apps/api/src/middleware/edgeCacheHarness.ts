@@ -1,8 +1,8 @@
 import { type Channel, type ChannelSnapshot, indexDomains } from "@openmers/core"
 import { Hono } from "hono"
 import type { AppEnv } from "../http/env"
-import type { ApiInitialContext } from "../orpc/base"
 import { createEdgeCache, type EdgeCacheStorage } from "../platform/cloudflare/edgeCache"
+import type { ApiInitialContext } from "../rpc/base"
 import { cacheHeaders } from "./cacheHeaders"
 import { edgeCache } from "./edgeCache"
 

@@ -1,5 +1,4 @@
 import type { ErrorCode } from "@openmers/contract"
-import { MalformedResponseError, ORPCError } from "@orpc/client"
 import { RpcError } from "./api"
 
 export type ApiErrorCode = ErrorCode | "NETWORK"
@@ -27,7 +26,7 @@ const messages: Record<ApiErrorCode, string> = {
   NETWORK: "The server could not be reached.",
 }
 
-// oRPC's own codes for transport-level failures (e.g. input validation) mapped to contract codes.
+// Transport-level codes (e.g. input validation's BAD_REQUEST) mapped to contract codes.
 const aliases: Record<string, ErrorCode> = {
   BAD_REQUEST: "INVALID_INPUT",
   UNAUTHORIZED: "UNAUTHENTICATED",
@@ -42,18 +41,10 @@ function knownCode(code: unknown): ErrorCode | undefined {
   return aliases[code]
 }
 
-/** Shell-level errors (`{ ok: false, code }`, e.g. unknown channel) are not oRPC-encoded. */
-function shellCode(error: MalformedResponseError): ErrorCode | undefined {
-  const body = error.response.body
-  return body && typeof body === "object" && "code" in body ? knownCode(body.code) : undefined
-}
-
 /** Any thrown value → a contract error code plus a user-facing message (no server text is shown). */
 export function toApiError(error: unknown): ApiError {
   let code: ApiErrorCode = "INTERNAL"
-  if (error instanceof ORPCError || error instanceof RpcError) {
-    code = knownCode(error.code) ?? "INTERNAL"
-  } else if (error instanceof MalformedResponseError) code = shellCode(error) ?? "INTERNAL"
+  if (error instanceof RpcError) code = knownCode(error.code) ?? "INTERNAL"
   else if (error instanceof TypeError) code = "NETWORK"
   return { code, message: messages[code] }
 }

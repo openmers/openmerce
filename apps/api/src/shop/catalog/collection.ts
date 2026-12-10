@@ -1,6 +1,5 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { getShopCollection } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import type { RpcEnv } from "../../rpc/context"
 import { shopOutput, shopQuery } from "../../rpc/shopRoute"
@@ -17,7 +16,7 @@ export const collectionRoute = new Hono<RpcEnv>().get(
     const context = c.var.rpc
     const ctx = { ...context.ctx, platform: readOnlyPlatform(context.platform) }
     const collection = await getShopCollection(ctx, c.req.valid("query").slug)
-    if (!collection) throw new ORPCError("NOT_FOUND", { message: "koleksiyon bulunamadı" })
+    if (!collection) throw new RpcError("NOT_FOUND", { message: "koleksiyon bulunamadı" })
     return c.json(out(collection), 200)
   },
 )

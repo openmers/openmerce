@@ -1,104 +1,74 @@
-import type { ClientContext, ClientLink } from "@orpc/client"
-import { createORPCClient, ORPCError } from "@orpc/client"
-import { RPCLink } from "@orpc/client/fetch"
-import type { ContractRouterClient } from "@orpc/contract"
-import type { admin } from "../admin"
+import { hc } from "hono/client"
+import type { ContractClient } from "../shared/procedure"
+import { RpcError } from "../shared/rpcError"
 import type { shop } from "../shop"
 import type { RpcClientOptions } from "./types"
 
 /** Shop surface only: the storefront and the mobile app cannot reach admin procedures. */
-export type ShopClient = ContractRouterClient<typeof shop>
-
-/** Admin surface; authenticated by the session cookie or a bearer token from the caller. */
-export type AdminClient = ContractRouterClient<typeof admin>
+export type ShopClient = ContractClient<typeof shop>
 
 const SHOP_URL = "/rpc/shop"
-const ADMIN_URL = "/rpc/admin"
 const CATALOG_URL = "/api"
 
-/**
- * One fetch/header/credential configuration for web and mobile. `createORPCClient` returns a proxy, so a
- * procedure named exactly `apply`, `call` or `bind` would be shadowed by `Function.prototype`; the contract
- * uses names like `applyCoupon`, which the proxy resolves normally.
- */
-function transport(options: RpcClientOptions) {
-  const { fetch: customFetch, headers, credentials } = options
+type Endpoint = (args: { json?: unknown; query?: unknown }) => Promise<Response>
 
-  return {
-    headers: typeof headers === "function" ? () => headers() : headers,
-    fetch: (requestUrl: string, init: RequestInit) => {
-      const requestInit = credentials ? { ...init, credentials } : init
-      const fetchImpl = customFetch ?? ((input: string, next: RequestInit) => fetch(input, next))
-      return fetchImpl(requestUrl, requestInit)
-    },
-  }
+/** The `$get` / `$post` of an untyped `hc` proxy at `path`. */
+function endpoint(root: unknown, path: readonly string[], method: "$get" | "$post"): Endpoint {
+  let node = root as Record<string, unknown>
+  for (const part of path) node = node[part] as Record<string, unknown>
+  return node[method] as Endpoint
 }
 
-function createRpcLink(
-  defaultUrl: `/${string}`,
-  options: RpcClientOptions,
-): RPCLink<ClientContext> {
-  return new RPCLink<ClientContext>({
-    origin: options.origin,
-    url: options.url ?? defaultUrl,
-    ...transport(options),
+/** `rpc.a.b(input)` → `call(["a", "b"], input)`; every property is a path segment, even `apply`. */
+function callProxy(
+  call: (path: string[], input: unknown) => Promise<unknown>,
+  path: string[] = [],
+) {
+  const target = () => {}
+  return new Proxy(target, {
+    get: (_target, key) =>
+      typeof key === "string" && key !== "then" ? callProxy(call, [...path, key]) : undefined,
+    apply: (_target, _this, args: unknown[]) => call(path, args[0]),
+  }) as unknown
+}
+
+/** Plain JSON output on success; a `{ code, message, data? }` failure body is thrown as `RpcError`. */
+async function unwrap(res: Response): Promise<unknown> {
+  const body = (await res.json().catch(() => null)) as {
+    code?: string
+    message?: string
+    data?: unknown
+  } | null
+  if (res.ok) return body
+  throw new RpcError(body?.code ?? "INTERNAL", {
+    message: body?.message,
+    data: body?.data,
+    status: res.status,
   })
 }
 
-/** `GET <apiUrl>/catalog/<kebab-name>?<query>`: arrays repeat their key, `undefined` is left out. */
-function catalogUrl(base: string, path: readonly string[], input: unknown): string {
-  const query = new URLSearchParams()
-  for (const [key, value] of Object.entries((input ?? {}) as Record<string, unknown>)) {
-    for (const item of [value].flat()) if (item !== undefined) query.append(key, String(item))
-  }
-  const name = path.map((part) => part.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`))
-  return `${base}/${name.join("/")}${query.size ? `?${query}` : ""}`
-}
-
 /**
- * Shop routes: cacheable catalog reads are `GET <apiUrl>/catalog/...` with the input as the query string
- * (so the edge cache can answer them); every other route is `POST <url>/<path>` with the plain JSON
- * input. Both answer the plain JSON output or a `{ code, message, data? }` failure, which is thrown as
- * an `ORPCError`.
+ * Typed Shop API client for the storefront (SSR/browser) and the mobile app, on top of `hc`. Cacheable
+ * catalog reads are `GET <apiUrl>/catalog/<kebab-name>?<query>` (so the edge cache can answer them;
+ * arrays repeat their key); every other route is `POST <url>/<path>` with the plain JSON input.
  */
-export function shopJsonLink(options: RpcClientOptions = {}): ClientLink<ClientContext> {
-  const { headers, fetch } = transport(options)
-  const base = `${options.origin ?? ""}${options.url ?? SHOP_URL}`
-  const apiBase = `${options.origin ?? ""}${options.apiUrl ?? CATALOG_URL}`
-  return {
-    call: async (path, input, callOptions) => {
-      const sent = new Headers(typeof headers === "function" ? await headers() : headers)
-      const read = path[0] === "catalog"
-      if (!read) sent.set("content-type", "application/json")
-      const res = await fetch(
-        read ? catalogUrl(apiBase, path, input) : `${base}/${path.join("/")}`,
-        {
-          method: read ? "GET" : "POST",
-          headers: sent,
-          body: read ? undefined : JSON.stringify(input ?? {}),
-          signal: callOptions.signal,
-        },
-      )
-      const body = (await res.json().catch(() => null)) as {
-        code?: string
-        message?: string
-        data?: unknown
-      } | null
-      if (res.ok) return body
-      throw new ORPCError(body?.code ?? "INTERNAL", {
-        message: body?.message,
-        data: body?.data,
-      })
-    },
-  }
-}
-
-/** Typed Shop API client for the storefront (SSR/browser) and the mobile app. */
 export function createShopClient(options: RpcClientOptions = {}): ShopClient {
-  return createORPCClient<ShopClient>(shopJsonLink(options))
-}
-
-/** Typed Admin API client for the admin SPA and tools, with the same factory options as the shop. */
-export function createAdminClient(options: RpcClientOptions = {}): AdminClient {
-  return createORPCClient<AdminClient>(createRpcLink(ADMIN_URL, options))
+  const { fetch: customFetch, headers, credentials, origin = "" } = options
+  const hcOptions = {
+    headers: async () =>
+      Object.fromEntries(new Headers(typeof headers === "function" ? await headers() : headers)),
+    fetch: ((url: string, init: RequestInit) => {
+      const requestInit = credentials ? { ...init, credentials } : init
+      return customFetch ? customFetch(url, requestInit) : fetch(url, requestInit)
+    }) as typeof fetch,
+  }
+  const rpc = hc(`${origin}${options.url ?? SHOP_URL}`, hcOptions)
+  const rest = hc(`${origin}${options.apiUrl ?? CATALOG_URL}`, hcOptions)
+  return callProxy(async (path, input) => {
+    if (path[0] !== "catalog") {
+      return unwrap(await endpoint(rpc, path, "$post")({ json: input ?? {} }))
+    }
+    const kebab = path.map((part) => part.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`))
+    return unwrap(await endpoint(rest, kebab, "$get")({ query: input ?? {} }))
+  }) as ShopClient
 }

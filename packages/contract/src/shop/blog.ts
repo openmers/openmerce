@@ -1,6 +1,5 @@
-import { oc } from "@orpc/contract"
-import { openapi } from "@orpc/openapi"
 import { z } from "zod"
+import { procedure } from "../shared/procedure"
 
 // Storefront blog (02-katalog §4): published, dated posts and their tags, per channel + language.
 
@@ -50,18 +49,11 @@ const limit = z.number().int().min(1).max(100).optional()
 
 export const shopBlog = {
   /** One published post; unknown slug 404. */
-  post: oc
-    .meta(openapi({ method: "GET", path: "/catalog/post" }))
-    .input(z.object({ slug }))
-    .output(shopPost),
+  post: procedure.input(z.object({ slug })).output(shopPost),
   /** Newest published posts, optionally filtered by tag slug. */
-  posts: oc
-    .meta(openapi({ method: "GET", path: "/catalog/posts" }))
+  posts: procedure
     .input(z.object({ tag: z.string().max(200).optional(), cursor, limit }))
     .output(shopPostPage),
   /** Tag heading (name + alternates) for a tag with published posts; unknown 404. */
-  postTag: oc
-    .meta(openapi({ method: "GET", path: "/catalog/post-tag" }))
-    .input(z.object({ slug }))
-    .output(shopPostTagDetail),
+  postTag: procedure.input(z.object({ slug })).output(shopPostTagDetail),
 }

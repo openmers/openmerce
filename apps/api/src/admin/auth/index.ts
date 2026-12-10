@@ -1,7 +1,6 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { acceptAdminInvite, auditStatement } from "@openmers/core"
 import { adminUsers } from "@openmers/db"
-import { ORPCError } from "@orpc/server"
 import { isAPIError } from "better-auth/api"
 import { hashPassword } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
@@ -41,7 +40,7 @@ export const authRoutes = new Hono<RpcEnv>()
         returnHeaders: true,
       }))
     } catch (error) {
-      if (isAPIError(error)) throw new ORPCError("UNAUTHENTICATED")
+      if (isAPIError(error)) throw new RpcError("UNAUTHENTICATED")
       throw error
     }
     setCookies(c, headers)
@@ -63,7 +62,7 @@ export const authRoutes = new Hono<RpcEnv>()
     const input = c.req.valid("json")
     const { platform, now, requestId } = c.var.rpc.ctx
     const result = await acceptAdminInvite(platform, input.token, now)
-    if (!result.ok) throw new ORPCError("INVALID_INPUT", { message: "invalid or expired invite" })
+    if (!result.ok) throw new RpcError("INVALID_INPUT", { message: "invalid or expired invite" })
 
     await setCredentialPassword(
       c.var.rpc.adminAuth,

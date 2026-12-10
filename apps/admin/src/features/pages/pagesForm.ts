@@ -1,7 +1,11 @@
-import { type contract, pageCreateInputSchema, pageUpdateInputSchema } from "@openmers/contract"
-import type { ContractRouterClient } from "@orpc/contract"
+import {
+  type ContractClient,
+  type contract,
+  pageCreateInputSchema,
+  pageUpdateInputSchema,
+} from "@openmers/contract"
 
-type Client = ContractRouterClient<typeof contract>
+type Client = ContractClient<typeof contract>
 export type PageListItem = Awaited<ReturnType<Client["admin"]["pages"]["list"]>>["items"][number]
 export type PageDetail = Awaited<ReturnType<Client["admin"]["pages"]["get"]>>
 export type PageCreateInput = Parameters<Client["admin"]["pages"]["create"]>[0]

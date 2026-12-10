@@ -1,6 +1,5 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { getShopPost } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import type { RpcEnv } from "../../rpc/context"
 import { shopOutput, shopQuery } from "../../rpc/shopRoute"
@@ -14,6 +13,6 @@ export const postRoute = new Hono<RpcEnv>().get("/post", shopQuery(shape), async
   const context = c.var.rpc
   const ctx = { ...context.ctx, platform: readOnlyPlatform(context.platform) }
   const post = await getShopPost(ctx, c.req.valid("query").slug)
-  if (!post) throw new ORPCError("NOT_FOUND", { message: "post not found" })
+  if (!post) throw new RpcError("NOT_FOUND", { message: "post not found" })
   return c.json(out(post), 200)
 })

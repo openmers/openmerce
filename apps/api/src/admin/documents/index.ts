@@ -1,6 +1,5 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { generateDocument, generatePackingSlips, getOrder } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -22,7 +21,7 @@ export const documentsRoutes = new Hono<RpcEnv>()
       channelId: context.ctx.channel.id,
       scope: await adminScope(context, "orders"),
     })
-    if (!order) throw new ORPCError("NOT_FOUND")
+    if (!order) throw new RpcError("NOT_FOUND")
     const channelName = context.ctx.channel.statementName ?? context.ctx.channel.code
     return c.json(
       await generateDocument(context.ctx, { kind: input.kind, order, channelName }),
@@ -38,7 +37,7 @@ export const documentsRoutes = new Hono<RpcEnv>()
         channelId: context.ctx.channel.id,
         scope: await adminScope(context, "orders"),
       })
-      if (!order) throw new ORPCError("NOT_FOUND")
+      if (!order) throw new RpcError("NOT_FOUND")
       orders.push(order)
     }
     const channelName = context.ctx.channel.statementName ?? context.ctx.channel.code

@@ -1,3 +1,4 @@
+import { RpcError } from "@openmers/contract"
 import {
   appendAgentMessage,
   decideAgentToolCall,
@@ -6,9 +7,8 @@ import {
   lockAgentSession,
   releaseAgentSession,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { runApprovedTool } from "../../features/agent/tools/registry"
-import type { ApiContext } from "../../orpc/base"
+import type { ApiContext } from "../../rpc/base"
 import { agentToolList, invokerFor, ownSession, startLoop } from "./support"
 
 /**
@@ -20,12 +20,12 @@ export async function approve(
   input: { sessionId: string; callId: string; decision: "approve" | "reject" },
 ): Promise<{ ok: true }> {
   const agent = context.agent
-  if (!agent) throw new ORPCError("CONFLICT", { message: "agent is not configured" })
+  if (!agent) throw new RpcError("CONFLICT", { message: "agent is not configured" })
   const session = await ownSession(context, input.sessionId)
   const now = Date.now()
   const held = { sessionId: session.id, token: crypto.randomUUID() }
   if (!(await lockAgentSession(context.platform, { id: session.id, token: held.token }, now))) {
-    throw new ORPCError("CONFLICT", { message: "the agent is already working in this session" })
+    throw new RpcError("CONFLICT", { message: "the agent is already working in this session" })
   }
   const fallback =
     session.status === "error" ? "error" : session.status === "idle" ? "idle" : "awaiting_approval"
@@ -35,7 +35,7 @@ export async function approve(
       (c) => c.callId === input.callId,
     )
     if (call?.status !== "pending_approval") {
-      throw new ORPCError("CONFLICT", { message: "this call is not waiting for approval" })
+      throw new RpcError("CONFLICT", { message: "this call is not waiting for approval" })
     }
     const decided = await decideAgentToolCall(
       context.platform,
@@ -43,7 +43,7 @@ export async function approve(
       now,
     )
     if (!decided) {
-      throw new ORPCError("CONFLICT", { message: "this call is not waiting for approval" })
+      throw new RpcError("CONFLICT", { message: "this call is not waiting for approval" })
     }
     let content: unknown
     if (input.decision === "approve") {

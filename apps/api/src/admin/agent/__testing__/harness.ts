@@ -5,7 +5,6 @@ import { createApp } from "../../../app"
 import type { AgentRuntime } from "../../../features/agent/runtime"
 import { createNodePlatform } from "../../../platform/node"
 import { openNodeSqlite } from "../../../platform/node/sqlite"
-import { servedByRpcApp } from "../../../rpc"
 
 // biome-ignore lint/suspicious/noExplicitAny: loose JSON bodies keep the assertions short
 export type Json = any
@@ -42,19 +41,15 @@ export async function harness(agent?: AgentRuntime) {
   const app = createApp({ platform, channels, now: () => NOW, authSecret: SECRET, agent })
   let cookie = ""
   const call = async (path: string, input?: unknown) => {
-    const hono = servedByRpcApp(["admin", ...path.split("/")])
     const res = await app.request(`http://${HOST}/rpc/admin/${path}`, {
       method: "POST",
       headers: { "content-type": "application/json", cookie },
-      body: JSON.stringify(hono || input === undefined ? (input ?? {}) : { json: input }),
+      body: JSON.stringify(input ?? {}),
     })
     const set = res.headers.getSetCookie().find((c) => c.startsWith("om_a="))
     if (set) cookie = set.split(";")[0] ?? ""
-    const parsed = (await res.json()) as { json?: Json } & Json
-    return {
-      status: res.status,
-      body: res.status === 200 ? (hono ? parsed : parsed.json) : null,
-    }
+    const parsed = (await res.json()) as Json
+    return { status: res.status, body: res.status === 200 ? parsed : null }
   }
   expect((await call("setup/create", OWNER)).status).toBe(200)
   expect((await call("auth/login", { email: OWNER.email, password: OWNER.password })).status).toBe(

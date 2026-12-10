@@ -1,12 +1,12 @@
+import { RpcError } from "@openmers/contract"
 import {
   applyNormalized,
   getReservation,
   issueGuestToken,
   type ReservationView,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { CART_COOKIE, readCookie } from "../../auth/cartToken"
-import type { ApiContext } from "../../orpc/base"
+import type { ApiContext } from "../../rpc/base"
 
 const FAILED = new Set(["released", "expired", "failed"])
 
@@ -27,7 +27,7 @@ export async function checkoutReturn(
       ? r.customerId === context.customer.id
       : cookieCart !== null && r.cartPublicId === cookieCart
   let rsv = await getReservation(context.platform, input.reservation)
-  if (!rsv || !owns(rsv)) throw new ORPCError("NOT_FOUND")
+  if (!rsv || !owns(rsv)) throw new RpcError("NOT_FOUND")
 
   const config = await context.commerce.get(context.now)
   const method = config.payments.all().find((m) => m.id === rsv?.paymentMethodId)

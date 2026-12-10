@@ -1,5 +1,5 @@
 import type { Ctx } from "@openmers/core"
-import type { ApiContext } from "../orpc/base"
+import type { ApiContext } from "../rpc/base"
 
 type Context = { ctx: Ctx } & Pick<ApiContext, "commerce" | "now">
 

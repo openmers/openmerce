@@ -1,7 +1,6 @@
-import { channelUpdateInputSchema, type contract } from "@openmers/contract"
-import type { ContractRouterClient } from "@orpc/contract"
+import { type ContractClient, channelUpdateInputSchema, type contract } from "@openmers/contract"
 
-type Client = ContractRouterClient<typeof contract>
+type Client = ContractClient<typeof contract>
 export type ChannelDetail = Awaited<ReturnType<Client["admin"]["channels"]["get"]>>
 export type UpdateInput = Parameters<Client["admin"]["channels"]["update"]>[0]
 

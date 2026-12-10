@@ -1,11 +1,10 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   insertChannelDomain,
   normalizeHost,
   removeChannelDomain,
   setPrimaryChannelDomain,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -15,7 +14,7 @@ const add = fromContract(contract.admin.channels.domains.add)
 const remove = fromContract(contract.admin.channels.domains.remove)
 const setPrimary = fromContract(contract.admin.channels.domains.setPrimary)
 
-const locked = (message: string) => new ORPCError("DOMAIN_LOCKED", { message })
+const locked = (message: string) => new RpcError("DOMAIN_LOCKED", { message })
 
 /** Admin channel domains (`/rpc/admin/channels/domains/*`): snapshot-backed writes over `core`. */
 export const domainsRoutes = new Hono<RpcEnv>()
@@ -23,7 +22,7 @@ export const domainsRoutes = new Hono<RpcEnv>()
     const input = c.req.valid("json")
     const channel = targetChannelOr404(c.var.rpc, contract.admin.channels.domains.add, input.id)
     const domain = normalizeHost(input.domain)
-    if (!domain) throw new ORPCError("INVALID_INPUT", { message: "domain is empty" })
+    if (!domain) throw new RpcError("INVALID_INPUT", { message: "domain is empty" })
     try {
       await insertChannelDomain(
         c.var.rpc.platform,
@@ -41,7 +40,7 @@ export const domainsRoutes = new Hono<RpcEnv>()
     const channel = targetChannelOr404(c.var.rpc, contract.admin.channels.domains.remove, input.id)
     const domain = normalizeHost(input.domain)
     const row = channel.domains.find((d) => d.domain === domain)
-    if (!row) throw new ORPCError("NOT_FOUND", { message: "domain not found" })
+    if (!row) throw new RpcError("NOT_FOUND", { message: "domain not found" })
     if (c.var.rpc.host && normalizeHost(c.var.rpc.host) === domain) {
       throw locked("this request came from this domain")
     }
@@ -68,7 +67,7 @@ export const domainsRoutes = new Hono<RpcEnv>()
       input.domain,
       c.var.rpc.now,
     )
-    if (n === 0) throw new ORPCError("NOT_FOUND", { message: "domain not found" })
+    if (n === 0) throw new RpcError("NOT_FOUND", { message: "domain not found" })
     c.var.rpc.invalidateChannels()
     return c.json({ ok: true as const }, 200)
   })

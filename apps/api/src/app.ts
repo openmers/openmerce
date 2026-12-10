@@ -30,9 +30,9 @@ import { csrfOrigin } from "./middleware/csrfOrigin"
 import { type EdgeCacheOptions, edgeCache } from "./middleware/edgeCache"
 import { firstChannel } from "./middleware/firstChannel"
 import { rateLimit } from "./middleware/rateLimit"
-import type { ApiInitialContext } from "./orpc/base"
 import type { LocalStorage } from "./platform/node/localStorage"
 import { restApp, restOpenApi, rpcApp } from "./rpc"
+import type { ApiInitialContext } from "./rpc/base"
 
 export type AppOptions = SecureOptions & {
   platform: Platform

@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   createProduct,
   deleteProduct,
@@ -6,7 +6,6 @@ import {
   listProducts,
   updateProduct,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -42,7 +41,7 @@ export const productsRoutes = new Hono<RpcEnv>()
       publicId,
       await adminScope(c.var.rpc, "products"),
     )
-    if (!product) throw new ORPCError("NOT_FOUND", { message: "ürün bulunamadı" })
+    if (!product) throw new RpcError("NOT_FOUND", { message: "ürün bulunamadı" })
     return c.json(product, 200)
   })
   .post("/create", create.guard, create.input, async (c) => {

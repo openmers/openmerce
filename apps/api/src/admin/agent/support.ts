@@ -1,11 +1,10 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { findAgentSession } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { type Held, runLoop } from "../../features/agent/loop"
 import type { AgentRuntime } from "../../features/agent/runtime"
 import { type AgentTool, agentTools, type Invoke } from "../../features/agent/tools/registry"
-import type { ApiContext } from "../../orpc/base"
 import { rpcAdminRoutes, rpcInvoker } from "../../rpc"
+import type { ApiContext } from "../../rpc/base"
 
 let tools: AgentTool[] | undefined
 
@@ -16,7 +15,7 @@ export function agentToolList(): AgentTool[] {
 }
 
 export function adminId(context: ApiContext): number {
-  if (!context.admin) throw new ORPCError("UNAUTHENTICATED")
+  if (!context.admin) throw new RpcError("UNAUTHENTICATED")
   return context.admin.id
 }
 
@@ -25,7 +24,7 @@ export async function ownSession(context: ApiContext, publicId: string) {
     publicId,
     adminUserId: adminId(context),
   })
-  if (!session) throw new ORPCError("NOT_FOUND")
+  if (!session) throw new RpcError("NOT_FOUND")
   return session
 }
 

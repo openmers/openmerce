@@ -1,6 +1,5 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { deleteMenu, getMenu, listMenus, setMenu } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -17,7 +16,7 @@ export const menusRoutes = new Hono<RpcEnv>()
   )
   .post("/get", get.guard, get.input, async (c) => {
     const menu = await getMenu(c.var.rpc.ctx, c.req.valid("json").handle)
-    if (!menu) throw new ORPCError("NOT_FOUND", { message: "menu not found" })
+    if (!menu) throw new RpcError("NOT_FOUND", { message: "menu not found" })
     return c.json(menu, 200)
   })
   .post("/set", set.guard, set.input, async (c) => {

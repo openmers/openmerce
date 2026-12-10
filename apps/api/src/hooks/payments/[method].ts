@@ -30,7 +30,7 @@ const RETURN_PATH = "/checkout/return"
  * Expected outcomes → status. Retryable (event before its payment, unknown kind) and an unknown
  * reservation answer 5xx so the provider delivers again (06 §3); a bad signature or a conflicting
  * event is final (4xx). The body is always the generic code + `requestId`.
- * Kept separate from the oRPC mapper: this Hono route is outside oRPC and needs a provider retry.
+ * Kept separate from `rpcOnError`: this route is outside the RPC app and needs a provider retry.
  */
 function answer(error: unknown): Answer | null {
   if (error instanceof PaymentError) {

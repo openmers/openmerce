@@ -1,11 +1,11 @@
 import {
+  type ContractClient,
   type contract,
   postTagCreateInputSchema,
   postTagUpdateInputSchema,
 } from "@openmers/contract"
-import type { ContractRouterClient } from "@orpc/contract"
 
-type Client = ContractRouterClient<typeof contract>
+type Client = ContractClient<typeof contract>
 export type PostTagListItem = Awaited<
   ReturnType<Client["admin"]["postTags"]["list"]>
 >["items"][number]

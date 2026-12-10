@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   addOrderNote,
   cancelOrder,
@@ -12,7 +12,6 @@ import {
   pinOrderNote,
   transitionOrder,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -60,7 +59,7 @@ export const ordersRoutes = new Hono<RpcEnv>()
       channelId: context.ctx.channel.id,
       scope: await adminScope(context, "orders"),
     })
-    if (!order) throw new ORPCError("NOT_FOUND")
+    if (!order) throw new RpcError("NOT_FOUND")
     return c.json({ order: orderView(order) }, 200)
   })
   .post("/transition", transition.guard, transition.input, async (c) => {
@@ -69,7 +68,7 @@ export const ordersRoutes = new Hono<RpcEnv>()
     await assertOrderAccess(context, input.id)
     const { ctx } = await adminCtx(context)
     const moved = await transitionOrder(ctx, { orderPublicId: input.id, to: input.to })
-    if (!moved) throw new ORPCError("CONFLICT", { message: "order state changed" })
+    if (!moved) throw new RpcError("CONFLICT", { message: "order state changed" })
     return c.json({ ok: true as const }, 200)
   })
   .post("/cancel", cancel.guard, cancel.input, async (c) => {
@@ -82,7 +81,7 @@ export const ordersRoutes = new Hono<RpcEnv>()
       reason: input.reason,
       methodOf,
     })
-    if (!r.cancelled) throw new ORPCError("CONFLICT", { message: "order state changed" })
+    if (!r.cancelled) throw new RpcError("CONFLICT", { message: "order state changed" })
     return c.json(
       {
         ok: true as const,

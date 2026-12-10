@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   addAddress,
   deleteAddress,
@@ -6,7 +6,6 @@ import {
   setDefaultAddress,
   updateAddress,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import type { RpcEnv } from "../../rpc/context"
 import { shopInput, shopOutput } from "../../rpc/shopRoute"
@@ -23,7 +22,7 @@ export const addressesRoutes = new Hono<RpcEnv>()
     const context = c.var.rpc
     const customer = requireCustomer(context)
     const book = await listAccountAddresses(context.platform, customer.id)
-    if (!book) throw new ORPCError("UNAUTHENTICATED")
+    if (!book) throw new RpcError("UNAUTHENTICATED")
     return c.json(
       listOut({
         version: book.version,

@@ -1,6 +1,5 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { assignRole, getAdmin, listAdmins, setAdminStatus, unassignRole } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract, guardOf } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -18,7 +17,7 @@ export const adminsRoutes = new Hono<RpcEnv>()
   )
   .post("/get", get.guard, get.input, async (c) => {
     const admin = await getAdmin(c.var.rpc.ctx.platform, c.req.valid("json").publicId)
-    if (!admin) throw new ORPCError("NOT_FOUND", { message: "admin not found" })
+    if (!admin) throw new RpcError("NOT_FOUND", { message: "admin not found" })
     return c.json(admin, 200)
   })
   .post("/assign", assign.guard, assign.input, async (c) => {

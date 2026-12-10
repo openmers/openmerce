@@ -1,5 +1,5 @@
 ---
-import { ORPCError } from "@orpc/client"
+import { RpcError } from "@openmers/contract/client"
 import { createShopApi, getChannelInfo } from "../lib/api"
 import { loadBlog } from "../lib/blogPage"
 import { handleCartPost } from "../lib/cartActions"
@@ -81,7 +81,7 @@ if (parsed && !("redirect" in parsed)) {
     const data = await api.catalog.product({ slug: parsed.slug }).then(
       (res) => res.product,
       (error: unknown) => {
-        if (error instanceof ORPCError && error.code === "NOT_FOUND") return null
+        if (error instanceof RpcError && error.code === "NOT_FOUND") return null
         throw error
       },
     )
@@ -112,7 +112,7 @@ if (parsed && !("redirect" in parsed)) {
     const data = await api.catalog.collection({ slug: parsed.slug }).then(
       (res) => res,
       (error: unknown) => {
-        if (error instanceof ORPCError && error.code === "NOT_FOUND") return null
+        if (error instanceof RpcError && error.code === "NOT_FOUND") return null
         throw error
       },
     )
@@ -153,7 +153,7 @@ if (parsed && !("redirect" in parsed)) {
     const data = await api.catalog.page({ slug: parsed.slug }).then(
       (res) => res,
       (error: unknown) => {
-        if (error instanceof ORPCError && error.code === "NOT_FOUND") return null
+        if (error instanceof RpcError && error.code === "NOT_FOUND") return null
         throw error
       },
     )
@@ -210,7 +210,7 @@ if (view === "missing") {
   const redirect = await createShopApi(lang)
     .catalog.redirect({ path: Astro.url.pathname })
     .catch((error: unknown) => {
-      if (error instanceof ORPCError && error.code === "NOT_FOUND") return null
+      if (error instanceof RpcError && error.code === "NOT_FOUND") return null
       throw error
     })
   if (redirect) return Astro.redirect(redirect.to, redirect.status)

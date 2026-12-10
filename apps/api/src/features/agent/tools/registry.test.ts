@@ -1,5 +1,4 @@
-import { admin } from "@openmers/contract"
-import { ORPCError } from "@orpc/server"
+import { admin, RpcError } from "@openmers/contract"
 import { describe, expect, it } from "vitest"
 import { agentTools, runTool } from "./registry"
 import { EXPECTED_TOOL_NAMES } from "./registry.names"
@@ -70,7 +69,7 @@ describe("agent tool registry", () => {
   })
   it("names the failing fields of a validation error", async () => {
     const invoke = async () => {
-      throw new ORPCError("BAD_REQUEST", {
+      throw new RpcError("BAD_REQUEST", {
         message: "Input validation failed",
         cause: { issues: [{ path: ["variants", 0, "sku"], message: "Required" }] },
       })
@@ -80,7 +79,7 @@ describe("agent tool registry", () => {
   })
   it("keeps a domain error code in the tool result", async () => {
     const invoke = async () => {
-      throw new ORPCError("ENTITLEMENT_EXCEEDED", {
+      throw new RpcError("ENTITLEMENT_EXCEEDED", {
         message: "entitlement exceeded: orders.monthly",
       })
     }

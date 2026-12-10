@@ -1,24 +1,19 @@
 import { zValidator } from "@hono/zod-validator"
-import type { AnySchema, ErrorMap, ProcedureContract } from "@orpc/server"
+import type { AnyProcedure, Procedure } from "@openmers/contract"
 import { type ZodObject, type ZodType, z } from "zod"
 import { invalidInput, jsonInput } from "./adminRoute"
 
-type Procedure = ProcedureContract<AnySchema, AnySchema, ErrorMap>
-
-type InputOf<P> =
-  P extends ProcedureContract<infer I extends ZodType, AnySchema, ErrorMap> ? I : never
-
 /** JSON body validator of a Shop route, from its contract procedure's input schema. */
-export function shopInput<P extends Procedure>(procedure: P) {
-  return jsonInput(procedure["~orpc"].inputSchemas?.at(-1) as InputOf<P>)
+export function shopInput<I extends ZodType>(procedure: Procedure<I, ZodType | undefined>) {
+  return jsonInput(procedure.inputSchema)
 }
 
 /**
  * Output filter of a Shop route: parses the value through the contract output schema, so a field
  * the schema does not list (an internal id) never reaches the public response.
  */
-export function shopOutput(procedure: Procedure) {
-  const schema = procedure["~orpc"].outputSchemas?.at(-1) as ZodType | undefined
+export function shopOutput(procedure: AnyProcedure) {
+  const schema = procedure.outputSchema
   if (!schema) throw new Error("shop contract procedure without output schema")
   return <T>(value: T): T => schema.parse(value) as T
 }
@@ -30,8 +25,7 @@ const DOC = Symbol("shopGet")
 
 type Tagged = { [DOC]?: ShopGetDoc }
 
-type QueryOf<P> =
-  P extends ProcedureContract<infer I extends ZodType, AnySchema, ErrorMap> ? I : ZodObject<{}>
+type QueryOf<I> = I extends ZodType ? I : ZodObject<{}>
 
 /** Wrapper-free zod kind of a field (`optional`/`default`/`nullable` unwrapped). */
 function kindOf(schema: ZodType): string {
@@ -74,13 +68,15 @@ export function fromQuery(raw: Record<string, string | string[]>, shape: Record<
  * Query validator of a public Shop GET route, from its contract procedure's input schema (an empty
  * object when it has none). Tagged with the input and output schemas so `openApiDocument` lists it.
  */
-export function shopQuery<P extends Procedure>(procedure: P) {
-  const input = (procedure["~orpc"].inputSchemas?.at(-1) ?? z.object({})) as ZodObject
-  const output = procedure["~orpc"].outputSchemas?.at(-1) as ZodType | undefined
+export function shopQuery<I extends ZodType | undefined>(
+  procedure: Procedure<I, ZodType | undefined>,
+) {
+  const input = (procedure.inputSchema ?? z.object({})) as ZodObject
+  const output = procedure.outputSchema
   if (!output) throw new Error("shop contract procedure without output schema")
   const schema = z.preprocess(
     (raw) => fromQuery(raw as Record<string, string | string[]>, input.shape),
-    input as unknown as QueryOf<P>,
+    input as unknown as QueryOf<I>,
   )
   return Object.assign(zValidator("query", schema, invalidInput), {
     [DOC]: { input, output } satisfies ShopGetDoc,

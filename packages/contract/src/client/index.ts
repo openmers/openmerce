@@ -1,8 +1,3 @@
-export {
-  type AdminClient,
-  createAdminClient,
-  createShopClient,
-  type ShopClient,
-  shopJsonLink,
-} from "./createClient"
+export { RpcError } from "../shared/rpcError"
+export { createShopClient, type ShopClient } from "./createClient"
 export type { FetchLike, HeaderSource, RpcClientOptions } from "./types"

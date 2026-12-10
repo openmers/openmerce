@@ -1,5 +1,5 @@
 /**
- * Copies the `Set-Cookie` headers produced by Better Auth onto the oRPC response. There is a single
+ * Copies the `Set-Cookie` headers produced by Better Auth onto the RPC response. There is a single
  * instance built with `Secure` off; on HTTPS requests the flag is added here (`08-kimlik-dogrulama` §7: `HttpOnly`,
  * `Secure`, `SameSite=Lax`).
  */

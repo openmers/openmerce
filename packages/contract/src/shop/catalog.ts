@@ -1,6 +1,5 @@
-import { oc } from "@orpc/contract"
-import { openapi } from "@orpc/openapi"
 import { z } from "zod"
+import { procedure } from "../shared/procedure"
 import { shopBlog } from "./blog"
 
 // Storefront catalog (02-katalog §4): reads only the read model (`catalog_index`, `product_view`).
@@ -90,15 +89,14 @@ const filters = {
 export const shopCatalog = {
   ...shopBlog,
   /** Resolved channel basics for building language-aware storefront URLs. */
-  channelInfo: oc.meta(openapi({ method: "GET", path: "/catalog/channel-info" })).output(
+  channelInfo: procedure.output(
     z.object({
       code: z.string(),
       defaultLang: z.string(),
       langs: z.array(z.string()),
     }),
   ),
-  list: oc
-    .meta(openapi({ method: "GET", path: "/catalog/list" }))
+  list: procedure
     .input(
       z.object({
         ...filters,
@@ -108,43 +106,32 @@ export const shopCatalog = {
       }),
     )
     .output(shopCatalogPage),
-  facets: oc
-    .meta(openapi({ method: "GET", path: "/catalog/facets" }))
-    .input(z.object(filters))
-    .output(
-      z.object({
-        items: z.array(z.object({ facet: z.string(), value: z.string(), count: z.number().int() })),
-      }),
-    ),
-  search: oc
-    .meta(openapi({ method: "GET", path: "/catalog/search" }))
+  facets: procedure.input(z.object(filters)).output(
+    z.object({
+      items: z.array(z.object({ facet: z.string(), value: z.string(), count: z.number().int() })),
+    }),
+  ),
+  search: procedure
     .input(z.object({ q: z.string().trim().min(1).max(200), cursor, limit }))
     .output(shopCatalogPage),
   /** The ready product page model (`product_view.data`); unknown slug 404. */
-  product: oc
-    .meta(openapi({ method: "GET", path: "/catalog/product" }))
+  product: procedure
     .input(z.object({ slug: z.string().min(1).max(200) }))
     .output(z.object({ product: z.record(z.string(), z.unknown()) })),
   /** The ready collection page model; unknown slug 404. */
-  collection: oc
-    .meta(openapi({ method: "GET", path: "/catalog/collection" }))
+  collection: procedure
     .input(z.object({ slug: z.string().min(1).max(200) }))
     .output(shopCollection),
   /** The ready content page model; only a published page is served, unknown slug 404. */
-  page: oc
-    .meta(openapi({ method: "GET", path: "/catalog/page" }))
-    .input(z.object({ slug: z.string().min(1).max(200) }))
-    .output(shopPage),
+  page: procedure.input(z.object({ slug: z.string().min(1).max(200) })).output(shopPage),
   /** A channel's navigation menu with resolved storefront hrefs; unknown handle is empty, not an error. */
-  menu: oc
-    .meta(openapi({ method: "GET", path: "/catalog/menu" }))
+  menu: procedure
     .input(
       z.object({ handle: z.string().min(1).max(40), lang: z.string().min(1).max(16).optional() }),
     )
     .output(shopMenu),
   /** An old slug of a published product/collection/page/post/tag: the current slug (301) or 404. */
-  resolveSlug: oc
-    .meta(openapi({ method: "GET", path: "/catalog/resolve-slug" }))
+  resolveSlug: procedure
     .input(
       z.object({
         slug: z.string().min(1).max(200),
@@ -153,13 +140,11 @@ export const shopCatalog = {
     )
     .output(z.object({ slug: z.string() })),
   /** A manual/imported redirect for this storefront path: `{ to, status }` or 404. */
-  redirect: oc
-    .meta(openapi({ method: "GET", path: "/catalog/redirect" }))
+  redirect: procedure
     .input(z.object({ path: z.string().min(1).max(500) }))
     .output(z.object({ to: z.string(), status: z.union([z.literal(301), z.literal(302)]) })),
   /** One page of storefront sitemap entries (channel-visible records only). */
-  sitemap: oc
-    .meta(openapi({ method: "GET", path: "/catalog/sitemap" }))
+  sitemap: procedure
     .input(
       z.object({
         type: z.enum(["products", "collections", "pages", "posts"]),

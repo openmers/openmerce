@@ -9,7 +9,7 @@ import {
 } from "@openmers/core"
 import { CART_COOKIE, cartCookie, readCookie } from "../../auth/cartToken"
 import { type CommerceConfig, sessionPriceLists } from "../../commerce/config"
-import type { ApiContext } from "../../orpc/base"
+import type { ApiContext } from "../../rpc/base"
 
 export type LoadedCart = { config: CommerceConfig; data: CartData; totals: CartTotals }
 

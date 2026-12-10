@@ -1,5 +1,5 @@
-import { oc } from "@orpc/contract"
 import { z } from "zod"
+import { procedure } from "../shared/procedure"
 import { customerEmailSchema } from "./account"
 import { orderRefSchema } from "./orders"
 
@@ -11,7 +11,7 @@ const name = z.string().trim().max(100).optional()
 const okOutput = z.object({ ok: z.literal(true) })
 
 export const shopCheckout = {
-  reserve: oc
+  reserve: procedure
     .input(
       z.object({
         paymentMethod: z.string().min(1).max(64),
@@ -39,7 +39,7 @@ export const shopCheckout = {
         guestToken: z.string().nullable(),
       }),
     ),
-  return: oc
+  return: procedure
     .input(
       z.object({
         reservation: z.string().min(1).max(64),
@@ -59,7 +59,7 @@ export const shopCheckout = {
    * cookie of a customer's cart; `redeem` is single use and unknown/expired/used codes look alike.
    */
   handoff: {
-    issue: oc.output(z.object({ code: z.string(), expiresAt: z.number().int() })),
-    redeem: oc.input(z.object({ code: z.string().min(1).max(2048) })).output(okOutput),
+    issue: procedure.output(z.object({ code: z.string(), expiresAt: z.number().int() })),
+    redeem: procedure.input(z.object({ code: z.string().min(1).max(2048) })).output(okOutput),
   },
 }

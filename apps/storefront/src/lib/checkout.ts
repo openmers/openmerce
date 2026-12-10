@@ -1,4 +1,4 @@
-import { ORPCError } from "@orpc/client"
+import { RpcError } from "@openmers/contract/client"
 import type { ShopClient } from "./api"
 
 // JS-free checkout mutations. `runCheckoutAction` is pure orchestration over the step forms and the
@@ -95,7 +95,7 @@ function fail(context: CheckoutActionContext, code: CheckoutErrorCode): Checkout
 }
 
 function mapError(error: unknown, fallback: CheckoutErrorCode): CheckoutErrorCode {
-  if (!(error instanceof ORPCError)) return fallback
+  if (!(error instanceof RpcError)) return fallback
   if (error.code === "CART_CHANGED") return "cart_changed"
   if (error.code === "NOT_FOUND") return "cart_empty"
   return fallback

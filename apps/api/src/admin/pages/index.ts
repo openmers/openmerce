@@ -1,4 +1,4 @@
-import { contract, getAgentTool } from "@openmers/contract"
+import { contract, getAgentTool, RpcError } from "@openmers/contract"
 import {
   createPage,
   deletePage,
@@ -8,7 +8,6 @@ import {
   setPageChannels,
   updatePage,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract, requirePermission } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -37,7 +36,7 @@ export const pagesRoutes = new Hono<RpcEnv>()
     const { publicId } = c.req.valid("json")
     await assertRecordAccess(c.var.rpc, contract.admin.pages.get, "pages", publicId)
     const page = await getPage(c.var.rpc.ctx, publicId)
-    if (!page) throw new ORPCError("NOT_FOUND", { message: "page not found" })
+    if (!page) throw new RpcError("NOT_FOUND", { message: "page not found" })
     return c.json(page, 200)
   })
   .post("/create", create.guard, create.input, async (c) => {

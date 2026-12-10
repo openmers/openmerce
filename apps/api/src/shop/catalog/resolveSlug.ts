@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   resolveCollectionSlug,
   resolvePageSlug,
@@ -6,7 +6,6 @@ import {
   resolvePostTagSlug,
   resolveSlug,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import type { RpcEnv } from "../../rpc/context"
 import { shopQuery } from "../../rpc/shopRoute"
@@ -24,26 +23,26 @@ export const resolveSlugRoute = new Hono<RpcEnv>().get(
     const ctx = { ...context.ctx, platform: readOnlyPlatform(context.platform) }
     if (input.kind === "post") {
       const resolved = await resolvePostSlug(ctx, input.slug)
-      if (!resolved) throw new ORPCError("NOT_FOUND", { message: "post not found" })
+      if (!resolved) throw new RpcError("NOT_FOUND", { message: "post not found" })
       return c.json({ slug: resolved.slug }, 200)
     }
     if (input.kind === "postTag") {
       const resolved = await resolvePostTagSlug(ctx, input.slug)
-      if (!resolved) throw new ORPCError("NOT_FOUND", { message: "tag not found" })
+      if (!resolved) throw new RpcError("NOT_FOUND", { message: "tag not found" })
       return c.json({ slug: resolved.slug }, 200)
     }
     if (input.kind === "page") {
       const resolved = await resolvePageSlug(ctx, input.slug)
-      if (!resolved) throw new ORPCError("NOT_FOUND", { message: "page not found" })
+      if (!resolved) throw new RpcError("NOT_FOUND", { message: "page not found" })
       return c.json({ slug: resolved.slug }, 200)
     }
     if (input.kind === "collection") {
       const resolved = await resolveCollectionSlug(ctx, input.slug)
-      if (!resolved) throw new ORPCError("NOT_FOUND", { message: "koleksiyon bulunamadı" })
+      if (!resolved) throw new RpcError("NOT_FOUND", { message: "koleksiyon bulunamadı" })
       return c.json({ slug: resolved.slug }, 200)
     }
     const resolved = await resolveSlug(ctx, input.slug)
-    if (!resolved) throw new ORPCError("NOT_FOUND", { message: "ürün bulunamadı" })
+    if (!resolved) throw new RpcError("NOT_FOUND", { message: "ürün bulunamadı" })
     if (resolved.product) context.cacheParams.products.push(resolved.product)
     return c.json({ slug: resolved.slug }, 200)
   },

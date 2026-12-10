@@ -1,5 +1,5 @@
-import { oc } from "@orpc/contract"
 import { z } from "zod"
+import { procedure } from "../shared/procedure"
 import { customerEmailSchema, shopAddressInput } from "./account"
 
 // Shop cart (05-sepet §1-2): RPC only (POST), `no-store`. The cart comes from the signed `om_c`
@@ -51,8 +51,8 @@ export const shopCartView = z.object({
 
 export const shopCart = {
   /** `cart: null` when there is none yet (nothing is created by reading). */
-  get: oc.output(shopCartView),
-  addLine: oc
+  get: procedure.output(shopCartView),
+  addLine: procedure
     .input(
       z.object({
         variant: publicId,
@@ -62,7 +62,7 @@ export const shopCart = {
       }),
     )
     .output(shopCartView),
-  updateLine: oc
+  updateLine: procedure
     .input(
       z.object({
         variant: publicId,
@@ -72,20 +72,20 @@ export const shopCart = {
       }),
     )
     .output(shopCartView),
-  removeLine: oc
+  removeLine: procedure
     .input(z.object({ variant: publicId, lineKey: z.string().max(128), version }))
     .output(shopCartView),
-  applyCoupon: oc
+  applyCoupon: procedure
     .input(z.object({ code: z.string().trim().min(1).max(64), version }))
     .output(shopCartView),
-  removeCoupon: oc
+  removeCoupon: procedure
     .input(z.object({ code: z.string().trim().min(1).max(64), version }))
     .output(shopCartView),
   /** `null` clears the selection. */
-  setShippingMethod: oc
+  setShippingMethod: procedure
     .input(z.object({ method: publicId.nullable(), version }))
     .output(shopCartView),
-  setAddress: oc
+  setAddress: procedure
     .input(
       z.object({
         shipping: shopAddressInput,

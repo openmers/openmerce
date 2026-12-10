@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   getTemplate,
   listNotifications,
@@ -8,10 +8,9 @@ import {
   sendTest,
   setTypeEnabled,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
-import type { ApiContext } from "../../orpc/base"
 import { fromContract, guardOf } from "../../rpc/adminRoute"
+import type { ApiContext } from "../../rpc/base"
 import type { RpcEnv } from "../../rpc/context"
 
 const get = fromContract(contract.admin.notifications.templates.get)
@@ -72,7 +71,7 @@ export const notificationsRoutes = new Hono<RpcEnv>()
   })
   .post("/testSend", testSend.guard, testSend.input, async (c) => {
     const recipient = c.var.rpc.admin?.email
-    if (!recipient) throw new ORPCError("UNAUTHENTICATED")
+    if (!recipient) throw new RpcError("UNAUTHENTICATED")
     return c.json(
       await sendTest(
         c.var.rpc.platform,

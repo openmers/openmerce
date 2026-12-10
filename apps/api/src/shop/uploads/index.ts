@@ -1,6 +1,5 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { CUSTOMER_UPLOADS, confirmUpload, createUpload } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { type RpcEnv, shopContext } from "../../rpc/context"
 import { shopInput, shopOutput } from "../../rpc/shopRoute"
@@ -21,10 +20,10 @@ export const uploadsRoutes = new Hono<RpcEnv>()
     const context = c.var.rpc
     const input = c.req.valid("json")
     const loaded = await currentCart(context, { create: true })
-    if (!loaded) throw new ORPCError("NOT_FOUND", { message: "no cart" })
+    if (!loaded) throw new RpcError("NOT_FOUND", { message: "no cart" })
     const cart = loaded.data.cart
     const limit = await context.platform.rateLimit(`upload:cart:${cart.publicId}`)
-    if (!limit.ok) throw new ORPCError("RATE_LIMITED", { message: "too many uploads" })
+    if (!limit.ok) throw new RpcError("RATE_LIMITED", { message: "too many uploads" })
     const ticket = await createUpload(context.ctx, {
       mime: input.mime,
       bytes: input.bytes,
@@ -38,7 +37,7 @@ export const uploadsRoutes = new Hono<RpcEnv>()
   .post("/confirm", shopInput(shape.confirm), async (c) => {
     const context = c.var.rpc
     const loaded = await currentCart(context)
-    if (!loaded) throw new ORPCError("NOT_FOUND", { message: "no cart" })
+    if (!loaded) throw new RpcError("NOT_FOUND", { message: "no cart" })
     const r = await confirmUpload(context.ctx, {
       id: c.req.valid("json").id,
       policy: CUSTOMER_UPLOADS,

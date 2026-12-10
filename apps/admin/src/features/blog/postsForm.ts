@@ -1,7 +1,11 @@
-import { type contract, postCreateInputSchema, postUpdateInputSchema } from "@openmers/contract"
-import type { ContractRouterClient } from "@orpc/contract"
+import {
+  type ContractClient,
+  type contract,
+  postCreateInputSchema,
+  postUpdateInputSchema,
+} from "@openmers/contract"
 
-type Client = ContractRouterClient<typeof contract>
+type Client = ContractClient<typeof contract>
 export type PostListItem = Awaited<ReturnType<Client["admin"]["posts"]["list"]>>["items"][number]
 export type PostDetail = Awaited<ReturnType<Client["admin"]["posts"]["get"]>>
 export type PostCreateInput = Parameters<Client["admin"]["posts"]["create"]>[0]

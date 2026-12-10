@@ -15,7 +15,7 @@ export interface RpcClientOptions {
   origin?: string
   /**
    * RPC base path, without a trailing slash.
-   * Defaults to `/rpc/shop` for `createShopClient` and `/rpc/admin` for `createAdminClient`.
+   * Defaults to `/rpc/shop`.
    */
   url?: `/${string}`
   /**
@@ -27,6 +27,6 @@ export interface RpcClientOptions {
   fetch?: FetchLike
   /** Headers merged into every request (channel, locale, bearer token, ...). */
   headers?: HeaderSource
-  /** Fetch credentials mode; pass `"include"` when the admin session cookie must travel. */
+  /** Fetch credentials mode; pass `"include"` when a session cookie must travel cross-origin. */
   credentials?: RequestCredentials
 }

@@ -1,5 +1,5 @@
+import { RpcError } from "@openmers/contract"
 import { listAgentToolCalls, type Platform, setAgentToolUndone } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import type { Invoke } from "./tools/registry"
 import type { UndoRecord } from "./tools/undo"
 
@@ -18,7 +18,7 @@ const path = {
 type Detail = { version?: number; variants?: { publicId?: string; version?: number }[] }
 
 function skipReason(error: unknown): string {
-  if (error instanceof ORPCError) {
+  if (error instanceof RpcError) {
     if (error.code === "CONFLICT") return CHANGED
     if (error.code === "NOT_FOUND") return "not found"
     return error.message || error.code

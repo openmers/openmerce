@@ -1,4 +1,4 @@
-import { getAdminAccess } from "@openmers/contract"
+import { type AdminAccess, getAdminAccess, RpcError } from "@openmers/contract"
 import {
   type CompiledScope,
   loadScope,
@@ -32,9 +32,8 @@ import {
   shippingMethods,
   stockLocations,
 } from "@openmers/db"
-import { ORPCError } from "@orpc/server"
 import { and, eq, inArray } from "drizzle-orm"
-import type { ApiContext } from "../orpc/base"
+import type { ApiContext } from "../rpc/base"
 
 /**
  * The signed-in admin's record-level scope for one resource. The root middleware sets `admin` for
@@ -44,7 +43,7 @@ export async function adminScope(
   context: Pick<ApiContext, "admin" | "platform">,
   resource: PolicyResource,
 ): Promise<CompiledScope> {
-  if (!context.admin) throw new ORPCError("UNAUTHENTICATED")
+  if (!context.admin) throw new RpcError("UNAUTHENTICATED")
   return loadScope(context.platform.db, context.admin, resource)
 }
 
@@ -143,11 +142,11 @@ export function facetValueKey(facetCode: string, code: string): string {
   return `${facetCode}${FACET_VALUE_SEPARATOR}${code}`
 }
 
-export type Procedure = { "~orpc": { meta: Record<PropertyKey, unknown> } }
+export type Procedure = { access?: AdminAccess }
 
 /** Whether the admin holds the procedure's permission in one channel; `null` when it declares none. */
 function channelPermission(context: Pick<ApiContext, "admin">, procedure: Procedure) {
-  if (!context.admin) throw new ORPCError("UNAUTHENTICATED")
+  if (!context.admin) throw new RpcError("UNAUTHENTICATED")
   const permission = getAdminAccess(procedure)
   if (!permission) return null
   const { assignments } = context.admin
@@ -166,7 +165,7 @@ export function assertChannelAccess(
   procedure: Procedure,
   channelId: number,
 ): void {
-  if (!channelPermission(context, procedure)?.holds(channelId)) throw new ORPCError("FORBIDDEN")
+  if (!channelPermission(context, procedure)?.holds(channelId)) throw new RpcError("FORBIDDEN")
 }
 
 const IMPLICIT_DEFAULT_LINK = new Set<keyof typeof RECORD_CHANNELS>([
@@ -235,5 +234,5 @@ export async function recordDenial(
 /** `recordDenial` for single-record routes: throws the denial as the response error. */
 export async function assertRecordAccess(...args: Parameters<typeof recordDenial>): Promise<void> {
   const denial = await recordDenial(...args)
-  if (denial) throw new ORPCError(denial)
+  if (denial) throw new RpcError(denial)
 }

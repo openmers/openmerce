@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { getAgentTool } from "../shared/agentTool"
+import { isProcedure } from "../shared/procedure"
 import { AGENT_EXEMPT } from "./agentExempt"
 import { admin } from "./index"
 
-type Node = { "~orpc"?: { meta: Record<PropertyKey, unknown> } } | Record<string, unknown>
+type Node = Record<string, unknown>
 
-function procedures(node: Node, path: string[] = []): [string, Node][] {
-  if ("~orpc" in node) return [[path.join("."), node]]
+function procedures(node: Node, path: string[] = []): [string, unknown][] {
+  if (isProcedure(node)) return [[path.join("."), node]]
   return Object.entries(node).flatMap(([key, value]) => procedures(value as Node, [...path, key]))
 }
 

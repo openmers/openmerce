@@ -1,4 +1,4 @@
-import { ORPCError } from "@orpc/client"
+import { RpcError } from "@openmers/contract/client"
 import { describe, expect, it, vi } from "vitest"
 import { runListAction, runUpdateAddress } from "./accountAddressesActions"
 import type { ShopClient } from "./api"
@@ -103,7 +103,7 @@ describe("runListAction", () => {
 
   it("maps a version conflict to the stale code", async () => {
     const { client, addresses } = fakeClient()
-    addresses.create.mockRejectedValue(new ORPCError("CONFLICT"))
+    addresses.create.mockRejectedValue(new RpcError("CONFLICT"))
     const result = await runListAction(form({ action: "create", ...FIELDS }), client, CONTEXT)
     expect(result).toEqual({
       kind: "redirect",
@@ -129,7 +129,7 @@ describe("runListAction", () => {
 
   it("redirects to sign-in when the API answers unauthenticated", async () => {
     const { client, addresses } = fakeClient()
-    addresses.delete.mockRejectedValue(new ORPCError("UNAUTHENTICATED"))
+    addresses.delete.mockRejectedValue(new RpcError("UNAUTHENTICATED"))
     const result = await runListAction(
       form({ action: "delete", id: "adr_1", version: "2" }),
       client,
@@ -140,7 +140,7 @@ describe("runListAction", () => {
 
   it("answers 404 for an unknown or foreign address id", async () => {
     const { client, addresses } = fakeClient()
-    addresses.setDefault.mockRejectedValue(new ORPCError("NOT_FOUND"))
+    addresses.setDefault.mockRejectedValue(new RpcError("NOT_FOUND"))
     const result = await runListAction(
       form({ action: "setDefault", id: "adr_x", version: "2", kind: "shipping" }),
       client,
@@ -164,7 +164,7 @@ describe("runUpdateAddress", () => {
 
   it("shows stale and invalid codes on the edit page", async () => {
     const { client, addresses } = fakeClient()
-    addresses.update.mockRejectedValue(new ORPCError("CONFLICT"))
+    addresses.update.mockRejectedValue(new RpcError("CONFLICT"))
     expect(await runUpdateAddress(form(FIELDS), client, CONTEXT, "adr_1")).toEqual({
       kind: "redirect",
       location: "/tr/account/addresses/adr_1?error=stale",

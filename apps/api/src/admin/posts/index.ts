@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   createPost,
   deletePost,
@@ -8,7 +8,6 @@ import {
   setPostTags,
   updatePost,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -31,7 +30,7 @@ export const postsRoutes = new Hono<RpcEnv>()
     const { publicId } = c.req.valid("json")
     await assertRecordAccess(c.var.rpc, contract.admin.posts.get, "posts", publicId)
     const post = await getPost(c.var.rpc.ctx, publicId)
-    if (!post) throw new ORPCError("NOT_FOUND", { message: "post not found" })
+    if (!post) throw new RpcError("NOT_FOUND", { message: "post not found" })
     return c.json(post, 200)
   })
   .post("/create", create.guard, create.input, async (c) => {

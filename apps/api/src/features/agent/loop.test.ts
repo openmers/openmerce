@@ -1,4 +1,4 @@
-import { admin } from "@openmers/contract"
+import { admin, RpcError } from "@openmers/contract"
 import {
   appendAgentMessage,
   createAgentSession,
@@ -9,7 +9,6 @@ import {
   lockAgentSession,
 } from "@openmers/core"
 import { createAdminUser, openTestDb } from "@openmers/test-utils"
-import { ORPCError } from "@orpc/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createNodePlatform } from "../../platform/node"
 import { openNodeSqlite } from "../../platform/node/sqlite"
@@ -114,7 +113,7 @@ describe("agent loop", () => {
       { text: "You lack permission." },
     ])
     const invoke = vi.fn(async () => {
-      throw new ORPCError("FORBIDDEN")
+      throw new RpcError("FORBIDDEN")
     })
     const events: string[] = []
     const status = await runLoop(

@@ -1,6 +1,5 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { addLine, parseAddress, removeLine, updateCart, updateLine } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { type RpcEnv, shopContext } from "../../rpc/context"
 import { shopInput, shopOutput } from "../../rpc/shopRoute"
@@ -19,7 +18,7 @@ async function mutate(
   create = false,
 ) {
   const cart = await currentCart(context, { create })
-  if (!cart) throw new ORPCError("NOT_FOUND", { message: "no cart" })
+  if (!cart) throw new RpcError("NOT_FOUND", { message: "no cart" })
   await write(cart)
   return viewOut(cartView(await loadCart(context, cart.data.cart.publicId), context.ctx.channel.id))
 }
@@ -86,7 +85,7 @@ export const cartRoutes = new Hono<RpcEnv>()
       const known = cart.config.promotions
         .get(context.ctx.channel.id)
         ?.some((p) => p.couponCode?.toUpperCase() === code)
-      if (!known) throw new ORPCError("INVALID_INPUT", { message: "unknown coupon" })
+      if (!known) throw new RpcError("INVALID_INPUT", { message: "unknown coupon" })
       const codes = cart.data.cart.couponCodes.filter((x) => x.toUpperCase() !== code)
       return updateCart(context.ctx, {
         cartPublicId: cart.data.cart.publicId,
@@ -122,7 +121,7 @@ export const cartRoutes = new Hono<RpcEnv>()
           : cart.config.shippingMethods.find(
               (m) => m.publicId === input.method && m.channelIds.includes(context.ctx.channel.id),
             )
-      if (method === undefined) throw new ORPCError("INVALID_INPUT", { message: "unknown method" })
+      if (method === undefined) throw new RpcError("INVALID_INPUT", { message: "unknown method" })
       return updateCart(context.ctx, {
         cartPublicId: cart.data.cart.publicId,
         version: input.version ?? cart.data.cart.version,

@@ -1,5 +1,4 @@
-import { contract } from "@openmers/contract"
-import { ORPCError } from "@orpc/server"
+import { contract, RpcError } from "@openmers/contract"
 import { Hono } from "hono"
 import { guardOf } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -8,7 +7,7 @@ import type { RpcEnv } from "../../rpc/context"
 export const meRoutes = new Hono<RpcEnv>().post("/me", guardOf(contract.admin.me), (c) => {
   const { admin } = c.var.rpc
   // The guard fills the actor for "session" access; reaching here empty is a gate bug.
-  if (!admin) throw new ORPCError("UNAUTHENTICATED")
+  if (!admin) throw new RpcError("UNAUTHENTICATED")
   return c.json(
     {
       admin: { id: admin.publicId, name: admin.name, email: admin.email },

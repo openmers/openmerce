@@ -1,5 +1,4 @@
-import type { contract } from "@openmers/contract"
-import type { ContractRouterClient } from "@orpc/contract"
+import type { ContractClient, contract } from "@openmers/contract"
 import {
   ACTION_DEFS,
   CONDITION_DEFS,
@@ -8,7 +7,7 @@ import {
   ruleToForm,
 } from "./promotionsRules"
 
-type Client = ContractRouterClient<typeof contract>
+type Client = ContractClient<typeof contract>
 export type PromotionDetail = Awaited<ReturnType<Client["admin"]["promotions"]["get"]>>
 export type PromotionListItem = Awaited<
   ReturnType<Client["admin"]["promotions"]["list"]>

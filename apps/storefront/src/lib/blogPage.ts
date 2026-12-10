@@ -1,4 +1,4 @@
-import { ORPCError } from "@orpc/client"
+import { RpcError } from "@openmers/contract/client"
 import type { ShopClient } from "./api"
 import { type PostCardModel, type PostModel, toPost, toPostCard, toPostTag } from "./presentBlog"
 import { type Alternate, buildPath } from "./routes"
@@ -21,7 +21,7 @@ export type BlogResult =
   | { redirect: string }
 
 function notFound(error: unknown): null {
-  if (error instanceof ORPCError && error.code === "NOT_FOUND") return null
+  if (error instanceof RpcError && error.code === "NOT_FOUND") return null
   throw error
 }
 

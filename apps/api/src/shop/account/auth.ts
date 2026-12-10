@@ -1,6 +1,5 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { consumePasswordResetToken, requestPasswordReset } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { isAPIError } from "better-auth/api"
 import { hashPassword } from "better-auth/crypto"
 import { Hono } from "hono"
@@ -36,7 +35,7 @@ export const authRoutes = new Hono<RpcEnv>()
         headers: c.var.rpc.reqHeaders,
       })
     } catch (error) {
-      if (isAPIError(error)) throw new ORPCError("INVALID_INPUT")
+      if (isAPIError(error)) throw new RpcError("INVALID_INPUT")
       throw error
     }
     return c.json(ok, 200)
@@ -48,7 +47,7 @@ export const authRoutes = new Hono<RpcEnv>()
         headers: c.var.rpc.reqHeaders,
       })
     } catch (error) {
-      if (isAPIError(error)) throw new ORPCError("INVALID_INPUT")
+      if (isAPIError(error)) throw new RpcError("INVALID_INPUT")
       throw error
     }
     return c.json(ok, 200)
@@ -64,7 +63,7 @@ export const authRoutes = new Hono<RpcEnv>()
         returnHeaders: true,
       }))
     } catch (error) {
-      if (isAPIError(error)) throw new ORPCError("UNAUTHENTICATED")
+      if (isAPIError(error)) throw new RpcError("UNAUTHENTICATED")
       throw error
     }
     forwardSetCookies(headers, context.resHeaders, context.https)
@@ -104,7 +103,7 @@ export const authRoutes = new Hono<RpcEnv>()
       input.token,
       context.ctx.now,
     )
-    if (!result.ok) throw new ORPCError("INVALID_INPUT", { message: "invalid or expired token" })
+    if (!result.ok) throw new RpcError("INVALID_INPUT", { message: "invalid or expired token" })
 
     await setCredentialPassword(
       context.customerAuth,

@@ -11,7 +11,7 @@ afterEach(() => {
   closeHarnesses()
 })
 
-const jsonOf = async (res: Response) => ((await res.json()) as { json: unknown }).json
+const jsonOf = (res: Response): Promise<unknown> => res.json()
 
 describe("API responses pass leakGate", () => {
   it("admin tax category and preset responses carry no internal ids or tokens", async () => {

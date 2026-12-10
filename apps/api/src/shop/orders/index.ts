@@ -1,6 +1,5 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { generateDocument, getGuestOrder, getOrder, listOrders } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { type RpcEnv, shopContext } from "../../rpc/context"
 import { shopInput, shopOutput } from "../../rpc/shopRoute"
@@ -40,7 +39,7 @@ export const ordersRoutes = new Hono<RpcEnv>()
       channelId: context.ctx.channel.id,
       customerId: customer.id,
     })
-    if (!order) throw new ORPCError("NOT_FOUND")
+    if (!order) throw new RpcError("NOT_FOUND")
     return c.json(orderOut({ order: orderView(order) }), 200)
   })
   .post("/guest", shopInput(shape.guest), async (c) => {
@@ -49,7 +48,7 @@ export const ordersRoutes = new Hono<RpcEnv>()
       token: c.req.valid("json").token,
       channelId: context.ctx.channel.id,
     })
-    if (!order) throw new ORPCError("NOT_FOUND")
+    if (!order) throw new RpcError("NOT_FOUND")
     return c.json(orderOut({ order: orderView(order) }), 200)
   })
   .post("/document", shopInput(shape.document), async (c) => {
@@ -64,7 +63,7 @@ export const ordersRoutes = new Hono<RpcEnv>()
             channelId,
             customerId: requireCustomer(context).id,
           })
-    if (!order) throw new ORPCError("NOT_FOUND")
+    if (!order) throw new RpcError("NOT_FOUND")
     const channelName = context.ctx.channel.statementName ?? context.ctx.channel.code
     const doc = await generateDocument(context.ctx, { kind: "order_summary", order, channelName })
     return c.json(documentOut(doc), 200)

@@ -1,4 +1,4 @@
-import { ORPCError } from "@orpc/client"
+import { RpcError } from "@openmers/contract/client"
 import { type ChannelInfo, createShopApi, getChannelInfo } from "./api"
 import type { CheckoutActionContext } from "./checkout"
 import { runCheckoutAction } from "./checkout"
@@ -144,7 +144,7 @@ async function handleReturn(
       props: { ...base, status: result.status, orderNumber: result.order?.number ?? null },
     }
   } catch (error) {
-    if (error instanceof ORPCError && error.code === "NOT_FOUND") {
+    if (error instanceof RpcError && error.code === "NOT_FOUND") {
       Astro.response.status = MISSING_STATUS
       return { view: "return", props: { ...base, status: "not_found", orderNumber: null } }
     }

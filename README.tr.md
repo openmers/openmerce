@@ -10,7 +10,7 @@ Açık kaynak, kendi sunucunda çalıştırılabilen B2C + B2B ticaret altyapıs
 
 - **Çekirdek model:** yaygın çok kanallı ticaret kavramlarını (kanal, katalog, stok, sipariş) izler.
 - **Üç genişletme katmanı:** çekirdek; built-in app'ler (süreç içi, derlemeye giren modüller); tak-çalıştır app'ler (dışarıda çalışan, admin'den kurulan).
-- **Teknoloji:** Hono, oRPC, Drizzle (SQLite), Zod, Better Auth; Astro + Svelte vitrin; SvelteKit admin; Expo mobil.
+- **Teknoloji:** Hono (RPC + `hc`), Drizzle (SQLite), Zod, Better Auth; Astro + Svelte vitrin; SvelteKit admin; Expo mobil.
 - **Lisans:** MIT.
 
 ## Depo yapısı

@@ -1,3 +1,4 @@
+import { RpcError } from "@openmers/contract"
 import {
   DomainError,
   getResponse,
@@ -5,9 +6,8 @@ import {
   reserveKey,
   saveResponse,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import type { ApiContext } from "./base"
-import { toOrpcError } from "./errors"
+import { toRpcError } from "./errors"
 
 export const IDEMPOTENCY_HEADER = "idempotency-key"
 
@@ -19,7 +19,7 @@ type Ctx = Pick<ApiContext, "platform" | "reqHeaders" | "now">
 export function requireIdempotencyKey(context: Pick<ApiContext, "reqHeaders">): string {
   const key = context.reqHeaders.get(IDEMPOTENCY_HEADER)?.trim() ?? ""
   if (key.length < 8 || key.length > 200) {
-    throw new ORPCError("INVALID_INPUT", { message: "Idempotency-Key header required" })
+    throw new RpcError("INVALID_INPUT", { message: "Idempotency-Key header required" })
   }
   return key
 }
@@ -35,11 +35,11 @@ type Stored = { code?: string; message?: string }
 async function replay<T>(context: Ctx, scope: IdempotencyScope, requestHash: string) {
   const prior = await getResponse(context.platform, scope, context.now)
   if (!prior) return null
-  if (prior.requestHash !== requestHash) throw new ORPCError("IDEMPOTENCY_MISMATCH")
-  if (prior.status !== "done") throw new ORPCError("CONFLICT", { message: "request in progress" })
+  if (prior.requestHash !== requestHash) throw new RpcError("IDEMPOTENCY_MISMATCH")
+  if (prior.status !== "done") throw new RpcError("CONFLICT", { message: "request in progress" })
   if (prior.responseStatus === 200) return { value: prior.response as T }
   const err = (prior.response ?? {}) as Stored
-  throw new ORPCError(err.code ?? "INTERNAL", { message: err.message })
+  throw new RpcError(err.code ?? "INTERNAL", { message: err.message })
 }
 
 /**
@@ -59,7 +59,7 @@ export async function withIdempotency<T>(
   if (!(await reserveKey(context.platform, { ...scope, requestHash }, context.now))) {
     const raced = await replay<T>(context, scope, requestHash)
     if (raced) return raced.value
-    throw new ORPCError("CONFLICT", { message: "request in progress" })
+    throw new RpcError("CONFLICT", { message: "request in progress" })
   }
   const save = (responseStatus: number, response: unknown) =>
     saveResponse(context.platform, { ...scope, responseStatus, response }, context.now)
@@ -68,12 +68,12 @@ export async function withIdempotency<T>(
     await save(200, value)
     return value
   } catch (caught) {
-    // Map first: the record is written before the oRPC middleware can translate the error,
+    // Map first: the record is written before `rpcOnError` can translate the error,
     // so a replay must already carry the public code.
-    const error = caught instanceof DomainError ? toOrpcError(caught) : caught
+    const error = caught instanceof DomainError ? toRpcError(caught) : caught
     // shortcut: unexpected errors are stored as INTERNAL too, so the key never stays stuck
     // `in_progress`; the client retries with a fresh key.
-    const known = error instanceof ORPCError
+    const known = error instanceof RpcError
     await save(known ? 400 : 500, {
       code: known ? error.code : "INTERNAL",
       message: known ? error.message : undefined,

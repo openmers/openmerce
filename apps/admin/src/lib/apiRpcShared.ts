@@ -1,3 +1,4 @@
+import { RpcError } from "@openmers/contract/client"
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query"
 import { type ClientResponse, hc, type InferRequestType, type InferResponseType } from "hono/client"
 // Type-only: erased from the bundle, so no server code ships to the browser.
@@ -8,16 +9,7 @@ const baseUrl = (import.meta.env.VITE_API_BASE ?? "/rpc") as `/${string}`
 const withCookies: typeof fetch = (url, init) =>
   globalThis.fetch(url, { ...init, credentials: "include" })
 
-/** Error answered by a Hono RPC route (`{ code, message, data }`) or by the API shell (`{ code }`). */
-export class RpcError extends Error {
-  constructor(
-    readonly code: string,
-    readonly status: number,
-    readonly data?: unknown,
-  ) {
-    super(code)
-  }
-}
+export { RpcError }
 
 export const client = hc<RpcApp>(baseUrl, { fetch: withCookies, headers: () => channelHeaders() })
 
@@ -26,8 +18,9 @@ type Post = { $post: (args: never) => Promise<ClientResponse<unknown>> }
 export async function unwrap(res: Response): Promise<unknown> {
   const body: unknown = await res.json().catch(() => null)
   if (res.ok) return body
+  // A Hono RPC route answers `{ code, message, data }`, the API shell `{ code }`.
   const failure = (body ?? {}) as { code?: unknown; data?: unknown }
-  throw new RpcError(String(failure.code ?? "INTERNAL"), res.status, failure.data)
+  throw new RpcError(String(failure.code ?? "INTERNAL"), { status: res.status, data: failure.data })
 }
 
 /**

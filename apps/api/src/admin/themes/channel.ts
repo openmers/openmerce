@@ -1,5 +1,5 @@
 import { ensureDefaultTheme, type ThemeActor } from "@openmers/core"
-import type { ApiContext } from "../../orpc/base"
+import type { ApiContext } from "../../rpc/base"
 import type { Procedure } from "../accessScope"
 import { targetChannelOr404 } from "../channels/lookup"
 

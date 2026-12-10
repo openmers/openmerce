@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   appendAgentMessage,
   appendAgentNote,
@@ -8,7 +8,6 @@ import {
   listAgentToolCalls,
   lockAgentSession,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { sessionView, transcriptView } from "../../features/agent/runtime"
 import { undoCheckpoint, undoLine } from "../../features/agent/undo"
@@ -75,17 +74,17 @@ export const agentRoutes = new Hono<RpcEnv>()
     const context = c.var.rpc
     const input = c.req.valid("json")
     const runtime = context.agent
-    if (!runtime) throw new ORPCError("CONFLICT", { message: "agent is not configured" })
+    if (!runtime) throw new RpcError("CONFLICT", { message: "agent is not configured" })
     const session = await ownSession(context, input.sessionId)
     // A user message between a tool call and its result would break the provider history.
     if (session.status === "awaiting_approval") {
-      throw new ORPCError("CONFLICT", { message: "approve or reject the pending action first" })
+      throw new RpcError("CONFLICT", { message: "approve or reject the pending action first" })
     }
     const held = { sessionId: session.id, token: crypto.randomUUID() }
     if (
       !(await lockAgentSession(context.platform, { id: session.id, token: held.token }, Date.now()))
     ) {
-      throw new ORPCError("CONFLICT", { message: "the agent is already working in this session" })
+      throw new RpcError("CONFLICT", { message: "the agent is already working in this session" })
     }
     const content = { role: "user", content: input.text }
     await appendAgentMessage(context.platform, held, { role: "user", content }, Date.now())
@@ -101,11 +100,11 @@ export const agentRoutes = new Hono<RpcEnv>()
     const input = c.req.valid("json")
     const session = await ownSession(context, input.sessionId)
     if (session.status === "running") {
-      throw new ORPCError("CONFLICT", { message: "the agent is working in this session" })
+      throw new RpcError("CONFLICT", { message: "the agent is working in this session" })
     }
     // A note between a parked tool call and its result would break the provider history.
     if (session.status === "awaiting_approval") {
-      throw new ORPCError("CONFLICT", { message: "approve or reject the pending action first" })
+      throw new RpcError("CONFLICT", { message: "approve or reject the pending action first" })
     }
     const now = Date.now()
     const result = await undoCheckpoint(

@@ -1,6 +1,5 @@
-import { oc } from "@orpc/contract"
-import { openapi } from "@orpc/openapi"
 import { z } from "zod"
+import { procedure } from "../shared/procedure"
 
 /**
  * `shop.health`: the first endpoint, proving the skeleton works end to end (`02-api-ve-istek-baglami` §8.9).
@@ -12,6 +11,4 @@ export const shopHealthOutput = z.object({
   channel: z.string(),
 })
 
-export const shopHealth = oc
-  .meta(openapi({ method: "GET", path: "/health" }))
-  .output(shopHealthOutput)
+export const shopHealth = procedure.output(shopHealthOutput)

@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   getOrder,
   listReturns,
@@ -7,10 +7,9 @@ import {
   requestReturn,
   resolveReturnSettings,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
-import { requireIdempotencyKey, withIdempotency } from "../../orpc/idempotency"
 import { type RpcEnv, shopContext } from "../../rpc/context"
+import { requireIdempotencyKey, withIdempotency } from "../../rpc/idempotency"
 import { shopInput, shopOutput } from "../../rpc/shopRoute"
 import { requireCustomer } from "../account/requireCustomer"
 
@@ -70,7 +69,7 @@ export const returnsRoutes = new Hono<RpcEnv>()
       channelId: context.ctx.channel.id,
       customerId: customer.id,
     })
-    if (!order) throw new ORPCError("NOT_FOUND")
+    if (!order) throw new RpcError("NOT_FOUND")
     const page = await listReturns(
       { platform: context.platform, channelId: context.ctx.channel.id },
       { orderPublicId: orderId },

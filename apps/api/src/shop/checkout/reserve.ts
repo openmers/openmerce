@@ -1,3 +1,4 @@
+import { RpcError } from "@openmers/contract"
 import {
   createReservation,
   issueGuestToken,
@@ -5,13 +6,12 @@ import {
   settle,
   upsertCheckoutCustomer,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { CART_COOKIE, readCookie } from "../../auth/cartToken"
 import {
   type IdempotencyScope,
   requireIdempotencyKey,
   withIdempotency,
-} from "../../orpc/idempotency"
+} from "../../rpc/idempotency"
 import { currentCart } from "../cart/current"
 
 type Context = Parameters<typeof currentCart>[0]
@@ -51,21 +51,21 @@ async function scopeOf(context: Context): Promise<IdempotencyScope> {
 
 async function place(context: Context, input: Input) {
   const cart = await currentCart(context)
-  if (!cart) throw new ORPCError("NOT_FOUND", { message: "no cart" })
+  if (!cart) throw new RpcError("NOT_FOUND", { message: "no cart" })
   if (input.version !== undefined && input.version !== cart.data.cart.version) {
-    throw new ORPCError("CART_CHANGED")
+    throw new RpcError("CART_CHANGED")
   }
   const { channel } = context.ctx
   const method = cart.config.payments
     .forChannel(channel.id)
     .find((m) => m.code === input.paymentMethod)
-  if (!method) throw new ORPCError("INVALID_INPUT", { message: "unknown payment method" })
+  if (!method) throw new RpcError("INVALID_INPUT", { message: "unknown payment method" })
 
   let data = cart.data
   if (!context.customer) {
-    if (!channel.guestCheckout) throw new ORPCError("UNAUTHENTICATED")
+    if (!channel.guestCheckout) throw new RpcError("UNAUTHENTICATED")
     const email = input.email ?? data.cart.email
-    if (!email) throw new ORPCError("INVALID_INPUT", { message: "email required" })
+    if (!email) throw new RpcError("INVALID_INPUT", { message: "email required" })
     // finds or creates the guest record; an existing profile is never changed
     const guest = await upsertCheckoutCustomer(context.ctx, {
       email,

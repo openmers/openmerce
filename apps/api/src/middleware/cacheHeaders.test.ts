@@ -2,7 +2,7 @@ import { type Channel, type ChannelSnapshot, indexDomains } from "@openmers/core
 import { Hono } from "hono"
 import { describe, expect, it } from "vitest"
 import type { AppEnv } from "../http/env"
-import type { ApiInitialContext } from "../orpc/base"
+import type { ApiInitialContext } from "../rpc/base"
 import { cacheHeaders, responseCacheHeaders } from "./cacheHeaders"
 
 const HOST = "shop.test"

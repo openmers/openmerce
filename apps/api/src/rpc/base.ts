@@ -1,3 +1,4 @@
+import { RpcError } from "@openmers/contract"
 import {
   type ApiSurface,
   buildCtx,
@@ -9,14 +10,12 @@ import {
   type EmailProvider,
   type Platform,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
-import type { ResponseHeadersHandlerPluginContext } from "@orpc/server/plugins"
 import type { AdminAuth } from "../auth/adminAuth"
 import type { CartSigner } from "../auth/cartToken"
 import type { CustomerAuth } from "../auth/customerAuth"
 import type { CommerceConfigSource } from "../commerce/config"
 import type { AgentRuntime } from "../features/agent/runtime"
-import type { AdminGuardResult } from "./requirePermission"
+import type { AdminGuardResult } from "./adminGuard"
 
 /** Public ids a cacheable handler collected for the response `Cache-Tag` (mutable per request). */
 export type CacheParams = {
@@ -27,9 +26,8 @@ export type CacheParams = {
 }
 
 /**
- * oRPC root (`02-api-ve-istek-baglami` §6). The middleware that builds `Ctx` is added **only here**
- * (`ctxLoaded` flag); procedures only add the permission middleware, so the middleware runs once
- * per request.
+ * Request state the shell hands to every RPC route (`02-api-ve-istek-baglami` §6); the route's
+ * context middleware (`rpc/context.ts`) builds `Ctx` from it once per request.
  */
 export type ApiInitialContext = {
   platform: Platform
@@ -67,18 +65,20 @@ export type ApiInitialContext = {
   notify?: { email?: EmailProvider; from?: string }
   /** Cacheable handlers append the public ids they returned so `cacheHeaders` can tag the response. */
   cacheParams: CacheParams
-} & ResponseHeadersHandlerPluginContext
+  /** Headers (renewed session cookies, `cache-control`) the route copies onto its response. */
+  resHeaders?: Headers
+}
 
 export type ApiContext = ApiInitialContext & {
   ctx: Ctx
   ctxLoaded: true
-  /** Set only in session-authenticated Admin procedures. */
+  /** Set only in session-authenticated Admin routes. */
   admin?: AdminGuardResult["admin"]
   /** Set on the Shop surface when a valid `om_s` session exists. */
   customer?: CustomerActor
 }
 
-/** Expected error code → HTTP status; given to both the handlers and the OpenAPI generator. */
+/** Expected error code → HTTP status of the RPC error body (`rpcOnError`). */
 export const errorStatusMap: Record<string, number> = {
   // Domain statuses come from the feature tables in `core`; the API declarations follow.
   ...domainStatus(),
@@ -102,8 +102,8 @@ export const errorStatusMap: Record<string, number> = {
   INTERNAL: 500,
 }
 
-function channelErrorToOrpc(): ORPCError<"CHANNEL_UNKNOWN", undefined> {
-  return new ORPCError("CHANNEL_UNKNOWN", { message: "kanal çözümlenemedi" })
+function channelError(): RpcError {
+  return new RpcError("CHANNEL_UNKNOWN", { message: "kanal çözümlenemedi" })
 }
 
 export function buildRequestCtx(context: ApiInitialContext, customer?: CustomerActor | null): Ctx {
@@ -127,12 +127,12 @@ export function buildRequestCtx(context: ApiInitialContext, customer?: CustomerA
       requestId: context.requestId,
     })
   } catch (error) {
-    if (error instanceof ChannelError) throw channelErrorToOrpc()
+    if (error instanceof ChannelError) throw channelError()
     throw error
   }
   if (built.kind === "redirect") {
     // Routing happens in the Hono layer; reaching here means the channel table is inconsistent.
-    throw new ORPCError("CHANNEL_UNKNOWN", { message: "kanal yönlendirmesi" })
+    throw new RpcError("CHANNEL_UNKNOWN", { message: "kanal yönlendirmesi" })
   }
   return built.ctx
 }

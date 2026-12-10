@@ -1,5 +1,5 @@
-import { oc } from "@orpc/contract"
 import { z } from "zod"
+import { procedure } from "../shared/procedure"
 
 // Shop account endpoints (11-musteriler §9): RPC only (POST), every response `no-store`, the customer comes
 // from the `om_s` session and core queries filter by it (another customer's record is 404).
@@ -55,7 +55,7 @@ const version = z.number().int().min(0)
 export const shopAccount = {
   auth: {
     /** Always `ok` (also for an existing email: no account enumeration); a verification email is queued. */
-    signUp: oc
+    signUp: procedure
       .input(
         z.object({
           email: customerEmailSchema,
@@ -65,20 +65,22 @@ export const shopAccount = {
       )
       .output(okOutput),
     /** Token from the verification email; binds the customer record. */
-    verifyEmail: oc.input(z.object({ token: z.string().min(1).max(2048) })).output(okOutput),
+    verifyEmail: procedure.input(z.object({ token: z.string().min(1).max(2048) })).output(okOutput),
     /** Cookie `om_s`; wrong password, unknown and unverified accounts get the same 401. */
-    signIn: oc
+    signIn: procedure
       .input(z.object({ email: customerEmailSchema, password: customerPasswordSchema }))
       .output(okOutput),
-    signOut: oc.output(okOutput),
+    signOut: procedure.output(okOutput),
     /** Always `ok` (also for an unknown e-mail: no account enumeration); the reset mail is an outbox row. */
-    requestPasswordReset: oc.input(z.object({ email: customerEmailSchema })).output(okOutput),
+    requestPasswordReset: procedure
+      .input(z.object({ email: customerEmailSchema }))
+      .output(okOutput),
     /** Token from the reset mail + the new password; unknown, expired and used tokens get the same error. */
-    confirmPasswordReset: oc
+    confirmPasswordReset: procedure
       .input(z.object({ token: z.string().min(1).max(2048), password: customerPasswordSchema }))
       .output(okOutput),
   },
-  me: oc.output(
+  me: procedure.output(
     z.object({
       customer: z.object({
         id: z.string(),
@@ -90,8 +92,10 @@ export const shopAccount = {
     }),
   ),
   addresses: {
-    list: oc.output(z.object({ version: z.number().int(), items: z.array(shopAddressOutput) })),
-    create: oc
+    list: procedure.output(
+      z.object({ version: z.number().int(), items: z.array(shopAddressOutput) }),
+    ),
+    create: procedure
       .input(
         z.object({
           version,
@@ -101,11 +105,11 @@ export const shopAccount = {
         }),
       )
       .output(z.object({ id: z.string(), version: z.number().int() })),
-    update: oc
+    update: procedure
       .input(z.object({ id: z.string(), version, address: shopAddressInput }))
       .output(versionOutput),
-    delete: oc.input(z.object({ id: z.string(), version })).output(versionOutput),
-    setDefault: oc
+    delete: procedure.input(z.object({ id: z.string(), version })).output(versionOutput),
+    setDefault: procedure
       .input(z.object({ id: z.string(), version, kind: z.enum(["shipping", "billing"]) }))
       .output(versionOutput),
   },

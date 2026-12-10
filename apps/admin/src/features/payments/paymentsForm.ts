@@ -1,5 +1,4 @@
-import type { contract } from "@openmers/contract"
-import type { ContractRouterClient } from "@orpc/contract"
+import type { ContractClient, contract } from "@openmers/contract"
 import {
   emptyHandlerArgs,
   findHandler,
@@ -8,7 +7,7 @@ import {
   parseHandlerArgs,
 } from "./paymentHandlers"
 
-type Client = ContractRouterClient<typeof contract>
+type Client = ContractClient<typeof contract>
 export type PaymentMethodDetail = Awaited<ReturnType<Client["admin"]["paymentMethods"]["get"]>>
 export type PaymentMethodListItem = Awaited<
   ReturnType<Client["admin"]["paymentMethods"]["list"]>

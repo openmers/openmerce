@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   appByPublicId,
   appSessionIssuer,
@@ -8,7 +8,6 @@ import {
   signAppSessionJwt,
   uninstallApp,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -27,7 +26,7 @@ export const appsRoutes = new Hono<RpcEnv>()
   )
   .post("/installPrivate", install.guard, install.input, async (c) => {
     const adminUserId = c.var.rpc.admin?.id
-    if (adminUserId === undefined) throw new ORPCError("UNAUTHENTICATED")
+    if (adminUserId === undefined) throw new RpcError("UNAUTHENTICATED")
     const {
       app,
       token: appToken,
@@ -47,9 +46,9 @@ export const appsRoutes = new Hono<RpcEnv>()
   })
   .post("/sessionToken", token.guard, token.input, async (c) => {
     const adminPublicId = c.var.rpc.admin?.publicId
-    if (adminPublicId === undefined) throw new ORPCError("UNAUTHENTICATED")
+    if (adminPublicId === undefined) throw new RpcError("UNAUTHENTICATED")
     const app = await appByPublicId(c.var.rpc.ctx.platform, c.req.valid("json").id)
-    if (!app) throw new ORPCError("NOT_FOUND", { message: "uygulama kurulu değil" })
+    if (!app) throw new RpcError("NOT_FOUND", { message: "uygulama kurulu değil" })
     const issuer = appSessionIssuer({
       publicUrl: c.var.rpc.publicUrl,
       channel: c.var.rpc.ctx.channel,
@@ -64,23 +63,23 @@ export const appsRoutes = new Hono<RpcEnv>()
   })
   .post("/uninstall", remove.guard, remove.input, async (c) => {
     const adminUserId = c.var.rpc.admin?.id
-    if (adminUserId === undefined) throw new ORPCError("UNAUTHENTICATED")
+    if (adminUserId === undefined) throw new RpcError("UNAUTHENTICATED")
     const ok = await uninstallApp(
       c.var.rpc.ctx.platform,
       { publicId: c.req.valid("json").id, adminUserId },
       c.var.rpc.ctx.now,
     )
-    if (!ok) throw new ORPCError("NOT_FOUND", { message: "uygulama kurulu değil" })
+    if (!ok) throw new RpcError("NOT_FOUND", { message: "uygulama kurulu değil" })
     return c.json({ ok: true as const }, 200)
   })
   .post("/resumeWebhooks", resume.guard, resume.input, async (c) => {
     const adminUserId = c.var.rpc.admin?.id
-    if (adminUserId === undefined) throw new ORPCError("UNAUTHENTICATED")
+    if (adminUserId === undefined) throw new RpcError("UNAUTHENTICATED")
     const ok = await resumeWebhooks(
       c.var.rpc.ctx.platform,
       { publicId: c.req.valid("json").id, adminUserId },
       c.var.rpc.ctx.now,
     )
-    if (!ok) throw new ORPCError("NOT_FOUND", { message: "askıda webhook aboneliği yok" })
+    if (!ok) throw new RpcError("NOT_FOUND", { message: "askıda webhook aboneliği yok" })
     return c.json({ ok: true as const }, 200)
   })

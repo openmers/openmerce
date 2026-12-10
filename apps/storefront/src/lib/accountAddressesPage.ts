@@ -1,4 +1,4 @@
-import { ORPCError } from "@orpc/client"
+import { RpcError } from "@openmers/contract/client"
 import {
   addressErrorMessage,
   addressStatusMessage,
@@ -31,7 +31,7 @@ const MISSING_STATUS = 404
 const UNAUTHENTICATED = "UNAUTHENTICATED"
 
 function isCode(error: unknown, code: string): boolean {
-  return error instanceof ORPCError && error.code === code
+  return error instanceof RpcError && error.code === code
 }
 
 function redirectWithCookies(

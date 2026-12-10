@@ -13,8 +13,6 @@
   "dependencies": {
     "@astrojs/node": "^11.1.15",
     "@openmers/contract": "workspace:*",
-    "@orpc/client": "2.0.0-beta.50",
-    "@orpc/contract": "2.0.0-beta.50",
     "astro": "^7.4.14",
     "markdown-it": "^15.0.3",
     "zod": "4.6.7"

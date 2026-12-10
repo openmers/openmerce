@@ -1,5 +1,4 @@
-import { createAdminClient, createShopClient } from "@openmers/contract/client"
-import { ORPCError } from "@orpc/client"
+import { createShopClient, RpcError } from "@openmers/contract/client"
 import { describe, expect, it } from "vitest"
 
 const ORIGIN = "https://api.test"
@@ -9,21 +8,8 @@ interface RecordedCall {
   init: RequestInit
 }
 
-/** Records every request and answers with the oRPC RPC envelope `{ json: output }`. */
-function fakeFetch(output: unknown = {}) {
-  const calls: RecordedCall[] = []
-  const fetch = async (url: string, init: RequestInit) => {
-    calls.push({ url, init })
-    return new Response(JSON.stringify({ json: output }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    })
-  }
-  return { calls, fetch }
-}
-
-/** Records every request and answers with a plain JSON body (the OpenAPI shape, no envelope). */
-function fakeOpenApiFetch(body: unknown = {}) {
+/** Records every request and answers with a plain JSON body. */
+function fakeFetch(body: unknown = {}) {
   const calls: RecordedCall[] = []
   const fetch = async (url: string, init: RequestInit) => {
     calls.push({ url, init })
@@ -48,7 +34,7 @@ function bodyOf(call: RecordedCall): unknown {
 describe("createShopClient", () => {
   it("GETs catalog reads from /api so the edge cache can answer them", async () => {
     const page = { items: [], nextCursor: null }
-    const { calls, fetch } = fakeOpenApiFetch(page)
+    const { calls, fetch } = fakeFetch(page)
     const client = createShopClient({ origin: ORIGIN, fetch })
 
     await expect(client.catalog.list({})).resolves.toEqual(page)
@@ -61,7 +47,7 @@ describe("createShopClient", () => {
   })
 
   it("keeps a relative RPC URL when no origin is given (browser same-origin)", async () => {
-    const { calls, fetch } = fakeOpenApiFetch({ ok: true, channel: "default" })
+    const { calls, fetch } = fakeFetch({ ok: true, channel: "default" })
     const client = createShopClient({ fetch })
 
     await expect(client.health()).resolves.toEqual({ ok: true, channel: "default" })
@@ -72,7 +58,7 @@ describe("createShopClient", () => {
   })
 
   it("resolves dynamic headers and forwards the credentials mode to the catalog GET", async () => {
-    const { calls, fetch } = fakeOpenApiFetch({ items: [], nextCursor: null })
+    const { calls, fetch } = fakeFetch({ items: [], nextCursor: null })
     const client = createShopClient({
       origin: ORIGIN,
       fetch,
@@ -88,7 +74,7 @@ describe("createShopClient", () => {
   })
 
   it("serializes facet filters as repeated query params", async () => {
-    const { calls, fetch } = fakeOpenApiFetch({ items: [], nextCursor: null })
+    const { calls, fetch } = fakeFetch({ items: [], nextCursor: null })
     const client = createShopClient({ origin: ORIGIN, fetch })
 
     await client.catalog.list({ facets: ["color:red"], limit: 2 })
@@ -97,7 +83,7 @@ describe("createShopClient", () => {
   })
 
   it("honours an apiUrl override for a differently mounted catalog base", async () => {
-    const { calls, fetch } = fakeOpenApiFetch({ items: [], nextCursor: null })
+    const { calls, fetch } = fakeFetch({ items: [], nextCursor: null })
     const client = createShopClient({ origin: ORIGIN, fetch, apiUrl: "/v1" })
 
     await client.catalog.search({ q: "lamp" })
@@ -106,7 +92,7 @@ describe("createShopClient", () => {
   })
 
   it("kebab-cases camelCase catalog reads", async () => {
-    const { calls, fetch } = fakeOpenApiFetch({ code: "main", defaultLang: "en", langs: ["en"] })
+    const { calls, fetch } = fakeFetch({ code: "main", defaultLang: "en", langs: ["en"] })
     const client = createShopClient({ origin: ORIGIN, fetch })
 
     await client.catalog.channelInfo()
@@ -115,7 +101,7 @@ describe("createShopClient", () => {
   })
 
   it("POSTs cart writes to /rpc/shop as plain JSON", async () => {
-    const { calls, fetch } = fakeOpenApiFetch({ cart: null })
+    const { calls, fetch } = fakeFetch({ cart: null })
     const client = createShopClient({ origin: ORIGIN, fetch, headers: { "idempotency-key": "k" } })
 
     await expect(client.cart.applyCoupon({ code: "SPRING", version: 1 })).resolves.toEqual({
@@ -129,7 +115,7 @@ describe("createShopClient", () => {
     expect(bodyOf(call)).toEqual({ code: "SPRING", version: 1 })
   })
 
-  it("throws a failure body as an ORPCError with its code, message and data", async () => {
+  it("throws a failure body as an RpcError with its code, message, data and status", async () => {
     const fetch = async () =>
       new Response(JSON.stringify({ code: "CART_CHANGED", message: "stale", data: { v: 2 } }), {
         status: 409,
@@ -139,33 +125,12 @@ describe("createShopClient", () => {
 
     const error = await client.cart.get().catch((failure: unknown) => failure)
 
-    expect(error).toBeInstanceOf(ORPCError)
-    expect(error).toMatchObject({ code: "CART_CHANGED", message: "stale", data: { v: 2 } })
-  })
-})
-
-describe("createAdminClient", () => {
-  it("POSTs admin reads to /rpc/admin without the shop prefix", async () => {
-    const page = { items: [], nextCursor: null }
-    const { calls, fetch } = fakeFetch(page)
-    const client = createAdminClient({ origin: ORIGIN, fetch })
-
-    await client.products.list({})
-
-    const call = singleCall(calls)
-    expect(call.url).toBe(`${ORIGIN}/rpc/admin/products/list`)
-    expect(call.init.method).toBe("POST")
-    expect(bodyOf(call)).toEqual({ json: {} })
-  })
-
-  it("honours a url override for a differently mounted API", async () => {
-    const { calls, fetch } = fakeFetch({ id: "admin-1" })
-    const client = createAdminClient({ origin: ORIGIN, fetch, url: "/api/admin" })
-
-    await client.me()
-
-    const call = singleCall(calls)
-    expect(call.url).toBe(`${ORIGIN}/api/admin/me`)
-    expect(call.init.body).toBeUndefined()
+    expect(error).toBeInstanceOf(RpcError)
+    expect(error).toMatchObject({
+      code: "CART_CHANGED",
+      message: "stale",
+      data: { v: 2 },
+      status: 409,
+    })
   })
 })

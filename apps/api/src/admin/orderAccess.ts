@@ -1,8 +1,8 @@
+import { RpcError } from "@openmers/contract"
 import { getOrder } from "@openmers/core"
 import { fulfillments, orders, payments } from "@openmers/db"
-import { ORPCError } from "@orpc/server"
 import { eq } from "drizzle-orm"
-import type { ApiContext } from "../orpc/base"
+import type { ApiContext } from "../rpc/base"
 import { adminScope } from "./accessScope"
 
 /** An order outside the request channel or the admin's orders policy reads as 404. */
@@ -12,7 +12,7 @@ export async function assertOrderAccess(context: ApiContext, publicId: string): 
     channelId: context.ctx.channel.id,
     scope: await adminScope(context, "orders"),
   })
-  if (!order) throw new ORPCError("NOT_FOUND")
+  if (!order) throw new RpcError("NOT_FOUND")
 }
 
 /**

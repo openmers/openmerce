@@ -1,4 +1,4 @@
-import { ORPCError } from "@orpc/client"
+import { RpcError } from "@openmers/contract/client"
 import { runForgot, runReset, runSignIn, runSignOut, runSignUp, runVerify } from "./account"
 import {
   type AccountKind,
@@ -150,7 +150,7 @@ export async function handleAccountPage(
     copyResponseCookies(visitor, Astro.response.headers)
     return { view: "account", props: { ...base, customer: toCustomerModel(data.customer) } }
   } catch (error) {
-    if (error instanceof ORPCError && error.code === "UNAUTHENTICATED") {
+    if (error instanceof RpcError && error.code === "UNAUTHENTICATED") {
       return { response: redirectWithCookies(visitor, base.signInPath, 302, kind) }
     }
     throw error

@@ -69,7 +69,7 @@ export function anonymousSegment(c: Context<AppEnv>): string | undefined {
   }
 }
 
-/** A response that already refuses shared caching keeps its exact header (e.g. the oRPC `no-store`). */
+/** A response that already refuses shared caching keeps its exact header (e.g. the RPC `no-store`). */
 function isPrivateOrNoStore(cacheControl: string): boolean {
   return cacheControl
     .toLowerCase()
@@ -84,7 +84,7 @@ function isPrivateOrNoStore(cacheControl: string): boolean {
  * Writes cache headers after the handler ran. A `Set-Cookie` response is personal by definition, so it
  * can never be `public`: an absent or shared `Cache-Control` becomes `private, no-store`, while an
  * existing `private`/`no-store` is left untouched. Otherwise an already-set `Cache-Control`
- * (e.g. the oRPC `no-store` of a personal route, `/storage/*`, JWKS) wins: this middleware only fills
+ * (e.g. the RPC `no-store` of a personal route, `/storage/*`, JWKS) wins: this middleware only fills
  * the gap.
  */
 export function cacheHeaders() {

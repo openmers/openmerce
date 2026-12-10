@@ -1,6 +1,5 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { listAudit, resolvePermissions } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -15,7 +14,7 @@ export const auditRoutes = new Hono<RpcEnv>().post("/list", list.guard, list.inp
   const input = c.req.valid("json")
   const cursor = input.cursor === undefined ? undefined : Number(input.cursor)
   if (cursor !== undefined && !Number.isSafeInteger(cursor)) {
-    throw new ORPCError("INVALID_INPUT", { message: "invalid cursor" })
+    throw new RpcError("INVALID_INPUT", { message: "invalid cursor" })
   }
   const admin = c.var.rpc.admin
   const global =

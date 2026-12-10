@@ -1,6 +1,5 @@
-import { type AgentToolMeta, getAgentTool } from "@openmers/contract"
+import { type AgentToolMeta, getAgentTool, isProcedure, RpcError } from "@openmers/contract"
 import { redactSecrets } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import type { ToolDef } from "../providers/types"
 import { enforceDraft } from "./draft"
 import type { Invoke } from "./invoke"
@@ -8,9 +7,6 @@ import { toolParameters, truncate } from "./schema"
 import { captureUndo, readBefore, type UndoRecord } from "./undo"
 
 export type { Invoke } from "./invoke"
-
-// Each `.input()` call adds one entry; the contract uses a single input per procedure.
-type Proc = { "~orpc": { meta: Record<PropertyKey, unknown>; inputSchemas?: unknown[] } }
 
 export type AgentTool = { name: string; path: string[]; risk: AgentToolMeta["risk"]; def: ToolDef }
 
@@ -49,10 +45,10 @@ export function agentTools(
 ): AgentTool[] {
   const out = new Map<string, AgentTool>()
   const walk = (node: object, path: string[]) => {
-    if ("~orpc" in node) {
-      const meta = getAgentTool(node as Proc)
+    if (isProcedure(node)) {
+      const meta = getAgentTool(node)
       if (!meta) return
-      const tool = toolOf(meta, path, (node as Proc)["~orpc"].inputSchemas?.at(-1))
+      const tool = toolOf(meta, path, node.inputSchema)
       out.set(tool.name, tool)
       return
     }
@@ -82,7 +78,7 @@ const fail = (code: string, message: string): ToolResult => ({
 })
 
 /** Validation errors name the failing fields so the model can correct its next call. */
-function withIssues(error: ORPCError<string, unknown>): string {
+function withIssues(error: RpcError): string {
   type Issues = { issues?: { path?: unknown[]; message?: string }[] } | undefined
   const issues = (error.data as Issues)?.issues ?? (error.cause as Issues)?.issues
   if (!Array.isArray(issues) || issues.length === 0) return error.message
@@ -127,7 +123,7 @@ async function executeTool(tool: AgentTool, invoke: Invoke, args: string): Promi
       undo,
     }
   } catch (error) {
-    if (error instanceof ORPCError) return fail(error.code, withIssues(error))
+    if (error instanceof RpcError) return fail(error.code, withIssues(error))
     return fail("INTERNAL", "the tool failed")
   }
 }

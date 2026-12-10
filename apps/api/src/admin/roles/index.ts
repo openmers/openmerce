@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   allPermissions,
   createRole,
@@ -8,7 +8,6 @@ import {
   setRolePermissions,
   updateRole,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract, guardOf } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -27,7 +26,7 @@ export const rolesRoutes = new Hono<RpcEnv>()
   )
   .post("/get", get.guard, get.input, async (c) => {
     const role = await getRole(c.var.rpc.ctx.platform, c.req.valid("json").publicId)
-    if (!role) throw new ORPCError("NOT_FOUND", { message: "role not found" })
+    if (!role) throw new RpcError("NOT_FOUND", { message: "role not found" })
     return c.json(role, 200)
   })
   .post("/permissions", guardOf(contract.admin.roles.permissions), (c) =>

@@ -1,11 +1,11 @@
 import {
+  type ContractClient,
   collectionCreateInputSchema,
   collectionUpdateInputSchema,
   type contract,
 } from "@openmers/contract"
-import type { ContractRouterClient } from "@orpc/contract"
 
-type Client = ContractRouterClient<typeof contract>
+type Client = ContractClient<typeof contract>
 export type CollectionListItem = Awaited<
   ReturnType<Client["admin"]["collections"]["list"]>
 >["items"][number]

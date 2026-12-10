@@ -1,5 +1,5 @@
-import { oc } from "@orpc/contract"
 import { z } from "zod"
+import { procedure } from "../shared/procedure"
 
 // Returns (10-kargo §3): a customer opens a return on their own order; another customer's order
 // is 404. The shop always files the notice through the form channel; the timestamp is server time.
@@ -43,7 +43,7 @@ export const shopReturnSettingsSchema = z.object({
 })
 
 export const shopReturns = {
-  request: oc
+  request: procedure
     .input(
       z.object({
         orderId,
@@ -57,7 +57,9 @@ export const shopReturns = {
       }),
     )
     .output(z.object({ id: z.string() })),
-  list: oc.input(z.object({ orderId })).output(z.object({ items: z.array(returnSummarySchema) })),
+  list: procedure
+    .input(z.object({ orderId }))
+    .output(z.object({ items: z.array(returnSummarySchema) })),
   /** Window, policy text and whether the customer may open a return. */
-  settings: oc.output(shopReturnSettingsSchema),
+  settings: procedure.output(shopReturnSettingsSchema),
 }

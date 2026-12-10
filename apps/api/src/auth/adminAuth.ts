@@ -20,8 +20,8 @@ export type AdminAuthOptions = {
  * Better Auth 1.7.23 admin instance (catalog decision 13): `admin_*` tables via `modelName`/`fields`,
  * integer ids with `generateId: "serial"`, email + password only, sign-up disabled (first account via
  * `createFirstAdmin`, the rest by invitation). The session token is stored only as a SHA-256 hash
- * (`withHashedSessionTokens`). Better Auth's own HTTP handler is not mounted; endpoints live in oRPC.
- * The `Secure` flag is added per request (HTTPS) in the oRPC layer, so it is off here.
+ * (`withHashedSessionTokens`). Better Auth's own HTTP handler is not mounted; endpoints live in the RPC app.
+ * The `Secure` flag is added per request (HTTPS) in the RPC layer, so it is off here.
  */
 export function createAdminAuth(opts: AdminAuthOptions) {
   const { db } = opts

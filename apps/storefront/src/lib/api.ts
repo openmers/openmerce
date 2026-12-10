@@ -1,11 +1,8 @@
-import type { shop } from "@openmers/contract"
-import { shopJsonLink } from "@openmers/contract/client"
-import { createORPCClient } from "@orpc/client"
-import type { ContractRouterClient } from "@orpc/contract"
+import { createShopClient, type ShopClient } from "@openmers/contract/client"
 import { requestHost } from "./requestHost"
 
 /** Typed Shop API client; the storefront never sees the admin router. */
-export type ShopClient = ContractRouterClient<typeof shop>
+export type { ShopClient }
 
 export type ChannelInfo = { code: string; defaultLang: string; langs: string[] }
 
@@ -72,7 +69,7 @@ export function createShopApi(
       }
     : undefined
   // Catalog reads are `GET /api/catalog/...`; every other Shop area is a plain JSON `/rpc/shop` route.
-  return createORPCClient(shopJsonLink({ origin, headers, fetch: collect }))
+  return createShopClient({ origin, headers, fetch: collect })
 }
 
 // The channel does not depend on the visitor's language; cache it briefly per visitor host.

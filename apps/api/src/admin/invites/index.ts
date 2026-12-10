@@ -1,6 +1,5 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { auditStatement, createAdminInvite, resolveGrants } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -31,7 +30,7 @@ export const invitesRoutes = new Hono<RpcEnv>().post(
       },
       c.var.rpc.ctx.now,
     )
-    if (!result.ok) throw new ORPCError("CONFLICT", { message: "already an admin" })
+    if (!result.ok) throw new RpcError("CONFLICT", { message: "already an admin" })
 
     await platform.atomic([
       auditStatement(

@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   anonymizeCustomer,
   getAdminCustomer,
@@ -6,7 +6,6 @@ import {
   mergeCustomers,
   previewMerge,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -35,7 +34,7 @@ export const customersRoutes = new Hono<RpcEnv>()
       channelId: c.var.rpc.ctx.channel.id,
       currency: c.var.rpc.ctx.currency,
     })
-    if (!customer) throw new ORPCError("NOT_FOUND")
+    if (!customer) throw new RpcError("NOT_FOUND")
     return c.json({ customer: customerProfile(customer) }, 200)
   })
   .post("/mergePreview", mergePreview.guard, mergePreview.input, async (c) => {

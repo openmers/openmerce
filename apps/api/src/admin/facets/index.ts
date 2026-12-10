@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   createFacet,
   createFacetValue,
@@ -11,7 +11,6 @@ import {
   updateFacet,
   updateFacetValue,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -37,7 +36,7 @@ export const facetsRoutes = new Hono<RpcEnv>()
     const { code } = c.req.valid("json")
     await assertRecordAccess(c.var.rpc, contract.admin.facets.get, "facets", code)
     const facet = await getFacet(c.var.rpc.ctx, code)
-    if (!facet) throw new ORPCError("NOT_FOUND", { message: "facet not found" })
+    if (!facet) throw new RpcError("NOT_FOUND", { message: "facet not found" })
     return c.json(facet, 200)
   })
   .post("/create", create.guard, create.input, async (c) => {

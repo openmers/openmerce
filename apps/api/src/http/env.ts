@@ -1,4 +1,4 @@
-import type { ApiInitialContext } from "../orpc/base"
+import type { ApiInitialContext } from "../rpc/base"
 
 /** Hono variables: the request id is set in the outermost middleware, the channel context after it. */
 export type AppEnv = {

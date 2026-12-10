@@ -1,25 +1,16 @@
-import { defineMeta, oc } from "@orpc/contract"
+import { type AdminAccess, Procedure } from "./procedure"
+
+export type { AdminAccess } from "./procedure"
 
 /**
- * Access declaration of an Admin procedure (`06-guvenlik-ve-yetki`: every handler declares the permission it needs).
- * - `<entity>:<action>`: session + this permission.
- * - `"session"`: only a valid admin session (e.g. `admin.me`).
- * - `"public"`: no session (setup, login, logout); the setup gate still applies.
- */
-export type AdminAccess = `${string}:${string}` | "session" | "public"
-
-const [adminAccessMeta, readAdminAccess] = defineMeta(
-  "adminAccess",
-  (incoming: AdminAccess) => incoming,
-)
-
-/**
- * The Admin contract starts only with this; an Admin procedure without meta stays closed on the server
- * (`requirePermission` 403) and `admin-access.test.ts` breaks if it finds an endpoint without meta in the contract.
+ * The Admin contract starts only with this; an Admin procedure without access stays closed on the server
+ * (`requirePermission` 403) and `admin-access.test.ts` breaks if it finds an endpoint without it in the contract.
  */
 export function adminProcedure(access: AdminAccess) {
-  return oc.meta(adminAccessMeta(access))
+  return new Procedure(access, undefined, undefined, undefined)
 }
 
 /** The procedure's access declaration; `undefined` if missing (treat as closed). */
-export const getAdminAccess = readAdminAccess
+export function getAdminAccess(procedure: { access?: AdminAccess }): AdminAccess | undefined {
+  return procedure.access
+}

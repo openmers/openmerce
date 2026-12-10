@@ -155,7 +155,7 @@ describe("API shell", () => {
       body: "{}",
     })
     expect(post.status).toBe(200)
-    // Served by the Hono RPC app: plain JSON output, no oRPC envelope.
+    // Served by the Hono RPC app: plain JSON output, no envelope.
     expect(await post.json()).toEqual({ ok: true, channel: "main" })
   })
 

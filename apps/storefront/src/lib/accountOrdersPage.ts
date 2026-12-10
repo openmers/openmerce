@@ -1,4 +1,4 @@
-import { ORPCError } from "@orpc/client"
+import { RpcError } from "@openmers/contract/client"
 import {
   parseReturnForm,
   returnErrorCode,
@@ -35,7 +35,7 @@ const NOT_FOUND = "NOT_FOUND"
 const UNAUTHENTICATED = "UNAUTHENTICATED"
 
 function isCode(error: unknown, code: string): boolean {
-  return error instanceof ORPCError && error.code === code
+  return error instanceof RpcError && error.code === code
 }
 
 function missing(
@@ -159,7 +159,7 @@ async function submitReturn(
     if (isCode(error, UNAUTHENTICATED)) {
       return { response: redirectWithCookies(visitor, signInFor(lang, defaultLang), 302) }
     }
-    const code = error instanceof ORPCError ? returnErrorCode(error.code) : "request_failed"
+    const code = error instanceof RpcError ? returnErrorCode(error.code) : "request_failed"
     return { response: redirectWithCookies(visitor, `${actionPath}?error=${code}`, 303) }
   }
 }

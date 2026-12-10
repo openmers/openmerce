@@ -1,6 +1,5 @@
 import { insertChannel } from "@openmers/core"
 import { createAdminUser } from "@openmers/test-utils"
-import { servedByRpcApp } from "../../rpc"
 import type { Json } from "../agent/__testing__/harness"
 import {
   cookieOf,
@@ -71,16 +70,14 @@ export async function twoChannels() {
     password: "wholesale-123",
   })
   const b = pair(cookieOf(login))
-  /** `path` is relative to `/rpc/admin`; a migrated Hono route takes a plain body, the rest `{ json }`. */
+  /** `path` is relative to `/rpc/admin`; the body is the plain JSON input. */
   const send = async (path: string, input: unknown, headers: Record<string, string> = {}) => {
-    const hono = servedByRpcApp(["admin", ...path.split("/")])
     const res = await h.app.request(`http://${HOST}/rpc/admin/${path}`, {
       method: "POST",
       headers: { "content-type": "application/json", ...headers },
-      body: JSON.stringify(hono ? input : { json: input }),
+      body: JSON.stringify(input),
     })
-    const parsed = (await res.json()) as { json?: Json } & Json
-    return { status: res.status, body: (hono ? parsed : parsed.json) as Json }
+    return { status: res.status, body: (await res.json()) as Json }
   }
   const asB = (path: string, input: unknown) =>
     send(path, input, { cookie: b, "x-openmers-channel": "wholesale" })

@@ -1,6 +1,5 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import { listDeadOutbox, listOutbox, requeueDead } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -13,7 +12,7 @@ const requeue = fromContract(contract.admin.outbox.requeue)
 function cursorOf(value: string | undefined): number | undefined {
   const cursor = value === undefined ? undefined : Number(value)
   if (cursor !== undefined && !Number.isSafeInteger(cursor)) {
-    throw new ORPCError("INVALID_INPUT", { message: "invalid cursor" })
+    throw new RpcError("INVALID_INPUT", { message: "invalid cursor" })
   }
   return cursor
 }
@@ -51,6 +50,6 @@ export const outboxRoutes = new Hono<RpcEnv>()
   })
   .post("/requeue", requeue.guard, requeue.input, async (c) => {
     const ok = await requeueDead(c.var.rpc.ctx.platform, c.req.valid("json").id, c.var.rpc.ctx.now)
-    if (!ok) throw new ORPCError("NOT_FOUND", { message: "dead outbox row not found" })
+    if (!ok) throw new RpcError("NOT_FOUND", { message: "dead outbox row not found" })
     return c.json({ ok: true as const }, 200)
   })

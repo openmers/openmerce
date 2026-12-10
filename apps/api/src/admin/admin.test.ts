@@ -1,4 +1,4 @@
-import { adminProcedure } from "@openmers/contract"
+import { type AdminAccess, adminProcedure } from "@openmers/contract"
 import { buildCtx, createChannelRegistry, createDefaultChannel, loadChannels } from "@openmers/core"
 import { createAdminUser, openTestDb } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
@@ -8,9 +8,9 @@ import { createAdminAuth } from "../auth/adminAuth"
 import { createCustomerAuth } from "../auth/customerAuth"
 import { hashSessionToken } from "../auth/hashedSessions"
 import { routeGroup } from "../middleware/rateLimit"
-import { requirePermission } from "../orpc/requirePermission"
 import { createNodePlatform } from "../platform/node"
 import { openNodeSqlite } from "../platform/node/sqlite"
+import { requirePermission } from "../rpc/adminGuard"
 
 const NOW = 1_700_000_000_000
 const HOST = "shop.test"
@@ -234,12 +234,12 @@ describe("admin authentication", () => {
     }
     const built = buildCtx({ ...context })
     if (built.kind !== "ctx") throw new Error("ctx yok")
-    const guard = (procedure: { "~orpc": { meta: Record<PropertyKey, unknown> } }) =>
+    const guard = (procedure: { access?: AdminAccess }) =>
       requirePermission({ context, ctx: built.ctx, path: ["admin", "orders", "list"], procedure })
 
     const needsOrders = adminProcedure("orders:read").output(z.object({}))
     await expect(guard(needsOrders)).rejects.toMatchObject({ code: "FORBIDDEN" })
-    await expect(guard({ "~orpc": { meta: {} } })).rejects.toMatchObject({ code: "FORBIDDEN" })
+    await expect(guard({})).rejects.toMatchObject({ code: "FORBIDDEN" })
     await expect(guard(adminProcedure("session").output(z.object({})))).resolves.toMatchObject({
       actor: { type: "admin" },
     })

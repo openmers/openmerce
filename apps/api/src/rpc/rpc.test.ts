@@ -1,13 +1,12 @@
-import { contract } from "@openmers/contract"
+import { contract, isProcedure, RpcError } from "@openmers/contract"
 import { CartError, TaxError } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { describe, expect, it } from "vitest"
 import { z } from "zod"
 import { HOST, harness, setupAndLogin } from "../admin/products/__testing__/harness"
 import { agentTools } from "../features/agent/tools/registry"
-import type { ApiContext } from "../orpc/base"
 import { adminRouteMetas, jsonInput, requirePermission } from "./adminRoute"
+import type { ApiContext } from "./base"
 import { rpcOnError } from "./errors"
 import { restApp, rpcAdminRoutes, rpcApp, rpcInvoker, servedByRpcApp } from "./index"
 
@@ -115,7 +114,7 @@ describe("Hono RPC app", () => {
         throw new TaxError("NOT_FOUND", "no tax")
       })
       .post("/typed", () => {
-        throw new ORPCError("CONFLICT", { message: "stale" })
+        throw new RpcError("CONFLICT", { message: "stale" })
       })
       .post("/crash", () => {
         throw new Error("secret detail")
@@ -165,7 +164,7 @@ describe("Hono RPC mounted in the shell", () => {
   it("serves every Shop procedure: catalog reads as GET under /api, the rest over /rpc", () => {
     const paths = (node: object, prefix: string[]): string[][] =>
       Object.entries(node).flatMap(([key, value]) =>
-        "~orpc" in value ? [[...prefix, key]] : paths(value, [...prefix, key]),
+        isProcedure(value) ? [[...prefix, key]] : paths(value, [...prefix, key]),
       )
     const gets = new Set(restApp.routes.filter((r) => r.method === "GET").map((r) => r.path))
     const kebab = (name = "") => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
@@ -220,7 +219,7 @@ describe("agent tools of Hono routes", () => {
     expect(saved).toMatchObject({ ok: true, handle: "nav", version: 0 })
 
     const invalid = await invoke(["admin", "menus", "get"], { handle: "" }).catch((e) => e)
-    expect(invalid).toBeInstanceOf(ORPCError)
+    expect(invalid).toBeInstanceOf(RpcError)
     expect(invalid).toMatchObject({ code: "BAD_REQUEST", data: { issues: [{ path: ["handle"] }] } })
 
     const anonymous = rpcInvoker({ ...context, reqHeaders: new Headers() })

@@ -1,4 +1,4 @@
-import { contract } from "@openmers/contract"
+import { contract, RpcError } from "@openmers/contract"
 import {
   createFirstAdmin,
   pricesIncludeTaxDefault,
@@ -6,7 +6,6 @@ import {
   taxPresetCountries,
   updateChannel,
 } from "@openmers/core"
-import { ORPCError } from "@orpc/server"
 import { hashPassword } from "better-auth/crypto"
 import { Hono } from "hono"
 import { fromContract, guardOf } from "../../rpc/adminRoute"
@@ -35,7 +34,7 @@ export const setupRoutes = new Hono<RpcEnv>()
       },
       context.now,
     )
-    if (!result.ok) throw new ORPCError(result.code)
+    if (!result.ok) throw new RpcError(result.code)
     const country = input.store?.country ?? ""
     const taxStatements = await seedTaxPreset(context.platform, country, context.now)
     const channel = context.snapshot.channels.find((ch) => ch.isDefault)

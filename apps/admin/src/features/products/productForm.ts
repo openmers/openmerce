@@ -1,12 +1,12 @@
 import {
+  type ContractClient,
   type contract,
   productCreateInputSchema,
   productUpdateInputSchema,
 } from "@openmers/contract"
-import type { ContractRouterClient } from "@orpc/contract"
 import { type FacetValueRef, sameFacetValues } from "../facets/facetsForm"
 
-type Client = ContractRouterClient<typeof contract>
+type Client = ContractClient<typeof contract>
 export type ProductDetail = Awaited<ReturnType<Client["admin"]["products"]["get"]>>
 export type CreateInput = Parameters<Client["admin"]["products"]["create"]>[0]
 export type UpdateInput = Parameters<Client["admin"]["products"]["update"]>[0]

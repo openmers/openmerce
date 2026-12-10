@@ -1,4 +1,4 @@
-import { ORPCError } from "@orpc/client"
+import { RpcError } from "@openmers/contract/client"
 import { ORDER_DOCUMENT_HEADERS } from "./accountOrdersView"
 import { accountOrderDocumentPath, accountPath, resolveAccountRoute } from "./accountRoutes"
 import { createShopApi, getChannelInfo } from "./api"
@@ -16,7 +16,7 @@ export type AccountOrderDocumentContext = VisitorContext & {
 const NOT_FOUND = 404
 
 function isCode(error: unknown, code: string): boolean {
-  return error instanceof ORPCError && error.code === code
+  return error instanceof RpcError && error.code === code
 }
 
 function noStore(status?: number): Response {

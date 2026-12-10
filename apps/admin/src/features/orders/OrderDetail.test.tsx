@@ -48,4 +48,14 @@ describe("OrderDetail", () => {
     expect(screen.getByText("$125.50")).toBeInTheDocument()
     expect(api.callsTo("admin.orders.get")[0]?.input).toEqual({ id: "ord_1" })
   })
+
+  it("warns when stock could not be reserved", async () => {
+    mockApi({
+      "admin.me": me(["orders:read"]),
+      "admin.orders.get": () => ({ order: { ...order, stockException: true } }),
+    })
+    renderApp("/orders/ord_1?embedded=1")
+
+    expect(await screen.findByText(/Stock was not reserved for this order/i)).toBeInTheDocument()
+  })
 })

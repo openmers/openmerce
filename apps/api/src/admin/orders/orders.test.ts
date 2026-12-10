@@ -68,6 +68,7 @@ describe("admin orders and payments", () => {
     const list = await a.call("admin/orders/list", {})
     expect(list.status).toBe(200)
     expect(list.json.items.map((o: { id: string }) => o.id)).toEqual([order.id])
+    expect(list.json.items[0]).toMatchObject({ stockException: false })
     const got = await a.call("admin/orders/get", { id: order.id })
     const payment = got.json.order.payments[0].id as string
     expect(got.json.order.payments[0]).toMatchObject({ amount: 1000, state: "settled" })

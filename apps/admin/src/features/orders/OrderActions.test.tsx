@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { me, mockApi } from "../../test/http"
+import { ApiFail, me, mockApi } from "../../test/http"
 import { renderApp } from "../../test/renderApp"
 
 afterEach(() => vi.unstubAllGlobals())
@@ -51,15 +51,54 @@ describe("OrderActions", () => {
 
     expect(await screen.findByRole("heading", { name: "Order 1001" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Complete order" })).toBeNull()
     expect(screen.queryByRole("button", { name: /^Capture/ })).toBeNull()
   })
 
-  it("hides cancel when the order is no longer open", async () => {
+  it("hides cancel and complete when the order is no longer open", async () => {
     mockApi(handlers({ state: "cancelled", payments: [] }))
     renderApp("/orders/ord_1?embedded=1")
 
     expect(await screen.findByRole("heading", { name: "Order 1001" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Complete order" })).toBeNull()
+  })
+
+  it("completes a placed order after confirming", async () => {
+    const api = mockApi({
+      ...handlers(),
+      "admin.orders.transition": () => ({ ok: true }),
+    })
+    const user = userEvent.setup()
+    renderApp("/orders/ord_1?embedded=1")
+
+    await user.click(await screen.findByRole("button", { name: "Complete order" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    expect(dialog.getByText(/cannot be undone/i)).toBeInTheDocument()
+    await user.click(dialog.getByRole("button", { name: "Complete order" }))
+
+    await waitFor(() => expect(api.callsTo("admin.orders.transition")).toHaveLength(1))
+    expect(api.callsTo("admin.orders.transition")[0]?.input).toEqual({
+      id: "ord_1",
+      to: "completed",
+    })
+  })
+
+  it("shows the server message when completion is refused", async () => {
+    mockApi({
+      ...handlers(),
+      "admin.orders.transition": () => {
+        throw new ApiFail("CONFLICT", 409, "order state changed")
+      },
+    })
+    const user = userEvent.setup()
+    renderApp("/orders/ord_1?embedded=1")
+
+    await user.click(await screen.findByRole("button", { name: "Complete order" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("button", { name: "Complete order" }))
+
+    expect(await dialog.findByText("order state changed")).toBeInTheDocument()
   })
 
   it("cancels with an optional reason", async () => {

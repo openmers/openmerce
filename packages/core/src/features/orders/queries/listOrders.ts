@@ -13,6 +13,8 @@ export type OrderSummary = {
   currency: string
   totalGross: number
   hasPersonalization: boolean
+  /** Stock could not be reserved at checkout; the order holds nothing. */
+  stockException: boolean
   placedAt: number
 }
 
@@ -74,7 +76,8 @@ export function listOrdersQuery(input: ListOrdersInput): AtomicStatement {
   const filters = sql.join(where, sql` AND `)
   const scoped = withScope(input.scope ?? allowAllScope(), { table: orders, where: filters })
   return sqlStatement(sql`SELECT "id", "public_id", "number", "state", "payment_status",
-      "fulfillment_status", "currency", "total_gross", "has_personalization", "placed_at"
+      "fulfillment_status", "currency", "total_gross", "has_personalization", "stock_exception",
+      "placed_at"
     FROM "orders" WHERE ${scoped.where ?? sql`1 = 1`}
     ORDER BY "placed_at" DESC, "id" DESC LIMIT ${limit + 1}`)
 }
@@ -97,6 +100,7 @@ export async function listOrders(
       currency: String(r.currency),
       totalGross: Number(r.total_gross),
       hasPersonalization: Number(r.has_personalization) === 1,
+      stockException: Number(r.stock_exception) === 1,
       placedAt: Number(r.placed_at),
     })),
     nextCursor:

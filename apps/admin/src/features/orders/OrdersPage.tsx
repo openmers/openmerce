@@ -1,5 +1,6 @@
 import {
   Alert,
+  Badge,
   Button,
   createDataTableColumnHelper,
   DataTable,
@@ -31,6 +32,7 @@ type Row = {
   paymentStatus: string
   currency: string
   totalGross: number
+  stockException: boolean
   placedAt: number
 }
 
@@ -43,6 +45,15 @@ const columns = [
     cell: ({ row }) => formatDate(row.original.placedAt),
   }),
   column.accessor("state", { header: "Status" }),
+  column.accessor("stockException", {
+    header: "Stock",
+    cell: ({ row }) =>
+      row.original.stockException ? (
+        <Badge size="2xsmall" color="red">
+          Not reserved
+        </Badge>
+      ) : null,
+  }),
   column.accessor("paymentStatus", { header: "Payment" }),
   column.accessor("totalGross", {
     header: "Total",

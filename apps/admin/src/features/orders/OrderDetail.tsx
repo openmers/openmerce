@@ -53,6 +53,12 @@ export function OrderDetail({ id }: { id: string }) {
         </Text>
         <OrderActions order={order} />
       </Container>
+      {order.stockException ? (
+        <Alert variant="warning">
+          Stock was not reserved for this order. Checkout could not hold inventory, so nothing is
+          being held; verify availability before completing or fulfilling it.
+        </Alert>
+      ) : null}
       <Container className="px-0">
         <Table>
           <TableHeader>

@@ -18,6 +18,8 @@ export const orderSummarySchema = z.object({
   currency: z.string(),
   totalGross: money,
   hasPersonalization: z.boolean(),
+  /** Checkout could not reserve stock; the order holds nothing. */
+  stockException: z.boolean(),
   placedAt: z.number().int(),
 })
 
@@ -26,7 +28,6 @@ export const orderViewSchema = orderSummarySchema.extend({
   taxTotal: money,
   discountTotal: money,
   shippingTotal: money,
-  stockException: z.boolean(),
   lines: z.array(
     z.object({
       id: z.string(),

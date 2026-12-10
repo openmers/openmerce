@@ -15,7 +15,7 @@ import {
 } from "@openmers/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { rpc } from "../../lib/api"
+import { RpcError, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatMoney } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
@@ -25,7 +25,7 @@ type OrderActionsProps = {
   order: { id: string; state: string; currency: string; payments: Payment[] }
 }
 
-type Dialog = { kind: "cancel" } | { kind: "capture"; payment: Payment }
+type Dialog = { kind: "cancel" } | { kind: "capture"; payment: Payment } | { kind: "complete" }
 
 /**
  * Money actions of one order: cancel (only while open) and capture of each `authorized` payment.
@@ -70,14 +70,36 @@ export function OrderActions({ order }: OrderActionsProps) {
     },
     onError: (failure) => setError(toApiError(failure).message),
   })
+  const complete = useMutation({
+    mutationFn: () => rpc.admin.orders.transition({ id: order.id, to: "completed" }),
+    onSuccess: () => {
+      toast.success("Order completed")
+      close()
+      invalidate()
+    },
+    // Show the server's refusal text; fall back to the translated code message.
+    onError: (failure) =>
+      setError(
+        failure instanceof RpcError && failure.message
+          ? failure.message
+          : toApiError(failure).message,
+      ),
+  })
 
   if (!can("orders:write")) return null
+  // Mirrors core's ORDER_TRANSITIONS (`placed -> completed`); the API rejects anything else.
+  const canComplete = order.state === "placed"
   const canCancel = order.state === "placed"
   const authorized = order.payments.filter((payment) => payment.state === "authorized")
-  if (!canCancel && authorized.length === 0) return null
+  if (!canCancel && !canComplete && authorized.length === 0) return null
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {canComplete ? (
+        <Button type="button" size="small" onClick={() => open({ kind: "complete" })}>
+          Complete order
+        </Button>
+      ) : null}
       {canCancel ? (
         <Button
           type="button"
@@ -103,14 +125,20 @@ export function OrderActions({ order }: OrderActionsProps) {
           <FocusModalContent>
             <FocusModalHeader>
               <FocusModalTitle>
-                {dialog.kind === "cancel" ? "Cancel order" : "Capture payment"}
+                {dialog.kind === "cancel"
+                  ? "Cancel order"
+                  : dialog.kind === "complete"
+                    ? "Complete order"
+                    : "Capture payment"}
               </FocusModalTitle>
             </FocusModalHeader>
             <FocusModalBody className="flex flex-col gap-3">
               <FocusModalDescription>
                 {dialog.kind === "cancel"
                   ? "Cancelling releases the reserved stock and refunds any settled amounts. This cannot be undone."
-                  : `Capture ${formatMoney(dialog.payment.amount, order.currency)} from this authorized payment?`}
+                  : dialog.kind === "complete"
+                    ? `Mark order ${order.id} as completed? This closes the open state and cannot be undone.`
+                    : `Capture ${formatMoney(dialog.payment.amount, order.currency)} from this authorized payment?`}
               </FocusModalDescription>
               {dialog.kind === "cancel" ? (
                 <Textarea
@@ -123,7 +151,7 @@ export function OrderActions({ order }: OrderActionsProps) {
               ) : null}
               {error ? <Alert variant="error">{error}</Alert> : null}
               <Text size="small" className="text-muted-foreground">
-                {dialog.kind === "cancel" ? `Order ${order.id}` : `Payment ${dialog.payment.id}`}
+                {dialog.kind === "capture" ? `Payment ${dialog.payment.id}` : `Order ${order.id}`}
               </Text>
             </FocusModalBody>
             <FocusModalFooter>
@@ -131,7 +159,7 @@ export function OrderActions({ order }: OrderActionsProps) {
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={cancel.isPending || capture.isPending}
+                  disabled={cancel.isPending || capture.isPending || complete.isPending}
                 >
                   Keep
                 </Button>
@@ -139,6 +167,14 @@ export function OrderActions({ order }: OrderActionsProps) {
               {dialog.kind === "cancel" ? (
                 <Button type="button" isLoading={cancel.isPending} onClick={() => cancel.mutate()}>
                   Cancel order
+                </Button>
+              ) : dialog.kind === "complete" ? (
+                <Button
+                  type="button"
+                  isLoading={complete.isPending}
+                  onClick={() => complete.mutate()}
+                >
+                  Complete order
                 </Button>
               ) : (
                 <Button

@@ -81,6 +81,7 @@ describe("cursor paging", () => {
             currency: "USD",
             totalGross: 1200,
             hasPersonalization: false,
+            stockException: false,
             placedAt: PLACED_AT,
           },
         ],
@@ -104,6 +105,7 @@ describe("cursor paging", () => {
       currency: "USD",
       totalGross: 0,
       hasPersonalization: false,
+      stockException: false,
       placedAt: PLACED_AT,
     }
     expect(toOrderListModel({ items: [item], nextCursor: null }, "en", "en").nextPath).toBeNull()

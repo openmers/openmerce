@@ -9,7 +9,7 @@ import { agentTools } from "../features/agent/tools/registry"
 import type { ApiContext } from "../orpc/base"
 import { adminRouteMetas, jsonInput, requirePermission } from "./adminRoute"
 import { rpcOnError } from "./errors"
-import { rpcAdminRoutes, rpcApp, rpcInvoker, servedByRpcApp } from "./index"
+import { restApp, rpcAdminRoutes, rpcApp, rpcInvoker, servedByRpcApp } from "./index"
 
 const post = (body: unknown = {}) => ({
   method: "POST",
@@ -142,17 +142,16 @@ describe("Hono RPC app", () => {
 })
 
 describe("Hono RPC mounted in the shell", () => {
-  it("serves its own paths and lets every other /rpc path fall through to oRPC", async () => {
+  it("serves its own paths and answers the shell's 404 for any other /rpc path", async () => {
     const h = await harness()
     const health = await h.app.request(`http://${HOST}/rpc/shop/health`, post())
     expect(await health.json()).toEqual({ ok: true, channel: "main" })
 
-    // Not registered in the Hono app: the oRPC handler answers with its envelope.
+    // Catalog reads moved to `GET /api/catalog/*`; the old RPC path is gone.
     const info = await h.app.request(`http://${HOST}/rpc/shop/catalog/channelInfo`, post())
-    expect(info.status).toBe(200)
-    expect(await info.json()).toHaveProperty("json")
+    expect(info.status).toBe(404)
 
-    // Unknown to both: the shell's 404 body, not swallowed by the Hono app.
+    // Unknown: the shell's 404 body, not swallowed by the Hono app.
     const unknown = await h.app.request(`http://${HOST}/rpc/admin/nope/list`, post())
     expect(unknown.status).toBe(404)
     expect(await unknown.json()).toMatchObject({ ok: false, code: "NOT_FOUND" })
@@ -163,16 +162,17 @@ describe("Hono RPC mounted in the shell", () => {
     expect(await api.json()).toEqual({ ok: true, channel: "main" })
   })
 
-  it("serves every Shop write and per-person procedure; only catalog reads stay on oRPC", () => {
+  it("serves every Shop procedure: catalog reads as GET under /api, the rest over /rpc", () => {
     const paths = (node: object, prefix: string[]): string[][] =>
       Object.entries(node).flatMap(([key, value]) =>
         "~orpc" in value ? [[...prefix, key]] : paths(value, [...prefix, key]),
       )
-    const missing = paths(contract.shop, ["shop"])
-      .filter((path) => path[1] !== "catalog")
-      .filter((path) => !servedByRpcApp(path))
+    const gets = new Set(restApp.routes.filter((r) => r.method === "GET").map((r) => r.path))
+    const kebab = (name = "") => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+    const missing = paths(contract.shop, ["shop"]).filter((path) =>
+      path[1] === "catalog" ? !gets.has(`/catalog/${kebab(path[2])}`) : !servedByRpcApp(path),
+    )
     expect(missing).toEqual([])
-    expect(servedByRpcApp(["shop", "catalog", "list"])).toBe(false)
   })
 
   it("answers a Shop failure with the plain error body and no-store", async () => {

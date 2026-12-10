@@ -87,24 +87,31 @@ describe("createShopClient", () => {
     expect(call.init.credentials).toBe("include")
   })
 
-  it("serializes facet filters as bracket query params", async () => {
+  it("serializes facet filters as repeated query params", async () => {
     const { calls, fetch } = fakeOpenApiFetch({ items: [], nextCursor: null })
     const client = createShopClient({ origin: ORIGIN, fetch })
 
     await client.catalog.list({ facets: ["color:red"], limit: 2 })
 
-    expect(singleCall(calls).url).toBe(
-      `${ORIGIN}/api/catalog/list?facets%5B0%5D=color%3Ared&limit=2`,
-    )
+    expect(singleCall(calls).url).toBe(`${ORIGIN}/api/catalog/list?facets=color%3Ared&limit=2`)
   })
 
-  it("honours an apiUrl override for a differently mounted OpenAPI base", async () => {
+  it("honours an apiUrl override for a differently mounted catalog base", async () => {
     const { calls, fetch } = fakeOpenApiFetch({ items: [], nextCursor: null })
     const client = createShopClient({ origin: ORIGIN, fetch, apiUrl: "/v1" })
 
     await client.catalog.search({ q: "lamp" })
 
     expect(singleCall(calls).url).toBe(`${ORIGIN}/v1/catalog/search?q=lamp`)
+  })
+
+  it("kebab-cases camelCase catalog reads", async () => {
+    const { calls, fetch } = fakeOpenApiFetch({ code: "main", defaultLang: "en", langs: ["en"] })
+    const client = createShopClient({ origin: ORIGIN, fetch })
+
+    await client.catalog.channelInfo()
+
+    expect(singleCall(calls).url).toBe(`${ORIGIN}/api/catalog/channel-info`)
   })
 
   it("POSTs cart writes to /rpc/shop as plain JSON", async () => {

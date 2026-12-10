@@ -21,6 +21,16 @@ afterEach(() => {
   for (const close of closers.splice(0)) close()
 })
 
+/** `GET /api/catalog/<kebab-name>?<query>` of a catalog procedure name and its input. */
+export function catalogUrl(name: string, input: Record<string, unknown> = {}): string {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(input)) {
+    for (const item of [value].flat()) if (item !== undefined) query.append(key, String(item))
+  }
+  const path = name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+  return `/api/catalog/${path}${query.size ? `?${query}` : ""}`
+}
+
 export async function harness() {
   const file = openTestDb({ file: true })
   const sqlite = openNodeSqlite(file.path)
@@ -89,14 +99,10 @@ export async function harness() {
     version: async () => 1,
   })
   const app = createApp({ platform, channels, now: () => NOW, authSecret: "x".repeat(40) })
-  const call = async (path: string, input: unknown) => {
-    const res = await app.request(`http://${HOST}/rpc/shop/catalog/${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ json: input }),
-    })
+  const call = async (path: string, input: Record<string, unknown>) => {
+    const res = await app.request(`http://${HOST}${catalogUrl(path, input)}`)
     // biome-ignore lint/suspicious/noExplicitAny: test reads nested response fields loosely
-    return { status: res.status, json: ((await res.json()) as { json: any }).json }
+    return { status: res.status, json: (await res.json()) as any }
   }
   const get = (path: string, headers: Record<string, string> = {}) =>
     app.request(`http://${HOST}/api/catalog/${path}`, { headers })

@@ -1,6 +1,7 @@
 import { reindexProduct } from "@openmers/core"
 import { describe, expect, it } from "vitest"
 import { rpcTestClient } from "../../rpc/__testing__/hc"
+import { catalogUrl } from "../../shop/catalog/catalogHarness"
 import { HOST, harness, setupAndLogin } from "./__testing__/harness"
 
 const EN = [{ lang: "en", name: "Color" }]
@@ -208,13 +209,9 @@ describe("admin product facet values", () => {
     const publicId = ((await created.json()) as { publicId: string }).publicId
     await reindexProduct(h.platform, publicId)
 
-    const shop = async (path: string, input: unknown) => {
-      const res = await h.app.request(`http://${HOST}/rpc/shop/catalog/${path}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ json: input }),
-      })
-      return { status: res.status, json: ((await res.json()) as { json: unknown }).json }
+    const shop = async (path: string, input: Record<string, unknown>) => {
+      const res = await h.app.request(`http://${HOST}${catalogUrl(path, input)}`)
+      return { status: res.status, json: (await res.json()) as unknown }
     }
     const facets = await shop("facets", {})
     expect((facets.json as { items: unknown[] }).items).toEqual([

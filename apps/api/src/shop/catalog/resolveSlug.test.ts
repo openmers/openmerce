@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { createApp } from "../../app"
 import { createNodePlatform } from "../../platform/node"
 import { openNodeSqlite } from "../../platform/node/sqlite"
+import { catalogUrl } from "./catalogHarness"
 
 const NOW = 1_700_000_000_000
 const HOST = "shop.test"
@@ -76,14 +77,10 @@ async function harness() {
     version: async () => 1,
   })
   const app = createApp({ platform, channels, now: () => NOW, authSecret: "x".repeat(40) })
-  const call = async (path: string, input: unknown) => {
-    const res = await app.request(`http://${HOST}/rpc/shop/catalog/${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ json: input }),
-    })
+  const call = async (path: string, input: Record<string, unknown>) => {
+    const res = await app.request(`http://${HOST}${catalogUrl(path, input)}`)
     // biome-ignore lint/suspicious/noExplicitAny: test reads nested response fields loosely
-    return { status: res.status, json: ((await res.json()) as { json: any }).json }
+    return { status: res.status, json: (await res.json()) as any }
   }
   const get = (path: string) => app.request(`http://${HOST}/api/catalog/${path}`)
   return { platform, sqlite, channel, product: product.publicId, call, get, setSlug, setStatus }

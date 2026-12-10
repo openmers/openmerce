@@ -1,7 +1,6 @@
 import type { shop } from "@openmers/contract"
 import { shopJsonLink } from "@openmers/contract/client"
-import { type ClientContext, type ClientLink, createORPCClient } from "@orpc/client"
-import { RPCLink } from "@orpc/client/fetch"
+import { createORPCClient } from "@orpc/client"
 import type { ContractRouterClient } from "@orpc/contract"
 import { requestHost } from "./requestHost"
 
@@ -72,14 +71,8 @@ export function createShopApi(
         return response
       }
     : undefined
-  // Catalog reads stay on the oRPC handler; every other Shop area is a plain JSON Hono route.
-  const catalog = new RPCLink({ origin, url: "/rpc/shop", headers, fetch: collect })
-  const rest = shopJsonLink({ origin, headers, fetch: collect })
-  const link: ClientLink<ClientContext> = {
-    call: (path, input, options) =>
-      (path[0] === "catalog" ? catalog : rest).call(path, input, options),
-  }
-  return createORPCClient(link)
+  // Catalog reads are `GET /api/catalog/...`; every other Shop area is a plain JSON `/rpc/shop` route.
+  return createORPCClient(shopJsonLink({ origin, headers, fetch: collect }))
 }
 
 // The channel does not depend on the visitor's language; cache it briefly per visitor host.

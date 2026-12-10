@@ -1,12 +1,19 @@
+import { contract } from "@openmers/contract"
 import { getShopPage } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
-import { base } from "../../orpc/base"
+import { Hono } from "hono"
+import type { RpcEnv } from "../../rpc/context"
+import { shopOutput, shopQuery } from "../../rpc/shopRoute"
 import { readOnlyPlatform } from "./readOnlyPlatform"
 
-/** `shop.catalog.page`: one published, channel-visible page model; unknown slug 404. */
-export const getCatalogPage = base.shop.catalog.page.handler(async ({ input, context }) => {
+const shape = contract.shop.catalog.page
+const out = shopOutput(shape)
+
+/** `GET /api/catalog/page`: one published, channel-visible page model; unknown slug 404. */
+export const pageRoute = new Hono<RpcEnv>().get("/page", shopQuery(shape), async (c) => {
+  const context = c.var.rpc
   const ctx = { ...context.ctx, platform: readOnlyPlatform(context.platform) }
-  const page = await getShopPage(ctx, input.slug)
+  const page = await getShopPage(ctx, c.req.valid("query").slug)
   if (!page) throw new ORPCError("NOT_FOUND", { message: "page not found" })
-  return page
+  return c.json(out(page), 200)
 })

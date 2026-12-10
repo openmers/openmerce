@@ -1,4 +1,3 @@
-import { contract } from "@openmers/contract"
 import {
   type ApiSurface,
   buildCtx,
@@ -10,16 +9,14 @@ import {
   type EmailProvider,
   type Platform,
 } from "@openmers/core"
-import { implement, ORPCError } from "@orpc/server"
+import { ORPCError } from "@orpc/server"
 import type { ResponseHeadersHandlerPluginContext } from "@orpc/server/plugins"
 import type { AdminAuth } from "../auth/adminAuth"
 import type { CartSigner } from "../auth/cartToken"
 import type { CustomerAuth } from "../auth/customerAuth"
 import type { CommerceConfigSource } from "../commerce/config"
 import type { AgentRuntime } from "../features/agent/runtime"
-import { loadShopCustomer } from "./customerSession"
-import { toOrpcError } from "./errors"
-import { type AdminGuardResult, requirePermission } from "./requirePermission"
+import type { AdminGuardResult } from "./requirePermission"
 
 /** Public ids a cacheable handler collected for the response `Cache-Tag` (mutable per request). */
 export type CacheParams = {
@@ -142,41 +139,3 @@ export function buildRequestCtx(context: ApiInitialContext, customer?: CustomerA
 
 /** Shop resources that are per-person (cookie/session bound): never cached. */
 export const PRIVATE_SHOP = new Set(["account", "cart", "checkout", "orders", "uploads"])
-
-export const base = implement(contract)
-  .$context<ApiInitialContext>()
-  .use(async ({ context, next, path, procedure }) => {
-    // Ctx is only built at the root; `ctxLoaded` marks that this was done (the middleware runs once).
-    // On the Admin surface the setup gate + session + permission are checked here too, in the same single pass.
-    // The surface comes from the router path (not from the URL).
-    try {
-      const isAdmin = path[0] === "admin"
-      if (!isAdmin) {
-        // Personal pages are never cached (11-musteriler §9), errors included.
-        if (PRIVATE_SHOP.has(String(path[1]))) context.resHeaders?.set("cache-control", "no-store")
-        const customer = await loadShopCustomer(context)
-        const ctx = buildRequestCtx({ ...context, api: "shop" }, customer)
-        return await next({
-          context: {
-            ctx,
-            ctxLoaded: true as const,
-            admin: undefined as AdminGuardResult["admin"],
-            customer: customer ?? undefined,
-          },
-        })
-      }
-      const ctx = buildRequestCtx({ ...context, api: "admin" })
-      const guard = await requirePermission({ context, ctx, path, procedure })
-      return await next({
-        context: {
-          ctx: { ...ctx, actor: guard.actor },
-          ctxLoaded: true as const,
-          admin: guard.admin,
-          customer: undefined as CustomerActor | undefined,
-        },
-      })
-    } catch (error) {
-      // One mapping point for both surfaces: expected `core` errors become typed HTTP errors.
-      throw toOrpcError(error)
-    }
-  })

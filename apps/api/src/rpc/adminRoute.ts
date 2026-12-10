@@ -6,7 +6,7 @@ import {
   getAgentTool,
 } from "@openmers/contract"
 import type { AnySchema, ErrorMap, ProcedureContract } from "@orpc/server"
-import type { Hono } from "hono"
+import type { Context, Hono } from "hono"
 import type { ZodType } from "zod"
 import { adminContext } from "./context"
 
@@ -26,16 +26,20 @@ export function requirePermission(access: AdminAccess, extra: Omit<AdminRouteMet
   return Object.assign(adminContext(access), { [META]: { access, ...extra } })
 }
 
+type ValidationResult =
+  | { success: true }
+  | { success: false; error: { issues: readonly { path: PropertyKey[]; message: string }[] } }
+
+/** Validator hook: a failure answers the oRPC-shaped 400 with the failing fields. */
+export function invalidInput(result: ValidationResult, c: Context) {
+  if (result.success) return
+  const issues = result.error.issues.map(({ path, message }) => ({ path, message }))
+  return c.json({ code: "BAD_REQUEST", message: "Input validation failed", data: { issues } }, 400)
+}
+
 /** JSON body validator; a failure answers the oRPC-shaped 400 with the failing fields. */
 export function jsonInput<T extends ZodType>(schema: T) {
-  return zValidator("json", schema, (result, c) => {
-    if (result.success) return
-    const issues = result.error.issues.map(({ path, message }) => ({ path, message }))
-    return c.json(
-      { code: "BAD_REQUEST", message: "Input validation failed", data: { issues } },
-      400,
-    )
-  })
+  return zValidator("json", schema, invalidInput)
 }
 
 type InputOf<P> =

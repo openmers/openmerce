@@ -1,32 +1,37 @@
-import { getChannelInfo } from "./channelInfo"
-import { getCatalogCollection } from "./collection"
-import { listCatalogFacets } from "./facets"
-import { listCatalog } from "./list"
-import { getCatalogMenu } from "./menu"
-import { getCatalogPage } from "./page"
-import { getCatalogPost } from "./post"
-import { listCatalogPosts } from "./posts"
-import { getCatalogPostTag } from "./postTag"
-import { getCatalogProduct } from "./product"
-import { getCatalogRedirect } from "./redirect"
-import { resolveCatalogSlug } from "./resolveSlug"
-import { searchCatalog } from "./search"
-import { getCatalogSitemap } from "./sitemap"
+import { Hono } from "hono"
+import { type RpcEnv, shopContext } from "../../rpc/context"
+import { channelInfoRoute } from "./channelInfo"
+import { collectionRoute } from "./collection"
+import { facetsRoute } from "./facets"
+import { listRoute } from "./list"
+import { menuRoute } from "./menu"
+import { pageRoute } from "./page"
+import { postRoute } from "./post"
+import { postsRoute } from "./posts"
+import { postTagRoute } from "./postTag"
+import { productRoute } from "./product"
+import { redirectRoute } from "./redirect"
+import { resolveSlugRoute } from "./resolveSlug"
+import { searchRoute } from "./search"
+import { sitemapRoute } from "./sitemap"
 
-/** Shop catalog router: same shape as `contract.shop.catalog`; handlers only call `catalogIndex`. */
-export const catalogRouter = {
-  channelInfo: getChannelInfo,
-  list: listCatalog,
-  facets: listCatalogFacets,
-  search: searchCatalog,
-  product: getCatalogProduct,
-  collection: getCatalogCollection,
-  page: getCatalogPage,
-  menu: getCatalogMenu,
-  post: getCatalogPost,
-  posts: listCatalogPosts,
-  postTag: getCatalogPostTag,
-  resolveSlug: resolveCatalogSlug,
-  redirect: getCatalogRedirect,
-  sitemap: getCatalogSitemap,
-}
+/**
+ * Shop catalog and blog reads (`GET /api/catalog/*`): cacheable, anonymous-segment GETs whose input is
+ * the query string. Handlers only read the read model through the read session.
+ */
+export const catalogRoutes = new Hono<RpcEnv>()
+  .use(shopContext)
+  .route("/", channelInfoRoute)
+  .route("/", listRoute)
+  .route("/", facetsRoute)
+  .route("/", searchRoute)
+  .route("/", productRoute)
+  .route("/", collectionRoute)
+  .route("/", pageRoute)
+  .route("/", menuRoute)
+  .route("/", postRoute)
+  .route("/", postsRoute)
+  .route("/", postTagRoute)
+  .route("/", resolveSlugRoute)
+  .route("/", redirectRoute)
+  .route("/", sitemapRoute)

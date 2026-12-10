@@ -1,11 +1,9 @@
 import type { ClientContext, ClientLink } from "@orpc/client"
 import { createORPCClient, ORPCError } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
-import type { ContractRouterClient, RouterContract } from "@orpc/contract"
-import { OpenAPILink } from "@orpc/openapi/fetch"
+import type { ContractRouterClient } from "@orpc/contract"
 import type { admin } from "../admin"
 import type { shop } from "../shop"
-import { shopCatalog } from "../shop/catalog"
 import type { RpcClientOptions } from "./types"
 
 /** Shop surface only: the storefront and the mobile app cannot reach admin procedures. */
@@ -17,12 +15,6 @@ export type AdminClient = ContractRouterClient<typeof admin>
 const SHOP_URL = "/rpc/shop"
 const ADMIN_URL = "/rpc/admin"
 const CATALOG_URL = "/api"
-
-/**
- * Catalog sub-contract for the OpenAPI link: `meta.path` is already `/catalog/...`, so the link only
- * needs the procedure lookups. Keeping it to the reads avoids shipping the whole shop contract.
- */
-const CATALOG_CONTRACT = { catalog: shopCatalog } satisfies RouterContract
 
 /**
  * One fetch/header/credential configuration for web and mobile. `createORPCClient` returns a proxy, so a
@@ -53,23 +45,40 @@ function createRpcLink(
   })
 }
 
+/** `GET <apiUrl>/catalog/<kebab-name>?<query>`: arrays repeat their key, `undefined` is left out. */
+function catalogUrl(base: string, path: readonly string[], input: unknown): string {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries((input ?? {}) as Record<string, unknown>)) {
+    for (const item of [value].flat()) if (item !== undefined) query.append(key, String(item))
+  }
+  const name = path.map((part) => part.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`))
+  return `${base}/${name.join("/")}${query.size ? `?${query}` : ""}`
+}
+
 /**
- * Shop routes served by the Hono RPC app: `POST <url>/<path>` with the plain JSON input, answered with the
- * plain JSON output or a `{ code, message, data? }` failure, which is thrown as an `ORPCError`.
+ * Shop routes: cacheable catalog reads are `GET <apiUrl>/catalog/...` with the input as the query string
+ * (so the edge cache can answer them); every other route is `POST <url>/<path>` with the plain JSON
+ * input. Both answer the plain JSON output or a `{ code, message, data? }` failure, which is thrown as
+ * an `ORPCError`.
  */
 export function shopJsonLink(options: RpcClientOptions = {}): ClientLink<ClientContext> {
   const { headers, fetch } = transport(options)
   const base = `${options.origin ?? ""}${options.url ?? SHOP_URL}`
+  const apiBase = `${options.origin ?? ""}${options.apiUrl ?? CATALOG_URL}`
   return {
     call: async (path, input, callOptions) => {
       const sent = new Headers(typeof headers === "function" ? await headers() : headers)
-      sent.set("content-type", "application/json")
-      const res = await fetch(`${base}/${path.join("/")}`, {
-        method: "POST",
-        headers: sent,
-        body: JSON.stringify(input ?? {}),
-        signal: callOptions.signal,
-      })
+      const read = path[0] === "catalog"
+      if (!read) sent.set("content-type", "application/json")
+      const res = await fetch(
+        read ? catalogUrl(apiBase, path, input) : `${base}/${path.join("/")}`,
+        {
+          method: read ? "GET" : "POST",
+          headers: sent,
+          body: read ? undefined : JSON.stringify(input ?? {}),
+          signal: callOptions.signal,
+        },
+      )
       const body = (await res.json().catch(() => null)) as {
         code?: string
         message?: string
@@ -86,20 +95,7 @@ export function shopJsonLink(options: RpcClientOptions = {}): ClientLink<ClientC
 
 /** Typed Shop API client for the storefront (SSR/browser) and the mobile app. */
 export function createShopClient(options: RpcClientOptions = {}): ShopClient {
-  const rpc = shopJsonLink(options)
-  // Cacheable catalog reads go over `/api` GET so the edge cache can answer them.
-  const catalog = new OpenAPILink<ClientContext>(CATALOG_CONTRACT, {
-    origin: options.origin,
-    url: options.apiUrl ?? CATALOG_URL,
-    ...transport(options),
-  })
-  // One typed surface, two transports: the first path segment picks the link.
-  const link: ClientLink<ClientContext> = {
-    call: (path, input, callOptions) =>
-      (path[0] === "catalog" ? catalog : rpc).call(path, input, callOptions),
-  }
-
-  return createORPCClient<ShopClient>(link)
+  return createORPCClient<ShopClient>(shopJsonLink(options))
 }
 
 /** Typed Admin API client for the admin SPA and tools, with the same factory options as the shop. */

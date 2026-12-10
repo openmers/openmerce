@@ -90,14 +90,18 @@ describe("API shell", () => {
     expect(await res.json()).toMatchObject({ ok: false, code: "CHANNEL_UNKNOWN" })
   })
 
-  it("x-openmers-host names the channel domain for the shop RPC only", async () => {
+  it("x-openmers-host names the channel domain for the shop RPC and catalog reads only", async () => {
     const init = {
       method: "POST",
       headers: { "content-type": "application/json", "x-openmers-host": HOST },
       body: "{}",
     }
-    const shop = await h.app.request("http://127.0.0.1/rpc/shop/catalog/channelInfo", init)
+    const shop = await h.app.request("http://127.0.0.1/rpc/shop/health", init)
     expect(shop.status).toBe(200)
+    const catalog = await h.app.request("http://127.0.0.1/api/catalog/channel-info", {
+      headers: { "x-openmers-host": HOST },
+    })
+    expect(catalog.status).toBe(200)
     const other = await h.app.request("http://127.0.0.1/api/health", init)
     expect(other.status).toBe(404)
   })

@@ -72,7 +72,7 @@ describe("shop catalog", () => {
     const h = await harness()
     // First request loads the in-memory channel table from the write connection; not a catalog read.
     expect((await h.call("list", {})).status).toBe(200)
-    const calls: [string, unknown][] = [
+    const calls: [string, Record<string, unknown>][] = [
       ["list", {}],
       ["facets", {}],
       ["search", { q: "lam" }],
@@ -113,6 +113,17 @@ describe("shop catalog", () => {
 
     const facets = await h.get("facets?facets[]=color:red")
     expect(facets.status).toBe(200)
+  })
+
+  it("a malformed query is a 400 with the failing fields", async () => {
+    const h = await harness()
+    const res = await h.get("list?limit=abc")
+    expect(res.status).toBe(400)
+    expect(await res.json()).toMatchObject({
+      code: "BAD_REQUEST",
+      data: { issues: [expect.objectContaining({ path: ["limit"] })] },
+    })
+    expect((await h.get("search")).status).toBe(400)
   })
 
   it("a session-bearing GET stays private even on an allow-listed catalog route", async () => {

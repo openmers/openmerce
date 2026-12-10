@@ -1,3 +1,4 @@
+import { contract } from "@openmers/contract"
 import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { adminsRoutes } from "../admin/admins"
@@ -42,6 +43,7 @@ import type { Invoke } from "../features/agent/tools/invoke"
 import type { ApiContext } from "../orpc/base"
 import { accountRoutes } from "../shop/account"
 import { cartRoutes } from "../shop/cart"
+import { catalogRoutes } from "../shop/catalog"
 import { checkoutRoutes } from "../shop/checkout"
 import { getHealth } from "../shop/health/get"
 import { ordersRoutes as shopOrdersRoutes } from "../shop/orders"
@@ -50,11 +52,10 @@ import { uploadsRoutes } from "../shop/uploads"
 import { adminRouteMetas } from "./adminRoute"
 import { type RpcEnv, shopContext } from "./context"
 import { type RpcErrorBody, rpcOnError } from "./errors"
+import { openApiDocument } from "./openapi"
+import { shopQuery } from "./shopRoute"
 
-/**
- * Hono RPC app, mounted on `/rpc` before the oRPC handler: a path registered here is served here, any
- * other path falls through to oRPC. Body in and out is plain JSON (the old `input` / output).
- */
+/** Hono RPC app, mounted on `/rpc`. Body in and out is plain JSON (the old `input` / output). */
 export const rpcApp = new Hono<RpcEnv>()
   .post("/shop/health", shopContext, getHealth)
   .route("/shop/account", accountRoutes)
@@ -103,8 +104,19 @@ export const rpcApp = new Hono<RpcEnv>()
   .route("/admin", meRoutes)
   .onError(rpcOnError)
 
-/** Public cacheable reads, mounted on `/api` before the OpenAPI handler. */
-export const restApp = new Hono<RpcEnv>().get("/health", shopContext, getHealth).onError(rpcOnError)
+/** Public cacheable reads (`GET /api/...`), the only routes `/api/openapi.json` lists. */
+export const restApp = new Hono<RpcEnv>()
+  .get("/health", shopContext, shopQuery(contract.shop.health), getHealth)
+  .route("/catalog", catalogRoutes)
+  .onError(rpcOnError)
+
+let document: ReturnType<typeof openApiDocument> | undefined
+
+/** `/api/openapi.json`: built once from the tagged `restApp` routes. */
+export function restOpenApi() {
+  document ??= openApiDocument(restApp)
+  return document
+}
 
 /** Typed `hc` surface of the migrated RPC routes. */
 export type RpcApp = typeof rpcApp

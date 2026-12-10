@@ -31,9 +31,8 @@ import { type EdgeCacheOptions, edgeCache } from "./middleware/edgeCache"
 import { firstChannel } from "./middleware/firstChannel"
 import { rateLimit } from "./middleware/rateLimit"
 import type { ApiInitialContext } from "./orpc/base"
-import { openApiDocument, openApiHandler, rpcHandler } from "./orpc/handlers"
 import type { LocalStorage } from "./platform/node/localStorage"
-import { restApp, rpcApp } from "./rpc"
+import { restApp, restOpenApi, rpcApp } from "./rpc"
 
 export type AppOptions = SecureOptions & {
   platform: Platform
@@ -90,8 +89,8 @@ function resolveOrNull(input: {
 
 /**
  * Hono shell (`02-api-ve-istek-baglami` §6, §8): security headers outermost, then CSRF `Origin`,
- * channel resolution and rate limiting; `/api/*` goes to OpenAPI, `/rpc/*` to the RPC handler. Routes
- * already migrated to Hono RPC (`rpc/`) are registered before both and win for their own paths.
+ * channel resolution and rate limiting; `/api/*` serves the cacheable GET reads, `/rpc/*` the RPC
+ * routes (`rpc/`).
  */
 export function createApp(opts: AppOptions): Hono<AppEnv> {
   const app = new Hono<AppEnv>()
@@ -153,7 +152,8 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
     let snapshot: ChannelSnapshot = await opts.channels.get(now)
     // The storefront calls the shop API server to server and names the visitor's domain here; it
     // selects a channel only, which `x-openmers-channel` already lets any client do.
-    const forwarded = c.req.path.startsWith("/rpc/shop/") ? c.req.header("x-openmers-host") : null
+    const shopPath = c.req.path.startsWith("/rpc/shop/") || c.req.path.startsWith("/api/catalog/")
+    const forwarded = shopPath ? c.req.header("x-openmers-host") : null
     const host = forwarded || hostOf(c)
     const channelHeader = c.req.header(CHANNEL_HEADER) ?? null
     const lang = c.req.header(LANG_HEADER) ?? null
@@ -208,27 +208,10 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
     paymentWebhook({ platform: opts.platform, commerce, now: opts.now, log }),
   )
 
-  app.all("/api/openapi.json", async (c) => c.json(await openApiDocument()))
+  app.all("/api/openapi.json", (c) => c.json(restOpenApi()))
 
-  // Migrated Hono routes come first; a path they do not register falls through to oRPC below.
   app.route("/api", restApp)
   app.route("/rpc", rpcApp)
-
-  app.all("/api/*", async (c) => {
-    const { matched, response } = await openApiHandler.handle(c.req.raw, {
-      prefix: "/api",
-      context: c.get("apiContext"),
-    })
-    return matched ? response : apiError(c, 404, "NOT_FOUND")
-  })
-
-  app.all("/rpc/*", async (c) => {
-    const { matched, response } = await rpcHandler.handle(c.req.raw, {
-      prefix: "/rpc",
-      context: c.get("apiContext"),
-    })
-    return matched ? response : apiError(c, 404, "NOT_FOUND")
-  })
 
   // Error and 404 responses also carry security headers; internal messages are not leaked.
   app.notFound((c) => secure(c, apiError(c, 404, "NOT_FOUND")))

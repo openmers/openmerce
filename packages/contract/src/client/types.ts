@@ -19,7 +19,7 @@ export interface RpcClientOptions {
    */
   url?: `/${string}`
   /**
-   * OpenAPI base for cacheable catalog reads (`GET /catalog/...`), without a trailing slash.
+   * Base for cacheable catalog reads (`GET /catalog/...`), without a trailing slash.
    * Defaults to `/api`; the RPC `url` above never affects it.
    */
   apiUrl?: `/${string}`

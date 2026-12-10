@@ -1,4 +1,4 @@
-import { cn, Input, Kbd, Text } from "@openmers/ui"
+import { cn, Input, Kbd, Text, Tooltip } from "@openmers/ui"
 import { ChevronLeft, Search, Settings } from "@openmers/ui/icons"
 import { Link, useMatchRoute } from "@tanstack/react-router"
 import { Fragment, useState } from "react"
@@ -15,6 +15,10 @@ export function useInSettings() {
 
 const railLink =
   "txt-compact-small-plus flex items-center gap-2 rounded-lg px-2 py-1.5 text-nav-foreground hover:bg-nav-hover data-[status=active]:bg-nav-active data-[status=active]:text-fg-on-color"
+
+// Dark flyout shown beside the icon rail on hover.
+const railTip =
+  "txt-compact-small-plus rounded-xl border border-nav-active bg-nav px-3 py-2 text-fg-on-color"
 
 /** Dark main sidebar; collapses to an icon rail while a Settings screen is open. */
 export function Sidebar() {
@@ -56,20 +60,36 @@ export function Sidebar() {
               {item.group}
             </Text>
           ) : null}
-          <Link to={item.to} activeOptions={{ exact: item.to === "/" }} className={railLink}>
-            {item.icon ? <item.icon /> : null}
-            <span className={label}>{item.label}</span>
-          </Link>
+          <Tooltip
+            content={item.label}
+            side="right"
+            className={railTip}
+            disabled={!collapsed}
+            asChild
+          >
+            <Link to={item.to} activeOptions={{ exact: item.to === "/" }} className={railLink}>
+              {item.icon ? <item.icon /> : null}
+              <span className={label}>{item.label}</span>
+            </Link>
+          </Tooltip>
         </Fragment>
       ))}
       {firstSetting ? (
-        <Link
-          to={firstSetting.to}
-          className={cn("mt-auto", railLink, collapsed && "bg-nav-active text-fg-on-color")}
+        <Tooltip
+          content={SETTINGS_GROUP}
+          side="right"
+          className={railTip}
+          disabled={!collapsed}
+          asChild
         >
-          <Settings />
-          <span className={label}>{SETTINGS_GROUP}</span>
-        </Link>
+          <Link
+            to={firstSetting.to}
+            className={cn("mt-auto", railLink, collapsed && "bg-nav-active text-fg-on-color")}
+          >
+            <Settings />
+            <span className={label}>{SETTINGS_GROUP}</span>
+          </Link>
+        </Tooltip>
       ) : null}
     </nav>
   )

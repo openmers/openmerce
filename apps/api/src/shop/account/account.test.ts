@@ -178,6 +178,26 @@ describe("shop account", () => {
     expect(routeGroup("/rpc/shop/account/auth/signUp")).toBe("login")
   })
 
+  it("a disabled customer cannot sign in and its old cookie is refused", async () => {
+    const h = await harness()
+    const cookie = await register(h, "blocked@example.com")
+    expect((await h.call("me", undefined, cookie)).status).toBe(200)
+
+    h.sqlite.write
+      .prepare("UPDATE customers SET state = 'disabled' WHERE email_normalized = ?")
+      .run("blocked@example.com")
+
+    expect(
+      (
+        await h.call("auth/signIn", {
+          email: "blocked@example.com",
+          password: "correct-password-1",
+        })
+      ).status,
+    ).toBe(401)
+    expect((await h.call("me", undefined, cookie)).status).toBe(401)
+  })
+
   it("wrong password and unknown email get the same response; sign-out ends the session", async () => {
     const h = await harness()
     const cookie = await register(h, "c@example.com")

@@ -28,6 +28,8 @@ export const EXPECTED_TOOL_NAMES = [
   "collections_set_products",
   "collections_update",
   "customers_anonymize",
+  "customers_disable",
+  "customers_enable",
   "customers_get",
   "customers_list",
   "customers_merge",

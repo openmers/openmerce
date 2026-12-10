@@ -34,6 +34,11 @@ export {
   listAdminCustomers,
   listAdminCustomersQuery,
 } from "./admin/listCustomers"
+export {
+  type CustomerStateAction,
+  type SetCustomerStateInput,
+  setCustomerState,
+} from "./admin/setCustomerState"
 export { normalizeEmail } from "./email/normalizeEmail"
 export {
   type UpsertCheckoutCustomerInput,

@@ -60,6 +60,7 @@ describe("CustomerDetail", () => {
 
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Anonymize customer" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Disable account" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Add tag" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Add note" })).not.toBeInTheDocument()
   })
@@ -70,6 +71,40 @@ describe("CustomerDetail", () => {
 
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Anonymize customer" })).not.toBeInTheDocument()
+  })
+
+  it("disables the account after confirming the dialog", async () => {
+    const api = base(WRITE, customer, {
+      "admin.customers.disable": () => ({ ok: true, changed: true }),
+    })
+    const user = userEvent.setup()
+    renderApp("/customers/cus_1?embedded=1")
+
+    await user.click(await screen.findByRole("button", { name: "Disable account" }))
+    await user.click(await screen.findByRole("button", { name: "Disable" }))
+
+    await waitFor(() =>
+      expect(api.callsTo("admin.customers.disable")[0]?.input).toEqual({ id: "cus_1" }),
+    )
+  })
+
+  it("enables a disabled account after confirming the dialog", async () => {
+    const api = base(
+      WRITE,
+      { ...customer, state: "disabled" },
+      {
+        "admin.customers.enable": () => ({ ok: true, changed: true }),
+      },
+    )
+    const user = userEvent.setup()
+    renderApp("/customers/cus_1?embedded=1")
+
+    await user.click(await screen.findByRole("button", { name: "Enable account" }))
+    await user.click(await screen.findByRole("button", { name: "Enable" }))
+
+    await waitFor(() =>
+      expect(api.callsTo("admin.customers.enable")[0]?.input).toEqual({ id: "cus_1" }),
+    )
   })
 
   it("calls the anonymize API after confirming the dialog", async () => {

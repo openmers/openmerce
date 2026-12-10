@@ -79,6 +79,26 @@ export const adminCustomersAnonymize = adminProcedure("customers:write")
   .input(z.object({ id }))
   .output(z.object({ ok: z.literal(true), changed: z.boolean() }))
 
+export const adminCustomersDisable = adminProcedure("customers:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Disable a customer account, revoke its sessions and block sign-in.",
+    }),
+  )
+  .input(z.object({ id }))
+  .output(z.object({ ok: z.literal(true), changed: z.boolean() }))
+
+export const adminCustomersEnable = adminProcedure("customers:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Re-enable a disabled customer account so it can sign in again.",
+    }),
+  )
+  .input(z.object({ id }))
+  .output(z.object({ ok: z.literal(true), changed: z.boolean() }))
+
 const noteId = z.number().int().positive()
 const noteBody = z.string().trim().min(1).max(5000)
 const tagValue = z.string().trim().min(1).max(40)
@@ -192,6 +212,8 @@ export const adminCustomers = {
   mergePreview: adminCustomersMergePreview,
   merge: adminCustomersMerge,
   anonymize: adminCustomersAnonymize,
+  disable: adminCustomersDisable,
+  enable: adminCustomersEnable,
   notes: adminCustomersNotes,
   tags: adminCustomersTags,
 }

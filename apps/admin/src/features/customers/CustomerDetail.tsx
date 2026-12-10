@@ -30,6 +30,7 @@ import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
 import { CustomerNotes } from "./CustomerNotes"
+import { CustomerStateAction } from "./CustomerStateAction"
 import { CustomerTags } from "./CustomerTags"
 import { MergeCustomerAction } from "./MergeCustomerAction"
 
@@ -62,6 +63,7 @@ export function CustomerDetail({ id }: { id: string }) {
         {customer.state !== "anonymized" ? (
           <div className="ml-auto flex gap-2">
             {customer.state === "active" ? <MergeCustomerAction id={customer.id} /> : null}
+            <CustomerStateAction id={customer.id} state={customer.state} />
             <AnonymizeAction id={customer.id} />
           </div>
         ) : null}

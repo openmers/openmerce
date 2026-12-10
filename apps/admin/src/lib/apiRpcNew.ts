@@ -19,6 +19,8 @@ export const newRpc = {
     mergePreview: procedure(["admin", "customers", "mergePreview"], customers.mergePreview),
     merge: procedure(["admin", "customers", "merge"], customers.merge),
     anonymize: procedure(["admin", "customers", "anonymize"], customers.anonymize),
+    disable: procedure(["admin", "customers", "disable"], customers.disable),
+    enable: procedure(["admin", "customers", "enable"], customers.enable),
     notes: {
       list: procedure(["admin", "customers", "notes", "list"], customers.notes.list),
       add: procedure(["admin", "customers", "notes", "add"], customers.notes.add),

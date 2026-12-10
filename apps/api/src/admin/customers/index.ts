@@ -5,6 +5,7 @@ import {
   listAdminCustomers,
   mergeCustomers,
   previewMerge,
+  setCustomerState,
 } from "@openmers/core"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
@@ -16,6 +17,8 @@ import { customerProfile, customerSummary } from "./view"
 const list = fromContract(contract.admin.customers.list)
 const get = fromContract(contract.admin.customers.get)
 const anonymize = fromContract(contract.admin.customers.anonymize)
+const disable = fromContract(contract.admin.customers.disable)
+const enable = fromContract(contract.admin.customers.enable)
 const mergePreview = fromContract(contract.admin.customers.mergePreview)
 const merge = fromContract(contract.admin.customers.merge)
 
@@ -64,6 +67,28 @@ export const customersRoutes = new Hono<RpcEnv>()
     const { changed } = await anonymizeCustomer(c.var.rpc.ctx.platform, {
       customerPublicId: c.req.valid("json").id,
       channelId: c.var.rpc.ctx.channel.id,
+      now: c.var.rpc.ctx.now,
+      requestId: c.var.rpc.ctx.requestId,
+      actor: c.var.rpc.ctx.actor,
+    })
+    return c.json({ ok: true as const, changed }, 200)
+  })
+  .post("/disable", disable.guard, disable.input, async (c) => {
+    const { changed } = await setCustomerState(c.var.rpc.ctx.platform, {
+      customerPublicId: c.req.valid("json").id,
+      channelId: c.var.rpc.ctx.channel.id,
+      action: "disable",
+      now: c.var.rpc.ctx.now,
+      requestId: c.var.rpc.ctx.requestId,
+      actor: c.var.rpc.ctx.actor,
+    })
+    return c.json({ ok: true as const, changed }, 200)
+  })
+  .post("/enable", enable.guard, enable.input, async (c) => {
+    const { changed } = await setCustomerState(c.var.rpc.ctx.platform, {
+      customerPublicId: c.req.valid("json").id,
+      channelId: c.var.rpc.ctx.channel.id,
+      action: "enable",
       now: c.var.rpc.ctx.now,
       requestId: c.var.rpc.ctx.requestId,
       actor: c.var.rpc.ctx.actor,

@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { legalPageRoleSchema } from "../shared/legalPages"
 import { procedure } from "../shared/procedure"
 import { shopBlog } from "./blog"
 
@@ -130,6 +131,12 @@ export const shopCatalog = {
       z.object({ handle: z.string().min(1).max(40), lang: z.string().min(1).max(16).optional() }),
     )
     .output(shopMenu),
+  /** Published, channel-linked pages assigned to legal roles, in role order. */
+  legalPages: procedure.output(
+    z.object({
+      items: z.array(z.object({ role: legalPageRoleSchema, title: z.string(), slug: z.string() })),
+    }),
+  ),
   /** An old slug of a published product/collection/page/post/tag: the current slug (301) or 404. */
   resolveSlug: procedure
     .input(

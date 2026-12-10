@@ -88,6 +88,69 @@ describe("admin page endpoints", () => {
     expect(await missing.json()).toEqual({ code: "NOT_FOUND", message: "page not found" })
   })
 
+  it("assigns published channel pages to legal roles and rejects drafts or unknown ids", async () => {
+    const h = await harness()
+    const pages = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.pages
+    h.setup()
+
+    const created = await pages.create.$post({ json: { translations: EN } })
+    const { publicId } = (await created.json()) as { publicId: string }
+
+    const draft = await pages.legalRoles.set.$post({
+      json: {
+        terms: publicId,
+        privacy: null,
+        returns: null,
+        shipping: null,
+        "distance-sales": null,
+      },
+    })
+    expect(draft.status).toBe(400)
+    expect(await draft.json()).toMatchObject({ code: "INVALID_INPUT" })
+
+    const updated = await pages.update.$post({
+      json: { publicId, version: 0, patch: { status: "published" } },
+    })
+    expect(updated.status).toBe(200)
+
+    const saved = await pages.legalRoles.set.$post({
+      json: {
+        terms: publicId,
+        privacy: null,
+        returns: null,
+        shipping: null,
+        "distance-sales": null,
+      },
+    })
+    expect(saved.status).toBe(200)
+    expect(await saved.json()).toEqual({
+      terms: publicId,
+      privacy: null,
+      returns: null,
+      shipping: null,
+      "distance-sales": null,
+    })
+
+    expect(await (await pages.legalRoles.get.$post({})).json()).toEqual({
+      terms: publicId,
+      privacy: null,
+      returns: null,
+      shipping: null,
+      "distance-sales": null,
+    })
+
+    const unknown = await pages.legalRoles.set.$post({
+      json: {
+        terms: "pg_0000000000",
+        privacy: null,
+        returns: null,
+        shipping: null,
+        "distance-sales": null,
+      },
+    })
+    expect(unknown.status).toBe(400)
+  })
+
   it("rejects invalid input with the failing fields", async () => {
     const h = await harness()
     const pages = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.pages

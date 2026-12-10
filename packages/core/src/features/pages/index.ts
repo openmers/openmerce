@@ -2,6 +2,11 @@ export { createPage } from "./createPage"
 export { deletePage } from "./deletePage"
 export { getPage } from "./getPage"
 export {
+  getLegalRoleAssignment,
+  type LegalRoleAssignment,
+  setLegalRoleAssignment,
+} from "./legal/legalRoleAssignment"
+export {
   LEGAL_PAGE_ROLES,
   LEGAL_PAGES_KEY,
   type LegalPageRole,
@@ -13,6 +18,7 @@ export {
   legalSnapshot,
   resolveLegalPages,
 } from "./legal/legalRoles"
+export { getShopLegalPages, type ShopLegalPageLink } from "./legal/shopLegalPages"
 export { LEGAL_TEMPLATES, type LegalTemplate } from "./legalTemplates"
 export { listPages, PAGE_PAGE_DEFAULT, PAGE_PAGE_MAX } from "./listPages"
 export { setPageChannels } from "./setPageChannels"

@@ -4,6 +4,7 @@ import {
   cashOnDelivery,
   compilePromotions,
   createPaymentRegistry,
+  type ExternalTaxPort,
   fakePayment,
   loadPaymentMethods,
   loadPromotions,
@@ -29,6 +30,8 @@ export type CommerceConfig = {
   tax: TaxConfig
   payments: PaymentRegistry
   priceLists: PriceListRow[]
+  /** External tax service; used only when a channel turns on `tax.externalEnabled`. */
+  externalTax?: ExternalTaxPort
 }
 
 export type CommerceConfigSource = {
@@ -82,6 +85,8 @@ export function createCommerceConfig(opts: {
   /** Public origin (`OPENMERS_PUBLIC_URL`); provider callbacks are built from it. */
   publicUrl?: string
   ttlMs?: number
+  /** External tax service; none by default. */
+  externalTax?: ExternalTaxPort
 }): CommerceConfigSource {
   // Provider modules are wired here: admin writes validate the code, the registry offers it.
   registerIyzicoHandler()
@@ -98,7 +103,10 @@ export function createCommerceConfig(opts: {
   return {
     get(now) {
       if (!cached || now - cached.at >= ttlMs) {
-        const value = load(opts.platform, handlers)
+        const value = load(opts.platform, handlers).then((c) => ({
+          ...c,
+          externalTax: opts.externalTax,
+        }))
         cached = { at: now, value }
         value.catch(() => {
           if (cached?.value === value) cached = undefined

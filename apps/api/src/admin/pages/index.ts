@@ -2,14 +2,16 @@ import { contract, getAgentTool, RpcError } from "@openmers/contract"
 import {
   createPage,
   deletePage,
+  getLegalRoleAssignment,
   getPage,
   LEGAL_TEMPLATES,
   listPages,
+  setLegalRoleAssignment,
   setPageChannels,
   updatePage,
 } from "@openmers/core"
 import { Hono } from "hono"
-import { fromContract, requirePermission } from "../../rpc/adminRoute"
+import { fromContract, guardOf, requirePermission } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
 import { assertRecordAccess } from "../accessScope"
 
@@ -19,11 +21,19 @@ const create = fromContract(contract.admin.pages.create)
 const update = fromContract(contract.admin.pages.update)
 const remove = fromContract(contract.admin.pages.delete)
 const setChannels = fromContract(contract.admin.pages.setChannels)
+const legalRolesGet = guardOf(contract.admin.pages.legalRoles.get)
+const legalRolesSet = fromContract(contract.admin.pages.legalRoles.set)
 
 /** Admin pages (`/rpc/admin/pages/*`): thin handlers over `core`, scoped to the current channel. */
 export const pagesRoutes = new Hono<RpcEnv>()
   .post("/list", list.guard, list.input, async (c) =>
     c.json(await listPages(c.var.rpc.ctx, c.req.valid("json")), 200),
+  )
+  .post("/legalRoles/get", legalRolesGet, async (c) =>
+    c.json(await getLegalRoleAssignment(c.var.rpc.ctx), 200),
+  )
+  .post("/legalRoles/set", legalRolesSet.guard, legalRolesSet.input, async (c) =>
+    c.json(await setLegalRoleAssignment(c.var.rpc.ctx, c.req.valid("json")), 200),
   )
   .post(
     "/legalTemplates",

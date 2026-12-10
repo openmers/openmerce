@@ -1,5 +1,6 @@
 ---
 import type { CheckoutProps } from "../../../lib/checkoutView"
+import { loadLegalPages } from "../../../lib/legalPages"
 import Layout from "../Layout.astro"
 import CheckoutAddress from "./checkoutAddress.astro"
 
@@ -19,6 +20,7 @@ const {
   instructions,
   orderNumber,
 } = Astro.props
+const legalLinks = await loadLegalPages(Astro.request, lang, defaultLang)
 ---
 
 <Layout
@@ -198,5 +200,17 @@ const {
         </aside>
       </div>
     ) : null
+  }
+
+  {
+    legalLinks.length > 0 && (
+      <nav aria-label="Legal" class="mt-8 flex flex-wrap gap-4 border-t border-border pt-4">
+        {legalLinks.map((link) => (
+          <a href={link.href} class="text-sm text-muted-foreground hover:text-foreground">
+            {link.label}
+          </a>
+        ))}
+      </nav>
+    )
   }
 </Layout>

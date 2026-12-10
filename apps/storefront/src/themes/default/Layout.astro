@@ -1,6 +1,7 @@
 ---
 import "./theme.css"
 import { accountPath } from "../../lib/accountRoutes"
+import { loadLegalPages } from "../../lib/legalPages"
 import { loadMenus } from "../../lib/menus"
 import { type Alternate, buildPath } from "../../lib/routes"
 import MenuNav from "./components/MenuNav.astro"
@@ -37,7 +38,10 @@ const {
   siteName,
 } = Astro.props
 
-const menus = await loadMenus(Astro.request, lang)
+const [menus, legalLinks] = await Promise.all([
+  loadMenus(Astro.request, lang),
+  loadLegalPages(Astro.request, lang, defaultLang),
+])
 const origin = Astro.url.origin
 const canonical = canonicalPath ? `${origin}${canonicalPath}` : null
 const absolute = (value: string) =>
@@ -119,10 +123,22 @@ const others = languages
     <main class="mx-auto max-w-6xl px-4 py-8">
       <slot />
     </main>
-    {menus.footer.length > 0 && (
+    {(menus.footer.length > 0 || legalLinks.length > 0) && (
       <footer class="border-t border-border">
         <div class="mx-auto max-w-6xl px-4 py-8">
-          <MenuNav items={menus.footer} label="Footer" />
+          {menus.footer.length > 0 && <MenuNav items={menus.footer} label="Footer" />}
+          {legalLinks.length > 0 && (
+            <nav aria-label="Legal" class="mt-6 flex flex-wrap gap-4">
+              {legalLinks.map((link) => (
+                <a
+                  href={link.href}
+                  class="txt-compact-small text-muted-foreground hover:text-foreground"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+          )}
         </div>
       </footer>
     )}

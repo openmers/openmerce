@@ -1,4 +1,5 @@
 export { calculate } from "./calculate/calculate"
+export { type CartTaxSource, calculateWithExternalTax } from "./calculate/externalTax"
 export type {
   CalcConfig,
   CartTotals,

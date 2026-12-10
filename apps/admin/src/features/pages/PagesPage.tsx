@@ -17,6 +17,7 @@ import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { useCursorPages } from "../../lib/useCursorPages"
+import { LegalPagesCard } from "./LegalPagesCard"
 import type { PageListItem } from "./pagesForm"
 
 export const PAGES_PAGE_SIZE = 100
@@ -66,35 +67,38 @@ export function PagesPage() {
   })
 
   return (
-    <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
-      <DataTableToolbar className="flex-wrap gap-2">
-        <Heading level="h2">Pages</Heading>
-        {can("pages:write") ? (
-          <Button
-            size="small"
-            variant="secondary"
-            className="ml-auto"
-            onClick={() => navigate({ to: "/pages/new" })}
-          >
-            New page
-          </Button>
-        ) : null}
-      </DataTableToolbar>
-      {query.error ? (
-        <Alert variant="error" className="m-6">
-          {toApiError(query.error).message}
-        </Alert>
-      ) : (
-        <DataTableTable
-          emptyState={{
-            empty: {
-              heading: "No pages",
-              description: "Content pages for the active channel appear here.",
-            },
-          }}
-        />
-      )}
-      <DataTablePagination />
-    </DataTable>
+    <div className="flex flex-col gap-6">
+      <LegalPagesCard pages={query.data?.items ?? []} />
+      <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
+        <DataTableToolbar className="flex-wrap gap-2">
+          <Heading level="h2">Pages</Heading>
+          {can("pages:write") ? (
+            <Button
+              size="small"
+              variant="secondary"
+              className="ml-auto"
+              onClick={() => navigate({ to: "/pages/new" })}
+            >
+              New page
+            </Button>
+          ) : null}
+        </DataTableToolbar>
+        {query.error ? (
+          <Alert variant="error" className="m-6">
+            {toApiError(query.error).message}
+          </Alert>
+        ) : (
+          <DataTableTable
+            emptyState={{
+              empty: {
+                heading: "No pages",
+                description: "Content pages for the active channel appear here.",
+              },
+            }}
+          />
+        )}
+        <DataTablePagination />
+      </DataTable>
+    </div>
   )
 }

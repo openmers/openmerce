@@ -2,8 +2,9 @@ import {
   adoptCart,
   type CartData,
   type CartTotals,
-  calculate,
+  calculateWithExternalTax,
   createCart,
+  externalTaxEnabled,
   findCustomerCart,
   loadCartData,
 } from "@openmers/core"
@@ -51,19 +52,28 @@ export async function loadCart(context: Ctx, cartPublicId: string): Promise<Load
     promotions,
   })
   if (!data) return null
-  const totals = calculate(data, {
-    channel: {
-      id: channel.id,
-      defaultTaxZoneId: channel.defaultTaxZoneId,
-      pricesIncludeTax: channel.pricesIncludeTax,
+  // the setting is read only when a port is registered, so the default path adds no round
+  const port =
+    config.externalTax && (await externalTaxEnabled(context.platform.db, channel.id))
+      ? config.externalTax
+      : undefined
+  const totals = await calculateWithExternalTax(
+    data,
+    {
+      channel: {
+        id: channel.id,
+        defaultTaxZoneId: channel.defaultTaxZoneId,
+        pricesIncludeTax: channel.pricesIncludeTax,
+      },
+      promotions,
+      shippingMethods: config.shippingMethods,
+      tax: config.tax,
+      customerGroupIds: context.customer?.groupIds,
+      priceLists: sessionPriceLists(config, channel.id, context.customer?.priceListIds ?? []),
+      now: context.now,
     },
-    promotions,
-    shippingMethods: config.shippingMethods,
-    tax: config.tax,
-    customerGroupIds: context.customer?.groupIds,
-    priceLists: sessionPriceLists(config, channel.id, context.customer?.priceListIds ?? []),
-    now: context.now,
-  })
+    port,
+  )
   return { config, data, totals }
 }
 

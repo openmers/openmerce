@@ -24,6 +24,10 @@ export const catalogRpc = {
     list: procedure(["admin", "pages", "list"], pages.list),
     get: procedure(["admin", "pages", "get"], pages.get),
     legalTemplates: procedure(["admin", "pages", "legalTemplates"], pages.legalTemplates),
+    legalRoles: {
+      get: procedure(["admin", "pages", "legalRoles", "get"], pages.legalRoles.get),
+      set: procedure(["admin", "pages", "legalRoles", "set"], pages.legalRoles.set),
+    },
     create: procedure(["admin", "pages", "create"], pages.create),
     update: procedure(["admin", "pages", "update"], pages.update),
     delete: procedure(["admin", "pages", "delete"], pages.delete),

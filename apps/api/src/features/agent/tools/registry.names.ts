@@ -89,6 +89,8 @@ export const EXPECTED_TOOL_NAMES = [
   "pages_create",
   "pages_delete",
   "pages_get",
+  "pages_legalRoles_get",
+  "pages_legalRoles_set",
   "pages_legalTemplates",
   "pages_list",
   "pages_set_channels",

@@ -2,6 +2,7 @@ import { z } from "zod"
 import { adminProcedure } from "../shared/adminProcedure"
 import { agentTool } from "../shared/agentTool"
 import { cursorInputSchema, pageSchema } from "../shared/pagination"
+import { adminPagesLegalRoles } from "./pagesLegal"
 
 // Admin content pages: a flat, channel-linked record with per-language title/slug, a Markdown body,
 // SEO fields and a draft/published status. Identified by `public_id`.
@@ -138,6 +139,7 @@ export const adminPages = {
   list: adminPagesList,
   get: adminPagesGet,
   legalTemplates: adminPagesLegalTemplates,
+  legalRoles: adminPagesLegalRoles,
   create: adminPagesCreate,
   update: adminPagesUpdate,
   delete: adminPagesDelete,

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { createApp } from "../../app"
 import { createNodePlatform } from "../../platform/node"
 import { openNodeSqlite } from "../../platform/node/sqlite"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
 
 const NOW = 1_700_000_000_000
 const HOST = "shop.test"
@@ -52,30 +53,28 @@ describe("admin.themes", () => {
   it("returns the seeded default theme for the current channel", async () => {
     const h = await harness()
     const cookie = await h.loginOwner()
-    const res = await h.post("themes/state", {}, cookie)
+    const themes = rpcTestClient(h.app, HOST, cookie).admin.themes
+    const res = await themes.state.$post({ json: {} })
     expect(res.status).toBe(200)
     const body = (await res.json()) as {
-      json: {
-        theme: { id: string; name: string }
-        publishedBuild: { state: string }
-        settings: { version: number }
-      }
+      theme: { id: string; name: string }
+      publishedBuild: { state: string }
+      settings: { version: number }
     }
-    expect(body.json.theme).toMatchObject({ name: "Default" })
-    expect(body.json.publishedBuild).toMatchObject({ state: "ready" })
-    expect(body.json.settings.version).toBe(0)
+    expect(body.theme).toMatchObject({ name: "Default" })
+    expect(body.publishedBuild).toMatchObject({ state: "ready" })
+    expect(body.settings.version).toBe(0)
   })
 
   it("seeds the default theme for a channel created before themes existed", async () => {
     const h = await harness()
     const cookie = await h.loginOwner()
+    const themes = rpcTestClient(h.app, HOST, cookie).admin.themes
     h.sqlite.write.prepare("DELETE FROM channel_themes").run()
     h.sqlite.write.prepare("DELETE FROM theme_settings").run()
-    const res = await h.post("themes/state", {}, cookie)
+    const res = await themes.state.$post({ json: {} })
     expect(res.status).toBe(200)
-    expect(((await res.json()) as { json: { theme: { name: string } } }).json.theme.name).toBe(
-      "Default",
-    )
+    expect(((await res.json()) as { theme: { name: string } }).theme.name).toBe("Default")
   })
 
   it("answers 403 without themes:write", async () => {
@@ -93,11 +92,10 @@ describe("admin.themes", () => {
       email: "n@example.com",
       password: "norole-password-1",
     })
-    const res = await h.post(
-      "themes/saveDraftSettings",
-      { themeId: "thm_x", settings: { color: "red" }, expectedVersion: 0 },
-      cookieOf(login),
-    )
+    const themes = rpcTestClient(h.app, HOST, cookieOf(login)).admin.themes
+    const res = await themes.saveDraftSettings.$post({
+      json: { themeId: "thm_x", settings: { color: "red" }, expectedVersion: 0 },
+    })
     expect(res.status).toBe(403)
   })
 })

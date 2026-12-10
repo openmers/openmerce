@@ -1,10 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query"
 import { redirect } from "@tanstack/react-router"
-import { orpc } from "./api"
+import { rpc } from "./api"
 import { apiErrorCode } from "./apiError"
 
 /** `admin.me`: who is signed in and their permissions in the active channel. */
-export const meQuery = () => orpc.admin.me.queryOptions({ retry: false, staleTime: 60_000 })
+export const meQuery = () => ({ ...rpc.admin.me.queryOptions(), retry: false, staleTime: 60_000 })
 
 export type Session = Awaited<ReturnType<typeof loadSession>>
 

@@ -1,7 +1,7 @@
 import { Container, Heading, Text } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { usePermissions } from "../../lib/permissions"
 
 type SetupStepKey =
@@ -44,7 +44,7 @@ export function SetupChecklistCard() {
   const { can } = usePermissions()
   const allowed = can("settings:read")
   const query = useQuery({
-    ...orpc.admin.onboarding.checklist.queryOptions(),
+    ...rpc.admin.onboarding.checklist.queryOptions(),
     enabled: allowed,
   })
   const pending = query.data?.pending ?? []

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { harness, setupAndLogin } from "./__testing__/harness"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
+import { HOST, harness, setupAndLogin } from "./__testing__/harness"
 
 type Row = {
   ok: boolean
@@ -16,44 +17,42 @@ const item = (name: string, slug: string, sku: string) => ({
 describe("admin product upsertMany endpoint", () => {
   it("creates on the first run, reports unchanged on the second, updates on a change", async () => {
     const h = await harness()
-    const cookie = await setupAndLogin(h)
+    const products = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.products
     h.setup()
-    const call = async (items: unknown) => {
-      const res = await h.call("products/upsertMany", { items }, cookie)
+    const call = async (items: ReturnType<typeof item>[]) => {
+      const res = await products.upsertMany.$post({ json: { items } })
       expect(res.status).toBe(200)
-      return (await res.json()) as { json: Row[] }
+      return (await res.json()) as Row[]
     }
 
     const first = await call([item("One", "one", "U-1"), item("Two", "two", "U-2")])
-    expect(first.json.map((row) => [row.index, row.ok, row.value?.status])).toEqual([
+    expect(first.map((row) => [row.index, row.ok, row.value?.status])).toEqual([
       [0, true, "created"],
       [1, true, "created"],
     ])
-    const publicId = first.json[0]?.value?.publicId ?? ""
+    const publicId = first[0]?.value?.publicId ?? ""
 
     const second = await call([item("One", "one", "U-1"), item("Two", "two", "U-2")])
-    expect(second.json.map((row) => row.value?.status)).toEqual(["unchanged", "unchanged"])
-    expect(second.json[0]?.value).toMatchObject({ publicId, version: 0 })
+    expect(second.map((row) => row.value?.status)).toEqual(["unchanged", "unchanged"])
+    expect(second[0]?.value).toMatchObject({ publicId, version: 0 })
 
     const third = await call([item("One Renamed", "one", "U-1")])
-    expect(third.json[0]?.value).toMatchObject({ status: "updated", publicId, version: 1 })
-    const detail = (await (await h.call("products/get", { publicId }, cookie)).json()) as {
-      json: { translations: { name: string }[] }
+    expect(third[0]?.value).toMatchObject({ status: "updated", publicId, version: 1 })
+    const detail = (await (await products.get.$post({ json: { publicId } })).json()) as {
+      translations: { name: string }[]
     }
-    expect(detail.json.translations[0]?.name).toBe("One Renamed")
+    expect(detail.translations[0]?.name).toBe("One Renamed")
   })
 
   it("keeps going after a bad entry and rejects more than 500 entries", async () => {
     const h = await harness()
-    const cookie = await setupAndLogin(h)
+    const products = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.products
     h.setup()
-    const res = await h.call(
-      "products/upsertMany",
-      { items: [item("A", "a", "V-1"), item("B", "a", "V-2"), item("C", "c", "V-3")] },
-      cookie,
-    )
+    const res = await products.upsertMany.$post({
+      json: { items: [item("A", "a", "V-1"), item("B", "a", "V-2"), item("C", "c", "V-3")] },
+    })
     expect(res.status).toBe(200)
-    const rows = ((await res.json()) as { json: Row[] }).json
+    const rows = (await res.json()) as Row[]
     expect(rows.map((row) => [row.index, row.ok, row.value?.status ?? row.code])).toEqual([
       [0, true, "created"],
       [1, false, "CONFLICT"],
@@ -63,6 +62,6 @@ describe("admin product upsertMany endpoint", () => {
     const tooMany = {
       items: Array.from({ length: 501 }, (_, i) => item(`P${i}`, `p-${i}`, `W-${i}`)),
     }
-    expect((await h.call("products/upsertMany", tooMany, cookie)).status).toBe(400)
+    expect((await products.upsertMany.$post({ json: tooMany })).status).toBe(400)
   })
 })

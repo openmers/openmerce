@@ -70,7 +70,7 @@ describe("admin authentication", () => {
     const h = await harness()
     const me = await h.call("me")
     expect(me.status).toBe(403)
-    expect(await me.json()).toMatchObject({ json: { code: "SETUP_REQUIRED" } })
+    expect(await me.json()).toMatchObject({ code: "SETUP_REQUIRED" })
     expect(
       (await h.call("auth/login", { email: OWNER.email, password: "x".repeat(8) })).status,
     ).toBe(403)
@@ -97,13 +97,14 @@ describe("admin authentication", () => {
     const me = await h.call("me", undefined, pair(set))
     expect(me.status).toBe(200)
     const body = (await me.json()) as {
-      json: { admin: { id: string; email: string }; permissions: string[] }
+      admin: { id: string; email: string }
+      permissions: string[]
     }
-    expect(body.json.admin).toMatchObject({
+    expect(body.admin).toMatchObject({
       email: OWNER.email,
       id: expect.stringMatching(/^adm_/),
     })
-    expect(body.json.permissions).toContain("settings:write")
+    expect(body.permissions).toContain("settings:write")
     expect(JSON.stringify(body)).not.toMatch(/"id":\s*\d/)
   })
 

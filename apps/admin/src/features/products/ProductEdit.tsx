@@ -1,7 +1,7 @@
 import { Alert, Container, Heading, Skeleton, toast } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { api, orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { apiErrorCode, toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import type { FacetValueRef } from "../facets/facetsForm"
@@ -20,7 +20,7 @@ import {
 import { VariantsTable } from "./VariantsTable"
 
 export function ProductEdit({ id }: { id: string }) {
-  const query = useQuery(orpc.admin.products.get.queryOptions({ input: { publicId: id } }))
+  const query = useQuery(rpc.admin.products.get.queryOptions({ input: { publicId: id } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
   return (
@@ -44,17 +44,17 @@ function EditForm({ product }: { product: ProductDetail }) {
   const [conflict, setConflict] = useState<ProductDetail | null>(null)
 
   const save = useMutation({
-    mutationFn: (input: UpdateInput) => api.admin.products.update(input),
+    mutationFn: (input: UpdateInput) => rpc.admin.products.update(input),
     onSuccess: async () => {
       // Reload so the form shows the stored slug (server may normalize or generate it).
-      const fresh = await api.admin.products.get({ publicId: product.publicId })
+      const fresh = await rpc.admin.products.get({ publicId: product.publicId })
       setBase(fresh)
       setValues(toValues(fresh))
       setFacetValues([...fresh.facetValues])
       setConflict(null)
       toast.success("Product saved")
       void queryClient.invalidateQueries({
-        queryKey: orpc.admin.products.get.key({ input: { publicId: product.publicId } }),
+        queryKey: rpc.admin.products.get.key({ input: { publicId: product.publicId } }),
       })
     },
     onError: async (error) => {
@@ -62,7 +62,7 @@ function EditForm({ product }: { product: ProductDetail }) {
         setErrors({ form: toApiError(error).message })
         return
       }
-      setConflict(await api.admin.products.get({ publicId: product.publicId }))
+      setConflict(await rpc.admin.products.get({ publicId: product.publicId }))
     },
   })
 

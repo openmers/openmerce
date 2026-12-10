@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { createApp } from "../../app"
 import { createNodePlatform } from "../../platform/node"
 import { openNodeSqlite } from "../../platform/node/sqlite"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
 
 const NOW = 1_700_000_000_000
 const HOST = "shop.test"
@@ -53,18 +54,12 @@ async function harness() {
       .find((c) => c.startsWith("om_a="))
       ?.split(";")[0]
   }
-  return { platform, sqlite, post, login }
+  return { app, platform, sqlite, post, login }
 }
 
 type ChecklistBody = {
   steps: { key: string; done: boolean }[]
   pending: string[]
-}
-
-const json = async (res: Response) => {
-  const body = (await res.json()) as { json?: ChecklistBody }
-  if (!body.json) throw new Error(`missing json (status ${res.status})`)
-  return body.json
 }
 
 const byKey = (body: ChecklistBody) =>
@@ -76,7 +71,8 @@ describe("admin.onboarding.checklist", () => {
     expect((await h.post("setup/create", OWNER)).status).toBe(200)
     const cookie = await h.login()
 
-    const main = await json(await h.post("onboarding/checklist", undefined, cookie))
+    const onboarding = rpcTestClient(h.app, HOST, cookie).admin.onboarding
+    const main = (await (await onboarding.checklist.$post({ json: {} })).json()) as ChecklistBody
     expect(main.steps.map((step) => step.key)).toEqual([
       "payment_method",
       "shipping_method",
@@ -97,9 +93,12 @@ describe("admin.onboarding.checklist", () => {
     })
     expect(main.pending).toContain("payment_method")
 
-    const side = await json(
-      await h.post("onboarding/checklist", undefined, cookie, { [CHANNEL_HEADER]: "side" }),
-    )
+    const sideOnboarding = rpcTestClient(h.app, HOST, cookie, {
+      [CHANNEL_HEADER]: "side",
+    }).admin.onboarding
+    const side = (await (
+      await sideOnboarding.checklist.$post({ json: {} })
+    ).json()) as ChecklistBody
     expect(byKey(side).domain).toBe(false)
     expect(side.pending).toContain("domain")
   })
@@ -115,6 +114,7 @@ describe("admin.onboarding.checklist", () => {
       password: "norole-password-1",
     })
     const cookie = await h.login("n@example.com", "norole-password-1")
-    expect((await h.post("onboarding/checklist", undefined, cookie)).status).toBe(403)
+    const onboarding = rpcTestClient(h.app, HOST, cookie).admin.onboarding
+    expect((await onboarding.checklist.$post({ json: {} })).status).toBe(403)
   })
 })

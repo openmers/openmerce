@@ -1,7 +1,7 @@
 import { Alert, Badge, Button, Heading, Hint, Input, Label, Text, toast } from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
-import { orpc, rpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import type { CollectionDetail } from "./collectionsForm"
 
@@ -20,7 +20,7 @@ export function CollectionProducts({
   const queryClient = useQueryClient()
   const [search, setSearch] = useState("")
   const products = useQuery(
-    orpc.admin.products.list.queryOptions({ input: { limit: PRODUCT_LIMIT } }),
+    rpc.admin.products.list.queryOptions({ input: { limit: PRODUCT_LIMIT } }),
   )
   const members = useMemo(() => new Set(collection.productPublicIds), [collection.productPublicIds])
   const byId = useMemo(

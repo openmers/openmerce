@@ -19,7 +19,7 @@ import {
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
@@ -73,7 +73,7 @@ export function ProductsPage() {
   const { can } = usePermissions()
   const [status, setStatus] = useState<ProductStatus | undefined>()
   const query = useQuery({
-    ...orpc.admin.products.list.queryOptions({
+    ...rpc.admin.products.list.queryOptions({
       input: { cursor: pages.cursor, limit: PRODUCTS_PAGE_SIZE, status },
     }),
     placeholderData: keepPreviousData,

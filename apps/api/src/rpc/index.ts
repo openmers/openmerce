@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { adminsRoutes } from "../admin/admins"
+import { appsRoutes } from "../admin/apps"
 import { auditRoutes } from "../admin/audit"
 import { channelsRoutes } from "../admin/channels"
 import { collectionsRoutes } from "../admin/collections"
@@ -9,9 +10,11 @@ import { documentsRoutes } from "../admin/documents"
 import { facetsRoutes } from "../admin/facets"
 import { fulfillmentsRoutes } from "../admin/fulfillments"
 import { invitesRoutes } from "../admin/invites"
+import { meRoutes } from "../admin/me"
 import { mediaRoutes } from "../admin/media"
 import { menusRoutes } from "../admin/menus"
 import { notificationsRoutes } from "../admin/notifications"
+import { onboardingRoutes } from "../admin/onboarding"
 import { ordersRoutes } from "../admin/orders"
 import { outboxRoutes } from "../admin/outbox"
 import { pagesRoutes } from "../admin/pages"
@@ -21,6 +24,7 @@ import { postTagsRoutes } from "../admin/post-tags"
 import { postsRoutes } from "../admin/posts"
 import { priceListsRoutes } from "../admin/price-lists"
 import { pricesRoutes } from "../admin/prices"
+import { productsRoutes } from "../admin/products"
 import { promotionsRoutes } from "../admin/promotions"
 import { redirectsRoutes } from "../admin/redirects"
 import { reportsRoutes } from "../admin/reports"
@@ -30,6 +34,7 @@ import { shippingMethodsRoutes } from "../admin/shipping-methods"
 import { stockRoutes } from "../admin/stock"
 import { systemRoutes } from "../admin/system"
 import { taxRoutes } from "../admin/tax"
+import { themesRoutes } from "../admin/themes"
 import type { Invoke } from "../features/agent/tools/invoke"
 import type { ApiContext } from "../orpc/base"
 import { getHealth } from "../shop/health/get"
@@ -73,6 +78,11 @@ export const rpcApp = new Hono<RpcEnv>()
   .route("/admin/fulfillments", fulfillmentsRoutes)
   .route("/admin/documents", documentsRoutes)
   .route("/admin/payments", paymentsRoutes)
+  .route("/admin/products", productsRoutes)
+  .route("/admin/themes", themesRoutes)
+  .route("/admin/apps", appsRoutes)
+  .route("/admin/onboarding", onboardingRoutes)
+  .route("/admin", meRoutes)
   .onError(rpcOnError)
 
 /** Public cacheable reads, mounted on `/api` before the OpenAPI handler. */

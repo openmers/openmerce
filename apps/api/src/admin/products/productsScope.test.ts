@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { createApp } from "../../app"
 import { createNodePlatform } from "../../platform/node"
 import { openNodeSqlite } from "../../platform/node/sqlite"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
 
 const NOW = 1_700_000_000_000
 const HOST = "shop.test"
@@ -42,7 +43,7 @@ async function harness() {
         "INSERT OR IGNORE INTO tax_categories (code, name, created_at, updated_at) VALUES ('standard','Standard',?,?)",
       )
       .run(NOW, NOW)
-  return { platform, sqlite, call, setup }
+  return { app, platform, sqlite, call, setup }
 }
 
 type H = Awaited<ReturnType<typeof harness>>
@@ -72,17 +73,16 @@ describe("admin product access policies", () => {
     const h = await harness()
     const owner = await setupAndLogin(h)
     h.setup()
+    const ownerProducts = rpcTestClient(h.app, HOST, owner).admin.products
     const create = async (suffix: string) => {
-      const res = await h.call(
-        "products/create",
-        {
+      const res = await ownerProducts.create.$post({
+        json: {
           translations: [{ lang: "en", name: `Product ${suffix}`, slug: `product-${suffix}` }],
           variants: [{ sku: `P-${suffix}`, taxCategoryCode: "standard" }],
         },
-        owner,
-      )
+      })
       expect(res.status).toBe(200)
-      return ((await res.json()) as { json: { publicId: string } }).json.publicId
+      return ((await res.json()) as { publicId: string }).publicId
     }
     const inScope = [await create("a"), await create("b")]
     const hidden = await create("c")
@@ -114,37 +114,39 @@ describe("admin product access policies", () => {
       password: "scope-password-123",
     })
     const cookie = pair(cookieOf(login))
+    const products = rpcTestClient(h.app, HOST, cookie).admin.products
 
     expect(
       (
-        (await (await h.call("products/list", { limit: 100 }, cookie)).json()) as {
-          json: { items: { publicId: string }[] }
+        (await (await products.list.$post({ json: { limit: 100 } })).json()) as {
+          items: { publicId: string }[]
         }
-      ).json.items
+      ).items
         .map((p) => p.publicId)
         .sort(),
     ).toEqual([...inScope].sort())
 
-    const firstBody = (await (await h.call("products/list", { limit: 1 }, cookie)).json()) as {
-      json: { items: { publicId: string }[]; nextCursor: string | null }
+    const firstBody = (await (await products.list.$post({ json: { limit: 1 } })).json()) as {
+      items: { publicId: string }[]
+      nextCursor: string | null
     }
-    expect(firstBody.json.nextCursor).not.toBeNull()
+    expect(firstBody.nextCursor).not.toBeNull()
     const secondBody = (await (
-      await h.call("products/list", { limit: 1, cursor: firstBody.json.nextCursor }, cookie)
-    ).json()) as { json: { items: { publicId: string }[]; nextCursor: string | null } }
-    expect(
-      [...firstBody.json.items, ...secondBody.json.items].map((p) => p.publicId).sort(),
-    ).toEqual([...inScope].sort())
-    expect(secondBody.json.nextCursor).toBeNull()
+      await products.list.$post({ json: { limit: 1, cursor: firstBody.nextCursor ?? undefined } })
+    ).json()) as { items: { publicId: string }[]; nextCursor: string | null }
+    expect([...firstBody.items, ...secondBody.items].map((p) => p.publicId).sort()).toEqual(
+      [...inScope].sort(),
+    )
+    expect(secondBody.nextCursor).toBeNull()
 
-    expect((await h.call("products/get", { publicId: hidden }, cookie)).status).toBe(404)
-    expect((await h.call("products/get", { publicId: inScope[0] }, cookie)).status).toBe(200)
+    expect((await products.get.$post({ json: { publicId: hidden } })).status).toBe(404)
+    expect((await products.get.$post({ json: { publicId: inScope[0] ?? "" } })).status).toBe(200)
     expect(
       (
-        (await (await h.call("products/list", { limit: 100 }, owner)).json()) as {
-          json: { items: unknown[] }
+        (await (await ownerProducts.list.$post({ json: { limit: 100 } })).json()) as {
+          items: unknown[]
         }
-      ).json.items,
+      ).items,
     ).toHaveLength(3)
   })
 })

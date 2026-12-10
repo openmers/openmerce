@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { createApp } from "../../app"
 import { createNodePlatform } from "../../platform/node"
 import { openNodeSqlite } from "../../platform/node/sqlite"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
 
 const NOW = 1_700_000_000_000
 const HOST = "shop.test"
@@ -41,15 +42,10 @@ async function harness(options: { publicUrl?: string } = {}) {
     authSecret: SECRET,
     ...(options.publicUrl ? { publicUrl: options.publicUrl } : {}),
   })
-  const post = (
-    path: string,
-    input: unknown,
-    cookie?: string,
-    headers: Record<string, string> = {},
-  ) =>
+  const post = (path: string, input: unknown, cookie?: string) =>
     app.request(`http://${HOST}/rpc/admin/${path}`, {
       method: "POST",
-      headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}), ...headers },
+      headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
       body: JSON.stringify({ json: input }),
     })
   const login = async () => {
@@ -70,33 +66,35 @@ describe("admin.apps", () => {
   it("installs a private app, lists it without the token, then revokes it", async () => {
     const h = await harness()
     const cookie = await h.login()
+    const apps = rpcTestClient(h.app, HOST, cookie).admin.apps
+    const sessionApps = rpcTestClient(h.app, HOST, cookie, {
+      host: "evil.test",
+      "x-openmers-channel": "main",
+    }).admin.apps
 
-    const install = await h.post(
-      "apps/installPrivate",
-      { name: "Loyalty", permissions: ["orders:read"] },
-      cookie,
-    )
+    const install = await apps.installPrivate.$post({
+      json: { name: "Loyalty", permissions: ["orders:read"] },
+    })
     expect(install.status).toBe(200)
     const installed = (await install.json()) as {
-      json: { app: { id: string; tokenPrefix: string; status: string }; token: string }
+      app: { id: string; tokenPrefix: string; status: string }
+      token: string
     }
-    const { app, token } = installed.json
+    const { app, token } = installed
     expect(token).toMatch(/^oma_/)
     expect(app).toMatchObject({ status: "active", tokenPrefix: token.slice(0, 10) })
 
-    const list = await h.post("apps/list", {}, cookie)
+    const list = await apps.list.$post({ json: {} })
     expect(list.status).toBe(200)
-    const listed = (await list.json()) as { json: { items: Record<string, unknown>[] } }
-    expect(listed.json.items[0]).toMatchObject({ id: app.id, name: "Loyalty" })
-    expect(JSON.stringify(listed.json)).not.toContain(token)
+    const listed = (await list.json()) as { items: Record<string, unknown>[] }
+    expect(listed.items[0]).toMatchObject({ id: app.id, name: "Loyalty" })
+    expect(JSON.stringify(listed)).not.toContain(token)
 
-    const session = await h.post("apps/sessionToken", { id: app.id }, cookie, {
-      host: "evil.test",
-      "x-openmers-channel": "main",
-    })
+    const session = await sessionApps.sessionToken.$post({ json: { id: app.id } })
     expect(session.status).toBe(200)
-    const { json: sessionBody } = (await session.json()) as {
-      json: { token: string; expiresAt: number }
+    const sessionBody = (await session.json()) as {
+      token: string
+      expiresAt: number
     }
     const jwt = sessionBody.token
     await expect(
@@ -107,7 +105,7 @@ describe("admin.apps", () => {
       }),
     ).resolves.toMatchObject({ aud: app.id, iss: `https://${HOST}` })
 
-    const uninstall = await h.post("apps/uninstall", { id: app.id }, cookie)
+    const uninstall = await apps.uninstall.$post({ json: { id: app.id } })
     expect(uninstall.status).toBe(200)
     expect(await appByToken(h.platform, token)).toBeNull()
   })
@@ -115,18 +113,18 @@ describe("admin.apps", () => {
   it("binds iss to the configured public origin, not the Host header", async () => {
     const h = await harness({ publicUrl: "https://apps.example.com/" })
     const cookie = await h.login()
-    const install = await h.post("apps/installPrivate", { name: "Origin", permissions: [] }, cookie)
-    expect(install.status).toBe(200)
-    const { json: installed } = (await install.json()) as {
-      json: { app: { id: string } }
-    }
-
-    const session = await h.post("apps/sessionToken", { id: installed.app.id }, cookie, {
+    const apps = rpcTestClient(h.app, HOST, cookie).admin.apps
+    const sessionApps = rpcTestClient(h.app, HOST, cookie, {
       host: "evil.test",
       "x-openmers-channel": "main",
-    })
+    }).admin.apps
+    const install = await apps.installPrivate.$post({ json: { name: "Origin", permissions: [] } })
+    expect(install.status).toBe(200)
+    const installed = (await install.json()) as { app: { id: string } }
+
+    const session = await sessionApps.sessionToken.$post({ json: { id: installed.app.id } })
     expect(session.status).toBe(200)
-    const { json: body } = (await session.json()) as { json: { token: string } }
+    const body = (await session.json()) as { token: string }
     await expect(
       verifyAppSessionJwt(h.platform, body.token, {
         audience: installed.app.id,
@@ -150,11 +148,8 @@ describe("admin.apps", () => {
       email: "n@example.com",
       password: "norole-password-1",
     })
-    const res = await h.post(
-      "apps/installPrivate",
-      { name: "No", permissions: [] },
-      cookieOf(login),
-    )
+    const apps = rpcTestClient(h.app, HOST, cookieOf(login)).admin.apps
+    const res = await apps.installPrivate.$post({ json: { name: "No", permissions: [] } })
     expect(res.status).toBe(403)
   })
 

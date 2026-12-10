@@ -81,8 +81,7 @@ describe("admin read paths must pass adminScope", () => {
     const filesWithCalls = new Set(calls.map((c) => c.file))
     for (const known of [
       "apps/api/src/admin/orders/index.ts",
-      "apps/api/src/admin/products/get.ts",
-      "apps/api/src/admin/products/list.ts",
+      "apps/api/src/admin/products/index.ts",
     ]) {
       expect(filesWithCalls.has(known)).toBe(true)
     }
@@ -142,7 +141,7 @@ describe("admin routes over channel-linked records must check the record's chann
           ),
       )
     expect(unchecked).toEqual([])
-    expect(files.some((file) => file.endsWith("variants/create.ts"))).toBe(true)
+    expect(files.some((file) => file.endsWith("variants/index.ts"))).toBe(true)
   })
 })
 

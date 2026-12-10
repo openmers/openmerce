@@ -21,6 +21,6 @@ const link = new RPCLink({
 /** Typed Admin API client (contract-only types; no server code in the bundle). */
 export const api: ApiClient = createORPCClient(link)
 
-/** TanStack Query helpers: `orpc.admin.products.list.queryOptions({ input })`. */
+/** TanStack Query helpers: `orpc.admin.agent.status.queryOptions()`. */
 export const orpc = createTanstackQueryUtils(api)
 export { RpcError, rpc } from "./apiRpc"

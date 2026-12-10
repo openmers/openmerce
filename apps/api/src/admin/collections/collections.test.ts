@@ -100,16 +100,15 @@ describe("admin collection endpoints", () => {
       position: 2,
     })
 
-    const product = await h.call(
-      "products/create",
-      {
+    const products = rpcTestClient(h.app, HOST, cookie).admin.products
+    const product = await products.create.$post({
+      json: {
         translations: [{ lang: "en", name: "T-shirt", slug: "tshirt" }],
         variants: [{ sku: "TS-1", taxCategoryCode: "standard" }],
       },
-      cookie,
-    )
+    })
     expect(product.status).toBe(200)
-    const productPublicId = ((await product.json()) as { json: { publicId: string } }).json.publicId
+    const productPublicId = ((await product.json()) as { publicId: string }).publicId
 
     const members = await collections.setProducts.$post({
       json: { publicId, productPublicIds: [productPublicId] },

@@ -5,11 +5,17 @@ import { HOST, harness, setupAndLogin } from "./__testing__/harness"
 
 const EN = [{ lang: "en", name: "Color" }]
 
-type Facets = ReturnType<typeof facetsClient>
+type H = Awaited<ReturnType<typeof harness>>
 
-function facetsClient(h: Awaited<ReturnType<typeof harness>>, cookie: string) {
+function facetsClient(h: H, cookie: string) {
   return rpcTestClient(h.app, HOST, cookie).admin.facets
 }
+type Facets = ReturnType<typeof facetsClient>
+
+function productsClient(h: H, cookie: string) {
+  return rpcTestClient(h.app, HOST, cookie).admin.products
+}
+type Products = ReturnType<typeof productsClient>
 
 async function addFacet(facets: Facets, code: string) {
   const created = await facets.create.$post({ json: { code, translations: EN } })
@@ -23,70 +29,65 @@ async function addValue(facets: Facets, facetCode: string, code: string) {
   expect(created.status).toBe(200)
 }
 
-const product = (slug: string, sku: string, facetValues?: unknown) => ({
+const product = (
+  slug: string,
+  sku: string,
+  facetValues?: { facetCode: string; code: string }[],
+) => ({
   translations: [{ lang: "en", name: slug, slug }],
   variants: [{ sku, taxCategoryCode: "standard" }],
   ...(facetValues === undefined ? {} : { facetValues }),
 })
 
-const detailOf = async (h: Awaited<ReturnType<typeof harness>>, cookie: string, publicId: string) =>
-  (
-    (await (await h.call("products/get", { publicId }, cookie)).json()) as {
-      json: { facetValues: { facetCode: string; code: string }[] }
-    }
-  ).json
+const detailOf = async (products: Products, publicId: string) =>
+  (await (await products.get.$post({ json: { publicId } })).json()) as {
+    facetValues: { facetCode: string; code: string }[]
+  }
 
 describe("admin product facet values", () => {
   it("create, replace, clear and omitted keep the product set", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
     const facetClient = facetsClient(h, cookie)
+    const products = productsClient(h, cookie)
     h.setup()
     await addFacet(facetClient, "color")
     await addValue(facetClient, "color", "red")
     await addValue(facetClient, "color", "green")
 
-    const created = await h.call(
-      "products/create",
-      product("tee", "T-1", [{ facetCode: "color", code: "red" }]),
-      cookie,
-    )
+    const created = await products.create.$post({
+      json: product("tee", "T-1", [{ facetCode: "color", code: "red" }]),
+    })
     expect(created.status).toBe(200)
-    const publicId = ((await created.json()) as { json: { publicId: string } }).json.publicId
-    expect((await detailOf(h, cookie, publicId)).facetValues).toEqual([
+    const publicId = ((await created.json()) as { publicId: string }).publicId
+    expect((await detailOf(products, publicId)).facetValues).toEqual([
       { facetCode: "color", code: "red" },
     ])
 
-    const replaced = await h.call(
-      "products/update",
-      {
+    const replaced = await products.update.$post({
+      json: {
         publicId,
         version: 0,
         facetValues: [{ facetCode: "color", code: "green" }],
         patch: {},
       },
-      cookie,
-    )
+    })
     expect(replaced.status).toBe(200)
-    expect((await detailOf(h, cookie, publicId)).facetValues).toEqual([
+    expect((await detailOf(products, publicId)).facetValues).toEqual([
       { facetCode: "color", code: "green" },
     ])
 
-    const cleared = await h.call(
-      "products/update",
-      { publicId, version: 1, facetValues: [], patch: {} },
-      cookie,
-    )
+    const cleared = await products.update.$post({
+      json: { publicId, version: 1, facetValues: [], patch: {} },
+    })
     expect(cleared.status).toBe(200)
-    expect((await detailOf(h, cookie, publicId)).facetValues).toEqual([])
+    expect((await detailOf(products, publicId)).facetValues).toEqual([])
 
-    await h.call(
-      "products/update",
-      { publicId, version: 2, facetValues: [{ facetCode: "color", code: "red" }], patch: {} },
-      cookie,
-    )
-    await h.call("products/update", { publicId, version: 3, patch: { robots: "noindex" } }, cookie)
-    expect((await detailOf(h, cookie, publicId)).facetValues).toEqual([
+    await products.update.$post({
+      json: { publicId, version: 2, facetValues: [{ facetCode: "color", code: "red" }], patch: {} },
+    })
+    await products.update.$post({ json: { publicId, version: 3, patch: { robots: "noindex" } } })
+    expect((await detailOf(products, publicId)).facetValues).toEqual([
       { facetCode: "color", code: "red" },
     ])
   })
@@ -95,22 +96,19 @@ describe("admin product facet values", () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
     const facetClient = facetsClient(h, cookie)
+    const products = productsClient(h, cookie)
     h.setup()
     await addFacet(facetClient, "color")
     await addValue(facetClient, "color", "red")
 
-    const unknown = await h.call(
-      "products/create",
-      product("tee", "T-1", [{ facetCode: "color", code: "missing" }]),
-      cookie,
-    )
+    const unknown = await products.create.$post({
+      json: product("tee", "T-1", [{ facetCode: "color", code: "missing" }]),
+    })
     expect(unknown.status).toBe(400)
 
-    const created = await h.call(
-      "products/create",
-      product("tee", "T-1", [{ facetCode: "color", code: "red" }]),
-      cookie,
-    )
+    const created = await products.create.$post({
+      json: product("tee", "T-1", [{ facetCode: "color", code: "red" }]),
+    })
     expect(created.status).toBe(200)
     const deleted = await facetClient.values.delete.$post({
       json: { facetCode: "color", code: "red" },
@@ -122,61 +120,50 @@ describe("admin product facet values", () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
     const facetClient = facetsClient(h, cookie)
+    const products = productsClient(h, cookie)
     h.setup()
     await addFacet(facetClient, "size")
     await addValue(facetClient, "size", "s")
     await addValue(facetClient, "size", "m")
-    const created = (
-      (await (await h.call("products/create", product("tee", "T-1"), cookie)).json()) as {
-        json: { publicId: string }
-      }
-    ).json
+    const created = (await (
+      await products.create.$post({ json: product("tee", "T-1") })
+    ).json()) as {
+      publicId: string
+    }
 
-    const added = (
-      (await (
-        await h.call(
-          "products/variants/create",
-          {
-            productPublicId: created.publicId,
-            variant: {
-              sku: "T-2",
-              taxCategoryCode: "standard",
-              facetValues: [{ facetCode: "size", code: "m" }],
-            },
-          },
-          cookie,
-        )
-      ).json()) as { json: { publicId: string } }
-    ).json
-    const variantId = created.publicId
-    const detail = (
-      (await (await h.call("products/get", { publicId: variantId }, cookie)).json()) as {
+    const added = (await (
+      await products.variants.create.$post({
         json: {
-          variants: { publicId: string; facetValues: { facetCode: string; code: string }[] }[]
-        }
-      }
-    ).json
+          productPublicId: created.publicId,
+          variant: {
+            sku: "T-2",
+            taxCategoryCode: "standard",
+            facetValues: [{ facetCode: "size", code: "m" }],
+          },
+        },
+      })
+    ).json()) as { publicId: string }
+    const variantId = created.publicId
+    const detail = (await (await products.get.$post({ json: { publicId: variantId } })).json()) as {
+      variants: { publicId: string; facetValues: { facetCode: string; code: string }[] }[]
+    }
     expect(detail.variants.find((row) => row.publicId === added.publicId)?.facetValues).toEqual([
       { facetCode: "size", code: "m" },
     ])
 
-    await h.call(
-      "products/variants/update",
-      {
+    await products.variants.update.$post({
+      json: {
         publicId: added.publicId,
         productPublicId: created.publicId,
         version: 0,
         patch: { facetValues: [{ facetCode: "size", code: "s" }] },
       },
-      cookie,
-    )
-    const after = (
-      (await (await h.call("products/get", { publicId: created.publicId }, cookie)).json()) as {
-        json: {
-          variants: { publicId: string; facetValues: { facetCode: string; code: string }[] }[]
-        }
-      }
-    ).json
+    })
+    const after = (await (
+      await products.get.$post({ json: { publicId: created.publicId } })
+    ).json()) as {
+      variants: { publicId: string; facetValues: { facetCode: string; code: string }[] }[]
+    }
     expect(after.variants.find((row) => row.publicId === added.publicId)?.facetValues).toEqual([
       { facetCode: "size", code: "s" },
     ])
@@ -186,26 +173,24 @@ describe("admin product facet values", () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
     const facetClient = facetsClient(h, cookie)
+    const products = productsClient(h, cookie)
     h.setup()
     await addFacet(facetClient, "color")
     await addValue(facetClient, "color", "red")
     await addValue(facetClient, "color", "green")
-    const call = async (facetValues: unknown) => {
-      const res = await h.call(
-        "products/upsertMany",
-        { items: [product("tee", "U-1", facetValues)] },
-        cookie,
-      )
+    const call = async (facetValues: { facetCode: string; code: string }[]) => {
+      const res = await products.upsertMany.$post({
+        json: { items: [product("tee", "U-1", facetValues)] },
+      })
       expect(res.status).toBe(200)
-      return ((await res.json()) as { json: { value?: { status: string; publicId: string } }[] })
-        .json[0]?.value
+      return ((await res.json()) as { value?: { status: string; publicId: string } }[])[0]?.value
     }
 
     expect(await call([{ facetCode: "color", code: "red" }])).toMatchObject({ status: "created" })
     expect(await call([{ facetCode: "color", code: "red" }])).toMatchObject({ status: "unchanged" })
     const updated = await call([{ facetCode: "color", code: "green" }])
     expect(updated).toMatchObject({ status: "updated" })
-    const detail = await detailOf(h, cookie, updated?.publicId ?? "")
+    const detail = await detailOf(products, updated?.publicId ?? "")
     expect(detail.facetValues).toEqual([{ facetCode: "color", code: "green" }])
   })
 
@@ -213,15 +198,14 @@ describe("admin product facet values", () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)
     const facetClient = facetsClient(h, cookie)
+    const products = productsClient(h, cookie)
     h.setup()
     await addFacet(facetClient, "color")
     await addValue(facetClient, "color", "red")
-    const created = await h.call(
-      "products/create",
-      { ...product("tee", "S-1", [{ facetCode: "color", code: "red" }]), status: "active" },
-      cookie,
-    )
-    const publicId = ((await created.json()) as { json: { publicId: string } }).json.publicId
+    const created = await products.create.$post({
+      json: { ...product("tee", "S-1", [{ facetCode: "color", code: "red" }]), status: "active" },
+    })
+    const publicId = ((await created.json()) as { publicId: string }).publicId
     await reindexProduct(h.platform, publicId)
 
     const shop = async (path: string, input: unknown) => {

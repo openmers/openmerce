@@ -72,6 +72,14 @@ describe("Hono RPC app", () => {
       ["fulfillments/create", "orders:write", { risk: "write" }],
       ["documents/get", "orders:read", { risk: "read" }],
       ["payments/refund", "orders:write", { risk: "money" }],
+      ["products/list", "products:read", { risk: "read" }],
+      ["products/create", "products:write", { risk: "write" }],
+      ["products/deleteMany", "products:delete", { risk: "destructive" }],
+      ["products/variants/remove", "products:delete", { risk: "destructive" }],
+      ["themes/rollback", "themes:write", { risk: "destructive" }],
+      ["apps/installPrivate", "apps:write", { risk: "destructive" }],
+      ["onboarding/checklist", "settings:read", { risk: "read" }],
+      ["me", "session", undefined],
     ]
     for (const [path, access, agentTool] of expected) {
       const meta = rpcAdminRoutes.get(`POST /admin/${path}`)
@@ -85,7 +93,8 @@ describe("Hono RPC app", () => {
       .post("/admin/x/b", (c) => c.json({}))
     expect([...adminRouteMetas(app).keys()]).toEqual(["POST /admin/x/a"])
     expect(servedByRpcApp(["admin", "menus", "list"])).toBe(true)
-    expect(servedByRpcApp(["admin", "products", "list"])).toBe(false)
+    expect(servedByRpcApp(["admin", "products", "list"])).toBe(true)
+    expect(servedByRpcApp(["admin", "setup", "create"])).toBe(false)
   })
 
   it("onError keeps the domain code, message, data and mapped status", async () => {

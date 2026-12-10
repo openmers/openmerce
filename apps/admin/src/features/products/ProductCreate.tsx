@@ -2,7 +2,7 @@ import { Container, Heading, toast } from "@openmers/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-import { api, rpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { ProductForm } from "./ProductForm"
@@ -23,7 +23,7 @@ export function ProductCreate() {
   const categories = useQuery(rpc.admin.tax.categories.list.queryOptions({ input: {} }))
 
   const create = useMutation({
-    mutationFn: (input: CreateInput) => api.admin.products.create(input),
+    mutationFn: (input: CreateInput) => rpc.admin.products.create(input),
     onSuccess: (result) => {
       toast.success("Product created")
       void navigate({ to: "/products/$productId", params: { productId: result.publicId } })

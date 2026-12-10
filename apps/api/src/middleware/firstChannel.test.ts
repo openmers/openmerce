@@ -54,7 +54,7 @@ describe("fresh install without a channel", () => {
     const h = harness()
     const me = await h.call("http://shop.test:5173/rpc/admin/me")
     expect(me.status).toBe(403)
-    expect(await me.json()).toMatchObject({ json: { code: "SETUP_REQUIRED" } })
+    expect(await me.json()).toMatchObject({ code: "SETUP_REQUIRED" })
 
     const [channel, ...rest] = await loadChannels(h.platform)
     expect(rest).toHaveLength(0)

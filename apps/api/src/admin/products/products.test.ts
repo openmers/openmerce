@@ -1,6 +1,7 @@
 import { createAdminUser } from "@openmers/test-utils"
 import { describe, expect, it } from "vitest"
-import { cookieOf, harness, NOW, OWNER, pair, setupAndLogin } from "./__testing__/harness"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
+import { HOST, harness, NOW, OWNER, setupAndLogin } from "./__testing__/harness"
 
 const PRODUCT = {
   translations: [{ lang: "en", name: "T-shirt", slug: "tshirt" }],
@@ -25,7 +26,8 @@ describe("admin product endpoints", () => {
     const h = await harness()
     // Admin is closed until setup finishes (SETUP_REQUIRED); the no-session check comes afterwards.
     expect((await h.call("setup/create", OWNER)).status).toBe(200)
-    expect((await h.call("products/list", {})).status).toBe(401)
+    const anonymous = rpcTestClient(h.app, HOST).admin.products
+    expect((await anonymous.list.$post({ json: {} })).status).toBe(401)
 
     // Second admin without a role: valid session, no `products:read` permission.
     await createAdminUser(h.sqlite.write, {
@@ -39,128 +41,120 @@ describe("admin product endpoints", () => {
       email: "r@example.com",
       password: "rolsuz-parola-1",
     })
-    const cookie = pair(cookieOf(login))
-    expect((await h.call("products/list", {}, cookie)).status).toBe(403)
+    const cookie = login.headers
+      .getSetCookie()
+      .find((c) => c.startsWith("om_a="))
+      ?.split(";")[0]
+    const products = rpcTestClient(h.app, HOST, cookie).admin.products
+    expect((await products.list.$post({ json: {} })).status).toBe(403)
   })
 
   it("invalid input returns 400", async () => {
     const h = await harness()
-    const cookie = await setupAndLogin(h)
-    const empty = await h.call("products/create", { ...PRODUCT, variants: [] }, cookie)
+    const products = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.products
+    const empty = await products.create.$post({ json: { ...PRODUCT, variants: [] } })
     expect(empty.status).toBe(400)
-    const badCursor = await h.call("products/list", { cursor: "" }, cookie)
+    const badCursor = await products.list.$post({ json: { cursor: "" } })
     expect(badCursor.status).toBe(400)
   })
 
   it("create → read → list → update → delete flow 200/409/404", async () => {
     const h = await harness()
-    const cookie = await setupAndLogin(h)
+    const products = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.products
     h.setup()
 
-    const created = await h.call("products/create", PRODUCT, cookie)
+    const created = await products.create.$post({ json: PRODUCT })
     expect(created.status).toBe(200)
     const body = (await created.json()) as {
-      json: { ok: boolean; publicId: string; version: number }
+      ok: boolean
+      publicId: string
+      version: number
     }
-    expect(body.json).toMatchObject({ ok: true, version: 0 })
-    const publicId = body.json.publicId
+    expect(body).toMatchObject({ ok: true, version: 0 })
+    const publicId = body.publicId
     expect(publicId).toMatch(/^prod_/)
 
-    const got = await h.call("products/get", { publicId }, cookie)
+    const got = await products.get.$post({ json: { publicId } })
     expect(got.status).toBe(200)
-    const detail = (await got.json()) as { json: { variants: unknown[]; publicId: string } }
-    expect(detail.json).toMatchObject({ publicId, status: "draft" })
-    expect(detail.json.variants).toHaveLength(2)
+    const detail = (await got.json()) as { variants: unknown[]; publicId: string }
+    expect(detail).toMatchObject({ publicId, status: "draft" })
+    expect(detail.variants).toHaveLength(2)
     expect(JSON.stringify(detail)).not.toMatch(/"id":\d/)
 
-    const listed = await h.call("products/list", { limit: 10 }, cookie)
+    const listed = await products.list.$post({ json: { limit: 10 } })
     expect(listed.status).toBe(200)
     expect(await listed.json()).toMatchObject({
-      json: {
-        items: [{ publicId, name: "T-shirt", slug: "tshirt", status: "draft" }],
-        nextCursor: null,
-      },
+      items: [{ publicId, name: "T-shirt", slug: "tshirt", status: "draft" }],
+      nextCursor: null,
     })
 
-    const updated = await h.call(
-      "products/update",
-      { publicId, version: 0, patch: { robots: "noindex", status: "active" } },
-      cookie,
-    )
+    const updated = await products.update.$post({
+      json: { publicId, version: 0, patch: { robots: "noindex", status: "active" } },
+    })
     expect(updated.status).toBe(200)
-    expect(await updated.json()).toMatchObject({ json: { version: 1, ok: true } })
-    const after = await h.call("products/get", { publicId }, cookie)
-    expect(await after.json()).toMatchObject({ json: { status: "active", robots: "noindex" } })
-    const byStatus = async (status: string) =>
+    expect(await updated.json()).toMatchObject({ version: 1, ok: true })
+    const after = await products.get.$post({ json: { publicId } })
+    expect(await after.json()).toMatchObject({ status: "active", robots: "noindex" })
+    const byStatus = async (status: "active" | "draft") =>
       (
-        (await (await h.call("products/list", { status }, cookie)).json()) as {
-          json: { items: unknown[] }
+        (await (await products.list.$post({ json: { status } })).json()) as {
+          items: unknown[]
         }
-      ).json.items.length
+      ).items.length
     expect(await byStatus("active")).toBe(1)
     expect(await byStatus("draft")).toBe(0)
-    expect((await h.call("products/list", { status: "hidden" }, cookie)).status).toBe(400)
+    expect((await products.list.$post({ json: { status: "hidden" as never } })).status).toBe(400)
 
-    const conflict = await h.call(
-      "products/update",
-      { publicId, version: 0, patch: { robots: "index" } },
-      cookie,
-    )
+    const conflict = await products.update.$post({
+      json: { publicId, version: 0, patch: { robots: "index" } },
+    })
     expect(conflict.status).toBe(409)
 
-    const removed = await h.call("products/delete", { publicId, version: 1 }, cookie)
+    const removed = await products.delete.$post({ json: { publicId, version: 1 } })
     expect(removed.status).toBe(200)
-    expect((await h.call("products/get", { publicId }, cookie)).status).toBe(404)
+    expect((await products.get.$post({ json: { publicId } })).status).toBe(404)
   })
 
   it("variant endpoints: add → update → refuse to delete the last variant", async () => {
     const h = await harness()
-    const cookie = await setupAndLogin(h)
+    const products = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.products
     h.setup()
     const created = (await (
-      await h.call(
-        "products/create",
-        {
+      await products.create.$post({
+        json: {
           translations: [{ lang: "en", name: "Kalem", slug: "kalem" }],
           variants: [{ sku: "K-1", taxCategoryCode: "standard" }],
         },
-        cookie,
-      )
-    ).json()) as { json: { publicId: string } }
-    const productPublicId = created.json.publicId
+      })
+    ).json()) as { publicId: string }
+    const productPublicId = created.publicId
 
-    const added = await h.call(
-      "products/variants/create",
-      { productPublicId, variant: { sku: "K-2", taxCategoryCode: "standard" } },
-      cookie,
-    )
+    const added = await products.variants.create.$post({
+      json: { productPublicId, variant: { sku: "K-2", taxCategoryCode: "standard" } },
+    })
     expect(added.status).toBe(200)
-    const variantPublicId = ((await added.json()) as { json: { publicId: string } }).json.publicId
+    const variantPublicId = ((await added.json()) as { publicId: string }).publicId
 
-    const patched = await h.call(
-      "products/variants/update",
-      { publicId: variantPublicId, productPublicId, version: 0, patch: { sku: "K-2B" } },
-      cookie,
-    )
+    const patched = await products.variants.update.$post({
+      json: { publicId: variantPublicId, productPublicId, version: 0, patch: { sku: "K-2B" } },
+    })
     expect(patched.status).toBe(200)
 
-    const removed = await h.call(
-      "products/variants/remove",
-      { publicId: variantPublicId, productPublicId, version: 1 },
-      cookie,
-    )
+    const removed = await products.variants.remove.$post({
+      json: { publicId: variantPublicId, productPublicId, version: 1 },
+    })
     expect(removed.status).toBe(200)
 
     const detail = (await (
-      await h.call("products/get", { publicId: productPublicId }, cookie)
-    ).json()) as { json: { variants: { publicId: string }[] } }
-    const last = detail.json.variants[0]
+      await products.get.$post({ json: { publicId: productPublicId } })
+    ).json()) as {
+      variants: { publicId: string }[]
+    }
+    const last = detail.variants[0]
     if (!last) throw new Error("kalan varyant yok")
-    const refused = await h.call(
-      "products/variants/remove",
-      { publicId: last.publicId, productPublicId, version: 0 },
-      cookie,
-    )
+    const refused = await products.variants.remove.$post({
+      json: { publicId: last.publicId, productPublicId, version: 0 },
+    })
     expect(refused.status).toBe(400)
   })
 })

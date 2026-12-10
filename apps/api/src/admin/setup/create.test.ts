@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { createApp } from "../../app"
 import { createNodePlatform } from "../../platform/node"
 import { openNodeSqlite } from "../../platform/node/sqlite"
+import { rpcTestClient } from "../../rpc/__testing__/hc"
 
 const NOW = 1_700_000_000_000
 const OWNER = { name: "Owner", email: "owner@example.com", password: "correct-password-123" }
@@ -42,7 +43,7 @@ function harness() {
   const call = (input: unknown) => callPath("setup/create", input)
   const login = () => callPath("auth/login", { email: OWNER.email, password: OWNER.password })
   const defaultChannel = async () => (await loadChannels(platform)).find((c) => c.isDefault)
-  return { platform, call, callPath, login, channels, defaultChannel }
+  return { app, platform, call, callPath, login, channels, defaultChannel }
 }
 
 const cookieOf = (res: Response) =>
@@ -99,14 +100,13 @@ describe("admin.setup.create store step", () => {
     expect(tax.categories.map((category) => category.code)).toEqual(["standard"])
 
     const cookie = cookieOf(await h.login())
-    const created = await h.callPath(
-      "products/create",
-      {
+    const products = rpcTestClient(h.app, "shop.test", cookie).admin.products
+    const created = await products.create.$post({
+      json: {
         translations: [{ lang: "en", name: "Mug", slug: "mug" }],
         variants: [{ sku: "MUG-1", taxCategoryCode: "standard" }],
       },
-      cookie,
-    )
+    })
     expect(created.status).toBe(200)
   })
 

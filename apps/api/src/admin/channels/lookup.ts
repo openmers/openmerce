@@ -12,7 +12,7 @@ export function channelOr404(context: Pick<ApiContext, "snapshot">, id: string):
 
 /** `channelOr404` for routes that change the named channel: the procedure's permission must hold there. */
 export function targetChannelOr404(
-  context: Pick<ApiContext, "snapshot" | "admin">,
+  context: Pick<ApiContext, "snapshot" | "admin" | "apiKey">,
   procedure: Procedure,
   id: string,
 ): Channel {

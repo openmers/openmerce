@@ -16,11 +16,11 @@ export const auditRoutes = new Hono<RpcEnv>().post("/list", list.guard, list.inp
   if (cursor !== undefined && !Number.isSafeInteger(cursor)) {
     throw new RpcError("INVALID_INPUT", { message: "invalid cursor" })
   }
-  const admin = c.var.rpc.admin
+  const grantee = c.var.rpc.admin ?? c.var.rpc.apiKey
   const global =
-    admin !== undefined &&
+    grantee !== undefined &&
     resolvePermissions(
-      admin.assignments.filter((assignment) => assignment.channelId === null),
+      grantee.assignments.filter((assignment) => assignment.channelId === null),
       0,
     ).has("audit:read")
 

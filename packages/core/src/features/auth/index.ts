@@ -41,6 +41,8 @@ export {
 export {
   API_KEY_DISPLAY_PREFIX_LENGTH,
   type ApiKeyItem,
+  type ApiKeyPrincipal,
+  authenticateApiKey,
   type CreateApiKeyInput,
   type CreateApiKeyResult,
   createApiKey,

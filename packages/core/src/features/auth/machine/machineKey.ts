@@ -3,7 +3,13 @@ export type MachineKeyPrefix = (typeof MACHINE_KEY_PREFIXES)[number]
 
 const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")
 
-async function sha256Hex(text: string): Promise<string> {
+/** Whether `presented` has the shape of a machine key (known prefix); says nothing about validity. */
+export function isMachineKey(presented: string): boolean {
+  return MACHINE_KEY_PREFIXES.some((prefix) => presented.startsWith(`${prefix}_`))
+}
+
+/** SHA-256 hex digest of a key, the form stored in `api_keys.key_hash`. */
+export async function sha256Hex(text: string): Promise<string> {
   return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))))
 }
 
@@ -18,7 +24,7 @@ export async function issueKey(
 
 /** Constant-time digest comparison of a presented key against the stored digest. */
 export async function verifyKey(presented: string, storedDigest: string): Promise<boolean> {
-  if (!MACHINE_KEY_PREFIXES.some((prefix) => presented.startsWith(`${prefix}_`))) return false
+  if (!isMachineKey(presented)) return false
   const digest = await sha256Hex(presented)
   if (digest.length !== storedDigest.length) return false
   let diff = 0

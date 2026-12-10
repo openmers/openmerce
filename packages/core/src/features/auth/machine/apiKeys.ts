@@ -1,4 +1,4 @@
-import { apiKeys, channels, PUBLIC_ID_PREFIXES } from "@openmers/db"
+import { adminUsers, apiKeys, channels, PUBLIC_ID_PREFIXES } from "@openmers/db"
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm"
 import { auditStatement } from "../../audit"
 import { newPublicId } from "../../ids"
@@ -6,7 +6,7 @@ import { assertCanGrant } from "../admin/escalation"
 import { auditActor, resolveChannel, validPermissions } from "../admin/statements"
 import { type AdminAccessCtx, AdminAccessError } from "../admin/types"
 import { isPermission } from "../permissions/registry"
-import { issueKey } from "./machineKey"
+import { isMachineKey, issueKey, sha256Hex, verifyKey } from "./machineKey"
 
 /** Characters of the plain key kept for display (`omk_live_ab1`); the rest exists only as a digest. */
 export const API_KEY_DISPLAY_PREFIX_LENGTH = 12
@@ -49,7 +49,7 @@ function assertCanIssue(
 
 /**
  * Issues a machine key. The plain key is returned here once; only its digest and a short display
- * prefix are stored. Bearer authentication with these keys is not wired yet (separate slice).
+ * prefix are stored; the key authenticates later through `authenticateApiKey`.
  */
 export async function createApiKey(
   ctx: AdminAccessCtx,
@@ -182,4 +182,48 @@ export async function revokeApiKey(
     ),
     p.db.update(apiKeys).set({ revokedAt: ctx.now, updatedAt: ctx.now }).where(active).toSQL(),
   ])
+}
+
+/** An authenticated machine key: what the admin guard needs to scope the request. */
+export type ApiKeyPrincipal = {
+  id: number
+  publicId: string
+  createdByAdminId: number
+  permissions: string[]
+  /** Internal channel ids; `null` = every channel. */
+  channelIds: number[] | null
+}
+
+/**
+ * The active key matching a presented bearer value, found by its digest; the plain value is never
+ * stored or logged. `null` for a malformed, unknown or revoked key, or one whose issuing admin is no
+ * longer active (a suspended admin's keys stop with them).
+ */
+export async function authenticateApiKey(
+  p: Pick<AdminAccessCtx["platform"], "db">,
+  presented: string,
+): Promise<ApiKeyPrincipal | null> {
+  if (!isMachineKey(presented)) return null
+  const [row] = await p.db
+    .select({
+      id: apiKeys.id,
+      publicId: apiKeys.publicId,
+      keyHash: apiKeys.keyHash,
+      createdByAdminId: apiKeys.createdByAdminId,
+      permissions: apiKeys.permissions,
+      channelIds: apiKeys.channelIds,
+    })
+    .from(apiKeys)
+    .innerJoin(adminUsers, eq(adminUsers.id, apiKeys.createdByAdminId))
+    .where(
+      and(
+        eq(apiKeys.keyHash, await sha256Hex(presented)),
+        isNull(apiKeys.revokedAt),
+        eq(adminUsers.status, "active"),
+      ),
+    )
+    .limit(1)
+  if (!row || !(await verifyKey(presented, row.keyHash))) return null
+  const { keyHash: _, ...principal } = row
+  return principal
 }

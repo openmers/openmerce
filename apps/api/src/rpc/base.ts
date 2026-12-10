@@ -74,6 +74,8 @@ export type ApiContext = ApiInitialContext & {
   ctxLoaded: true
   /** Set only in session-authenticated Admin routes. */
   admin?: AdminGuardResult["admin"]
+  /** Set only in Admin routes authenticated by a machine key (`Authorization: Bearer`). */
+  apiKey?: AdminGuardResult["apiKey"]
   /** Set on the Shop surface when a valid `om_s` session exists. */
   customer?: CustomerActor
 }

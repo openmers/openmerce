@@ -45,6 +45,7 @@ export function adminContext(access: AdminAccess) {
       ctx: { ...ctx, actor: guard.actor },
       ctxLoaded: true,
       admin: guard.admin,
+      apiKey: guard.apiKey,
     })
     await next()
     forwardHeaders(c, context.resHeaders)

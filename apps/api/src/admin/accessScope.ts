@@ -36,13 +36,18 @@ import { and, eq, inArray } from "drizzle-orm"
 import type { ApiContext } from "../rpc/base"
 
 /**
- * The signed-in admin's record-level scope for one resource. The root middleware sets `admin` for
- * every non-public Admin procedure; reaching here without it is a gate bug, not an anonymous read.
+ * The signed-in admin's record-level scope for one resource. The root middleware sets `admin` (or
+ * `apiKey`) for every non-public Admin procedure; reaching here without it is a gate bug, not an
+ * anonymous read. A machine key is held to the policies of the admin who issued it, so a key cannot
+ * step around a record policy its issuer is bound by.
  */
 export async function adminScope(
-  context: Pick<ApiContext, "admin" | "platform">,
+  context: Pick<ApiContext, "admin" | "apiKey" | "platform">,
   resource: PolicyResource,
 ): Promise<CompiledScope> {
+  if (context.apiKey) {
+    return loadScope(context.platform.db, { id: context.apiKey.createdByAdminId }, resource)
+  }
   if (!context.admin) throw new RpcError("UNAUTHENTICATED")
   return loadScope(context.platform.db, context.admin, resource)
 }
@@ -145,11 +150,11 @@ export function facetValueKey(facetCode: string, code: string): string {
 export type Procedure = { access?: AdminAccess }
 
 /** Whether the admin holds the procedure's permission in one channel; `null` when it declares none. */
-function channelPermission(context: Pick<ApiContext, "admin">, procedure: Procedure) {
-  if (!context.admin) throw new RpcError("UNAUTHENTICATED")
+function channelPermission(context: Pick<ApiContext, "admin" | "apiKey">, procedure: Procedure) {
+  const assignments = (context.admin ?? context.apiKey)?.assignments
+  if (!assignments) throw new RpcError("UNAUTHENTICATED")
   const permission = getAdminAccess(procedure)
   if (!permission) return null
-  const { assignments } = context.admin
   return {
     permission,
     holds: (channelId: number) => resolvePermissions(assignments, channelId).has(permission),
@@ -161,7 +166,7 @@ function channelPermission(context: Pick<ApiContext, "admin">, procedure: Proced
  * themes): the guard checked the request channel, so the permission must also be held in the target.
  */
 export function assertChannelAccess(
-  context: Pick<ApiContext, "admin">,
+  context: Pick<ApiContext, "admin" | "apiKey">,
   procedure: Procedure,
   channelId: number,
 ): void {
@@ -202,7 +207,7 @@ async function withoutDefault(
  * record passes; the core call reports it.
  */
 export async function recordDenial(
-  context: Pick<ApiContext, "admin" | "platform">,
+  context: Pick<ApiContext, "admin" | "apiKey" | "platform">,
   procedure: Procedure,
   record: keyof typeof RECORD_CHANNELS,
   key: string,

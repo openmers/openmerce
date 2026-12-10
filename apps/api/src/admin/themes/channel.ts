@@ -9,7 +9,7 @@ import { targetChannelOr404 } from "../channels/lookup"
  * procedure's permission in that channel.
  */
 export async function themeChannelId(
-  context: Pick<ApiContext, "snapshot" | "ctx" | "admin">,
+  context: Pick<ApiContext, "snapshot" | "ctx" | "admin" | "apiKey">,
   procedure: Procedure,
   publicId: string | undefined,
 ): Promise<number> {
@@ -18,7 +18,8 @@ export async function themeChannelId(
   return channel.id
 }
 
-/** Theme writes are attributed to the signed-in admin; the audit row keeps the request id. */
-export function themeActor(context: Pick<ApiContext, "admin">): ThemeActor {
+/** Theme writes are attributed to the signed-in admin or machine key; the audit row keeps the request id. */
+export function themeActor(context: Pick<ApiContext, "admin" | "apiKey">): ThemeActor {
+  if (context.apiKey) return { type: "apiKey", id: context.apiKey.id }
   return { type: "admin", id: context.admin?.id }
 }

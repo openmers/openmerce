@@ -1,5 +1,14 @@
 import { RpcError } from "@openmers/contract/client"
-import { runForgot, runReset, runSignIn, runSignOut, runSignUp, runVerify } from "./account"
+import {
+  runCancelDeletion,
+  runForgot,
+  runRequestDeletion,
+  runReset,
+  runSignIn,
+  runSignOut,
+  runSignUp,
+  runVerify,
+} from "./account"
 import {
   type AccountKind,
   accountAddressesPath,
@@ -12,6 +21,7 @@ import {
   accountErrorMessage,
   accountStatusMessage,
   accountTitle,
+  formatDeletionDate,
   toCustomerModel,
 } from "./accountView"
 import { createShopApi, getChannelInfo } from "./api"
@@ -79,6 +89,12 @@ async function dispatch(
       return runReset(formData, api, context)
     case "verify":
       return runVerify(formData, api, context)
+    case "overview": {
+      const action = formData.get("action")
+      if (action === "requestDeletion") return runRequestDeletion(api, context)
+      if (action === "cancelDeletion") return runCancelDeletion(api, context)
+      return runSignOut(api, context)
+    }
     default:
       return runSignOut(api, context)
   }
@@ -141,6 +157,7 @@ export async function handleAccountPage(
       (TOKEN_PAGES.has(kind) && !token ? accountErrorMessage("missing_token") : null),
     token,
     customer: null,
+    deletionRequestedAt: null,
   }
 
   if (kind !== "overview") return { view: "account", props: base }
@@ -148,7 +165,17 @@ export async function handleAccountPage(
   try {
     const data = await api.account.me()
     copyResponseCookies(visitor, Astro.response.headers)
-    return { view: "account", props: { ...base, customer: toCustomerModel(data.customer) } }
+    return {
+      view: "account",
+      props: {
+        ...base,
+        customer: toCustomerModel(data.customer),
+        deletionRequestedAt:
+          data.deletionRequestedAt === null
+            ? null
+            : formatDeletionDate(data.deletionRequestedAt, lang),
+      },
+    }
   } catch (error) {
     if (error instanceof RpcError && error.code === "UNAUTHENTICATED") {
       return { response: redirectWithCookies(visitor, base.signInPath, 302, kind) }

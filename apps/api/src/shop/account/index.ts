@@ -25,6 +25,7 @@ export const accountRoutes = new Hono<RpcEnv>()
           lastName: profile.lastName,
           version: profile.version,
         },
+        deletionRequestedAt: profile.deletionRequestedAt,
       },
       200,
     )

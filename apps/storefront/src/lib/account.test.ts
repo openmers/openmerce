@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest"
 import {
   ACCOUNT_ERROR,
   ACCOUNT_STATUS,
+  runCancelDeletion,
   runForgot,
+  runRequestDeletion,
   runReset,
   runSignIn,
   runSignOut,
@@ -10,6 +12,7 @@ import {
   runVerify,
 } from "./account"
 import { accountPath, resolveAccountRoute } from "./accountRoutes"
+import { formatDeletionDate } from "./accountView"
 import type { ShopClient } from "./api"
 
 const EN = { lang: "en", defaultLang: "en" }
@@ -30,7 +33,12 @@ function fakeClient() {
     confirmPasswordReset: vi.fn().mockResolvedValue({ ok: true }),
     verifyEmail: vi.fn().mockResolvedValue({ ok: true }),
   }
-  return { client: { account: { auth } } as unknown as ShopClient, auth }
+  const account = {
+    auth,
+    requestDeletion: vi.fn().mockResolvedValue({ ok: true }),
+    cancelDeletion: vi.fn().mockResolvedValue({ ok: true }),
+  }
+  return { client: { account } as unknown as ShopClient, auth, account }
 }
 
 describe("account routes", () => {
@@ -45,6 +53,14 @@ describe("account routes", () => {
     expect(resolveAccountRoute("TR", INFO)).toEqual({ lang: "tr" })
     expect(resolveAccountRoute("en", INFO)).toEqual({ redirect: true })
     expect(resolveAccountRoute("xx", INFO)).toBeNull()
+  })
+})
+
+describe("formatDeletionDate", () => {
+  it("formats the request clock in the page language and UTC", () => {
+    const ms = Date.UTC(2026, 0, 15, 12, 0, 0)
+    expect(formatDeletionDate(ms, "en")).toBe("Jan 15, 2026")
+    expect(formatDeletionDate(ms, "tr")).toContain("2026")
   })
 })
 
@@ -151,6 +167,36 @@ describe("runReset", () => {
     )
     expect(await runReset(form({ token: "otk_1", password: "short" }), client, EN)).toBe(
       `/account/reset?error=${ACCOUNT_ERROR.invalidPassword}&token=otk_1`,
+    )
+  })
+})
+
+describe("deletion request", () => {
+  it("requests erasure and returns to the overview with a known status", async () => {
+    const { client, account } = fakeClient()
+    expect(await runRequestDeletion(client, EN)).toBe(
+      `/account?status=${ACCOUNT_STATUS.deletionRequested}`,
+    )
+    expect(account.requestDeletion).toHaveBeenCalled()
+  })
+
+  it("reports a failed request without claiming a date", async () => {
+    const { client, account } = fakeClient()
+    account.requestDeletion.mockRejectedValue(new Error("boom"))
+    expect(await runRequestDeletion(client, EN)).toBe(
+      `/account?error=${ACCOUNT_ERROR.requestFailed}`,
+    )
+  })
+
+  it("cancels a pending request and reports a failure", async () => {
+    const { client, account } = fakeClient()
+    expect(await runCancelDeletion(client, EN)).toBe(
+      `/account?status=${ACCOUNT_STATUS.deletionCancelled}`,
+    )
+    expect(account.cancelDeletion).toHaveBeenCalled()
+    account.cancelDeletion.mockRejectedValue(new Error("boom"))
+    expect(await runCancelDeletion(client, EN)).toBe(
+      `/account?error=${ACCOUNT_ERROR.requestFailed}`,
     )
   })
 })

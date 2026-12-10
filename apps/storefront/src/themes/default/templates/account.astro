@@ -1,6 +1,7 @@
 ---
 import { MIN_PASSWORD } from "../../../lib/account"
 import type { AccountProps } from "../../../lib/accountView"
+import AccountDeletion from "../components/AccountDeletion.astro"
 import Layout from "../Layout.astro"
 
 type Props = AccountProps
@@ -23,6 +24,7 @@ const {
   errorMessage,
   token,
   customer,
+  deletionRequestedAt,
 } = Astro.props
 const inputClass = "rounded-md border border-border bg-background px-3 py-1.5 text-sm"
 const buttonClass =
@@ -78,6 +80,12 @@ const linkClass = "text-sm text-fg-interactive hover:text-fg-interactive-hover"
           </button>
         </form>
       </div>
+    )
+  }
+
+  {
+    kind === "overview" && customer && (
+      <AccountDeletion path={accountPath} requestedAt={deletionRequestedAt} />
     )
   }
 

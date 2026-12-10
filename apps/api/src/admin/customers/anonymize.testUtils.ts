@@ -16,6 +16,11 @@ export function customerId(h: Harness, email: string): number {
   return h.one<number>("SELECT id FROM customers WHERE email_normalized = ?", email)
 }
 
+/** Marks every order of the customer terminal so the erasure preconditions pass. */
+export function closeOrders(h: Harness, id: number): void {
+  h.run("UPDATE orders SET state = 'completed' WHERE customer_id = ?", id)
+}
+
 /** The owner session plus, when permissions are given, a second restricted admin's credentials. */
 export async function withAdmin(permissions?: string[]) {
   const h = await commerceHarness(closers)

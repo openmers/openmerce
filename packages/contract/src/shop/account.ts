@@ -90,6 +90,8 @@ export const shopAccount = {
         lastName: z.string().nullable(),
         version: z.number().int(),
       }),
+      /** Pending erasure request clock, or `null` when none is pending. */
+      deletionRequestedAt: z.number().int().nullable(),
     }),
   ),
   /** Asks for erasure of the session customer after a 10-day wait; repeating it keeps the first date. */

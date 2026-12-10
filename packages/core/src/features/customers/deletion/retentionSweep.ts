@@ -2,6 +2,7 @@ import { customerChannels, customers } from "@openmers/db"
 import { and, asc, gt, isNull, lte, sql } from "drizzle-orm"
 import type { Platform } from "../../../platform"
 import { anonymizeCustomer } from "../admin/anonymizeCustomer"
+import { CustomerError } from "../types"
 import { DELETION_WAIT_MS } from "./requestDeletion"
 
 export type RetentionSweepInput = {
@@ -55,6 +56,14 @@ export async function retentionSweep(
         })
         if (changed) anonymized += 1
       } catch (error) {
+        // Open orders/returns leave the request in place, so the next sweep retries it.
+        if (error instanceof CustomerError && error.code === "ANONYMIZE_BLOCKED") {
+          const data = error.data ?? {}
+          console.warn(
+            `[customers.retention_sweep] skipped: open_orders=${data.openOrders ?? 0} open_returns=${data.openReturns ?? 0}`,
+          )
+          continue
+        }
         const reason = error instanceof Error ? error.message : String(error)
         console.warn(`[customers.retention_sweep] skipped customer ${row.id}: ${reason}`)
       }

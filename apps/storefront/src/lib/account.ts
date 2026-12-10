@@ -14,6 +14,8 @@ export const ACCOUNT_STATUS = {
   signedOut: "signed_out",
   passwordReset: "password_reset",
   emailVerified: "email_verified",
+  deletionRequested: "deletion_requested",
+  deletionCancelled: "deletion_cancelled",
 } as const
 
 export const ACCOUNT_ERROR = {
@@ -140,6 +142,34 @@ export async function runReset(
   } catch {
     return `${withError(page, ACCOUNT_ERROR.resetFailed)}&token=${encodeURIComponent(token)}`
   }
+}
+
+/** Requests erasure after the 10-day wait; repeating it keeps the first request date. */
+export async function runRequestDeletion(
+  api: ShopClient,
+  context: AccountActionContext,
+): Promise<string> {
+  const page = path(context, "overview")
+  try {
+    await api.account.requestDeletion()
+  } catch {
+    return withError(page, ACCOUNT_ERROR.requestFailed)
+  }
+  return withStatus(page, ACCOUNT_STATUS.deletionRequested)
+}
+
+/** Withdraws a pending erasure request; the API also accepts a cancel with none pending. */
+export async function runCancelDeletion(
+  api: ShopClient,
+  context: AccountActionContext,
+): Promise<string> {
+  const page = path(context, "overview")
+  try {
+    await api.account.cancelDeletion()
+  } catch {
+    return withError(page, ACCOUNT_ERROR.requestFailed)
+  }
+  return withStatus(page, ACCOUNT_STATUS.deletionCancelled)
 }
 
 /** Confirms the e-mail from the mail token (GET only renders the button; POST calls this). */

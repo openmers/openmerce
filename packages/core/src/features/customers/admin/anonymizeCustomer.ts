@@ -26,6 +26,7 @@ import type { Platform } from "../../../platform"
 import { auditStatement } from "../../audit"
 import { auditActorOf } from "../account/auditActor"
 import { CustomerError } from "../types"
+import { checkAnonymizePreconditions } from "./anonymizePreconditions"
 
 export type AnonymizeCustomerInput = {
   customerPublicId: string
@@ -47,8 +48,8 @@ export type AnonymizeCustomerInput = {
  * - `consents` (append-only marketing evidence) is untouched;
  * - orders, payments, refunds, returns and documents are **untouched** for legal retention.
  *
- * A channel-scoped miss reads as `NOT_FOUND`; `legal_hold` refuses with `LEGAL_HOLD`; an already
- * anonymized row is an idempotent no-op.
+ * A channel-scoped miss reads as `NOT_FOUND`; `legal_hold` refuses with `LEGAL_HOLD`; open orders
+ * or open returns refuse with `ANONYMIZE_BLOCKED`; an already anonymized row is an idempotent no-op.
  */
 export async function anonymizeCustomer(
   platform: Platform,
@@ -79,6 +80,18 @@ export async function anonymizeCustomer(
   if (!row) throw new CustomerError("NOT_FOUND", "customer not found")
   if (row.state === "anonymized") return { changed: false }
   if (row.legalHold) throw new CustomerError("LEGAL_HOLD", "customer is under legal hold")
+  const preconditions = await checkAnonymizePreconditions(platform, row.id)
+  if (preconditions.blockers.length > 0) {
+    throw new CustomerError(
+      "ANONYMIZE_BLOCKED",
+      `customer cannot be anonymized: ${preconditions.blockers.join(", ")}`,
+      {
+        blockers: preconditions.blockers,
+        openOrders: preconditions.openOrders,
+        openReturns: preconditions.openReturns,
+      },
+    )
+  }
 
   const userId = row.userId
   let userEmail: string | null = null

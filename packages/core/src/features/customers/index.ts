@@ -22,6 +22,11 @@ export {
   anonymizeCustomer,
 } from "./admin/anonymizeCustomer"
 export {
+  type AnonymizeBlockerKind,
+  type AnonymizePreconditionResult,
+  checkAnonymizePreconditions,
+} from "./admin/anonymizePreconditions"
+export {
   type AdminCustomerOrder,
   type AdminCustomerProfile,
   type GetAdminCustomerInput,

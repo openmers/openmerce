@@ -11,6 +11,7 @@ export type CustomerErrorCode =
   | "SAME_CUSTOMER"
   | "CUSTOMER_ANONYMIZED"
   | "CUSTOMER_MERGED"
+  | "ANONYMIZE_BLOCKED"
 
 const CUSTOMER_STATUS = {
   INVALID_INPUT: 400,
@@ -21,6 +22,7 @@ const CUSTOMER_STATUS = {
   SAME_CUSTOMER: 409,
   CUSTOMER_ANONYMIZED: 409,
   CUSTOMER_MERGED: 409,
+  ANONYMIZE_BLOCKED: 409,
 } as const satisfies Record<CustomerErrorCode, number>
 registerDomainStatus(CUSTOMER_STATUS)
 
@@ -28,8 +30,9 @@ export class CustomerError extends DomainError<CustomerErrorCode> {
   constructor(
     readonly code: CustomerErrorCode,
     message: string,
+    data?: Record<string, unknown>,
   ) {
-    super(message, CUSTOMER_STATUS[code])
+    super(message, CUSTOMER_STATUS[code], data)
   }
 }
 

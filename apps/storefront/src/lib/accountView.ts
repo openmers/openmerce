@@ -28,6 +28,8 @@ export type AccountProps = {
   /** Only rendered on the reset and verify pages (a hidden form field). */
   token: string
   customer: AccountCustomerModel | null
+  /** Formatted pending erasure date, or `null` when no request is pending. */
+  deletionRequestedAt: string | null
 }
 
 const TITLES: Record<AccountKind, string> = {
@@ -48,6 +50,8 @@ const STATUS_MESSAGES: Record<string, string> = {
   signed_out: "You have been signed out.",
   password_reset: "Your password was reset. Please sign in.",
   email_verified: "Your email is verified. Please sign in.",
+  deletion_requested: "Your account is scheduled for deletion.",
+  deletion_cancelled: "Account deletion cancelled.",
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -68,6 +72,16 @@ export function accountStatusMessage(code: string | null): string | null {
 export function accountErrorMessage(code: string | null): string | null {
   if (!code) return null
   return ERROR_MESSAGES[code] ?? null
+}
+
+/** Dates render in the page language, always in UTC (server-side rendering has no visitor zone). */
+export function formatDeletionDate(ms: number, lang: string): string {
+  const options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeZone: "UTC" }
+  try {
+    return new Intl.DateTimeFormat(lang, options).format(ms)
+  } catch {
+    return new Intl.DateTimeFormat("en-US", options).format(ms)
+  }
 }
 
 /** Profile from `shop.account.me` → the overview model; the name falls back to the e-mail. */

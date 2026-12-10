@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { guestPurchase, NOW } from "../../shop/checkout/testHarness"
-import { count, customerId, withAdmin } from "./anonymize.testUtils"
+import { closeOrders, count, customerId, withAdmin } from "./anonymize.testUtils"
 
 describe("admin customers anonymize: delivery traces", () => {
   it("rewrites log recipients and drops or blanks outbox payloads that carry the address", async () => {
@@ -8,6 +8,7 @@ describe("admin customers anonymize: delivery traces", () => {
     await guestPurchase(h, 1, "trace@example.com")
     const id = customerId(h, "trace@example.com")
     const publicId = h.one<string>("SELECT public_id FROM customers WHERE id = ?", id)
+    closeOrders(h, id)
     const adminId = h.one<number>("SELECT id FROM admin_users LIMIT 1")
     h.run(
       `INSERT INTO customer_notes (public_id, customer_id, author_id, body, created_at, updated_at)

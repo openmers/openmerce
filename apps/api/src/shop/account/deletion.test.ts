@@ -16,11 +16,14 @@ describe("shop account deletion request", () => {
         "SELECT deletion_requested_at FROM customers WHERE email_normalized = 'del@example.com'",
       )
 
+    expect((await c.call("shop/account/me")).json.deletionRequestedAt).toBeNull()
+
     const first = await c.call("shop/account/requestDeletion")
     expect(first.status).toBe(200)
     expect(first.json).toEqual({ ok: true })
     const stamped = requestedAt()
     expect(stamped).not.toBeNull()
+    expect((await c.call("shop/account/me")).json.deletionRequestedAt).toBe(stamped)
     expect((await c.call("shop/account/requestDeletion")).json).toEqual({ ok: true })
     expect(requestedAt()).toBe(stamped)
     expect(
@@ -30,5 +33,6 @@ describe("shop account deletion request", () => {
     expect((await c.call("shop/account/cancelDeletion")).json).toEqual({ ok: true })
     expect((await c.call("shop/account/cancelDeletion")).json).toEqual({ ok: true })
     expect(requestedAt()).toBeNull()
+    expect((await c.call("shop/account/me")).json.deletionRequestedAt).toBeNull()
   })
 })

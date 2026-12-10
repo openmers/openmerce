@@ -10,6 +10,8 @@ export type AccountProfile = {
   phone: string | null
   locale: string | null
   version: number
+  /** Pending erasure request clock, or `null` when none is pending. */
+  deletionRequestedAt: number | null
 }
 
 export type AccountAddress = {
@@ -46,6 +48,7 @@ export async function getAccountProfile(
       phone: customers.phone,
       locale: customers.locale,
       version: customers.version,
+      deletionRequestedAt: customers.deletionRequestedAt,
     })
     .from(customers)
     .where(eq(customers.id, customerId))

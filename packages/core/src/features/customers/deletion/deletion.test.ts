@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { insertCustomer, NOW, type Setup, setup } from "../merge/__testing__/seed"
+import { insertCustomer, insertOrder, NOW, type Setup, setup } from "../merge/__testing__/seed"
 import { cancelDeletion, DELETION_WAIT_MS, requestDeletion } from "./requestDeletion"
 import { retentionSweep } from "./retentionSweep"
 import { setLegalHold } from "./setLegalHold"
@@ -96,5 +96,24 @@ describe("customer deletion requests", () => {
     for (const c of [fresh, held, orphan, untouched]) expect(row(s, c.id).state).toBe("active")
     expect(await retentionSweep(s.platform, { now: sweepAt + 1 })).toBe(1)
     expect(row(s, fresh.id).state).toBe("anonymized")
+  })
+
+  it("sweep skips a customer with an open order and retries the next day", async () => {
+    const s = await setup()
+    const c = insertCustomer(s.conn, { channelIds: [s.channelId] })
+    insertOrder(s, s.channelId, c.id, 901)
+    await requestDeletion(s.platform, { customerId: c.id, now: NOW })
+    const sweepAt = NOW + DELETION_WAIT_MS
+    const log = vi.spyOn(console, "warn").mockImplementation(() => {})
+
+    expect(await retentionSweep(s.platform, { now: sweepAt })).toBe(0)
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log.mock.calls[0]?.[0]).toMatch(/open_orders=1 open_returns=0/)
+    log.mockRestore()
+    expect(row(s, c.id).state).toBe("active")
+
+    s.conn.prepare("UPDATE orders SET state = 'completed' WHERE customer_id = ?").run(c.id)
+    expect(await retentionSweep(s.platform, { now: sweepAt + 1 })).toBe(1)
+    expect(row(s, c.id).state).toBe("anonymized")
   })
 })

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { guestPurchase, signedIn } from "../../shop/checkout/testHarness"
-import { count, customerId, seedPii, withAdmin, ZERO_TABLES } from "./anonymize.testUtils"
+import {
+  closeOrders,
+  count,
+  customerId,
+  seedPii,
+  withAdmin,
+  ZERO_TABLES,
+} from "./anonymize.testUtils"
 
 describe("admin customers anonymize", () => {
   it("erases PII in one batch, keeps orders/channel/consents, and blocks sign-in", async () => {
@@ -10,6 +17,7 @@ describe("admin customers anonymize", () => {
     const id = customerId(h, "alice@example.com")
     const publicId = h.one<string>("SELECT public_id FROM customers WHERE id = ?", id)
     const userId = seedPii(h, id)
+    closeOrders(h, id)
 
     const r = await a.call("admin/customers/anonymize", { id: publicId })
     expect(r.status).toBe(200)
@@ -75,12 +83,30 @@ describe("admin customers anonymize", () => {
   it("is an idempotent no-op once anonymized", async () => {
     const { h, owner: a } = await withAdmin()
     await guestPurchase(h, 1, "again@example.com")
+    const id = customerId(h, "again@example.com")
     const publicId = h.one<string>(
       "SELECT public_id FROM customers WHERE email_normalized = 'again@example.com'",
     )
+    closeOrders(h, id)
     expect((await a.call("admin/customers/anonymize", { id: publicId })).json.changed).toBe(true)
     const again = await a.call("admin/customers/anonymize", { id: publicId })
     expect(again.status).toBe(200)
     expect(again.json).toEqual({ ok: true, changed: false })
+  })
+
+  it("refuses a customer with an open order with a coded error", async () => {
+    const { h, owner: a } = await withAdmin()
+    await guestPurchase(h, 1, "open-order@example.com")
+    const id = customerId(h, "open-order@example.com")
+    const publicId = h.one<string>("SELECT public_id FROM customers WHERE id = ?", id)
+
+    const r = await a.call("admin/customers/anonymize", { id: publicId })
+    expect(r.status).toBe(409)
+    expect(r.json).toMatchObject({
+      code: "ANONYMIZE_BLOCKED",
+      data: { blockers: ["open_orders"], openOrders: 1, openReturns: 0 },
+    })
+    expect((r.json as { message: string }).message).not.toContain("ord_")
+    expect(h.one<string>("SELECT state FROM customers WHERE id = ?", id)).toBe("active")
   })
 })

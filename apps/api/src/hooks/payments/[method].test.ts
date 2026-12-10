@@ -3,7 +3,14 @@ import { hc } from "hono/client"
 import { afterEach, describe, expect, it } from "vitest"
 import { IYZICO_API_KEY, IYZICO_SECRET_KEY } from "../../commerce/iyzico"
 import type { RpcApp } from "../../rpc"
-import { admin, commerceHarness, type Harness, HOST } from "../../shop/checkout/testHarness"
+import {
+  admin,
+  commerceHarness,
+  type Harness,
+  HOST,
+  paidEvent,
+  WEBHOOK_SECRET,
+} from "../../shop/checkout/testHarness"
 
 const closers: (() => void)[] = []
 afterEach(() => {
@@ -152,5 +159,21 @@ describe("hosted payment browser return", () => {
     expect(res.status).toBe(303)
     expect(res.headers.get("location")).toBe("/checkout/return")
     expect(orders(h)).toBe(0)
+  })
+})
+
+describe("signed payment webhook", () => {
+  it("refuses a capture for another method's reservation and audits it once", async () => {
+    const h = await commerceHarness(closers)
+    const rsv = await reserve(h, "bank", "wh-foreign")
+    const send = async () =>
+      h.webhook("card", await h.fake.request(paidEvent(rsv, 1000), WEBHOOK_SECRET))
+
+    expect((await send()).status).toBe(409)
+    expect((await send()).status).toBe(409)
+    expect(orders(h)).toBe(0)
+    expect(h.one<string>("SELECT status FROM checkout_reservations")).not.toBe("settled")
+    const audited = "SELECT count(*) FROM audit_log WHERE action = 'payment:method_mismatch'"
+    expect(h.one<number>(audited)).toBe(1)
   })
 })

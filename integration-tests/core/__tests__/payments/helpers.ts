@@ -44,5 +44,7 @@ export async function seedPayments(conn: Database.Database, stock = { a: 10, b: 
     refundedAmount,
     currency: "USD",
   })
-  return { ...s, fake, registry, method, rctx, paidEvent, refundEvent }
+  // the signed webhook may only settle a reservation made with its own method
+  const reserve = (o: Parameters<typeof s.reserve>[0] = {}) => s.reserve({ methodId: id, ...o })
+  return { ...s, reserve, fake, registry, method, rctx, paidEvent, refundEvent }
 }

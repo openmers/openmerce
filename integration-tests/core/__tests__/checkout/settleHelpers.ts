@@ -13,14 +13,21 @@ export async function seedSettle(conn: Database.Database, stock: { a: number; b:
     { email: "a@example.test", channelId: s.ctx.channel.id },
     NOW,
   )
-  const reserve = async (o: { qty?: number; coupons?: string[]; p?: Platform } = {}) => {
+  const reserve = async (
+    o: { qty?: number; coupons?: string[]; p?: Platform; methodId?: number } = {},
+  ) => {
     const cart = s.cart(o.coupons ?? [])
     conn.prepare("UPDATE carts SET customer_id = ? WHERE public_id = ?").run(customerId, cart)
     await addLine(
       { platform: s.p, now: NOW },
       { cartPublicId: cart, variantPublicId: s.variants.a, quantity: o.qty ?? 1 },
     )
-    const { publicId } = await reserveCart(o.p ?? s.p, s.ctx.channel, cart, s.paymentMethodId)
+    const { publicId } = await reserveCart(
+      o.p ?? s.p,
+      s.ctx.channel,
+      cart,
+      o.methodId ?? s.paymentMethodId,
+    )
     const snap = JSON.parse(
       conn
         .prepare("SELECT snapshot FROM checkout_reservations WHERE public_id = ?")

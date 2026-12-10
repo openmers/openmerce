@@ -18,6 +18,7 @@ import {
 import { enqueueStatement } from "../../outbox"
 import { derivePaymentState } from "../../payments/state/derivePaymentState"
 import { CheckoutError, OPEN_RESERVATION_STATUSES } from "../types"
+import { checkPayment } from "./checkPayment"
 import { recordSecondPayment } from "./duplicatePayment"
 import { LATE_RESERVATION_STATUSES, lateStock } from "./lateSettlement"
 import { orderChildStatements } from "./orderStatements"
@@ -111,11 +112,7 @@ export async function settle(ctx: SettleCtx, input: SettleInput): Promise<Settle
       if (!created) await recordSecondPayment(ctx, reservation, input, order.orderPublicId)
       return { ...order, created }
     }
-    const { payment } = input
-    const snap = reservation.snapshot
-    if (payment && (payment.amount !== snap.totals.gross || payment.currency !== snap.currency)) {
-      throw new CheckoutError("PAYMENT_MISMATCH", "payment does not match the reservation")
-    }
+    await checkPayment(ctx, reservation, input)
     const stmts = await buildSettlement(ctx, reservation, input)
     created = affected(await ctx.platform.atomic(stmts), 1)
   }

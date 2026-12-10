@@ -45,7 +45,7 @@ export async function applyNormalized(
         }
       } catch (e) {
         if (e instanceof CheckoutError && e.code === "PAYMENT_MISMATCH") {
-          throw new PaymentError("AMOUNT_MISMATCH", "paid amount or currency differs")
+          throw new PaymentError("AMOUNT_MISMATCH", "paid amount, currency or method differs")
         }
         throw e
       }

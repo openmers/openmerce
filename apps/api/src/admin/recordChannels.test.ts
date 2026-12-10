@@ -174,7 +174,7 @@ describe("record-channel checks for a channel-bound admin", () => {
     const login = await h.app.request(`http://${HOST}/rpc/admin/auth/login`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ json: { email: AGENT_OWNER.email, password: AGENT_OWNER.password } }),
+      body: JSON.stringify({ email: AGENT_OWNER.email, password: AGENT_OWNER.password }),
     })
     const payments = rpcTestClient(h.app, HOST, pair(cookieOf(login))).admin.paymentMethods
     const method = { code: "cod", name: "Cash", handlerCode: "cashOnDelivery", handlerArgs: {} }

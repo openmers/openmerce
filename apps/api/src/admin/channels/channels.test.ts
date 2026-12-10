@@ -53,7 +53,7 @@ async function harness() {
     app.request(`http://${HOST}/rpc/admin/${path}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ json: input }),
+      body: JSON.stringify(input ?? {}),
     })
   return { app, sqlite, post }
 }

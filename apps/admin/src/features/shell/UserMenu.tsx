@@ -10,7 +10,7 @@ import {
 } from "@openmers/ui"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { api } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { meQuery } from "../../lib/session"
 
@@ -21,7 +21,7 @@ export function UserMenu() {
 
   async function logout() {
     try {
-      await api.admin.auth.logout()
+      await rpc.admin.auth.logout()
     } catch (error) {
       toast.error(toApiError(error).message)
       return

@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { api } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { AuthCard } from "./AuthCard"
 import { StoreFields } from "./StoreFields"
@@ -16,7 +16,7 @@ export function SetupForm() {
   const navigate = useNavigate()
   const setup = useMutation({
     mutationFn: (values: Record<string, string>) =>
-      api.admin.setup.create({
+      rpc.admin.setup.create({
         name: values.name ?? "",
         email: values.email ?? "",
         password: values.password ?? "",

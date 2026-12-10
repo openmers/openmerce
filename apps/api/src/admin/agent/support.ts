@@ -1,14 +1,19 @@
 import { contract } from "@openmers/contract"
 import { findAgentSession } from "@openmers/core"
-import { createRouterClient, ORPCError } from "@orpc/server"
+import { ORPCError } from "@orpc/server"
 import { type Held, runLoop } from "../../features/agent/loop"
 import type { AgentRuntime } from "../../features/agent/runtime"
-import { agentTools, type Invoke } from "../../features/agent/tools/registry"
+import { type AgentTool, agentTools, type Invoke } from "../../features/agent/tools/registry"
 import type { ApiContext } from "../../orpc/base"
-import { router } from "../../router"
-import { rpcAdminRoutes, rpcInvoker, servedByRpcApp } from "../../rpc"
+import { rpcAdminRoutes, rpcInvoker } from "../../rpc"
 
-export const agentToolList = agentTools(contract.admin, rpcAdminRoutes)
+let tools: AgentTool[] | undefined
+
+/** Built on first use: the RPC app registers these agent routes, so its route list is not ready at import. */
+export function agentToolList(): AgentTool[] {
+  tools ??= agentTools(contract.admin, rpcAdminRoutes)
+  return tools
+}
 
 export function adminId(context: ApiContext): number {
   if (!context.admin) throw new ORPCError("UNAUTHENTICATED")
@@ -25,18 +30,12 @@ export async function ownSession(context: ApiContext, publicId: string) {
 }
 
 /**
- * Tool calls go through the real router (or the Hono RPC app for migrated routes) with the sender's own request context, so the root middleware
- * re-checks the session and the procedure's permission on every call (§1). Response headers of these
+ * Tool calls go through the Hono RPC app with the sender's own request context, so the route guard
+ * re-checks the session and the route's permission on every call (§1). Response headers of these
  * background calls are dropped.
  */
 export function invokerFor(context: ApiContext): Invoke {
-  const client = createRouterClient(router, { context: { ...context, resHeaders: new Headers() } })
-  const rpc = rpcInvoker(context)
-  return (path, input) => {
-    if (servedByRpcApp(path)) return rpc(path, input)
-    const fn = path.reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], client)
-    return (fn as (input: unknown) => Promise<unknown>)(input)
-  }
+  return rpcInvoker(context)
 }
 
 /** Starts one turn in the background; the caller has already won the session lock. */
@@ -48,7 +47,7 @@ export function startLoop(context: ApiContext, held: Held, agent: AgentRuntime):
     {
       platform: context.platform,
       provider: agent.provider,
-      tools: agentToolList,
+      tools: agentToolList(),
       invoke: invokerFor(context),
       effort: agent.effort,
       now: Date.now,

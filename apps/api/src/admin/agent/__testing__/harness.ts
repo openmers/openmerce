@@ -60,7 +60,7 @@ export async function harness(agent?: AgentRuntime) {
   expect((await call("auth/login", { email: OWNER.email, password: OWNER.password })).status).toBe(
     200,
   )
-  return { call, sqlite, platform, app }
+  return { call, sqlite, platform, app, cookie: () => cookie }
 }
 
 /** Polls the session view until the background loop releases the lock. */

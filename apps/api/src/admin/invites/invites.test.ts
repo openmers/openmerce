@@ -35,7 +35,7 @@ async function harness() {
     app.request(`http://${HOST}/rpc/admin/${path}`, {
       method: "POST",
       headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
-      body: JSON.stringify({ json: input }),
+      body: JSON.stringify(input ?? {}),
     })
   const loginOwner = async () => {
     expect((await post("setup/create", OWNER)).status).toBe(200)
@@ -101,7 +101,7 @@ describe("admin.invites", () => {
       password: INVITED.password,
     })
     expect(accepted.status).toBe(200)
-    expect(await accepted.json()).toEqual({ json: { ok: true } })
+    expect(await accepted.json()).toEqual({ ok: true })
     expect(
       h.sqlite.write
         .prepare("SELECT status FROM admin_users WHERE email = ?")

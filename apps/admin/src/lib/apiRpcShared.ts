@@ -23,7 +23,7 @@ export const client = hc<RpcApp>(baseUrl, { fetch: withCookies, headers: () => c
 
 type Post = { $post: (args: never) => Promise<ClientResponse<unknown>> }
 
-async function unwrap(res: Response): Promise<unknown> {
+export async function unwrap(res: Response): Promise<unknown> {
   const body: unknown = await res.json().catch(() => null)
   if (res.ok) return body
   const failure = (body ?? {}) as { code?: unknown; data?: unknown }

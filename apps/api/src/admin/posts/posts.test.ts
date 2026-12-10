@@ -72,7 +72,7 @@ describe("admin blog endpoints", () => {
     expect(stale.status).toBe(409)
     expect(await stale.json()).toMatchObject({ code: "CONFLICT" })
 
-    const tag = await rpcTestClient(h.app, HOST, cookie).admin["post-tags"].create.$post({
+    const tag = await rpcTestClient(h.app, HOST, cookie).admin.postTags.create.$post({
       json: { translations: [{ lang: "en", name: "News" }] },
     })
     const tagId = ((await tag.json()) as { publicId: string }).publicId

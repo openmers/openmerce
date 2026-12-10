@@ -46,7 +46,7 @@ async function harness(https = false) {
     app.request(`${scheme}://${HOST}/rpc/admin/${path}`, {
       method: "POST",
       headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
-      body: JSON.stringify(input === undefined ? {} : { json: input }),
+      body: JSON.stringify(input ?? {}),
     })
   return { app, platform, sqlite, call }
 }
@@ -78,11 +78,12 @@ describe("admin authentication", () => {
     const setup = await h.call("setup/create", OWNER)
     expect(setup.status).toBe(200)
     expect(await setup.json()).toMatchObject({
-      json: { ok: true, adminId: expect.stringMatching(/^adm_/) },
+      ok: true,
+      adminId: expect.stringMatching(/^adm_/),
     })
     const again = await h.call("setup/create", { ...OWNER, email: "ikinci@example.com" })
     expect(again.status).toBe(409)
-    expect(await again.json()).toMatchObject({ json: { code: "SETUP_DONE" } })
+    expect(await again.json()).toMatchObject({ code: "SETUP_DONE" })
   })
 
   it("setup → login → admin.me 200; cookie HttpOnly + SameSite, no Secure over HTTP", async () => {
@@ -164,6 +165,22 @@ describe("admin authentication", () => {
     expect(cookieOf(out)).toMatch(/Max-Age=0/i)
     expect((await h.call("me", undefined, cookie)).status).toBe(401)
     expect(h.sqlite.write.prepare("SELECT count(*) FROM admin_sessions").pluck().get()).toBe(0)
+  })
+
+  it("sliding session: an older session is renewed and the new cookie comes back", async () => {
+    const h = await harness()
+    const cookie = await setupAndLogin(h)
+    // One hour into the 8 h session: past `updateAge`, so the next guarded call extends it.
+    const aged = Date.now() + 7 * 60 * 60 * 1000
+    h.sqlite.write.prepare("UPDATE admin_sessions SET expires_at = ?").run(aged)
+    const me = await h.call("me", undefined, cookie)
+    expect(me.status).toBe(200)
+    expect(cookieOf(me)).toMatch(/HttpOnly/i)
+    const renewed = h.sqlite.write
+      .prepare("SELECT expires_at FROM admin_sessions")
+      .pluck()
+      .get() as number
+    expect(renewed).toBeGreaterThan(aged)
   })
 
   it("CSRF: admin POST form request with a foreign Origin returns 403", async () => {

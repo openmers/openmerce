@@ -1,8 +1,10 @@
 import { ORPCError } from "@orpc/server"
 import { Hono } from "hono"
 import { adminsRoutes } from "../admin/admins"
+import { agentRoutes } from "../admin/agent"
 import { appsRoutes } from "../admin/apps"
 import { auditRoutes } from "../admin/audit"
+import { authRoutes } from "../admin/auth"
 import { channelsRoutes } from "../admin/channels"
 import { collectionsRoutes } from "../admin/collections"
 import { customersRoutes } from "../admin/customers"
@@ -30,6 +32,7 @@ import { redirectsRoutes } from "../admin/redirects"
 import { reportsRoutes } from "../admin/reports"
 import { returnsRoutes } from "../admin/returns"
 import { rolesRoutes } from "../admin/roles"
+import { setupRoutes } from "../admin/setup"
 import { shippingMethodsRoutes } from "../admin/shipping-methods"
 import { stockRoutes } from "../admin/stock"
 import { systemRoutes } from "../admin/system"
@@ -61,7 +64,7 @@ export const rpcApp = new Hono<RpcEnv>()
   .route("/admin/system", systemRoutes)
   .route("/admin/pages", pagesRoutes)
   .route("/admin/posts", postsRoutes)
-  .route("/admin/post-tags", postTagsRoutes)
+  .route("/admin/postTags", postTagsRoutes)
   .route("/admin/redirects", redirectsRoutes)
   .route("/admin/collections", collectionsRoutes)
   .route("/admin/facets", facetsRoutes)
@@ -82,6 +85,9 @@ export const rpcApp = new Hono<RpcEnv>()
   .route("/admin/themes", themesRoutes)
   .route("/admin/apps", appsRoutes)
   .route("/admin/onboarding", onboardingRoutes)
+  .route("/admin/setup", setupRoutes)
+  .route("/admin/auth", authRoutes)
+  .route("/admin/agent", agentRoutes)
   .route("/admin", meRoutes)
   .onError(rpcOnError)
 

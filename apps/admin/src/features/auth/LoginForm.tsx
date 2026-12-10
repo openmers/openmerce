@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { api } from "../../lib/api"
+import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { meQuery, safeRedirect } from "../../lib/session"
 import { AuthCard } from "./AuthCard"
@@ -15,7 +15,7 @@ export function LoginForm({ redirect }: { redirect?: string }) {
   const navigate = useNavigate()
   const login = useMutation({
     mutationFn: async (values: Record<string, string>) => {
-      await api.admin.auth.login({ email: values.email ?? "", password: values.password ?? "" })
+      await rpc.admin.auth.login({ email: values.email ?? "", password: values.password ?? "" })
       // A fresh session may carry different permissions; reload `me` before entering the app.
       queryClient.removeQueries({ queryKey: meQuery().queryKey })
       await queryClient.fetchQuery(meQuery())

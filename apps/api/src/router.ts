@@ -1,5 +1,4 @@
 import { createRouterClient, type RouterClient } from "@orpc/server"
-import { adminRouter } from "./admin"
 import type { ApiInitialContext } from "./orpc/base"
 import { accountRouter } from "./shop/account"
 import { cartRouter } from "./shop/cart"
@@ -23,7 +22,6 @@ export const router = {
     returns: returnsRouter,
     uploads: uploadsRouter,
   },
-  admin: adminRouter,
 }
 
 export type ApiRouter = typeof router

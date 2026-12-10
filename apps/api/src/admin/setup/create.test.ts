@@ -38,7 +38,7 @@ function harness() {
     app.request(`http://shop.test/rpc/admin/${path}`, {
       method: "POST",
       headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
-      body: JSON.stringify(input === undefined ? {} : { json: input }),
+      body: JSON.stringify(input ?? {}),
     })
   const call = (input: unknown) => callPath("setup/create", input)
   const login = () => callPath("auth/login", { email: OWNER.email, password: OWNER.password })

@@ -10,7 +10,7 @@ import {
 } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { orpc } from "../../lib/api"
+import { rpc } from "../../lib/api"
 
 const currencies = ["USD", "EUR", "TRY", "GBP"]
 const languages = [
@@ -63,7 +63,7 @@ export function StoreFields() {
   const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const [country, setCountry] = useState("ZZ")
   const [pricesIncludeTax, setPricesIncludeTax] = useState(false)
-  const taxCountries = useQuery(orpc.admin.setup.taxCountries.queryOptions())
+  const taxCountries = useQuery(rpc.admin.setup.taxCountries.queryOptions())
   const presets = taxCountries.data?.taxCountries ?? []
   const countries = [
     ...presets

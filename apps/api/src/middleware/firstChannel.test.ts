@@ -37,7 +37,7 @@ function harness() {
     app.request(url, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(input === undefined ? {} : { json: input }),
+      body: JSON.stringify(input ?? {}),
     })
   return { platform, call }
 }

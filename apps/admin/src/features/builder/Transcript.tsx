@@ -1,11 +1,11 @@
 import { Button } from "@openmers/ui"
 import { Undo2 } from "@openmers/ui/icons"
-import type { ApiClient } from "../../lib/api"
+import type { rpc } from "../../lib/api"
 import { ApprovalCard } from "./ApprovalCard"
 import { ChatMessage, ReasoningCard, ToolCallCard } from "./ChatParts"
 import type { LiveTurn } from "./useAgent"
 
-type View = Awaited<ReturnType<ApiClient["admin"]["agent"]["sessions"]["get"]>>
+type View = Awaited<ReturnType<typeof rpc.admin.agent.sessions.get>>
 
 // `role` here is the chat side, not an ARIA role.
 const AGENT = "agent" as const

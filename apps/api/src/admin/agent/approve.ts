@@ -8,14 +8,17 @@ import {
 } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { runApprovedTool } from "../../features/agent/tools/registry"
-import { base } from "../../orpc/base"
+import type { ApiContext } from "../../orpc/base"
 import { agentToolList, invokerFor, ownSession, startLoop } from "./support"
 
 /**
  * Approves or rejects one parked call. The status flips conditionally so a double click cannot run the
  * tool twice; an approved call runs through the real procedure with the approver's own context.
  */
-export const approve = base.admin.agent.approve.handler(async ({ input, context }) => {
+export async function approve(
+  context: ApiContext,
+  input: { sessionId: string; callId: string; decision: "approve" | "reject" },
+): Promise<{ ok: true }> {
   const agent = context.agent
   if (!agent) throw new ORPCError("CONFLICT", { message: "agent is not configured" })
   const session = await ownSession(context, input.sessionId)
@@ -45,7 +48,7 @@ export const approve = base.admin.agent.approve.handler(async ({ input, context 
     let content: unknown
     if (input.decision === "approve") {
       const result = await runApprovedTool(
-        agentToolList,
+        agentToolList(),
         invokerFor(context),
         call.name,
         call.input,
@@ -96,4 +99,4 @@ export const approve = base.admin.agent.approve.handler(async ({ input, context 
     throw error
   }
   return { ok: true as const }
-})
+}

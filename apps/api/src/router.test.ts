@@ -30,7 +30,6 @@ describe("createApiClient", () => {
     const client = createApiClient(anonymousContext())
 
     expect(typeof client.shop.catalog.list).toBe("function")
-    expect(typeof client.admin.setup.create).toBe("function")
   })
 
   it("runs the root middleware in-process and maps a domain error", async () => {

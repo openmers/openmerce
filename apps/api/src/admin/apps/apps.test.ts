@@ -46,7 +46,7 @@ async function harness(options: { publicUrl?: string } = {}) {
     app.request(`http://${HOST}/rpc/admin/${path}`, {
       method: "POST",
       headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
-      body: JSON.stringify({ json: input }),
+      body: JSON.stringify(input ?? {}),
     })
   const login = async () => {
     expect((await post("setup/create", OWNER)).status).toBe(200)

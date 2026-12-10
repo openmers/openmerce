@@ -52,7 +52,7 @@ async function harness() {
     app.request(`http://${host}/rpc/admin/${path}`, {
       method: "POST",
       headers: { "content-type": "application/json", host, ...(cookie ? { cookie } : {}) },
-      body: JSON.stringify({ json: input }),
+      body: JSON.stringify(input ?? {}),
     })
   expect((await raw("setup/create", OWNER)).status).toBe(200)
   const cookie = cookieOf(await raw("auth/login", { email: OWNER.email, password: OWNER.password }))

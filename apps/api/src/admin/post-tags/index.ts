@@ -17,7 +17,7 @@ const create = fromContract(contract.admin.postTags.create)
 const update = fromContract(contract.admin.postTags.update)
 const remove = fromContract(contract.admin.postTags.delete)
 
-/** Admin blog tags (`/rpc/admin/post-tags/*`): global tags, thin handlers over `core`. */
+/** Admin blog tags (`/rpc/admin/postTags/*`): global tags, thin handlers over `core`. */
 export const postTagsRoutes = new Hono<RpcEnv>()
   .post("/list", list.guard, list.input, async (c) =>
     c.json(await listPostTags(c.var.rpc.ctx, c.req.valid("json")), 200),

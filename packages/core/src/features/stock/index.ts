@@ -42,3 +42,7 @@ export {
   type StockLine,
   type StockRef,
 } from "./types"
+export {
+  type ChangeUnitFactorInput,
+  changeUnitFactor,
+} from "./units/changeUnitFactor"

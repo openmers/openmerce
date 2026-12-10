@@ -14,6 +14,7 @@ import { DEAD_MAN_SWITCH_TASK, runDeadManSwitch } from "../features/observabilit
 import { purgeSent, requeueStuck } from "../features/outbox"
 import { OUTBOX_LIMITS, type OutboxLimits } from "../features/outbox/types"
 import type { PaymentRegistry } from "../features/payments"
+import { expirePriceLists } from "../features/pricing"
 import { verifyRecentDays } from "../features/reports"
 import { claimRun } from "../features/scheduled"
 import { finishRun } from "../features/scheduled/queries/finishRun"
@@ -33,6 +34,7 @@ export const MAINTENANCE_TASKS = {
   sweepPendingMedia: "media.sweep_pending",
   sweepCartUploads: "media.sweep_cart_uploads",
   purgeExpiredCarts: "carts.purge_expired",
+  expirePriceLists: "pricing.expire_lists",
   sealAudit: "audit.seal",
   archiveAudit: "audit.archive",
   retainAudit: "audit.retain",
@@ -166,6 +168,10 @@ export async function runMaintenanceOnce(
     purgeExpiredCarts: await run(MAINTENANCE_TASKS.purgeExpiredCarts, () =>
       purgeExpiredCarts(platform, { now: input.now }),
     ),
+    expirePriceLists: await run(MAINTENANCE_TASKS.expirePriceLists, async () => {
+      const result = await expirePriceLists({ platform, now: input.now })
+      return result.expired
+    }),
     deadManSwitch: await run(MAINTENANCE_TASKS.deadManSwitch, async () => {
       const result = await runDeadManSwitch(platform, { now: input.now })
       return result.pinged ? 1 : 0

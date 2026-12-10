@@ -81,6 +81,28 @@ export async function unsubscribeLink(
   return url.toString()
 }
 
+/** Footer link plus the header value a mail provider may attach. */
+export type MarketingUnsubscribe = {
+  /** Absolute storefront URL to put in the mail footer. */
+  link: string
+  /** `List-Unsubscribe` value; only forward it when the provider can send custom headers. */
+  headers: Readonly<Record<string, string>>
+}
+
+/**
+ * Marketing mail footers: the signed link and its `List-Unsubscribe` value. No built-in template
+ * uses this yet and the e-mail port has no header field, so a marketing mail must append `link`
+ * itself and forward `headers` only when its provider supports custom headers.
+ */
+export async function marketingUnsubscribe(
+  signer: UnsubscribeSigner,
+  baseUrl: string,
+  email: string,
+): Promise<MarketingUnsubscribe> {
+  const link = await unsubscribeLink(signer, baseUrl, email)
+  return { link, headers: { "List-Unsubscribe": `<${link}>` } }
+}
+
 /**
  * Applies an unsubscribe token: records `withdrawn` (source `unsubscribe`) unless the latest consent
  * is already withdrawn. Bad tokens and unknown addresses do nothing; the caller answers the same in

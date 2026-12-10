@@ -60,6 +60,8 @@ export {
 } from "./consents/recordConsent"
 export {
   createUnsubscribeSigner,
+  type MarketingUnsubscribe,
+  marketingUnsubscribe,
   type UnsubscribeSigner,
   unsubscribe,
   unsubscribeLink,

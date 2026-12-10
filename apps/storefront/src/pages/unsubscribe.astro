@@ -1,0 +1,9 @@
+---
+import { handleUnsubscribePage } from "../lib/unsubscribePage"
+import UnsubscribeView from "../themes/default/templates/unsubscribe.astro"
+
+const result = await handleUnsubscribePage(Astro)
+if ("response" in result) return result.response
+---
+
+{result.view === "unsubscribe" && <UnsubscribeView {...result.props} />}

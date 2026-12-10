@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { insertCustomer, NOW, type Setup, setup } from "../merge/__testing__/seed"
 import { recordConsent } from "./recordConsent"
-import { createUnsubscribeSigner, unsubscribe, unsubscribeLink } from "./unsubscribe"
+import {
+  createUnsubscribeSigner,
+  marketingUnsubscribe,
+  unsubscribe,
+  unsubscribeLink,
+} from "./unsubscribe"
 
 const SECRET = "test-auth-secret-0123456789abcdef0123"
 const ctxOf = (s: Setup) => ({ platform: s.platform, now: NOW, requestId: "req-1" })
@@ -31,6 +36,22 @@ describe("unsubscribe token", () => {
     const link = new URL(await unsubscribeLink(signer, "https://shop.test", "ada@example.com"))
     expect(link.origin + link.pathname).toBe("https://shop.test/unsubscribe")
     expect(await signer.verify(link.searchParams.get("token") ?? "")).toBe("ada@example.com")
+  })
+
+  it("returns the footer link and its List-Unsubscribe header", async () => {
+    const signer = createUnsubscribeSigner(SECRET)
+    const mail = await marketingUnsubscribe(signer, "https://shop.test", "ada@example.com")
+    const link = new URL(mail.link)
+    expect(link.origin + link.pathname).toBe("https://shop.test/unsubscribe")
+    expect(await signer.verify(link.searchParams.get("token") ?? "")).toBe("ada@example.com")
+    expect(mail.headers).toEqual({ "List-Unsubscribe": `<${mail.link}>` })
+  })
+
+  it("rejects an invalid address before building the footer", async () => {
+    const signer = createUnsubscribeSigner(SECRET)
+    await expect(
+      marketingUnsubscribe(signer, "https://shop.test", "not-an-address"),
+    ).rejects.toThrow("invalid email")
   })
 })
 

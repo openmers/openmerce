@@ -1,4 +1,5 @@
 import type { CartData, CartTotals } from "../../cart"
+import type { LegalPageVersions } from "../../pages"
 import type { StockLine } from "../../stock"
 import { CheckoutError } from "../types"
 
@@ -32,6 +33,8 @@ export type SnapshotInput = {
   consents?: Readonly<Record<string, number>>
   /** `legal_policy` version; supplied by the caller until the settings feature exists. */
   legalPolicyVersion?: string | null
+  /** Role → page version approved at reservation time (`legalSnapshot`); absent on old callers. */
+  legalPages?: LegalPageVersions
   attribution?: Readonly<Record<string, unknown>>
 }
 
@@ -75,6 +78,7 @@ export function buildSnapshot(input: SnapshotInput): Record<string, unknown> {
     allocation: input.allocation,
     consents: input.consents ?? {},
     legalPolicyVersion: input.legalPolicyVersion ?? null,
+    legalPages: input.legalPages ?? {},
     attribution: input.attribution ?? {},
   }
 }

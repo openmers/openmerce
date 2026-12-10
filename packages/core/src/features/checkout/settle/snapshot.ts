@@ -1,4 +1,5 @@
 import type { ShippingTotals, TotalsLine } from "../../cart"
+import type { LegalPageVersions } from "../../pages"
 import type { Adjustment, PromotionResult } from "../../promotions"
 import type { StockLine } from "../../stock"
 
@@ -22,6 +23,8 @@ export type SettleSnapshot = {
   allocation: StockLine[]
   consents: Record<string, number>
   legalPolicyVersion: string | null
+  /** Absent in reservations written before legal page roles; parsed as an empty mapping. */
+  legalPages: LegalPageVersions
 }
 
 export function parseSnapshot(raw: unknown): SettleSnapshot {
@@ -47,5 +50,6 @@ export function parseSnapshot(raw: unknown): SettleSnapshot {
     allocation: s.allocation ?? [],
     consents: s.consents ?? {},
     legalPolicyVersion: s.legalPolicyVersion ?? null,
+    legalPages: s.legalPages ?? {},
   }
 }

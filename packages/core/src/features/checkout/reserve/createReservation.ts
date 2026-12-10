@@ -24,7 +24,7 @@ export type CreateReservationInput = {
   paymentMethodId: number
   expiresAt: number
   source?: ReservationSource
-} & Pick<SnapshotInput, "consents" | "legalPolicyVersion" | "attribution">
+} & Pick<SnapshotInput, "consents" | "legalPolicyVersion" | "legalPages" | "attribution">
 
 function assertReservable(data: CartData, totals: CartTotals): void {
   if (data.cart.status !== "active") throw new CheckoutError("CART_CHANGED", "sepet aktif değil")

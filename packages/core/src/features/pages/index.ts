@@ -1,6 +1,18 @@
 export { createPage } from "./createPage"
 export { deletePage } from "./deletePage"
 export { getPage } from "./getPage"
+export {
+  LEGAL_PAGE_ROLES,
+  LEGAL_PAGES_KEY,
+  type LegalPageRole,
+  type LegalPagesSetting,
+  type LegalPageVersion,
+  type LegalPageVersions,
+  type LegalSnapshotCtx,
+  legalPagesSchema,
+  legalSnapshot,
+  resolveLegalPages,
+} from "./legal/legalRoles"
 export { LEGAL_TEMPLATES, type LegalTemplate } from "./legalTemplates"
 export { listPages, PAGE_PAGE_DEFAULT, PAGE_PAGE_MAX } from "./listPages"
 export { setPageChannels } from "./setPageChannels"

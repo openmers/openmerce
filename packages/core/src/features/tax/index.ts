@@ -2,6 +2,18 @@ export { type ApplyTaxPresetResult, applyTaxPreset } from "./applyTaxPreset"
 export { allocateOrderDiscount } from "./calc/allocateOrderDiscount"
 export { type Split, type SplitInput, splitGrossNet, splitLines } from "./calc/splitGrossNet"
 export {
+  DEFAULT_EXTERNAL_TAX_TIMEOUT_MS,
+  type ExternalTaxAmount,
+  type ExternalTaxInput,
+  type ExternalTaxLine,
+  type ExternalTaxPort,
+  type ExternalTaxQuote,
+  type QuoteWithFallbackOptions,
+  quoteWithFallback,
+  type TaxQuoteResult,
+  type TaxQuoteSource,
+} from "./hooks/externalTaxPort"
+export {
   TAX_PRESET_CATEGORY_NAMES,
   TAX_PRESET_CODES,
   TAX_PRESETS,

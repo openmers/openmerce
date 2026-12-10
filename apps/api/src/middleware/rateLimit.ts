@@ -21,23 +21,20 @@ export function routeGroup(path: string): string {
  * Cloudflare sets `cf-connecting-ip` itself). Forwarding headers count only when the peer is a local
  * or private one (reverse proxy, storefront server), and then the last public hop wins: earlier
  * `x-forwarded-for` entries are whatever the client sent.
- * shortcut: a client on the same private network can still pick its bucket; add a proxy list if needed.
+ * `isProxy` replaces the local/private default with the operator's list (`OPENMERS_TRUSTED_PROXIES`).
  */
 export function clientOf(
   header: (name: string) => string | undefined,
   peer: string | undefined,
   behindCloudflare = false,
+  isProxy: (address: string) => boolean = isBlockedAddress,
 ): string {
   const cf = !peer || behindCloudflare ? header("cf-connecting-ip") : undefined
   if (cf) return cf
-  if (peer && !isBlockedAddress(peer)) return peer
+  if (peer && !isProxy(peer)) return peer
   const hops = (header("x-forwarded-for")?.split(",") ?? []).map((h) => h.trim()).filter(Boolean)
   return (
-    hops.findLast((h) => !isBlockedAddress(h)) ??
-    hops.at(-1) ??
-    header("x-real-ip") ??
-    peer ??
-    "unknown"
+    hops.findLast((h) => !isProxy(h)) ?? hops.at(-1) ?? header("x-real-ip") ?? peer ?? "unknown"
   )
 }
 
@@ -47,6 +44,8 @@ export type RateLimitOptions = {
   log?: (message: string, error: unknown) => void
   /** Cloudflare sits in front of a Node server: take `cf-connecting-ip` from any peer. */
   behindCloudflare?: boolean
+  /** Which addresses may set forwarding headers; defaults to local and private ones. */
+  isProxy?: (address: string) => boolean
 }
 
 /**
@@ -63,6 +62,7 @@ export function rateLimit(opts: RateLimitOptions): MiddlewareHandler<AppEnv> {
       (n) => c.req.header(n),
       env?.incoming?.socket?.remoteAddress,
       opts.behindCloudflare,
+      opts.isProxy,
     )
     const key = `${c.get("channel")}:${routeGroup(c.req.path)}:${client}`
     let result: Awaited<ReturnType<Platform["rateLimit"]>>

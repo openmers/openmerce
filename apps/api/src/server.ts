@@ -28,6 +28,7 @@ import { createPinnedWebhookFetch } from "./platform/node/pinnedFetch"
 import { openNodeSqlite } from "./platform/node/sqlite"
 import { createStaticSites } from "./platform/node/staticSites"
 import { storageFromEnv } from "./platform/node/storage"
+import { trustedProxies } from "./platform/node/trustedProxies"
 import { createPoller } from "./worker/poller"
 
 // Node entry point (`01-platform-arayuzu` §11): env → Platform → app.
@@ -36,6 +37,9 @@ import { createPoller } from "./worker/poller"
 // (§6.10); the Docker image runs `node dist/server.js` directly, without a separate migration step.
 const env = readEnv()
 const notifyEmail = emailConfigFromEnv(env)
+if (notifyEmail && !env.OPENMERS_PUBLIC_URL) {
+  console.warn("OPENMERS_PUBLIC_URL is unset: invite and password e-mails will carry no link")
+}
 const workerOnly = process.argv.includes("--worker")
 const sqlite = openNodeSqlite(env.OPENMERS_DB)
 if (env.OPENMERS_MIGRATIONS_DIR) {
@@ -101,6 +105,7 @@ const app = createApp({
   notify: notifyEmail,
   webhookAllowPrivate: env.OPENMERS_WEBHOOK_ALLOW_PRIVATE,
   behindCloudflare: env.OPENMERS_BEHIND_CLOUDFLARE,
+  isProxy: env.OPENMERS_TRUSTED_PROXIES ? trustedProxies(env.OPENMERS_TRUSTED_PROXIES) : undefined,
 })
 const sites = createStaticSites({
   adminDir: env.OPENMERS_ADMIN_DIR,

@@ -57,6 +57,8 @@ export const envSchema = z.object({
     .enum(["0", "1"])
     .default("0")
     .transform((value) => value === "1"),
+  /** Addresses/CIDRs allowed to set forwarding headers; unset = local and private peers. */
+  OPENMERS_TRUSTED_PROXIES: z.string().optional(),
   OPENMERS_WEBHOOK_ALLOW_PRIVATE: z
     .enum(["0", "1"])
     .default("0")

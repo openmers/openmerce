@@ -32,6 +32,7 @@ export function shipCart(data: CartData, config: CalcConfig, subtotal: number): 
     })),
     address: toAddress(data.cart.shippingAddress),
     zones: config.tax.zones,
+    fallbackZoneId: data.defaultShippingZoneId ?? null,
     subtotal,
     stockAt: (location, variant) => sellable.get(`${location}:${variant}`) ?? 0,
   })

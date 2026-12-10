@@ -105,6 +105,32 @@ describe("quoteShipping", () => {
     expect(quote({ methods: [method(2, { zoneId: 1 })], address: null }).options).toEqual([])
   })
 
+  it("no address: the channel fallback zone matches methods by id", () => {
+    const methods = [
+      method(1, { calculatorArgs: { amount: 500 } }),
+      method(2, { zoneId: 1, calculatorArgs: { amount: 300 } }),
+      method(3, { zoneId: 2, calculatorArgs: { amount: 100 } }),
+    ]
+    const q = quote({ methods, address: null, fallbackZoneId: 1 })
+    expect(q.options.map((o) => o.methodId)).toEqual([2, 1])
+    // zoned methods not in the fallback zone stay ineligible
+    expect(q.options.some((o) => o.methodId === 3)).toBe(false)
+  })
+
+  it("with an address the fallback zone is ignored", () => {
+    const q = quote({
+      methods: [method(2, { zoneId: 1 })],
+      address: { country: "FR" },
+      fallbackZoneId: 1,
+    })
+    expect(q.options).toEqual([])
+  })
+
+  it("no address and no fallback: zoned methods stay ineligible", () => {
+    const q = quote({ methods: [method(2, { zoneId: 1 })], address: null })
+    expect(q.options).toEqual([])
+  })
+
   it("store pickup: if the warehouse has enough stock, no address needed", () => {
     const pickup = method(7, { pickupLocationId: 3, zoneId: 1, calculatorArgs: { amount: 0 } })
     const lines = [item({ quantity: 2 }), item({ quantity: 1 })] // same variant: 3 units

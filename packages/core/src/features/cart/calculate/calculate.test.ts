@@ -191,4 +191,35 @@ describe("calculate", () => {
     const digital = calculate(data([line(1, { physical: false })]), config())
     expect(digital.shipping).toMatchObject({ needsShipping: false, gross: 0 })
   })
+
+  it("without an address the channel default shipping zone selects the method", () => {
+    const cfg = config()
+    cfg.shippingMethods = [
+      {
+        id: 8,
+        publicId: "shm_8",
+        name: "Zoned",
+        zoneId: 1,
+        checkerCode: null,
+        checkerArgs: null,
+        calculatorCode: "flat",
+        calculatorArgs: { amount: 700 },
+        taxCategoryId: 1,
+        pickupLocationId: null,
+        channelIds: [1],
+      },
+    ]
+    const d = data([line(1)])
+    d.cart.shippingAddress = null
+    d.cart.shippingMethodId = 8
+    d.defaultShippingZoneId = 1
+    expect(calculate(d, cfg).shipping).toMatchObject({
+      needsShipping: true,
+      methodId: 8,
+      amount: 700,
+    })
+    // no channel default zone: the zoned method stays ineligible
+    const noFallback = calculate({ ...d, defaultShippingZoneId: null }, cfg)
+    expect(noFallback.shipping).toMatchObject({ methodId: null, amount: 0 })
+  })
 })

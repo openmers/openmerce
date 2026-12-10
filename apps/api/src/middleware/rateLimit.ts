@@ -1,4 +1,4 @@
-import type { Platform } from "@openmers/core"
+import { isBlockedAddress, type Platform } from "@openmers/core"
 import type { MiddlewareHandler } from "hono"
 import type { AppEnv } from "../http/env"
 import { apiError } from "../http/errors"
@@ -16,13 +16,27 @@ export function routeGroup(path: string): string {
   return GROUPS.find(([re]) => re.test(path))?.[1] ?? "api"
 }
 
-// shortcut: trusts proxy headers (Cloudflare / reverse proxy); on a directly exposed Node server
-// a client can spoof the header and change its bucket; narrow this once a trusted proxy list exists.
-function clientOf(header: (name: string) => string | undefined): string {
+/**
+ * Client address for the bucket key. `peer` is the socket address (Node only; Workers have none and
+ * Cloudflare sets `cf-connecting-ip` itself). Forwarding headers count only when the peer is a local
+ * or private one (reverse proxy, storefront server), and then the last public hop wins: earlier
+ * `x-forwarded-for` entries are whatever the client sent.
+ * shortcut: a client on the same private network can still pick its bucket; add a proxy list if needed.
+ */
+export function clientOf(
+  header: (name: string) => string | undefined,
+  peer: string | undefined,
+  behindCloudflare = false,
+): string {
+  const cf = !peer || behindCloudflare ? header("cf-connecting-ip") : undefined
+  if (cf) return cf
+  if (peer && !isBlockedAddress(peer)) return peer
+  const hops = (header("x-forwarded-for")?.split(",") ?? []).map((h) => h.trim()).filter(Boolean)
   return (
-    header("cf-connecting-ip") ??
+    hops.findLast((h) => !isBlockedAddress(h)) ??
+    hops.at(-1) ??
     header("x-real-ip") ??
-    header("x-forwarded-for")?.split(",")[0]?.trim() ??
+    peer ??
     "unknown"
   )
 }
@@ -31,6 +45,8 @@ export type RateLimitOptions = {
   platform: Pick<Platform, "rateLimit">
   /** Limiter error; defaults to `console.error`. */
   log?: (message: string, error: unknown) => void
+  /** Cloudflare sits in front of a Node server: take `cf-connecting-ip` from any peer. */
+  behindCloudflare?: boolean
 }
 
 /**
@@ -42,7 +58,13 @@ export function rateLimit(opts: RateLimitOptions): MiddlewareHandler<AppEnv> {
   const log = opts.log ?? ((m, e) => console.error(m, e))
   return async (c, next) => {
     if (c.req.path.startsWith(WEBHOOK_PREFIX)) return next()
-    const key = `${c.get("channel")}:${routeGroup(c.req.path)}:${clientOf((n) => c.req.header(n))}`
+    const env = c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined
+    const client = clientOf(
+      (n) => c.req.header(n),
+      env?.incoming?.socket?.remoteAddress,
+      opts.behindCloudflare,
+    )
+    const key = `${c.get("channel")}:${routeGroup(c.req.path)}:${client}`
     let result: Awaited<ReturnType<Platform["rateLimit"]>>
     try {
       result = await opts.platform.rateLimit(key)

@@ -30,11 +30,9 @@ function visitorHeaders(visitor: ShopVisitor): Record<string, string> {
   if (visitor.cookie) headers.cookie = visitor.cookie
   if (visitor.cfConnectingIp) headers["cf-connecting-ip"] = visitor.cfConnectingIp
   if (visitor.xRealIp) headers["x-real-ip"] = visitor.xRealIp
-  if (visitor.xForwardedFor) headers["x-forwarded-for"] = visitor.xForwardedFor
-  // Without an IP header every visitor shares one rate-limit bucket; fall back to the socket address.
-  if (!visitor.xForwardedFor && visitor.clientAddress) {
-    headers["x-forwarded-for"] = visitor.clientAddress
-  }
+  // Append like any proxy: the API trusts only the last public hop, so a client-sent value loses.
+  const chain = [visitor.xForwardedFor, visitor.clientAddress].filter(Boolean).join(", ")
+  if (chain) headers["x-forwarded-for"] = chain
   if (visitor.proto) headers["x-forwarded-proto"] = visitor.proto
   return headers
 }

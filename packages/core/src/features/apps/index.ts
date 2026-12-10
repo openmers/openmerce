@@ -25,6 +25,7 @@ export type {
 } from "./types"
 export { AppError } from "./types"
 export { requireInstalledApp, type UninstallAppInput, uninstallApp } from "./uninstallApp"
+export { isBlockedAddress } from "./webhooks/address"
 export {
   type AssertPublicHttpsOptions,
   assertPublicHttps,

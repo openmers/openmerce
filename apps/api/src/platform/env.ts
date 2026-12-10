@@ -52,6 +52,11 @@ export const envSchema = z.object({
   OPENMERS_EXTERNAL_TAX_URL: z.string().url().optional(),
   /** Bearer token for the external tax endpoint; never logged. */
   OPENMERS_EXTERNAL_TAX_TOKEN: z.string().min(1).optional(),
+  /** Set to 1 only when every request reaches this server through Cloudflare. */
+  OPENMERS_BEHIND_CLOUDFLARE: z
+    .enum(["0", "1"])
+    .default("0")
+    .transform((value) => value === "1"),
   OPENMERS_WEBHOOK_ALLOW_PRIVATE: z
     .enum(["0", "1"])
     .default("0")

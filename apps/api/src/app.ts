@@ -61,6 +61,8 @@ export type AppOptions = SecureOptions & {
   notify?: { email?: EmailProvider; from?: string }
   /** Dev/test only: allow localhost/private webhook URLs (`OPENMERS_WEBHOOK_ALLOW_PRIVATE=1`). */
   webhookAllowPrivate?: boolean
+  /** Node behind Cloudflare: rate limit by `cf-connecting-ip` (`OPENMERS_BEHIND_CLOUDFLARE=1`). */
+  behindCloudflare?: boolean
   /** Edge HTTP cache + `ctx.waitUntil`; omitted on Node/self-host, where the reverse proxy caches. */
   edge?: EdgeCacheOptions
 }
@@ -205,7 +207,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
   app.use("*", cacheHeaders())
 
   // 6) Rate limit: bucket = channel + route group + client; passes if the limiter crashes.
-  app.use("*", rateLimit({ platform: opts.platform, log }))
+  app.use("*", rateLimit({ platform: opts.platform, log, behindCloudflare: opts.behindCloudflare }))
 
   app.post(
     "/hooks/payments/:method",

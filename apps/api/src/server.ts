@@ -98,6 +98,7 @@ const app = createApp({
   agent: agentRuntimeFromEnv(env),
   notify: notifyEmail,
   webhookAllowPrivate: env.OPENMERS_WEBHOOK_ALLOW_PRIVATE,
+  behindCloudflare: env.OPENMERS_BEHIND_CLOUDFLARE,
 })
 const sites = createStaticSites({
   adminDir: env.OPENMERS_ADMIN_DIR,

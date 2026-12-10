@@ -24,6 +24,19 @@ export function allocateStock(data: CartData): StockLine[] {
   return out
 }
 
+/**
+ * Stable policy version for a legal page set: `role:version` pairs sorted by role and joined,
+ * `null` when nothing is assigned. Changes whenever an assigned page version changes.
+ */
+export function legalPolicyVersionFrom(versions: LegalPageVersions): string | null {
+  const parts: string[] = []
+  for (const role of Object.keys(versions).sort()) {
+    const page = versions[role as keyof LegalPageVersions]
+    if (page) parts.push(`${role}:${page.version}`)
+  }
+  return parts.length > 0 ? parts.join("|") : null
+}
+
 export type SnapshotInput = {
   data: CartData
   totals: CartTotals
@@ -77,7 +90,7 @@ export function buildSnapshot(input: SnapshotInput): Record<string, unknown> {
     addresses: { shipping: data.cart.shippingAddress, billing: data.cart.billingAddress },
     allocation: input.allocation,
     consents: input.consents ?? {},
-    legalPolicyVersion: input.legalPolicyVersion ?? null,
+    legalPolicyVersion: input.legalPolicyVersion ?? legalPolicyVersionFrom(input.legalPages ?? {}),
     legalPages: input.legalPages ?? {},
     attribution: input.attribution ?? {},
   }

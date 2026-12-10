@@ -8,7 +8,12 @@ export {
   reconcileJob,
 } from "./reconcile/reconcileJob"
 export { type ReleaseStatus, releaseReservation } from "./release/releaseReservation"
-export { allocateStock, buildSnapshot, type SnapshotInput } from "./reserve/buildSnapshot"
+export {
+  allocateStock,
+  buildSnapshot,
+  legalPolicyVersionFrom,
+  type SnapshotInput,
+} from "./reserve/buildSnapshot"
 export {
   type CreateReservationInput,
   createReservation,

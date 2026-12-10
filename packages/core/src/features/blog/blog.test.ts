@@ -62,6 +62,64 @@ describeOnTargets("blog admin", (getDb) => {
     ).toEqual({ slug: "updates" })
   })
 
+  it("stores a channel cover and rejects a foreign or non-image media", async () => {
+    const s = await blogHarness(getDb())
+    const seedMedia = (publicId: string, bucket: string, mime: string, channelId: number) => {
+      s.db
+        .prepare(
+          `INSERT INTO media
+             (public_id, status, bucket, key, mime, width, height, sizes, created_at, updated_at)
+           VALUES (?, 'ready', ?, ?, ?, 800, 600, '[320]', ?, ?)`,
+        )
+        .run(publicId, bucket, `public/media/${publicId}.png`, mime, NOW, NOW)
+      const id = Number(
+        s.db.prepare("SELECT id FROM media WHERE public_id = ?").pluck().get(publicId),
+      )
+      s.db
+        .prepare("INSERT INTO media_channels (media_id, channel_id, created_at) VALUES (?, ?, ?)")
+        .run(id, channelId, NOW)
+    }
+    seedMedia("med_cover", "public", "image/png", s.channelA.id)
+    seedMedia("med_doc", "public", "application/pdf", s.channelA.id)
+    seedMedia("med_foreign", "public", "image/png", s.channelB.id)
+
+    const created = await createPost(s.ctx, {
+      status: "published",
+      coverMediaId: "med_cover",
+      translations: [{ lang: "en", title: "Covered" }],
+    })
+    const detail = await getPost(s.ctx, created.publicId)
+    expect(detail?.coverMediaId).toBe("med_cover")
+    expect(detail?.cover?.url).toBe(`https://media.test/public/media/med_cover.png`)
+
+    const shop = { platform: s.p, channel: s.channelA, lang: "en" }
+    expect((await getShopPost(shop, "covered"))?.cover).toEqual({
+      url: "https://media.test/public/media/med_cover.png",
+      alt: "Covered",
+    })
+    expect((await listShopPosts(shop)).items[0]?.cover?.alt).toBe("Covered")
+
+    await expect(
+      createPost(s.ctx, {
+        coverMediaId: "med_foreign",
+        translations: [{ lang: "en", title: "Foreign" }],
+      }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" })
+    await expect(
+      createPost(s.ctx, {
+        coverMediaId: "med_doc",
+        translations: [{ lang: "en", title: "Doc" }],
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_INPUT" })
+
+    await updatePost(s.ctx, {
+      publicId: created.publicId,
+      version: 0,
+      patch: { coverMediaId: null },
+    })
+    expect((await getPost(s.ctx, created.publicId))?.cover).toBeNull()
+  })
+
   it("serves only published, dated posts in the current channel and filters by tag", async () => {
     const s = await blogHarness(getDb())
     const shop = { platform: s.p, channel: s.channelA, lang: "en" }

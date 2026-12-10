@@ -10,6 +10,7 @@ import {
   normalizeTranslations,
   postIdByPublicId,
   purgeBlog,
+  resolveCoverMediaId,
   resolvePublishedAt,
 } from "./statements"
 import { auditActorOf, type CreatePostInput, type PostAdminCtx, type PostStatus } from "./types"
@@ -26,6 +27,9 @@ export async function createPost(
   const translations = normalizeTranslations(input.translations)
   const status: PostStatus = input.status ?? "draft"
   const publishedAt = resolvePublishedAt(status, null, input.publishedAt, ctx.now)
+  const coverMediaId = input.coverMediaId
+    ? await resolveCoverMediaId(p.db, ctx.channel.id, input.coverMediaId)
+    : null
 
   const resolved = await Promise.all(
     translations.map(async (translation) => ({
@@ -45,6 +49,7 @@ export async function createPost(
           publishedAt,
           authorName: input.authorName ?? null,
           robots: input.robots ?? null,
+          coverMediaId,
           version: 0,
           createdAt: ctx.now,
           updatedAt: ctx.now,

@@ -14,6 +14,7 @@ import {
   postIdByPublicId,
   postVersionGuard,
   purgeBlog,
+  resolveCoverMediaId,
   resolvePublishedAt,
 } from "./statements"
 import {
@@ -69,6 +70,12 @@ export async function updatePost(
   if (input.patch.status !== undefined) patch.status = input.patch.status
   if (input.patch.authorName !== undefined) patch.authorName = input.patch.authorName
   if (input.patch.robots !== undefined) patch.robots = input.patch.robots
+  if (input.patch.coverMediaId !== undefined) {
+    patch.coverMediaId =
+      input.patch.coverMediaId === null
+        ? null
+        : await resolveCoverMediaId(p.db, ctx.channel.id, input.patch.coverMediaId)
+  }
   const status = input.patch.status ?? row.status
   patch.publishedAt = resolvePublishedAt(status, row.publishedAt, input.patch.publishedAt, ctx.now)
 

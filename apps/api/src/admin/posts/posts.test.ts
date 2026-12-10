@@ -1,3 +1,4 @@
+import { memoryStorage } from "@openmers/core"
 import { createAdminUser } from "@openmers/test-utils"
 import { describe, expect, it } from "vitest"
 import { rpcTestClient } from "../../rpc/__testing__/hc"
@@ -98,5 +99,56 @@ describe("admin blog endpoints", () => {
     const body = (await res.json()) as { code: string; data: { issues: { path: string[] }[] } }
     expect(body.code).toBe("BAD_REQUEST")
     expect(body.data.issues[0]?.path).toEqual(["publicId"])
+  })
+
+  it("stores a channel cover and rejects media outside the channel", async () => {
+    const h = await harness({ storage: memoryStorage() })
+    const posts = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.posts
+    h.setup()
+
+    const seedMedia = (publicId: string, mime: string, channelId?: number) => {
+      h.sqlite.write
+        .prepare(
+          `INSERT INTO media
+             (public_id, status, bucket, key, mime, width, height, sizes, created_at, updated_at)
+           VALUES (?, 'ready', 'public', ?, ?, 800, 600, '[320]', ?, ?)`,
+        )
+        .run(publicId, `public/media/${publicId}.png`, mime, NOW, NOW)
+      if (channelId === undefined) return
+      const id = h.sqlite.write
+        .prepare("SELECT id FROM media WHERE public_id = ?")
+        .pluck()
+        .get(publicId)
+      h.sqlite.write
+        .prepare("INSERT INTO media_channels (media_id, channel_id, created_at) VALUES (?, ?, ?)")
+        .run(Number(id), channelId, NOW)
+    }
+    seedMedia("med_cover", "image/png", 1)
+    seedMedia("med_other", "image/png")
+    seedMedia("med_doc", "application/pdf", 1)
+
+    const created = await posts.create.$post({
+      json: { coverMediaId: "med_cover", translations: [{ lang: "en", title: "Covered" }] },
+    })
+    expect(created.status).toBe(200)
+    const { publicId } = (await created.json()) as { publicId: string }
+    const got = (await (await posts.get.$post({ json: { publicId } })).json()) as {
+      coverMediaId: string | null
+      cover: { url: string } | null
+    }
+    expect(got.coverMediaId).toBe("med_cover")
+    expect(got.cover?.url).toBe("https://media.test/public/media/med_cover.png")
+
+    const foreign = await posts.create.$post({
+      json: { coverMediaId: "med_other", translations: [{ lang: "en", title: "Foreign" }] },
+    })
+    expect(foreign.status).toBe(404)
+    expect(await foreign.json()).toMatchObject({ code: "NOT_FOUND" })
+
+    const nonImage = await posts.create.$post({
+      json: { coverMediaId: "med_doc", translations: [{ lang: "en", title: "Doc" }] },
+    })
+    expect(nonImage.status).toBe(400)
+    expect(await nonImage.json()).toMatchObject({ code: "INVALID_INPUT" })
   })
 })

@@ -11,7 +11,8 @@ export const notUsed: SQL = sql`NOT EXISTS (SELECT 1 FROM "product_assets" WHERE
   AND NOT EXISTS (SELECT 1 FROM "digital_assets" WHERE "media_id" = "media"."id")
   AND NOT EXISTS (SELECT 1 FROM "digital_entitlements" WHERE "media_id" = "media"."id")
   AND NOT EXISTS (SELECT 1 FROM "fulfillments" WHERE "label_media_id" = "media"."id")
-  AND NOT EXISTS (SELECT 1 FROM "media" m2 WHERE m2."poster_media_id" = "media"."id")`
+  AND NOT EXISTS (SELECT 1 FROM "media" m2 WHERE m2."poster_media_id" = "media"."id")
+  AND NOT EXISTS (SELECT 1 FROM "posts" WHERE "cover_media_id" = "media"."id")`
 
 /** Channel links of the media rows matching `where`; runs right before the matching row delete. */
 export function unlinkChannels(where: SQL) {

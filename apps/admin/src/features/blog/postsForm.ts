@@ -7,6 +7,7 @@ import {
 
 type Client = ContractClient<typeof contract>
 export type PostListItem = Awaited<ReturnType<Client["admin"]["posts"]["list"]>>["items"][number]
+export type CoverMediaOption = { publicId: string; url: string }
 export type PostDetail = Awaited<ReturnType<Client["admin"]["posts"]["get"]>>
 export type PostCreateInput = Parameters<Client["admin"]["posts"]["create"]>[0]
 export type PostUpdateInput = Parameters<Client["admin"]["posts"]["update"]>[0]
@@ -28,9 +29,17 @@ export type PostFormValues = {
   publishedAt: string
   authorName: string
   robots: string
+  /** Cover media `public_id`; empty means no cover. */
+  coverMediaId: string
 }
 
-export type PostField = "translations" | "status" | "publishedAt" | "authorName" | "robots"
+export type PostField =
+  | "translations"
+  | "status"
+  | "publishedAt"
+  | "authorName"
+  | "robots"
+  | "coverMediaId"
 export type PostErrors = Partial<Record<PostField | "form", string>>
 
 /** A stored set plus every offered language, existing languages first and never dropped. */
@@ -49,6 +58,20 @@ export function mergeLangs(
   return merged
 }
 
+/** Public images of the library plus the stored cover, so a cover older than the page is kept. */
+export function coverMediaOptions(
+  items: readonly { id: string; mime: string | null; image: { url: string } | null }[],
+  current?: CoverMediaOption | null,
+): CoverMediaOption[] {
+  const options = new Map<string, CoverMediaOption>()
+  if (current) options.set(current.publicId, current)
+  for (const item of items) {
+    if (!item.image || !(item.mime ?? "").startsWith("image/")) continue
+    options.set(item.id, { publicId: item.id, url: item.image.url })
+  }
+  return [...options.values()]
+}
+
 export function emptyPost(languages: readonly string[]): PostFormValues {
   const langs = languages.length > 0 ? languages : ["en"]
   return {
@@ -65,6 +88,7 @@ export function emptyPost(languages: readonly string[]): PostFormValues {
     publishedAt: "",
     authorName: "",
     robots: "",
+    coverMediaId: "",
   }
 }
 
@@ -99,10 +123,14 @@ export function toPostValues(detail: PostDetail, languages: readonly string[]): 
     publishedAt: dateInput(detail.publishedAt),
     authorName: detail.authorName ?? "",
     robots: detail.robots ?? "",
+    coverMediaId: detail.coverMediaId ?? "",
   }
 }
 
 const orNull = (value: string) => (value.trim() === "" ? null : value)
+
+/** Empty selection means no cover; a chosen media `public_id` is sent as-is. */
+const coverOrNull = (value: string) => (value.trim() === "" ? null : value.trim())
 
 function translations(values: PostFormValues) {
   return values.translations.map((item) => ({
@@ -132,6 +160,7 @@ export function buildPostCreate(values: PostFormValues): {
     publishedAt: dateMs(values.publishedAt) ?? undefined,
     authorName: orNull(values.authorName),
     robots: orNull(values.robots),
+    coverMediaId: coverOrNull(values.coverMediaId),
     translations: translations(values),
   }
   const result = postCreateInputSchema.safeParse(input)
@@ -151,6 +180,7 @@ export function buildPostUpdate(
       publishedAt: dateMs(values.publishedAt),
       authorName: orNull(values.authorName),
       robots: orNull(values.robots),
+      coverMediaId: coverOrNull(values.coverMediaId),
     },
   }
   const result = postUpdateInputSchema.safeParse(input)

@@ -9,6 +9,7 @@ import { PostForm } from "./PostForm"
 import {
   buildPostCreate,
   channelLanguages,
+  coverMediaOptions,
   emptyPost,
   type PostErrors,
   type PostFormValues,
@@ -23,6 +24,11 @@ export function PostCreate() {
   const [errors, setErrors] = useState<PostErrors>({})
   const canReadChannels = can("channels:read")
   const canReadTags = can("pages:read")
+  const canReadMedia = can("media:read")
+  const media = useQuery({
+    ...rpc.admin.media.list.queryOptions({ input: { limit: 50 } }),
+    enabled: canReadMedia,
+  })
   const channels = useQuery({
     ...rpc.admin.channels.list.queryOptions(),
     enabled: canReadChannels,
@@ -96,6 +102,7 @@ export function PostCreate() {
         channelIds={channelIds}
         tags={canReadTags ? tags.data?.items : undefined}
         tagIds={tagIds}
+        media={canReadMedia ? coverMediaOptions(media.data?.items ?? []) : undefined}
         onChannelChange={setChannelIds}
         onTagChange={setTagIds}
         onChange={setValues}

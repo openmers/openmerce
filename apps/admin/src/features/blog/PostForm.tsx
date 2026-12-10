@@ -14,7 +14,7 @@ import {
 import type { FormEvent, ReactNode } from "react"
 import { type ChannelOption, ChannelsField } from "../channels/ChannelsField"
 import { PostTranslationFields } from "./PostTranslationFields"
-import type { PostErrors, PostFormValues, PostStatus } from "./postsForm"
+import type { CoverMediaOption, PostErrors, PostFormValues, PostStatus } from "./postsForm"
 
 type TagOption = { publicId: string; name: string }
 
@@ -29,6 +29,7 @@ export function PostForm({
   channelIds,
   tags,
   tagIds,
+  media,
   onChange,
   onChannelChange,
   onTagChange,
@@ -44,6 +45,8 @@ export function PostForm({
   channelIds: string[]
   tags?: TagOption[]
   tagIds: string[]
+  /** Latest public images; `undefined` hides the cover field (no media permission). */
+  media?: CoverMediaOption[]
   onChange: (values: PostFormValues) => void
   onChannelChange: (channelIds: string[]) => void
   onTagChange: (tagIds: string[]) => void
@@ -59,6 +62,8 @@ export function PostForm({
     onTagChange(
       tagIds.includes(publicId) ? tagIds.filter((id) => id !== publicId) : [...tagIds, publicId],
     )
+
+  const selectedCover = media?.find((item) => item.publicId === values.coverMediaId)
 
   return (
     <Container>
@@ -110,6 +115,40 @@ export function PostForm({
               />
             </div>
           </div>
+
+          {media ? (
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="coverMediaId">Cover image</Label>
+              <div className="flex items-center gap-3">
+                <Select
+                  value={values.coverMediaId || "none"}
+                  onValueChange={(value) =>
+                    onChange({ ...values, coverMediaId: value === "none" ? "" : value })
+                  }
+                >
+                  <SelectTrigger id="coverMediaId">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No cover</SelectItem>
+                    {media.map((item, index) => (
+                      <SelectItem key={item.publicId} value={item.publicId}>
+                        Image {index + 1}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {selectedCover ? (
+                  <img
+                    src={selectedCover.url}
+                    alt=""
+                    className="h-16 w-16 rounded border border-border object-cover"
+                  />
+                ) : null}
+              </div>
+              <Hint>The latest library images of this channel.</Hint>
+            </div>
+          ) : null}
 
           <PostTranslationFields values={values} errors={errors} onChange={onChange} />
 

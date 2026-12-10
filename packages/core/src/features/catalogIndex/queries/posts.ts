@@ -1,4 +1,5 @@
 import {
+  media,
   postChannels,
   posts,
   postTagLinks,
@@ -7,7 +8,7 @@ import {
   postTranslations,
 } from "@openmers/db"
 import { and, asc, eq, inArray, isNull, lt, lte, or, type SQL, sql } from "drizzle-orm"
-import { pickTranslation, type ShopPostTag } from "./post"
+import { pickTranslation, type ShopCover, type ShopPostTag, shopCoverOf } from "./post"
 import type { CatalogIndexCtx } from "./shared"
 
 export type ShopPostListItem = {
@@ -16,6 +17,7 @@ export type ShopPostListItem = {
   slug: string
   publishedAt: number
   tags: ShopPostTag[]
+  cover: ShopCover | null
 }
 
 export type ShopPostList = { items: ShopPostListItem[]; nextCursor: string | null }
@@ -75,8 +77,16 @@ export async function listShopPosts(
   }
 
   const rows = await db
-    .select({ id: posts.id, publishedAt: posts.publishedAt })
+    .select({
+      id: posts.id,
+      publishedAt: posts.publishedAt,
+      coverKey: media.key,
+      coverWidth: media.width,
+      coverHeight: media.height,
+      coverSizes: media.sizes,
+    })
     .from(posts)
+    .leftJoin(media, eq(media.id, posts.coverMediaId))
     .where(and(...filters))
     .orderBy(sql`${posts.publishedAt} DESC`, sql`${posts.id} DESC`)
     .limit(limit + 1)
@@ -140,6 +150,7 @@ export async function listShopPosts(
       slug: chosen.slug,
       publishedAt: row.publishedAt,
       tags,
+      cover: shopCoverOf(ctx.platform.storage, row, chosen.title),
     })
   }
   const last = page.at(-1)

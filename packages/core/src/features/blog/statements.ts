@@ -1,5 +1,5 @@
-import { channels, postChannels, posts, postTags } from "@openmers/db"
-import { inArray, type SQL, sql } from "drizzle-orm"
+import { channels, media, mediaChannels, postChannels, posts, postTags } from "@openmers/db"
+import { and, eq, inArray, type SQL, sql } from "drizzle-orm"
 import { type AtomicStatement, type Db, sqlStatement } from "../../platform"
 import { BLOG } from "../cache"
 import { PostError, type PostTranslationInput } from "./types"
@@ -62,6 +62,29 @@ export async function resolveTagIds(db: Db, publicIds: readonly string[]): Promi
   }
   const byPublicId = new Map(rows.map((row) => [row.publicId, row.id]))
   return unique.map((publicId) => byPublicId.get(publicId) as number)
+}
+
+/** Cover media: ready public image attached to `channelId`; unknown/foreign `NOT_FOUND`, non-image `INVALID_INPUT`. */
+export async function resolveCoverMediaId(
+  db: Db,
+  channelId: number,
+  publicId: string,
+): Promise<number> {
+  const rows = await db
+    .select({ id: media.id, bucket: media.bucket, mime: media.mime })
+    .from(media)
+    .innerJoin(
+      mediaChannels,
+      and(eq(mediaChannels.mediaId, media.id), eq(mediaChannels.channelId, channelId)),
+    )
+    .where(and(eq(media.publicId, publicId), eq(media.status, "ready")))
+    .limit(1)
+  const row = rows[0]
+  if (!row) throw new PostError("NOT_FOUND", "cover media not found in this channel")
+  if (row.bucket !== "public" || !(row.mime ?? "").startsWith("image/")) {
+    throw new PostError("INVALID_INPUT", "cover media must be a public image")
+  }
+  return row.id
 }
 
 export function postIdByPublicId(publicId: string): SQL {

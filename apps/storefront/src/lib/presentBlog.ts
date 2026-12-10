@@ -9,17 +9,20 @@ type PostTag = Awaited<ReturnType<ShopClient["catalog"]["postTag"]>>
 // Blog presentation models (01-storefront): a theme sees resolved links and rendered HTML.
 
 export type PostTagLinkModel = { name: string; href: string }
+export type PostCoverModel = { url: string; alt: string }
 export type PostCardModel = {
   title: string
   excerpt: string | null
   href: string
   publishedAt: number
   tags: PostTagLinkModel[]
+  cover: PostCoverModel | null
 }
 
 export type PostModel = {
   title: string
   html: string
+  cover: PostCoverModel | null
   excerpt: string | null
   seoTitle: string | null
   seoDescription: string | null
@@ -52,6 +55,7 @@ export function toPost(post: Post, lang: string, defaultLang: string): PostModel
   return {
     title: post.title,
     html: renderMarkdown(post.bodyMd),
+    cover: post.cover ? { url: post.cover.url, alt: post.cover.alt ?? post.title } : null,
     excerpt: post.excerpt,
     seoTitle: post.seoTitle,
     seoDescription: post.seoDescription,
@@ -72,6 +76,7 @@ export function toPostCard(item: PostListItem, lang: string, defaultLang: string
     href: buildPath({ lang, section: "blog", slug: item.slug }, defaultLang),
     publishedAt: item.publishedAt,
     tags: item.tags.map((tag) => tagLink(tag, lang, defaultLang)),
+    cover: item.cover ? { url: item.cover.url, alt: item.cover.alt ?? item.title } : null,
   }
 }
 

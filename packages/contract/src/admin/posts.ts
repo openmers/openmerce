@@ -2,6 +2,7 @@ import { z } from "zod"
 import { adminProcedure } from "../shared/adminProcedure"
 import { agentTool } from "../shared/agentTool"
 import { cursorInputSchema, pageSchema } from "../shared/pagination"
+import { shopCover } from "../shop/blog"
 
 // Admin blog posts: translated title/slug/excerpt/Markdown body, SEO, author, publish date and
 // per-channel visibility. Identified by `public_id`.
@@ -36,6 +37,8 @@ export const postCreateInputSchema = z.object({
   publishedAt: z.number().int().nullish(),
   authorName: z.string().max(200).nullish(),
   robots: z.string().max(200).nullish(),
+  /** Cover media `public_id`; must be a public image of the same channel. */
+  coverMediaId: z.string().trim().min(1).max(64).nullable().optional(),
   translations: translationsSchema,
 })
 
@@ -48,6 +51,8 @@ export const postUpdateInputSchema = z.object({
     publishedAt: z.number().int().nullish(),
     authorName: z.string().max(200).nullish(),
     robots: z.string().max(200).nullish(),
+    /** `null` clears the cover; omitted keeps it. */
+    coverMediaId: z.string().trim().min(1).max(64).nullable().optional(),
   }),
 })
 
@@ -81,6 +86,10 @@ const postDetailSchema = z.object({
   publishedAt: z.number().int().nullable(),
   authorName: z.string().nullable(),
   robots: z.string().nullable(),
+  /** Cover media `public_id`, `null` when unset. */
+  coverMediaId: z.string().nullable(),
+  /** Ready URL for the cover preview; `null` when unset or the media is gone. */
+  cover: shopCover.nullable(),
   translations: z.array(storedTranslationSchema),
   channelIds: z.array(z.string()),
   tagIds: z.array(z.string()),

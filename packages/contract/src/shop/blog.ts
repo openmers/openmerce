@@ -8,6 +8,9 @@ const alternateSchema = z.object({ lang: z.string(), slug: z.string() })
 
 export const shopPostTag = z.object({ name: z.string(), slug: z.string() })
 
+/** Cover image of a post: only the ready URL leaves the API, never the storage key. */
+export const shopCover = z.object({ url: z.string(), alt: z.string().optional() })
+
 export const shopPost = z.object({
   publicId: z.string(),
   title: z.string(),
@@ -22,6 +25,7 @@ export const shopPost = z.object({
   updatedAt: z.number().int(),
   tags: z.array(shopPostTag),
   alternates: z.array(alternateSchema),
+  cover: shopCover.nullable(),
 })
 
 export const shopPostListItem = z.object({
@@ -30,6 +34,7 @@ export const shopPostListItem = z.object({
   slug: z.string(),
   publishedAt: z.number().int(),
   tags: z.array(shopPostTag),
+  cover: shopCover.nullable(),
 })
 
 export const shopPostPage = z.object({

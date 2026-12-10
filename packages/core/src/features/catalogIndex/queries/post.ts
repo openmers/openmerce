@@ -1,4 +1,5 @@
 import {
+  media,
   postChannels,
   posts,
   postTagLinks,
@@ -7,11 +8,39 @@ import {
   postTranslations,
 } from "@openmers/db"
 import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm"
-import type { Db } from "../../../platform"
+import type { Db, Storage } from "../../../platform"
+import { imageView } from "../../media"
 import type { CatalogIndexCtx } from "./shared"
 
 export type ShopPostTag = { name: string; slug: string }
 export type ShopPostAlternate = { lang: string; slug: string }
+export type ShopCover = { url: string; alt: string }
+
+/** Joined cover columns; `coverKey` is `null` when the post has no cover. */
+export type ShopCoverColumns = {
+  coverKey: string | null
+  coverWidth: number | null
+  coverHeight: number | null
+  coverSizes: number[] | null
+}
+
+/** Stored cover ref → ready URL; the alt falls back to the post title in the displayed language. */
+export function shopCoverOf(
+  storage: Pick<Storage, "url">,
+  row: ShopCoverColumns,
+  alt: string,
+): ShopCover | null {
+  if (row.coverKey === null) return null
+  return {
+    url: imageView(storage, {
+      key: row.coverKey,
+      width: row.coverWidth,
+      height: row.coverHeight,
+      sizes: row.coverSizes ?? [],
+    }).url,
+    alt,
+  }
+}
 
 export type ShopPost = {
   publicId: string
@@ -27,6 +56,7 @@ export type ShopPost = {
   updatedAt: number
   tags: ShopPostTag[]
   alternates: ShopPostAlternate[]
+  cover: ShopCover | null
 }
 
 type Translation = {
@@ -114,10 +144,15 @@ export async function getShopPost(
         authorName: posts.authorName,
         publishedAt: posts.publishedAt,
         updatedAt: posts.updatedAt,
+        coverKey: media.key,
+        coverWidth: media.width,
+        coverHeight: media.height,
+        coverSizes: media.sizes,
       })
       .from(posts)
       .innerJoin(postTranslations, eq(postTranslations.postId, posts.id))
       .innerJoin(postChannels, eq(postChannels.postId, posts.id))
+      .leftJoin(media, eq(media.id, posts.coverMediaId))
       .where(
         and(
           isNull(posts.deletedAt),
@@ -161,5 +196,6 @@ export async function getShopPost(
     updatedAt: row.updatedAt,
     tags: await tagsOfPost(db, row.id, ctx.lang, fallback),
     alternates,
+    cover: shopCoverOf(ctx.platform.storage, row, display.title),
   }
 }

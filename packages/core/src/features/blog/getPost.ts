@@ -1,5 +1,6 @@
 import {
   channels,
+  media,
   postChannels,
   posts,
   postTagLinks,
@@ -7,7 +8,8 @@ import {
   postTranslations,
 } from "@openmers/db"
 import { and, asc, eq, isNull } from "drizzle-orm"
-import type { PostAdminCtx, PostDetail, PostStatus } from "./types"
+import { imageView } from "../media"
+import type { PostAdminCtx, PostCover, PostDetail, PostStatus } from "./types"
 
 /** Normalized admin read: post, translations, channels and tag ids. */
 export async function getPost(
@@ -24,7 +26,7 @@ export async function getPost(
   )[0]
   if (!row) return null
 
-  const [translations, channelRows, tagRows] = await Promise.all([
+  const [translations, channelRows, tagRows, coverRow] = await Promise.all([
     db
       .select({
         lang: postTranslations.lang,
@@ -50,7 +52,32 @@ export async function getPost(
       .innerJoin(postTags, eq(postTags.id, postTagLinks.tagId))
       .where(and(eq(postTagLinks.postId, row.id), isNull(postTags.deletedAt)))
       .orderBy(asc(postTags.id)),
+    row.coverMediaId === null
+      ? []
+      : db
+          .select({
+            publicId: media.publicId,
+            key: media.key,
+            width: media.width,
+            height: media.height,
+            sizes: media.sizes,
+          })
+          .from(media)
+          .where(eq(media.id, row.coverMediaId))
+          .limit(1),
   ])
+
+  const storedCover = coverRow[0]
+  const cover: PostCover | null = storedCover
+    ? {
+        url: imageView(ctx.platform.storage, {
+          key: storedCover.key,
+          width: storedCover.width ?? null,
+          height: storedCover.height ?? null,
+          sizes: storedCover.sizes ?? [],
+        }).url,
+      }
+    : null
 
   return {
     publicId: row.publicId,
@@ -59,6 +86,8 @@ export async function getPost(
     publishedAt: row.publishedAt ?? null,
     authorName: row.authorName ?? null,
     robots: row.robots,
+    coverMediaId: storedCover?.publicId ?? null,
+    cover,
     translations: translations.map((entry) => ({
       lang: entry.lang,
       title: entry.title,

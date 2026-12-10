@@ -9,6 +9,7 @@ import { PostDelete } from "./PostDelete"
 import { PostForm } from "./PostForm"
 import {
   buildPostUpdate,
+  coverMediaOptions,
   type PostDetail,
   type PostErrors,
   type PostFormValues,
@@ -29,6 +30,11 @@ function EditForm({ post }: { post: PostDetail }) {
   const canSave = can("pages:write")
   const canReadChannels = can("channels:read")
   const canReadTags = can("pages:read")
+  const canReadMedia = can("media:read")
+  const media = useQuery({
+    ...rpc.admin.media.list.queryOptions({ input: { limit: 50 } }),
+    enabled: canReadMedia,
+  })
   const channels = useQuery({
     ...rpc.admin.channels.list.queryOptions(),
     enabled: canReadChannels,
@@ -86,6 +92,16 @@ function EditForm({ post }: { post: PostDetail }) {
         channelIds={channelIds}
         tags={canReadTags ? tags.data?.items : undefined}
         tagIds={tagIds}
+        media={
+          canReadMedia
+            ? coverMediaOptions(
+                media.data?.items ?? [],
+                post.coverMediaId && post.cover
+                  ? { publicId: post.coverMediaId, url: post.cover.url }
+                  : null,
+              )
+            : undefined
+        }
         onChannelChange={setChannelIds}
         onTagChange={setTagIds}
         onChange={setValues}

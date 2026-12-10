@@ -44,12 +44,17 @@ export type PostTranslation = {
   seoDescription: string | null
 }
 
+/** Resolved cover: the ready URL and an optional alt text for the storefront. */
+export type PostCover = { url: string; alt?: string }
+
 export type PostPatch = {
   status?: PostStatus
   /** Explicit publish date; omitted keeps the stored one and stamps `now` on first publish. */
   publishedAt?: number | null
   authorName?: string | null
   robots?: string | null
+  /** Cover media `public_id`; `null` clears it and omitted keeps the stored cover. */
+  coverMediaId?: string | null
 }
 
 export type CreatePostInput = {
@@ -58,6 +63,8 @@ export type CreatePostInput = {
   publishedAt?: number | null
   authorName?: string | null
   robots?: string | null
+  /** Cover media `public_id`; `null` means no cover. */
+  coverMediaId?: string | null
   translations: readonly PostTranslationInput[]
 }
 
@@ -87,6 +94,10 @@ export type PostDetail = {
   publishedAt: number | null
   authorName: string | null
   robots: string | null
+  /** Cover media `public_id`, `null` when unset. */
+  coverMediaId: string | null
+  /** Ready URL of the cover; `null` when unset or the media row is gone. */
+  cover: PostCover | null
   translations: PostTranslation[]
   channelIds: string[]
   tagIds: string[]

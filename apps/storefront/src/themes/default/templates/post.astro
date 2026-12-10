@@ -79,6 +79,13 @@ const jsonLd = jsonLdScript(
         </ul>
       )}
     </div>
+    {post.cover && (
+      <img
+        src={post.cover.url}
+        alt={post.cover.alt}
+        class="mb-6 aspect-[16/9] w-full rounded-lg border border-border object-cover"
+      />
+    )}
     <div
       class="space-y-4 text-base leading-relaxed [&_a]:underline [&_a]:text-foreground [&_blockquote]:border-l [&_blockquote]:border-border [&_blockquote]:pl-4 [&_code]:font-mono [&_code]:text-sm [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-semibold [&_h3]:mt-6 [&_h3]:text-xl [&_h3]:font-semibold [&_hr]:border-border [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-border [&_pre]:p-4 [&_ul]:list-disc [&_ul]:pl-6"
       set:html={post.html}

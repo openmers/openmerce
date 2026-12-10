@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   buildPostCreate,
   buildPostUpdate,
+  coverMediaOptions,
   dateInput,
   emptyPost,
   type PostDetail,
@@ -16,6 +17,8 @@ const detail: PostDetail = {
   publishedAt: 1_700_000_000_000,
   authorName: "Ada",
   robots: null,
+  coverMediaId: "med_1",
+  cover: { url: "https://media.test/public/cover.jpg" },
   translations: [
     {
       lang: "en",
@@ -40,13 +43,16 @@ describe("posts form", () => {
     expect(values.translations[0]).toMatchObject({ title: "Hello", slug: "hello" })
     expect(values.publishedAt).toBe(dateInput(detail.publishedAt))
     expect(values.status).toBe("published")
+    expect(values.coverMediaId).toBe("med_1")
 
     const empty = emptyPost(["en"])
+    expect(buildPostCreate(empty).input.coverMediaId).toBeNull()
     expect(buildPostCreate(empty).errors.form).toBeTruthy()
 
     const valid: PostFormValues = {
       ...empty,
       status: "published",
+      coverMediaId: "med_2",
       translations: [
         {
           lang: "en",
@@ -63,6 +69,7 @@ describe("posts form", () => {
     expect(created.errors).toEqual({})
     expect(created.input).toMatchObject({
       status: "published",
+      coverMediaId: "med_2",
       translations: [{ lang: "en", title: "Legal", slug: "legal", bodyMd: "Terms" }],
     })
 
@@ -71,7 +78,19 @@ describe("posts form", () => {
     expect(updated.input).toMatchObject({
       publicId: "post_1",
       version: 2,
-      patch: { authorName: "Ada" },
+      patch: { authorName: "Ada", coverMediaId: "med_1" },
     })
+  })
+
+  it("offers public images and keeps a stored cover outside the page", () => {
+    const options = coverMediaOptions(
+      [
+        { id: "med_img", mime: "image/png", image: { url: "https://media.test/public/a.png" } },
+        { id: "med_pdf", mime: "application/pdf", image: null },
+        { id: "med_private", mime: "image/png", image: null },
+      ],
+      { publicId: "med_old", url: "https://media.test/public/old.png" },
+    )
+    expect(options.map((item) => item.publicId)).toEqual(["med_old", "med_img"])
   })
 })

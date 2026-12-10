@@ -16,6 +16,9 @@ export function useInSettings() {
 const railLink =
   "txt-compact-small-plus flex items-center gap-2 rounded-lg px-2 py-1.5 text-nav-foreground hover:bg-nav-hover data-[status=active]:bg-nav-active data-[status=active]:text-fg-on-color"
 
+// Inactive rail icons stay faded while the Settings panel is open.
+const railDim = "text-nav-muted hover:text-fg-on-color"
+
 // Dark flyout shown beside the icon rail on hover.
 const railTip =
   "txt-compact-small-plus rounded-xl border border-nav-active bg-nav px-3 py-2 text-fg-on-color"
@@ -33,7 +36,7 @@ export function Sidebar() {
       aria-label="Main"
       className={cn(
         "flex shrink-0 flex-col gap-1 bg-nav p-2 text-nav-foreground",
-        collapsed ? "w-15" : "w-55",
+        collapsed ? "w-15 border-r border-nav-hover" : "w-55",
       )}
     >
       <Text size="small" weight="plus" className={cn("px-2 py-2 text-fg-on-color", label)}>
@@ -67,7 +70,11 @@ export function Sidebar() {
             disabled={!collapsed}
             asChild
           >
-            <Link to={item.to} activeOptions={{ exact: item.to === "/" }} className={railLink}>
+            <Link
+              to={item.to}
+              activeOptions={{ exact: item.to === "/" }}
+              className={cn(railLink, collapsed && railDim)}
+            >
               {item.icon ? <item.icon /> : null}
               <span className={label}>{item.label}</span>
             </Link>

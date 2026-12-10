@@ -3,7 +3,9 @@
 Reference for every token in `packages/tokens/src/tokens.json`. Tailwind utilities use
 `bg-<name>`, `text-<name>`, `border-<name>` (for example `bg-background`, `bg-tag-blue-bg`).
 
-## Colors (90)
+## Colors (98)
+
+Light values below predate the admin reskin; `tokens.json` is the source of truth.
 
 | Token                        | Role                               | Light                       | Dark                        |
 | ---------------------------- | ---------------------------------- | --------------------------- | --------------------------- |
@@ -97,6 +99,14 @@ Reference for every token in `packages/tokens/src/tokens.json`. Tailwind utiliti
 | `tag-red-border`             | red tag border                     | `rgba(250, 205, 212, 1)`    | `rgba(124, 20, 45, 1)`      |
 | `tag-red-icon`               | red tag icon                       | `rgba(214, 48, 74, 1)`      | `rgba(240, 113, 133, 1)`    |
 | `tag-red-text`               | red tag text                       | `rgba(145, 24, 46, 1)`      | `rgba(250, 166, 178, 1)`    |
+| `border-secondary`           | quiet divider (cards, table rows)  | `rgba(235, 235, 235, 1)`    | `rgba(248, 250, 252, 0.06)` |
+| `border-hover`               | hovered border                     | `rgba(204, 204, 204, 1)`    | `rgba(248, 250, 252, 0.16)` |
+| `fg-icon`                    | icon color                         | `rgba(74, 74, 74, 1)`       | `rgba(148, 163, 184, 1)`    |
+| `nav`                        | app frame / sidebar surface        | `rgba(26, 26, 26, 1)`       | `rgba(0, 0, 0, 1)`          |
+| `nav-foreground`             | sidebar text                       | `rgba(220, 220, 220, 1)`    | `rgba(220, 220, 220, 1)`    |
+| `nav-muted`                  | sidebar group label                | `rgba(166, 166, 166, 1)`    | `rgba(166, 166, 166, 1)`    |
+| `nav-hover`                  | sidebar item hover                 | `rgba(255, 255, 255, 0.08)` | `rgba(255, 255, 255, 0.08)` |
+| `nav-active`                 | sidebar active item pill           | `rgba(255, 255, 255, 0.14)` | `rgba(255, 255, 255, 0.14)` |
 
 ## Color aliases
 
@@ -106,12 +116,12 @@ Reference for every token in `packages/tokens/src/tokens.json`. Tailwind utiliti
 | `popover-foreground`         | alias of `foreground`         | `var(--foreground)`         |
 | `secondary-foreground`       | alias of `foreground`         | `var(--foreground)`         |
 | `accent-foreground`          | alias of `foreground`         | `var(--foreground)`         |
-| `sidebar`                    | alias of `background`         | `var(--background)`         |
-| `sidebar-foreground`         | alias of `foreground`         | `var(--foreground)`         |
+| `sidebar`                    | alias of `nav`                | `var(--nav)`                |
+| `sidebar-foreground`         | alias of `nav-foreground`     | `var(--nav-foreground)`     |
 | `sidebar-primary`            | alias of `primary`            | `var(--primary)`            |
 | `sidebar-primary-foreground` | alias of `primary-foreground` | `var(--primary-foreground)` |
-| `sidebar-accent`             | alias of `accent`             | `var(--accent)`             |
-| `sidebar-accent-foreground`  | alias of `foreground`         | `var(--foreground)`         |
+| `sidebar-accent`             | alias of `nav-active`         | `var(--nav-active)`         |
+| `sidebar-accent-foreground`  | alias of `fg-on-color`        | `var(--fg-on-color)`        |
 | `sidebar-border`             | alias of `border`             | `var(--border)`             |
 | `sidebar-ring`               | alias of `ring`               | `var(--ring)`               |
 
@@ -188,6 +198,7 @@ Reference for every token in `packages/tokens/src/tokens.json`. Tailwind utiliti
 | Token                    | Role                             | Value                                                                                                                       |
 | ------------------------ | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `radius-xs`              | extra small radius               | `0.25rem`                                                                                                                   |
+| `radius-3xl`             | large surface radius             | `1.25rem`                                                                                                                   |
 | `animate-accordion-down` | accordion open                   | `accordion-down 0.25s cubic-bezier(0.32, 0.72, 0, 1)`                                                                       |
 | `animate-accordion-up`   | accordion close                  | `accordion-up 0.2s cubic-bezier(0.32, 0.72, 0, 1)`                                                                          |
 | `transition-fg`          | foreground transition properties | `color, background-color, border-color, box-shadow, opacity`                                                                |

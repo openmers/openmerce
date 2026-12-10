@@ -9,7 +9,7 @@ describe("Input", () => {
 
     const input = screen.getByRole("textbox", { name: "Email" })
     expect(input).toHaveClass("txt-compact-small", "h-8", "px-2", "py-1.5")
-    expect(input).toHaveClass("bg-bg-field", "shadow-borders-base", "rounded-md")
+    expect(input).toHaveClass("bg-bg-field", "shadow-borders-base", "rounded-lg")
   })
 
   it("applies the small size classes", () => {

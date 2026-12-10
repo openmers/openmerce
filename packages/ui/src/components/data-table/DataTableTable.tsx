@@ -144,7 +144,7 @@ export function DataTableHeaderCell({
         "w-(--col-w) max-w-(--col-max) min-w-(--col-min) whitespace-nowrap",
         stickyClasses(header.id, layout),
         {
-          "bg-background": isFirstColumn || header.id === "select",
+          "bg-accent": isFirstColumn || header.id === "select",
         },
       )}
       style={isSpecial ? undefined : sizeStyle(column.columnDef)}

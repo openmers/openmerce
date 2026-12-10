@@ -30,7 +30,7 @@ export const badgeSizeVariants = cva("inline-flex items-center gap-x-0.5 border 
       large: "txt-compact-medium-plus py-[7px] h-10",
     },
     rounded: {
-      base: "rounded-md",
+      base: "rounded-lg",
       full: "rounded-full",
     },
   },

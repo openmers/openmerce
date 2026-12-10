@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 // the gradient `after:*` helpers and `shadow-buttons-colored` are absent from theme.css, so they were dropped.
 export const buttonVariants = cva(
   [
-    "transition-fg relative inline-flex w-fit items-center justify-center overflow-hidden rounded-md outline-hidden",
+    "transition-fg relative inline-flex w-fit items-center justify-center overflow-hidden rounded-lg outline-hidden",
     "disabled:bg-muted disabled:border-border disabled:text-fg-disabled disabled:shadow-buttons-neutral",
   ],
   {

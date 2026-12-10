@@ -17,7 +17,7 @@ describe("Textarea", () => {
       "py-1.5",
       "shadow-borders-base",
       "bg-bg-field",
-      "rounded-md",
+      "rounded-lg",
     )
   })
 

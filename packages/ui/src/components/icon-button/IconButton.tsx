@@ -26,7 +26,7 @@ export function IconButton({
     >
       {isLoading ? (
         <span className="pointer-events-none">
-          <div className="absolute inset-0 flex items-center justify-center rounded-md bg-muted">
+          <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-muted">
             <LoaderCircle className="animate-spin" aria-hidden="true" />
           </div>
           {children}

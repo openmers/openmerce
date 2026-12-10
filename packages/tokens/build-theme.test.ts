@@ -8,8 +8,8 @@ const block = (selector: string) => css.split(`${selector} {`)[1]?.split("\n}")[
 describe("theme.css", () => {
   const names = Object.keys(tokens.colors.light)
 
-  it("defines all 90 colors in light and dark blocks with token values", () => {
-    expect(names).toHaveLength(90)
+  it("defines all 98 colors in light and dark blocks with token values", () => {
+    expect(names).toHaveLength(98)
     const light = block(":root")
     const dark = block('[data-mode="dark"]')
     for (const n of names) {

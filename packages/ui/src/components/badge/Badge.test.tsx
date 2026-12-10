@@ -24,7 +24,7 @@ describe("Badge", () => {
     render(<Badge>Paid</Badge>)
 
     const badge = screen.getByText("Paid")
-    expect(badge).toHaveClass("bg-tag-neutral-bg", "txt-compact-small-plus", "rounded-md", "px-2.5")
+    expect(badge).toHaveClass("bg-tag-neutral-bg", "txt-compact-small-plus", "rounded-lg", "px-2.5")
   })
 
   it.each(colorClasses)("applies the %s color classes", (color, classes) => {
@@ -44,7 +44,7 @@ describe("Badge", () => {
 
     const badge = screen.getByText("Paid")
     expect(badge).toHaveClass("rounded-full", "px-3")
-    expect(badge).not.toHaveClass("rounded-md")
+    expect(badge).not.toHaveClass("rounded-lg")
   })
 
   it("passes rest props to the underlying span", () => {

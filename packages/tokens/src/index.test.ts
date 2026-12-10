@@ -4,8 +4,8 @@ import { tokens } from "./index"
 describe("tokens", () => {
   const { light, dark } = tokens.colors
 
-  it("has 90 colors with equal light and dark key sets", () => {
-    expect(Object.keys(light)).toHaveLength(90)
+  it("has 98 colors with equal light and dark key sets", () => {
+    expect(Object.keys(light)).toHaveLength(98)
     expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort())
   })
 

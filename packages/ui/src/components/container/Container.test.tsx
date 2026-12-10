@@ -10,7 +10,7 @@ describe("Container", () => {
     expect(container.tagName).toBe("DIV")
     expect(container).toHaveClass(
       "w-full",
-      "rounded-lg",
+      "rounded-xl",
       "bg-card",
       "px-6",
       "py-4",

@@ -11,7 +11,7 @@ export function TableRow({ className, ...rest }: ComponentProps<"tr">) {
   return (
     <tr
       className={cn(
-        "border-b border-border bg-card transition-fg hover:bg-accent",
+        "border-b border-border-secondary bg-card transition-fg hover:bg-accent",
         "[&_td:last-child]:pr-6 [&_th:last-child]:pr-6",
         "[&_td:first-child]:pl-6 [&_th:first-child]:pl-6",
         className,
@@ -29,7 +29,7 @@ export function TableHeader({ className, ...rest }: ComponentProps<"thead">) {
   return (
     <thead
       className={cn(
-        "txt-compact-small-plus border-y border-border [&_tr]:bg-background [&_tr]:hover:bg-background",
+        "border-y border-border-secondary [&_tr]:bg-accent [&_tr]:hover:bg-accent",
         className,
       )}
       {...rest}
@@ -40,12 +40,15 @@ export function TableHeader({ className, ...rest }: ComponentProps<"thead">) {
 export function TableHeaderCell({ className, ...rest }: ComponentProps<"th">) {
   return (
     <th
-      className={cn("txt-compact-small-plus h-12 py-0 pl-0 pr-6 text-left", className)}
+      className={cn(
+        "h-10 py-0 pl-0 pr-6 text-left text-xs font-semibold text-muted-foreground",
+        className,
+      )}
       {...rest}
     />
   )
 }
 
 export function TableBody({ className, ...rest }: ComponentProps<"tbody">) {
-  return <tbody className={cn("border-b border-border", className)} {...rest} />
+  return <tbody className={cn("border-b border-border-secondary", className)} {...rest} />
 }

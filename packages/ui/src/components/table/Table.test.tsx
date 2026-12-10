@@ -46,16 +46,12 @@ describe("Table", () => {
 describe("Table sections", () => {
   it("renders a body and a header with their classes", () => {
     const body = render(inTable(<TableBody />))
-    expect(body.container.querySelector("tbody")).toHaveClass("border-b", "border-border")
+    expect(body.container.querySelector("tbody")).toHaveClass("border-b", "border-border-secondary")
     body.unmount()
 
     const header = render(inTable(<TableHeader />))
-    expect(header.container.querySelector("thead")).toHaveClass(
-      "txt-compact-small-plus",
-      "border-y",
-      "[&_tr]:bg-background",
-    )
-    expect(header.container.querySelector("thead")).toHaveClass("border-border")
+    expect(header.container.querySelector("thead")).toHaveClass("border-y", "[&_tr]:bg-accent")
+    expect(header.container.querySelector("thead")).toHaveClass("border-border-secondary")
   })
 
   it("renders a row with hover and edge padding classes", () => {
@@ -70,7 +66,7 @@ describe("Table sections", () => {
     )
 
     const row = container.querySelector("tr")
-    expect(row).toHaveClass("border-b", "border-border", "bg-card", "hover:bg-accent")
+    expect(row).toHaveClass("border-b", "border-border-secondary", "bg-card", "hover:bg-accent")
     expect(row).toHaveClass("[&_td:first-child]:pl-6", "[&_td:last-child]:pr-6")
   })
 
@@ -81,8 +77,9 @@ describe("Table sections", () => {
 
     const headerCell = render(inRow(<TableHeaderCell>Order</TableHeaderCell>))
     expect(headerCell.container.querySelector("th")).toHaveClass(
-      "txt-compact-small-plus",
-      "h-12",
+      "text-xs",
+      "font-semibold",
+      "h-10",
       "text-left",
     )
   })

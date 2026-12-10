@@ -47,8 +47,9 @@ describe("Channels settings", () => {
     renderApp("/home?embedded=1")
 
     const nav = await screen.findByRole("navigation", { name: "Main" })
-    expect(within(nav).getByText("Settings")).toBeInTheDocument()
-    await user.click(within(nav).getByRole("link", { name: "Channels" }))
+    await user.click(within(nav).getByRole("link", { name: "Settings" }))
+    const settings = await screen.findByRole("navigation", { name: "Settings" })
+    await user.click(within(settings).getByRole("link", { name: "Channels" }))
     await user.click(await screen.findByRole("link", { name: "main" }))
     expect(await screen.findByLabelText("Timezone")).toHaveValue("UTC")
   })

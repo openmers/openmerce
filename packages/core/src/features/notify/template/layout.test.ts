@@ -6,7 +6,7 @@ describe("wrapEmail", () => {
     const html = wrapEmail("<p>Hi</p>", "A <b> & Co")
     expect(html).toContain("<p>Hi</p>")
     expect(html).toContain("A &lt;b&gt; &amp; Co")
-    expect(html).toContain("background:#f8fafc")
+    expect(html).toContain("background:#f1f1f1")
     expect(html).not.toContain("rgba")
   })
 

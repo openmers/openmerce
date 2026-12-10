@@ -21,8 +21,8 @@ describe("Select", () => {
 
     const trigger = screen.getByRole("combobox", { name: "Bölge" })
     expect(trigger).toHaveTextContent("Bölge seç")
-    expect(trigger).toHaveClass("bg-bg-field", "rounded-md", "h-8", "px-2", "py-1.5")
-    expect(trigger).toHaveClass("shadow-buttons-neutral", "txt-compact-small")
+    expect(trigger).toHaveClass("bg-bg-field", "rounded-lg", "h-8", "px-2", "py-1.5")
+    expect(trigger).toHaveClass("shadow-borders-base", "txt-compact-small")
     expect(content()).toBeNull()
   })
 

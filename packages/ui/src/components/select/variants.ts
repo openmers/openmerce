@@ -4,7 +4,7 @@ import type { SelectSize } from "./context"
 // Adapted for the OpenMers design system. `bg-ui-bg-field` → `bg-bg-field`, `bg-ui-bg-disabled` → `bg-muted`.
 export const selectTriggerVariants = cva(
   [
-    "bg-bg-field shadow-buttons-neutral transition-fg flex w-full select-none items-center justify-between rounded-md outline-hidden",
+    "bg-bg-field shadow-borders-base transition-fg flex w-full select-none items-center justify-between rounded-lg outline-hidden",
     "data-[placeholder]:text-muted-foreground text-foreground",
     "hover:bg-bg-field-hover",
     "focus-visible:shadow-borders-interactive-with-active data-[state=open]:!shadow-borders-interactive-with-active",

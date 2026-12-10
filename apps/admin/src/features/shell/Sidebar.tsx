@@ -1,34 +1,120 @@
-import { Text } from "@openmers/ui"
-import { Link } from "@tanstack/react-router"
-import { Fragment } from "react"
-import { navItems } from "../../lib/nav"
+import { cn, Input, Kbd, Text } from "@openmers/ui"
+import { ChevronLeft, Search, Settings } from "@openmers/ui/icons"
+import { Link, useMatchRoute } from "@tanstack/react-router"
+import { Fragment, useState } from "react"
+import { type NavItem, navItems, SETTINGS_GROUP } from "../../lib/nav"
 import { usePermissions } from "../../lib/permissions"
 
+const isSettings = (item: NavItem) => item.group === SETTINGS_GROUP
+
+/** True when the current route is one of the Settings entries (or below one). */
+export function useInSettings() {
+  const matchRoute = useMatchRoute()
+  return navItems.some((item) => isSettings(item) && !!matchRoute({ to: item.to, fuzzy: true }))
+}
+
+const railLink =
+  "txt-compact-small-plus flex items-center gap-2 rounded-lg px-2 py-1.5 text-nav-foreground hover:bg-nav-hover data-[status=active]:bg-nav-active data-[status=active]:text-fg-on-color"
+
+/** Dark main sidebar; collapses to an icon rail while a Settings screen is open. */
 export function Sidebar() {
   const { can } = usePermissions()
+  const collapsed = useInSettings()
+  const shown = navItems.filter((item) => can(item.permission))
+  const main = shown.filter((item) => !isSettings(item))
+  const firstSetting = shown.find(isSettings)
+  const label = cn(collapsed && "sr-only")
   return (
-    <nav aria-label="Main" className="flex w-56 shrink-0 flex-col gap-1 border-r bg-card p-3">
-      <Text size="small" weight="plus" className="px-2 py-3">
+    <nav
+      aria-label="Main"
+      className={cn(
+        "flex shrink-0 flex-col gap-1 bg-nav p-2 text-nav-foreground",
+        collapsed ? "w-15" : "w-55",
+      )}
+    >
+      <Text size="small" weight="plus" className={cn("px-2 py-2 text-fg-on-color", label)}>
         OpenMers
       </Text>
-      {navItems
-        .filter((item) => can(item.permission))
-        .map((item, index, shown) => (
-          <Fragment key={item.to}>
-            {item.group && item.group !== shown[index - 1]?.group ? (
-              <Text size="xsmall" weight="plus" className="px-2 pt-4 pb-1 text-muted-foreground">
-                {item.group}
-              </Text>
-            ) : null}
-            <Link
-              to={item.to}
-              activeOptions={{ exact: item.to === "/" }}
-              className="txt-compact-small-plus rounded-md px-2 py-1.5 text-muted-foreground hover:bg-bg-base-pressed data-[status=active]:bg-bg-base-pressed data-[status=active]:text-foreground"
+      {/* shortcut: there is no command palette yet, so this only shows the shortcut; wire it up once one exists. */}
+      <button
+        type="button"
+        aria-label="Search"
+        className="txt-compact-small mb-2 flex items-center gap-2 rounded-lg bg-nav-hover px-2 py-1.5 text-nav-muted hover:bg-nav-active"
+      >
+        <Search />
+        <span className={cn("flex-1 text-left", label)}>Search</span>
+        <Kbd className={cn("border-transparent bg-nav-hover text-nav-muted", label)}>Ctrl K</Kbd>
+      </button>
+      {main.map((item, index) => (
+        <Fragment key={item.to}>
+          {item.group && item.group !== main[index - 1]?.group ? (
+            <Text
+              size="xsmall"
+              weight="plus"
+              className={cn("px-2 pt-4 pb-1 text-nav-muted", label)}
             >
-              {item.label}
-            </Link>
-          </Fragment>
-        ))}
+              {item.group}
+            </Text>
+          ) : null}
+          <Link to={item.to} activeOptions={{ exact: item.to === "/" }} className={railLink}>
+            {item.icon ? <item.icon /> : null}
+            <span className={label}>{item.label}</span>
+          </Link>
+        </Fragment>
+      ))}
+      {firstSetting ? (
+        <Link
+          to={firstSetting.to}
+          className={cn("mt-auto", railLink, collapsed && "bg-nav-active text-fg-on-color")}
+        >
+          <Settings />
+          <span className={label}>{SETTINGS_GROUP}</span>
+        </Link>
+      ) : null}
+    </nav>
+  )
+}
+
+/** Second panel listing the Settings entries; rendered only while a Settings screen is open. */
+export function SettingsNav() {
+  const { can } = usePermissions()
+  const [filter, setFilter] = useState("")
+  const needle = filter.trim().toLowerCase()
+  const items = navItems.filter(
+    (item) => isSettings(item) && can(item.permission) && item.label.toLowerCase().includes(needle),
+  )
+  return (
+    <nav
+      aria-label={SETTINGS_GROUP}
+      className="flex w-60 shrink-0 flex-col gap-1 border-r border-border-secondary bg-card p-3"
+    >
+      <Link
+        to="/home"
+        aria-label="Back to home"
+        className="txt-compact-medium-plus flex items-center gap-1 rounded-lg px-1 py-1.5 text-foreground hover:bg-bg-component-hover"
+      >
+        <ChevronLeft />
+        {SETTINGS_GROUP}
+      </Link>
+      <div className="mb-2">
+        <Input
+          type="search"
+          size="small"
+          aria-label="Filter settings"
+          placeholder="Search settings"
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+        />
+      </div>
+      {items.map((item) => (
+        <Link
+          key={item.to}
+          to={item.to}
+          className="txt-compact-small-plus rounded-lg px-2 py-1.5 text-muted-foreground hover:bg-bg-component-hover data-[status=active]:bg-bg-base-pressed data-[status=active]:text-foreground"
+        >
+          {item.label}
+        </Link>
+      ))}
     </nav>
   )
 }

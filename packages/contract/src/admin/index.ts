@@ -1,4 +1,4 @@
-import { adminAdmins, adminRoles } from "./access"
+import { adminAdmins, adminApiKeys, adminRoles } from "./access"
 import { adminAgent } from "./agent"
 import { adminApps } from "./apps"
 import { adminAudit } from "./audit"
@@ -45,6 +45,7 @@ export const admin = {
   audit: adminAudit,
   channels: adminChannels,
   invites: adminInvites,
+  apiKeys: adminApiKeys,
   roles: adminRoles,
   admins: adminAdmins,
   products: adminProducts,

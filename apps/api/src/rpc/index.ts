@@ -2,6 +2,7 @@ import { contract, RpcError } from "@openmers/contract"
 import { Hono } from "hono"
 import { adminsRoutes } from "../admin/admins"
 import { agentRoutes } from "../admin/agent"
+import { apiKeysRoutes } from "../admin/apiKeys"
 import { appsRoutes } from "../admin/apps"
 import { auditRoutes } from "../admin/audit"
 import { authRoutes } from "../admin/auth"
@@ -70,6 +71,7 @@ export const rpcApp = new Hono<RpcEnv>()
   .route("/admin/channels", channelsRoutes)
   .route("/admin/customers", customersRoutes)
   .route("/admin/invites", invitesRoutes)
+  .route("/admin/apiKeys", apiKeysRoutes)
   .route("/admin/media", mediaRoutes)
   .route("/admin/menus", menusRoutes)
   .route("/admin/notifications", notificationsRoutes)

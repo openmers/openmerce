@@ -11,6 +11,7 @@ describe("agent tool registry", () => {
     const risky = (risk: string) => tools.filter((t) => t.risk === risk).map((t) => t.name)
     expect({ destructive: risky("destructive"), money: risky("money") }).toEqual({
       destructive: [
+        "apiKeys_revoke",
         "apps_installPrivate",
         "apps_uninstall",
         "channels_domains_remove",

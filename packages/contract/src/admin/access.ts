@@ -108,3 +108,55 @@ export const adminAdmins = {
     .input(z.object({ adminId: publicIdSchema, status: z.enum(["active", "suspended"]) }))
     .output(okSchema),
 }
+
+// Machine API keys: the plain key is returned once by `create`; only its digest is stored. A key may
+// carry only permissions the caller holds in every channel it targets (same rule as role grants).
+
+const apiKeySchema = z.object({
+  publicId: z.string(),
+  name: z.string(),
+  /** First characters of the key, for recognising it; never enough to use it. */
+  keyPrefix: z.string(),
+  permissions: z.array(z.string()),
+  /** Channel `public_id`s; `null` = every channel. */
+  channelIds: z.array(z.string()).nullable(),
+  lastUsedAt: z.number().int().nullable(),
+  revokedAt: z.number().int().nullable(),
+  createdAt: z.number().int(),
+})
+
+export const adminApiKeys = {
+  list: adminProcedure("apiKeys:read")
+    .meta(agentTool({ risk: "read", summary: "List machine API keys without their secrets." }))
+    .output(z.array(apiKeySchema)),
+  /** 403 when a permission or channel is outside the caller's own grants. */
+  create: adminProcedure("apiKeys:write")
+    .meta(
+      agentTool({
+        risk: "external",
+        summary: "Issue a machine API key; the secret is shown once in the result.",
+      }),
+    )
+    .input(
+      z.object({
+        name: z.string().trim().min(1).max(100),
+        permissions: z.array(permissionSchema).min(1).max(200),
+        /** Channel `public_id`s; omit for every channel. */
+        channelIds: z.array(publicIdSchema).min(1).max(50).optional(),
+        prefix: z.enum(["live", "test"]).default("live"),
+      }),
+    )
+    .output(
+      z.object({
+        ok: z.literal(true),
+        publicId: z.string(),
+        key: z.string(),
+        keyPrefix: z.string(),
+      }),
+    ),
+  /** Idempotent: revoking a revoked key succeeds and writes nothing. */
+  revoke: adminProcedure("apiKeys:write")
+    .meta(agentTool({ risk: "destructive", summary: "Revoke a machine API key for good." }))
+    .input(z.object({ publicId: publicIdSchema }))
+    .output(okSchema),
+}

@@ -2,6 +2,9 @@
 export const EXPECTED_TOOL_NAMES = [
   "admins_get",
   "admins_list",
+  "apiKeys_create",
+  "apiKeys_list",
+  "apiKeys_revoke",
   "apps_installPrivate",
   "apps_list",
   "apps_resumeWebhooks",

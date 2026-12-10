@@ -4,6 +4,7 @@ import {
   cashOnDelivery,
   compilePromotions,
   createPaymentRegistry,
+  fakePayment,
   loadPaymentMethods,
   loadPromotions,
   loadShippingMethods,
@@ -16,6 +17,7 @@ import {
   type TaxConfig,
 } from "@openmers/core"
 import { sql } from "drizzle-orm"
+import { isFakePaymentEnabled, registerFakePaymentHandler } from "./fakePayment"
 import { createIyzicoHandler, registerIyzicoHandler } from "./iyzico"
 
 type PriceListRow = { id: number; publicId: string; channelId: number; type: string }
@@ -83,9 +85,12 @@ export function createCommerceConfig(opts: {
 }): CommerceConfigSource {
   // Provider modules are wired here: admin writes validate the code, the registry offers it.
   registerIyzicoHandler()
+  // Development only: the unsigned fake handler is never offered (or registered) in production.
+  registerFakePaymentHandler()
   const handlers = {
     ...BUILT_IN_PAYMENT_HANDLERS,
     iyzico: createIyzicoHandler(opts.platform, opts.publicUrl),
+    ...(isFakePaymentEnabled() ? { fake: fakePayment } : {}),
     ...opts.handlers,
   }
   const ttlMs = opts.ttlMs ?? 30_000

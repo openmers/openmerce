@@ -40,6 +40,7 @@ describe("agent tool registry", () => {
         "prices_set",
         "products_delete",
         "products_deleteMany",
+        "products_variants_changeUnitFactor",
         "products_variants_remove",
         "promotions_delete",
         "promotions_set_channels",

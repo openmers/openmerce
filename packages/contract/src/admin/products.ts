@@ -162,6 +162,21 @@ export const adminVariantsRemove = adminProcedure("products:delete")
   )
   .output(z.object({ ok: z.literal(true), publicId: z.string() }))
 
+export const adminVariantsChangeUnitFactor = adminProcedure("products:write")
+  .meta(
+    agentTool({
+      risk: "destructive",
+      summary: "Change a variant's unit factor when it has no open reservation or order.",
+    }),
+  )
+  .input(
+    z.object({
+      variantId: z.string().min(1).max(64),
+      unitFactor: z.number().int().min(1),
+    }),
+  )
+  .output(z.object({ ok: z.literal(true) }))
+
 export const adminProducts = {
   list: adminProductsList,
   get: adminProductsGet,
@@ -175,5 +190,6 @@ export const adminProducts = {
     create: adminVariantsCreate,
     update: adminVariantsUpdate,
     remove: adminVariantsRemove,
+    changeUnitFactor: adminVariantsChangeUnitFactor,
   },
 }

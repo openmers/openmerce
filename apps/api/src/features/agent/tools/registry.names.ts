@@ -129,6 +129,7 @@ export const EXPECTED_TOOL_NAMES = [
   "products_list",
   "products_update",
   "products_upsertMany",
+  "products_variants_changeUnitFactor",
   "products_variants_create",
   "products_variants_remove",
   "products_variants_update",

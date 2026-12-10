@@ -1,5 +1,7 @@
 import { productVariants } from "@openmers/db"
 import { type SQL, sql } from "drizzle-orm"
+import { auditStatement } from "../../audit"
+import { auditActorOf } from "../../catalog/products/types"
 import { type StockCtx, StockError } from "../types"
 
 export type ChangeUnitFactorInput = {
@@ -52,6 +54,14 @@ export async function changeUnitFactor(ctx: StockCtx, input: ChangeUnitFactorInp
   if (!variant) throw new StockError("NOT_FOUND", "varyant bulunamadı")
   if (variant.unitFactor === unitFactor) return
 
+  // The audit row is inserted after the update in the same transaction. Its guard checks the written
+  // value itself, so a no-write conflict adds no row; column references stay inside a subquery because
+  // an `INSERT ... SELECT` has no `product_variants` in scope.
+  const auditGuard = sql`EXISTS (
+      SELECT 1 FROM "product_variants" pv
+      WHERE pv."id" = ${variant.id} AND pv."unit_factor" = ${unitFactor}
+    )
+    AND ${noOpenReferenceGuard(variant.id)}`
   const update = p.db
     .update(productVariants)
     .set({
@@ -65,7 +75,22 @@ export async function changeUnitFactor(ctx: StockCtx, input: ChangeUnitFactorInp
         AND ${noOpenReferenceGuard(variant.id)}`,
     )
     .toSQL()
-  const [changed] = await p.atomic([update])
+  const audit = auditStatement(
+    p.db,
+    {
+      actor: auditActorOf(ctx),
+      action: "stock:write",
+      entityType: "product_variant",
+      entityPublicId: input.variantPublicId,
+      channelId: ctx.channel.id,
+      before: { unitFactor: variant.unitFactor },
+      after: { unitFactor },
+      requestId: ctx.requestId,
+    },
+    ctx.now,
+    auditGuard,
+  )
+  const [changed] = await p.atomic([update, audit])
   if (!changed) {
     throw new StockError(
       "CONFLICT",

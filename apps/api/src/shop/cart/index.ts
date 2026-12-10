@@ -1,10 +1,16 @@
+import { contract } from "@openmers/contract"
 import { addLine, parseAddress, removeLine, updateCart, updateLine } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
-import { base } from "../../orpc/base"
+import { Hono } from "hono"
+import { type RpcEnv, shopContext } from "../../rpc/context"
+import { shopInput, shopOutput } from "../../rpc/shopRoute"
 import { currentCart, type LoadedCart, loadCart } from "./current"
 import { cartView } from "./view"
 
 type Context = Parameters<typeof currentCart>[0]
+
+const shape = contract.shop.cart
+const viewOut = shopOutput(shape.get)
 
 /** Runs a write against the caller's cart, then returns the recalculated view. */
 async function mutate(
@@ -15,125 +21,131 @@ async function mutate(
   const cart = await currentCart(context, { create })
   if (!cart) throw new ORPCError("NOT_FOUND", { message: "no cart" })
   await write(cart)
-  return cartView(await loadCart(context, cart.data.cart.publicId), context.ctx.channel.id)
+  return viewOut(cartView(await loadCart(context, cart.data.cart.publicId), context.ctx.channel.id))
 }
 
-const get = base.shop.cart.get.handler(async ({ context }) =>
-  cartView(await currentCart(context), context.ctx.channel.id),
-)
-
-const addLineRoute = base.shop.cart.addLine.handler(({ input, context }) =>
-  mutate(
-    context,
-    (cart) =>
-      addLine(context.ctx, {
+/**
+ * Shop cart (`/rpc/shop/cart/*`): every write returns the recalculated view. Coupons must belong to a
+ * live channel promotion (stored upper-case, once); a shipping method must be linked to the channel
+ * (zone eligibility is decided by `calculate`); addresses follow the address book's country rules.
+ */
+export const cartRoutes = new Hono<RpcEnv>()
+  .use(shopContext)
+  .post("/get", async (c) =>
+    c.json(viewOut(cartView(await currentCart(c.var.rpc), c.var.rpc.ctx.channel.id)), 200),
+  )
+  .post("/addLine", shopInput(shape.addLine), async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    const view = await mutate(
+      context,
+      (cart) =>
+        addLine(context.ctx, {
+          cartPublicId: cart.data.cart.publicId,
+          variantPublicId: input.variant,
+          quantity: input.quantity,
+          personalization: input.personalization,
+          version: input.version,
+        }),
+      true,
+    )
+    return c.json(view, 200)
+  })
+  .post("/updateLine", shopInput(shape.updateLine), async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    const view = await mutate(context, (cart) =>
+      updateLine(context.ctx, {
         cartPublicId: cart.data.cart.publicId,
         variantPublicId: input.variant,
+        lineKey: input.lineKey,
         quantity: input.quantity,
-        personalization: input.personalization,
         version: input.version,
       }),
-    true,
-  ),
-)
-
-const updateLineRoute = base.shop.cart.updateLine.handler(({ input, context }) =>
-  mutate(context, (cart) =>
-    updateLine(context.ctx, {
-      cartPublicId: cart.data.cart.publicId,
-      variantPublicId: input.variant,
-      lineKey: input.lineKey,
-      quantity: input.quantity,
-      version: input.version,
-    }),
-  ),
-)
-
-const removeLineRoute = base.shop.cart.removeLine.handler(({ input, context }) =>
-  mutate(context, (cart) =>
-    removeLine(context.ctx, {
-      cartPublicId: cart.data.cart.publicId,
-      variantPublicId: input.variant,
-      lineKey: input.lineKey,
-      version: input.version,
-    }),
-  ),
-)
-
-/** Only a code of a live channel promotion is accepted; stored upper-case, once. */
-const applyCoupon = base.shop.cart.applyCoupon.handler(({ input, context }) =>
-  mutate(context, async (cart) => {
-    const code = input.code.toUpperCase()
-    const known = cart.config.promotions
-      .get(context.ctx.channel.id)
-      ?.some((p) => p.couponCode?.toUpperCase() === code)
-    if (!known) throw new ORPCError("INVALID_INPUT", { message: "unknown coupon" })
-    const codes = cart.data.cart.couponCodes.filter((c) => c.toUpperCase() !== code)
-    return updateCart(context.ctx, {
-      cartPublicId: cart.data.cart.publicId,
-      version: input.version ?? cart.data.cart.version,
-      patch: { couponCodes: [...codes, code] },
+    )
+    return c.json(view, 200)
+  })
+  .post("/removeLine", shopInput(shape.removeLine), async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    const view = await mutate(context, (cart) =>
+      removeLine(context.ctx, {
+        cartPublicId: cart.data.cart.publicId,
+        variantPublicId: input.variant,
+        lineKey: input.lineKey,
+        version: input.version,
+      }),
+    )
+    return c.json(view, 200)
+  })
+  .post("/applyCoupon", shopInput(shape.applyCoupon), async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    const view = await mutate(context, async (cart) => {
+      const code = input.code.toUpperCase()
+      const known = cart.config.promotions
+        .get(context.ctx.channel.id)
+        ?.some((p) => p.couponCode?.toUpperCase() === code)
+      if (!known) throw new ORPCError("INVALID_INPUT", { message: "unknown coupon" })
+      const codes = cart.data.cart.couponCodes.filter((x) => x.toUpperCase() !== code)
+      return updateCart(context.ctx, {
+        cartPublicId: cart.data.cart.publicId,
+        version: input.version ?? cart.data.cart.version,
+        patch: { couponCodes: [...codes, code] },
+      })
     })
-  }),
-)
-
-const removeCoupon = base.shop.cart.removeCoupon.handler(({ input, context }) =>
-  mutate(context, (cart) =>
-    updateCart(context.ctx, {
-      cartPublicId: cart.data.cart.publicId,
-      version: input.version ?? cart.data.cart.version,
-      patch: {
-        couponCodes: cart.data.cart.couponCodes.filter(
-          (c) => c.toUpperCase() !== input.code.toUpperCase(),
-        ),
-      },
-    }),
-  ),
-)
-
-/** Method must be linked to the channel; zone eligibility is decided by `calculate`. */
-const setShippingMethod = base.shop.cart.setShippingMethod.handler(({ input, context }) =>
-  mutate(context, async (cart) => {
-    const method =
-      input.method === null
-        ? null
-        : cart.config.shippingMethods.find(
-            (m) => m.publicId === input.method && m.channelIds.includes(context.ctx.channel.id),
-          )
-    if (method === undefined) throw new ORPCError("INVALID_INPUT", { message: "unknown method" })
-    return updateCart(context.ctx, {
-      cartPublicId: cart.data.cart.publicId,
-      version: input.version ?? cart.data.cart.version,
-      patch: { shippingMethodId: method?.id ?? null },
+    return c.json(view, 200)
+  })
+  .post("/removeCoupon", shopInput(shape.removeCoupon), async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    const view = await mutate(context, (cart) =>
+      updateCart(context.ctx, {
+        cartPublicId: cart.data.cart.publicId,
+        version: input.version ?? cart.data.cart.version,
+        patch: {
+          couponCodes: cart.data.cart.couponCodes.filter(
+            (x) => x.toUpperCase() !== input.code.toUpperCase(),
+          ),
+        },
+      }),
+    )
+    return c.json(view, 200)
+  })
+  .post("/setShippingMethod", shopInput(shape.setShippingMethod), async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    const view = await mutate(context, async (cart) => {
+      const method =
+        input.method === null
+          ? null
+          : cart.config.shippingMethods.find(
+              (m) => m.publicId === input.method && m.channelIds.includes(context.ctx.channel.id),
+            )
+      if (method === undefined) throw new ORPCError("INVALID_INPUT", { message: "unknown method" })
+      return updateCart(context.ctx, {
+        cartPublicId: cart.data.cart.publicId,
+        version: input.version ?? cart.data.cart.version,
+        patch: { shippingMethodId: method?.id ?? null },
+      })
     })
-  }),
-)
-
-/** Addresses are checked with the country rules of the customer address book. */
-const setAddress = base.shop.cart.setAddress.handler(({ input, context }) =>
-  mutate(context, async (cart) => {
-    const shipping = parseAddress(input.shipping)
-    const billing = input.billing ? parseAddress(input.billing) : null
-    return updateCart(context.ctx, {
-      cartPublicId: cart.data.cart.publicId,
-      version: input.version ?? cart.data.cart.version,
-      patch: {
-        shippingAddress: shipping,
-        billingAddress: billing,
-        ...(input.email ? { email: input.email } : {}),
-      },
+    return c.json(view, 200)
+  })
+  .post("/setAddress", shopInput(shape.setAddress), async (c) => {
+    const context = c.var.rpc
+    const input = c.req.valid("json")
+    const view = await mutate(context, async (cart) => {
+      const shipping = parseAddress(input.shipping)
+      const billing = input.billing ? parseAddress(input.billing) : null
+      return updateCart(context.ctx, {
+        cartPublicId: cart.data.cart.publicId,
+        version: input.version ?? cart.data.cart.version,
+        patch: {
+          shippingAddress: shipping,
+          billingAddress: billing,
+          ...(input.email ? { email: input.email } : {}),
+        },
+      })
     })
-  }),
-)
-
-/** Shop cart router: same shape as `contract.shop.cart`. */
-export const cartRouter = {
-  get,
-  addLine: addLineRoute,
-  updateLine: updateLineRoute,
-  removeLine: removeLineRoute,
-  applyCoupon,
-  removeCoupon,
-  setShippingMethod,
-  setAddress,
-}
+    return c.json(view, 200)
+  })

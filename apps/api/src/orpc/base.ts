@@ -141,7 +141,7 @@ export function buildRequestCtx(context: ApiInitialContext, customer?: CustomerA
 }
 
 /** Shop resources that are per-person (cookie/session bound): never cached. */
-const PRIVATE_SHOP = new Set(["account", "cart", "checkout", "orders", "uploads"])
+export const PRIVATE_SHOP = new Set(["account", "cart", "checkout", "orders", "uploads"])
 
 export const base = implement(contract)
   .$context<ApiInitialContext>()

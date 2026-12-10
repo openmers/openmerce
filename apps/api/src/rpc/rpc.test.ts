@@ -162,6 +162,32 @@ describe("Hono RPC mounted in the shell", () => {
     expect(api.status).toBe(200)
     expect(await api.json()).toEqual({ ok: true, channel: "main" })
   })
+
+  it("serves every Shop write and per-person procedure; only catalog reads stay on oRPC", () => {
+    const paths = (node: object, prefix: string[]): string[][] =>
+      Object.entries(node).flatMap(([key, value]) =>
+        "~orpc" in value ? [[...prefix, key]] : paths(value, [...prefix, key]),
+      )
+    const missing = paths(contract.shop, ["shop"])
+      .filter((path) => path[1] !== "catalog")
+      .filter((path) => !servedByRpcApp(path))
+    expect(missing).toEqual([])
+    expect(servedByRpcApp(["shop", "catalog", "list"])).toBe(false)
+  })
+
+  it("answers a Shop failure with the plain error body and no-store", async () => {
+    const h = await harness()
+    const me = await h.app.request(`http://${HOST}/rpc/shop/account/me`, post())
+    expect(me.status).toBe(401)
+    expect(me.headers.get("cache-control")).toBe("no-store")
+    expect(await me.json()).toMatchObject({ code: "UNAUTHENTICATED" })
+    const bad = await h.app.request(`http://${HOST}/rpc/shop/cart/addLine`, post({ quantity: 0 }))
+    expect(bad.status).toBe(400)
+    expect(await bad.json()).toMatchObject({
+      code: "BAD_REQUEST",
+      data: { issues: expect.any(Array) },
+    })
+  })
 })
 
 describe("agent tools of Hono routes", () => {

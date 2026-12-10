@@ -50,11 +50,10 @@ async function harness(options: { publicUrl?: string } = {}) {
     const res = await app.request(`http://${HOST}/rpc/shop/account/${path}`, {
       method: "POST",
       headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
-      body: JSON.stringify(input === undefined ? {} : { json: input }),
+      body: JSON.stringify(input ?? {}),
     })
-    const body = (await res.json()) as { json: Record<string, unknown> }
     // biome-ignore lint/suspicious/noExplicitAny: test reads nested response fields loosely
-    return { res, status: res.status, json: body.json as Record<string, any> }
+    return { res, status: res.status, json: (await res.json()) as Record<string, any> }
   }
   const one = <T>(sql: string, ...params: unknown[]) =>
     sqlite.write

@@ -1,18 +1,31 @@
-import { addressesRouter } from "./addresses"
-import { signIn, signOut, signUp, verifyEmail } from "./auth"
-import { getMe } from "./me"
-import { confirmReset, requestReset } from "./passwordReset"
+import { getAccountProfile } from "@openmers/core"
+import { ORPCError } from "@orpc/server"
+import { Hono } from "hono"
+import { type RpcEnv, shopContext } from "../../rpc/context"
+import { addressesRoutes } from "./addresses"
+import { authRoutes } from "./auth"
+import { requireCustomer } from "./requireCustomer"
 
-/** Shop account router: same shape as `contract.shop.account`. */
-export const accountRouter = {
-  auth: {
-    signUp,
-    verifyEmail,
-    signIn,
-    signOut,
-    requestPasswordReset: requestReset,
-    confirmPasswordReset: confirmReset,
-  },
-  me: getMe,
-  addresses: addressesRouter,
-}
+/** Shop account (`/rpc/shop/account/*`): auth, the session customer's profile (no internal id), addresses. */
+export const accountRoutes = new Hono<RpcEnv>()
+  .use(shopContext)
+  .route("/auth", authRoutes)
+  .post("/me", async (c) => {
+    const context = c.var.rpc
+    const customer = requireCustomer(context)
+    const profile = await getAccountProfile(context.platform, customer.id)
+    if (!profile) throw new ORPCError("UNAUTHENTICATED")
+    return c.json(
+      {
+        customer: {
+          id: profile.publicId,
+          email: profile.email,
+          firstName: profile.firstName,
+          lastName: profile.lastName,
+          version: profile.version,
+        },
+      },
+      200,
+    )
+  })
+  .route("/addresses", addressesRoutes)

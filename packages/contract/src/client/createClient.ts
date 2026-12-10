@@ -1,5 +1,5 @@
 import type { ClientContext, ClientLink } from "@orpc/client"
-import { createORPCClient } from "@orpc/client"
+import { createORPCClient, ORPCError } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import type { ContractRouterClient, RouterContract } from "@orpc/contract"
 import { OpenAPILink } from "@orpc/openapi/fetch"
@@ -53,9 +53,40 @@ function createRpcLink(
   })
 }
 
+/**
+ * Shop routes served by the Hono RPC app: `POST <url>/<path>` with the plain JSON input, answered with the
+ * plain JSON output or a `{ code, message, data? }` failure, which is thrown as an `ORPCError`.
+ */
+export function shopJsonLink(options: RpcClientOptions = {}): ClientLink<ClientContext> {
+  const { headers, fetch } = transport(options)
+  const base = `${options.origin ?? ""}${options.url ?? SHOP_URL}`
+  return {
+    call: async (path, input, callOptions) => {
+      const sent = new Headers(typeof headers === "function" ? await headers() : headers)
+      sent.set("content-type", "application/json")
+      const res = await fetch(`${base}/${path.join("/")}`, {
+        method: "POST",
+        headers: sent,
+        body: JSON.stringify(input ?? {}),
+        signal: callOptions.signal,
+      })
+      const body = (await res.json().catch(() => null)) as {
+        code?: string
+        message?: string
+        data?: unknown
+      } | null
+      if (res.ok) return body
+      throw new ORPCError(body?.code ?? "INTERNAL", {
+        message: body?.message,
+        data: body?.data,
+      })
+    },
+  }
+}
+
 /** Typed Shop API client for the storefront (SSR/browser) and the mobile app. */
 export function createShopClient(options: RpcClientOptions = {}): ShopClient {
-  const rpc = createRpcLink(SHOP_URL, options)
+  const rpc = shopJsonLink(options)
   // Cacheable catalog reads go over `/api` GET so the edge cache can answer them.
   const catalog = new OpenAPILink<ClientContext>(CATALOG_CONTRACT, {
     origin: options.origin,

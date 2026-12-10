@@ -1,26 +1,14 @@
 import { createRouterClient, type RouterClient } from "@orpc/server"
 import type { ApiInitialContext } from "./orpc/base"
-import { accountRouter } from "./shop/account"
-import { cartRouter } from "./shop/cart"
 import { catalogRouter } from "./shop/catalog"
-import { checkoutRouter } from "./shop/checkout"
-import { ordersRouter } from "./shop/orders"
-import { returnsRouter } from "./shop/returns"
-import { uploadsRouter } from "./shop/uploads"
 
 /**
- * The implemented router: same shape as the contract. Storefront SSR calls it in-process through
- * `createApiClient` below, so a server render does not go over HTTP (`02-api-ve-istek-baglami` §11).
+ * The oRPC router: the catalog reads not yet moved to Hono (the other Shop areas are served by the Hono
+ * RPC app, `rpc/index.ts`). `createApiClient` below calls it in-process without a network hop.
  */
 export const router = {
   shop: {
-    account: accountRouter,
     catalog: catalogRouter,
-    cart: cartRouter,
-    checkout: checkoutRouter,
-    orders: ordersRouter,
-    returns: returnsRouter,
-    uploads: uploadsRouter,
   },
 }
 

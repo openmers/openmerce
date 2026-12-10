@@ -1,3 +1,4 @@
+import { contract } from "@openmers/contract"
 import {
   addAddress,
   deleteAddress,
@@ -6,53 +7,65 @@ import {
   updateAddress,
 } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
-import { base } from "../../orpc/base"
+import { Hono } from "hono"
+import type { RpcEnv } from "../../rpc/context"
+import { shopInput, shopOutput } from "../../rpc/shopRoute"
 import { requireCustomer } from "./requireCustomer"
 
-const list = base.shop.account.addresses.list.handler(async ({ context }) => {
-  const customer = requireCustomer(context)
-  const book = await listAccountAddresses(context.platform, customer.id)
-  if (!book) throw new ORPCError("UNAUTHENTICATED")
-  return {
-    version: book.version,
-    items: book.items.map(({ publicId, ...a }) => ({ id: publicId, ...a })),
-  }
-})
+const addresses = contract.shop.account.addresses
+const listOut = shopOutput(addresses.list)
+const deleteOut = shopOutput(addresses.delete)
+const setDefaultOut = shopOutput(addresses.setDefault)
 
-const create = base.shop.account.addresses.create.handler(async ({ input, context }) => {
-  const customer = requireCustomer(context)
-  const r = await addAddress(context.ctx, { customerId: customer.id, ...input })
-  return { id: r.publicId, version: r.version }
-})
-
-const update = base.shop.account.addresses.update.handler(async ({ input, context }) => {
-  const customer = requireCustomer(context)
-  const r = await updateAddress(context.ctx, {
-    customerId: customer.id,
-    publicId: input.id,
-    version: input.version,
-    address: input.address,
+/** Address book of the session customer (`/rpc/shop/account/addresses/*`); the owner never comes from input. */
+export const addressesRoutes = new Hono<RpcEnv>()
+  .post("/list", async (c) => {
+    const context = c.var.rpc
+    const customer = requireCustomer(context)
+    const book = await listAccountAddresses(context.platform, customer.id)
+    if (!book) throw new ORPCError("UNAUTHENTICATED")
+    return c.json(
+      listOut({
+        version: book.version,
+        items: book.items.map(({ publicId, ...a }) => ({ id: publicId, ...a })),
+      }),
+      200,
+    )
   })
-  return { version: r.version }
-})
-
-const remove = base.shop.account.addresses.delete.handler(async ({ input, context }) => {
-  const customer = requireCustomer(context)
-  return deleteAddress(context.ctx, {
-    customerId: customer.id,
-    publicId: input.id,
-    version: input.version,
+  .post("/create", shopInput(addresses.create), async (c) => {
+    const customer = requireCustomer(c.var.rpc)
+    const r = await addAddress(c.var.rpc.ctx, { customerId: customer.id, ...c.req.valid("json") })
+    return c.json({ id: r.publicId, version: r.version }, 200)
   })
-})
-
-const setDefault = base.shop.account.addresses.setDefault.handler(async ({ input, context }) => {
-  const customer = requireCustomer(context)
-  return setDefaultAddress(context.ctx, {
-    customerId: customer.id,
-    publicId: input.id,
-    version: input.version,
-    kind: input.kind,
+  .post("/update", shopInput(addresses.update), async (c) => {
+    const customer = requireCustomer(c.var.rpc)
+    const input = c.req.valid("json")
+    const r = await updateAddress(c.var.rpc.ctx, {
+      customerId: customer.id,
+      publicId: input.id,
+      version: input.version,
+      address: input.address,
+    })
+    return c.json({ version: r.version }, 200)
   })
-})
-
-export const addressesRouter = { list, create, update, delete: remove, setDefault }
+  .post("/delete", shopInput(addresses.delete), async (c) => {
+    const customer = requireCustomer(c.var.rpc)
+    const input = c.req.valid("json")
+    const result = await deleteAddress(c.var.rpc.ctx, {
+      customerId: customer.id,
+      publicId: input.id,
+      version: input.version,
+    })
+    return c.json(deleteOut(result), 200)
+  })
+  .post("/setDefault", shopInput(addresses.setDefault), async (c) => {
+    const customer = requireCustomer(c.var.rpc)
+    const input = c.req.valid("json")
+    const result = await setDefaultAddress(c.var.rpc.ctx, {
+      customerId: customer.id,
+      publicId: input.id,
+      version: input.version,
+      kind: input.kind,
+    })
+    return c.json(setDefaultOut(result), 200)
+  })

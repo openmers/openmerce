@@ -40,7 +40,13 @@ import { taxRoutes } from "../admin/tax"
 import { themesRoutes } from "../admin/themes"
 import type { Invoke } from "../features/agent/tools/invoke"
 import type { ApiContext } from "../orpc/base"
+import { accountRoutes } from "../shop/account"
+import { cartRoutes } from "../shop/cart"
+import { checkoutRoutes } from "../shop/checkout"
 import { getHealth } from "../shop/health/get"
+import { ordersRoutes as shopOrdersRoutes } from "../shop/orders"
+import { returnsRoutes as shopReturnsRoutes } from "../shop/returns"
+import { uploadsRoutes } from "../shop/uploads"
 import { adminRouteMetas } from "./adminRoute"
 import { type RpcEnv, shopContext } from "./context"
 import { type RpcErrorBody, rpcOnError } from "./errors"
@@ -51,6 +57,12 @@ import { type RpcErrorBody, rpcOnError } from "./errors"
  */
 export const rpcApp = new Hono<RpcEnv>()
   .post("/shop/health", shopContext, getHealth)
+  .route("/shop/account", accountRoutes)
+  .route("/shop/cart", cartRoutes)
+  .route("/shop/checkout", checkoutRoutes)
+  .route("/shop/orders", shopOrdersRoutes)
+  .route("/shop/returns", shopReturnsRoutes)
+  .route("/shop/uploads", uploadsRoutes)
   .route("/admin/admins", adminsRoutes)
   .route("/admin/audit", auditRoutes)
   .route("/admin/channels", channelsRoutes)
@@ -100,9 +112,11 @@ export type RpcApp = typeof rpcApp
 /** Access meta of every migrated Admin route, keyed by `POST /admin/...`. */
 export const rpcAdminRoutes = adminRouteMetas(rpcApp)
 
+const rpcPaths = new Set(rpcApp.routes.filter((r) => r.method === "POST").map((r) => r.path))
+
 /** Router path (`["admin", "menus", "list"]`) → whether the Hono RPC app serves it. */
 export function servedByRpcApp(path: readonly string[]): boolean {
-  return rpcAdminRoutes.has(`POST /${path.join("/")}`)
+  return rpcPaths.has(`/${path.join("/")}`)
 }
 
 /**

@@ -4,13 +4,13 @@ import { ORPCError } from "@orpc/server"
 import { and, eq } from "drizzle-orm"
 import { CART_COOKIE, readCookie } from "../../auth/cartToken"
 import { startCustomerSession } from "../../auth/customerSession"
-import { base } from "../../orpc/base"
+import type { ApiContext } from "../../orpc/base"
 
 /**
  * `shop.checkout.handoff.issue`: public, but the signed `om_c` cart cookie must name a usable cart
  * of a signed-in customer; the core code is bound to that customer (`auth_handoffs.user_id`).
  */
-export const issue = base.shop.checkout.handoff.issue.handler(async ({ context }) => {
+export async function issue(context: ApiContext) {
   const raw = readCookie(context.reqHeaders, CART_COOKIE)
   const cartPublicId = raw ? await context.cartSigner.verify(raw) : null
   if (!cartPublicId) throw new ORPCError("INVALID_INPUT", { message: "no cart" })
@@ -36,13 +36,13 @@ export const issue = base.shop.checkout.handoff.issue.handler(async ({ context }
     context.ctx.now,
   )
   return { code: token, expiresAt }
-})
+}
 
 /**
  * `shop.checkout.handoff.redeem`: single use through the core conditional update. The code becomes
  * the WebView's `om_s` session; unknown, expired and used codes get the same error.
  */
-export const redeem = base.shop.checkout.handoff.redeem.handler(async ({ input, context }) => {
+export async function redeem(context: ApiContext, input: { code: string }) {
   const result = await exchangeHandoff(context.ctx.platform, input.code, context.ctx.now)
   if (!result.ok) throw new ORPCError("INVALID_INPUT", { message: "invalid or expired code" })
 
@@ -54,4 +54,4 @@ export const redeem = base.shop.checkout.handoff.redeem.handler(async ({ input, 
   )
   if (!started) throw new ORPCError("INVALID_INPUT", { message: "invalid or expired code" })
   return { ok: true as const }
-})
+}

@@ -1,4 +1,5 @@
 import { createAdminClient, createShopClient } from "@openmers/contract/client"
+import { ORPCError } from "@orpc/client"
 import { describe, expect, it } from "vitest"
 
 const ORIGIN = "https://api.test"
@@ -60,14 +61,14 @@ describe("createShopClient", () => {
   })
 
   it("keeps a relative RPC URL when no origin is given (browser same-origin)", async () => {
-    const { calls, fetch } = fakeFetch({ ok: true, channel: "default" })
+    const { calls, fetch } = fakeOpenApiFetch({ ok: true, channel: "default" })
     const client = createShopClient({ fetch })
 
-    await client.health()
+    await expect(client.health()).resolves.toEqual({ ok: true, channel: "default" })
 
     const call = singleCall(calls)
     expect(call.url).toBe("/rpc/shop/health")
-    expect(call.init.body).toBeUndefined()
+    expect(bodyOf(call)).toEqual({})
   })
 
   it("resolves dynamic headers and forwards the credentials mode to the catalog GET", async () => {
@@ -106,16 +107,33 @@ describe("createShopClient", () => {
     expect(singleCall(calls).url).toBe(`${ORIGIN}/v1/catalog/search?q=lamp`)
   })
 
-  it("still POSTs cart writes to /rpc/shop", async () => {
-    const { calls, fetch } = fakeFetch({ cart: null })
-    const client = createShopClient({ origin: ORIGIN, fetch })
+  it("POSTs cart writes to /rpc/shop as plain JSON", async () => {
+    const { calls, fetch } = fakeOpenApiFetch({ cart: null })
+    const client = createShopClient({ origin: ORIGIN, fetch, headers: { "idempotency-key": "k" } })
 
-    await client.cart.applyCoupon({ code: "SPRING", version: 1 })
+    await expect(client.cart.applyCoupon({ code: "SPRING", version: 1 })).resolves.toEqual({
+      cart: null,
+    })
 
     const call = singleCall(calls)
     expect(call.url).toBe(`${ORIGIN}/rpc/shop/cart/applyCoupon`)
     expect(call.init.method).toBe("POST")
-    expect(bodyOf(call)).toEqual({ json: { code: "SPRING", version: 1 } })
+    expect(new Headers(call.init.headers).get("idempotency-key")).toBe("k")
+    expect(bodyOf(call)).toEqual({ code: "SPRING", version: 1 })
+  })
+
+  it("throws a failure body as an ORPCError with its code, message and data", async () => {
+    const fetch = async () =>
+      new Response(JSON.stringify({ code: "CART_CHANGED", message: "stale", data: { v: 2 } }), {
+        status: 409,
+        headers: { "content-type": "application/json" },
+      })
+    const client = createShopClient({ origin: ORIGIN, fetch })
+
+    const error = await client.cart.get().catch((failure: unknown) => failure)
+
+    expect(error).toBeInstanceOf(ORPCError)
+    expect(error).toMatchObject({ code: "CART_CHANGED", message: "stale", data: { v: 2 } })
   })
 })
 

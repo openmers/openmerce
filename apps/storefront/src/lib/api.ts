@@ -1,5 +1,6 @@
 import type { shop } from "@openmers/contract"
-import { createORPCClient } from "@orpc/client"
+import { shopJsonLink } from "@openmers/contract/client"
+import { type ClientContext, type ClientLink, createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import type { ContractRouterClient } from "@orpc/contract"
 import { requestHost } from "./requestHost"
@@ -54,27 +55,30 @@ export function createShopApi(
   visitor?: ShopVisitor,
   extraHeaders?: Record<string, string>,
 ): ShopClient {
-  const link = new RPCLink({
-    origin,
-    url: "/rpc/shop",
-    headers: () => {
-      const headers: Record<string, string> = {}
-      const host = requestHost.getStore()
-      if (host) headers["x-openmers-host"] = host
-      if (channel) headers["x-openmers-channel"] = channel
-      if (lang) headers["x-openmers-lang"] = lang
-      if (visitor) Object.assign(headers, visitorHeaders(visitor))
-      if (extraHeaders) Object.assign(headers, extraHeaders)
-      return headers
-    },
-    fetch: visitor
-      ? async (url, init) => {
-          const response = await fetch(url, init)
-          visitor.responseCookies?.push(...response.headers.getSetCookie())
-          return response
-        }
-      : undefined,
-  })
+  const headers = () => {
+    const headers: Record<string, string> = {}
+    const host = requestHost.getStore()
+    if (host) headers["x-openmers-host"] = host
+    if (channel) headers["x-openmers-channel"] = channel
+    if (lang) headers["x-openmers-lang"] = lang
+    if (visitor) Object.assign(headers, visitorHeaders(visitor))
+    if (extraHeaders) Object.assign(headers, extraHeaders)
+    return headers
+  }
+  const collect = visitor
+    ? async (url: string, init: RequestInit) => {
+        const response = await fetch(url, init)
+        visitor.responseCookies?.push(...response.headers.getSetCookie())
+        return response
+      }
+    : undefined
+  // Catalog reads stay on the oRPC handler; every other Shop area is a plain JSON Hono route.
+  const catalog = new RPCLink({ origin, url: "/rpc/shop", headers, fetch: collect })
+  const rest = shopJsonLink({ origin, headers, fetch: collect })
+  const link: ClientLink<ClientContext> = {
+    call: (path, input, options) =>
+      (path[0] === "catalog" ? catalog : rest).call(path, input, options),
+  }
   return createORPCClient(link)
 }
 

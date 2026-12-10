@@ -2,7 +2,7 @@ import { type AdminAccess, adminProcedure } from "@openmers/contract"
 import type { Context } from "hono"
 import { createMiddleware } from "hono/factory"
 import type { AppEnv } from "../http/env"
-import { type ApiContext, buildRequestCtx } from "../orpc/base"
+import { type ApiContext, buildRequestCtx, PRIVATE_SHOP } from "../orpc/base"
 import { loadShopCustomer } from "../orpc/customerSession"
 import { requirePermission as guardAdmin } from "../orpc/requirePermission"
 
@@ -15,9 +15,14 @@ function forwardHeaders(c: Context<RpcEnv>, headers: Headers): void {
   for (const [name, value] of headers) if (name !== "set-cookie") c.res.headers.set(name, value)
 }
 
-/** Shop surface: optional `om_s` customer, then `Ctx` (same steps as the oRPC root middleware). */
+/**
+ * Shop surface: optional `om_s` customer, then `Ctx` (same steps as the oRPC root middleware).
+ * Per-person areas (`/rpc/shop/cart/...`) answer `no-store`, errors included.
+ */
 export const shopContext = createMiddleware<RpcEnv>(async (c, next) => {
   const context = { ...c.var.apiContext, resHeaders: new Headers() }
+  const area = c.req.path.split("/").filter(Boolean)[2]
+  if (area && PRIVATE_SHOP.has(area)) context.resHeaders.set("cache-control", "no-store")
   const customer = await loadShopCustomer(context)
   const ctx = buildRequestCtx({ ...context, api: "shop" }, customer)
   c.set("rpc", { ...context, ctx, ctxLoaded: true, customer: customer ?? undefined })

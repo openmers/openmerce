@@ -6,7 +6,7 @@ import {
 } from "@openmers/core"
 import { ORPCError } from "@orpc/server"
 import { CART_COOKIE, readCookie } from "../../auth/cartToken"
-import { base } from "../../orpc/base"
+import type { ApiContext } from "../../orpc/base"
 
 const FAILED = new Set(["released", "expired", "failed"])
 
@@ -16,7 +16,10 @@ const FAILED = new Set(["released", "expired", "failed"])
  * own customer (with a session) or own cart (signed cookie, guests only) may read it; anything
  * else is 404.
  */
-export const checkoutReturn = base.shop.checkout.return.handler(async ({ input, context }) => {
+export async function checkoutReturn(
+  context: ApiContext,
+  input: { reservation: string; reference?: string },
+) {
   const raw = readCookie(context.reqHeaders, CART_COOKIE)
   const cookieCart = raw ? await context.cartSigner.verify(raw) : null
   const owns = (r: ReservationView) =>
@@ -57,4 +60,4 @@ export const checkoutReturn = base.shop.checkout.return.handler(async ({ input, 
     order,
     guestToken: order && !context.customer ? await issueGuestToken(context.ctx, order.id) : null,
   }
-})
+}

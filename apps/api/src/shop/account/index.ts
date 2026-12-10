@@ -4,9 +4,10 @@ import { Hono } from "hono"
 import { type RpcEnv, shopContext } from "../../rpc/context"
 import { addressesRoutes } from "./addresses"
 import { authRoutes } from "./auth"
+import { consentRoutes } from "./consent"
 import { requireCustomer } from "./requireCustomer"
 
-/** Shop account (`/rpc/shop/account/*`): auth, the session customer's profile (no internal id), addresses. */
+/** Shop account (`/rpc/shop/account/*`): auth, the session customer's profile (no internal id), addresses, consent. */
 export const accountRoutes = new Hono<RpcEnv>()
   .use(shopContext)
   .route("/auth", authRoutes)
@@ -29,3 +30,4 @@ export const accountRoutes = new Hono<RpcEnv>()
     )
   })
   .route("/addresses", addressesRoutes)
+  .route("/consent", consentRoutes)

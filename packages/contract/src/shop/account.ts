@@ -9,6 +9,7 @@ export const customerEmailSchema = z.email().max(254)
 
 const okOutput = z.object({ ok: z.literal(true) })
 const versionOutput = z.object({ version: z.number().int() })
+const consentOutput = z.object({ marketingEmail: z.boolean() })
 
 const text = (max: number) => z.string().max(max).nullish()
 
@@ -112,5 +113,13 @@ export const shopAccount = {
     setDefault: procedure
       .input(z.object({ id: z.string(), version, kind: z.enum(["shipping", "billing"]) }))
       .output(versionOutput),
+  },
+  consent: {
+    /** The session customer's marketing e-mail consent; `false` when none was ever recorded. */
+    get: procedure.output(consentOutput),
+    /** Appends a consent log row (source `account`); the log is never updated. */
+    set: procedure.input(z.object({ marketingEmail: z.boolean() })).output(consentOutput),
+    /** Public: signed token from a marketing mail; always `ok` (bad tokens too, no account disclosure). */
+    unsubscribe: procedure.input(z.object({ token: z.string().min(1).max(1024) })).output(okOutput),
   },
 }

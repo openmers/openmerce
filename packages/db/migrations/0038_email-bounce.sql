@@ -1,0 +1,1 @@
+ALTER TABLE `customers` ADD `email_bounced_at` integer;

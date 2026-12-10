@@ -32,6 +32,8 @@ export const customers = sqliteTable(
     // lowercase, trimmed; one record per e-mail
     emailNormalized: text("email_normalized").notNull(),
     emailVerifiedAt: integer("email_verified_at"),
+    // hard bounce: no further mail goes to this address
+    emailBouncedAt: integer("email_bounced_at"),
     firstName: text("first_name"),
     lastName: text("last_name"),
     companyName: text("company_name"),

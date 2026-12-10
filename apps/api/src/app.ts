@@ -2,6 +2,7 @@ import {
   CHANNEL_HEADER,
   type ChannelRegistry,
   type ChannelSnapshot,
+  createUnsubscribeSigner,
   deprecationHeaders,
   type EmailProvider,
   type ExternalTaxPort,
@@ -124,6 +125,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
       externalTax: opts.externalTax,
     })
   const cartSigner = createCartSigner(opts.authSecret)
+  const unsubscribeSigner = createUnsubscribeSigner(opts.authSecret)
   const ensureFirstChannel = firstChannel(opts.platform, opts.channels)
 
   // 1) Outermost middleware: request id + security headers (including errors/404).
@@ -192,6 +194,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
       commerce,
       invalidateCommerce: () => commerce.invalidate?.(),
       cartSigner,
+      unsubscribeSigner,
       agent: opts.agent,
       notify: opts.notify,
       webhookAllowPrivate: opts.webhookAllowPrivate,

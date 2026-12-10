@@ -267,6 +267,13 @@
       "when": 1796921137357,
       "tag": "0037_api-key-expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1796931972693,
+      "tag": "0038_email-bounce",
+      "breakpoints": true
     }
   ]
 }

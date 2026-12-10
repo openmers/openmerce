@@ -4,7 +4,9 @@ import {
   issueGuestToken,
   legalPolicyVersionFrom,
   legalSnapshot,
+  MARKETING_EMAIL_CONSENT,
   type PaymentMethod,
+  recordConsent,
   settle,
   upsertCheckoutCustomer,
 } from "@openmers/core"
@@ -82,6 +84,7 @@ async function place(context: Context, input: Input) {
   const now = context.now
   const expiresAt = now + holdMs(method)
   const legalPages = await legalSnapshot(context.ctx)
+  const legalPolicyVersion = legalPolicyVersionFrom(legalPages)
   const { publicId } = await createReservation(context.ctx, {
     data,
     totals: cart.totals,
@@ -89,9 +92,19 @@ async function place(context: Context, input: Input) {
     expiresAt,
     source: "web",
     legalPages,
-    legalPolicyVersion: legalPolicyVersionFrom(legalPages),
+    legalPolicyVersion,
     consents: Object.fromEntries((input.consents ?? []).map((c) => [c, now])),
   })
+  // the marketing box only grants; leaving it unticked never withdraws an earlier consent
+  const customerId = context.customer?.id ?? data.cart.customerId
+  if (customerId && input.consents?.includes(MARKETING_EMAIL_CONSENT)) {
+    await recordConsent(context.ctx, {
+      customerId,
+      granted: true,
+      source: "checkout",
+      textVersion: legalPolicyVersion,
+    })
+  }
   const start = await method.handler.createCheckout(
     { now },
     { publicId, amount: cart.totals.gross, currency: cart.totals.currency },

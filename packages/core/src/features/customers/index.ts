@@ -39,6 +39,25 @@ export {
   type SetCustomerStateInput,
   setCustomerState,
 } from "./admin/setCustomerState"
+export { applyBounce } from "./consents/applyBounce"
+export {
+  type ConsentPurpose,
+  type ConsentSource,
+  type CurrentConsent,
+  canSendMarketing,
+  consentStatements,
+  currentConsent,
+  customerConsent,
+  MARKETING_EMAIL_CONSENT,
+  type RecordConsentInput,
+  recordConsent,
+} from "./consents/recordConsent"
+export {
+  createUnsubscribeSigner,
+  type UnsubscribeSigner,
+  unsubscribe,
+  unsubscribeLink,
+} from "./consents/unsubscribe"
 export { normalizeEmail } from "./email/normalizeEmail"
 export {
   type UpsertCheckoutCustomerInput,

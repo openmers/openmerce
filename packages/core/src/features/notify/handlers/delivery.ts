@@ -2,8 +2,8 @@
 // whether the type/channel is on, a stored template overrides the built-in default, and
 // `notification_log` keeps one upserted row per outbox id. `sent` never sends again; a provider
 // error is logged redacted and rethrown so the outbox retries.
-import { notificationLog, notificationSettings } from "@openmers/db"
-import { and, eq } from "drizzle-orm"
+import { customers, notificationLog, notificationSettings } from "@openmers/db"
+import { and, eq, isNotNull } from "drizzle-orm"
 import type { JobHandler } from "../../../jobs/types"
 import type { Platform } from "../../../platform"
 import type { EmailProvider } from "../ports/email"
@@ -41,6 +41,18 @@ async function withExportLink(
   return { ...(data as Record<string, unknown>), url }
 }
 
+/** A hard-bounced customer address (`applyBounce`) gets no further mail; other recipients pass. */
+async function isBounced(p: Pick<Platform, "db">, recipient: string): Promise<boolean> {
+  // same normalization as customers.email_normalized; notify does not import the customers feature
+  const normalized = recipient.normalize("NFC").trim().toLowerCase()
+  const [row] = await p.db
+    .select({ id: customers.id })
+    .from(customers)
+    .where(and(eq(customers.emailNormalized, normalized), isNotNull(customers.emailBouncedAt)))
+    .limit(1)
+  return row !== undefined
+}
+
 /** `notify.send` and `customer.password_reset` share this handler. */
 export function createDeliveryHandler(options: DeliveryOptions = {}): JobHandler {
   return async (job, ctx) => {
@@ -72,6 +84,7 @@ export function createDeliveryHandler(options: DeliveryOptions = {}): JobHandler
       )
       .limit(1)
     if (setting && !setting.enabled) return
+    if (await isBounced(p, message.recipient)) return
 
     const log = {
       type: message.type,

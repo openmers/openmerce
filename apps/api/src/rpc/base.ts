@@ -9,6 +9,7 @@ import {
   domainStatus,
   type EmailProvider,
   type Platform,
+  type UnsubscribeSigner,
 } from "@openmers/core"
 import type { AdminAuth } from "../auth/adminAuth"
 import type { CartSigner } from "../auth/cartToken"
@@ -57,6 +58,8 @@ export type ApiInitialContext = {
   invalidateCommerce?: () => void
   /** Signs/verifies the guest cart cookie (`om_c`). */
   cartSigner: CartSigner
+  /** Signs/verifies one-click unsubscribe tokens of marketing mail. */
+  unsubscribeSigner: UnsubscribeSigner
   /** Dev/test only: private/localhost webhook URLs are allowed (`OPENMERS_WEBHOOK_ALLOW_PRIVATE`). */
   webhookAllowPrivate?: boolean
   /** LLM runtime of the admin agent; absent = not configured. */

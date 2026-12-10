@@ -1,0 +1,23 @@
+name: backup-verify
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+jobs:
+  backup-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Seed a real database
+        env:
+          OPENMERS_DB: ${{ runner.temp }}/backup-verify.sqlite
+          OPENMERS_MIGRATIONS_DIR: ${{ github.workspace }}/packages/db/migrations
+        run: pnpm --filter @openmers/api seed:dev
+      - name: Verify backup
+        env:
+          OPENMERS_DB: ${{ runner.temp }}/backup-verify.sqlite
+        run: sh scripts/backup-verify.sh

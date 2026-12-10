@@ -20,9 +20,10 @@ import { DocumentsSection } from "./DocumentsSection"
 import { DownloadsSection } from "./DownloadsSection"
 import { FulfillmentPanel } from "./FulfillmentPanel"
 import { NotesSection } from "./NotesSection"
+import { OrderActions } from "./OrderActions"
 import { ReturnsPanel } from "./ReturnsPanel"
 
-/** Read-only order view; actions (capture, refund, cancel) come with the editing slice. */
+/** Order view with its money actions (cancel, capture), notes, documents and fulfillment. */
 export function OrderDetail({ id }: { id: string }) {
   const query = useQuery(rpc.admin.orders.get.queryOptions({ input: { id } }))
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
@@ -48,6 +49,7 @@ export function OrderDetail({ id }: { id: string }) {
         <Text size="small" className="text-muted-foreground">
           {formatDate(order.placedAt)}
         </Text>
+        <OrderActions order={order} />
       </Container>
       <Container className="px-0">
         <Table>

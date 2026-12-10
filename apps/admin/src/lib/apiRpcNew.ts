@@ -9,6 +9,7 @@ const system = client.admin.system
 const admins = client.admin.admins
 const invites = client.admin.invites
 const roles = client.admin.roles
+const apiKeys = client.admin.apiKeys
 const notifications = client.admin.notifications
 
 export const newRpc = {
@@ -91,6 +92,12 @@ export const newRpc = {
     update: procedure(["admin", "roles", "update"], roles.update),
     delete: procedure(["admin", "roles", "delete"], roles.delete),
     setPermissions: procedure(["admin", "roles", "setPermissions"], roles.setPermissions),
+  },
+  apiKeys: {
+    key: () => [["admin", "apiKeys"]],
+    list: procedure(["admin", "apiKeys", "list"], apiKeys.list),
+    create: procedure(["admin", "apiKeys", "create"], apiKeys.create),
+    revoke: procedure(["admin", "apiKeys", "revoke"], apiKeys.revoke),
   },
   notifications: {
     key: () => [["admin", "notifications"]],

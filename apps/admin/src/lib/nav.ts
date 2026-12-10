@@ -2,6 +2,7 @@ import {
   Activity,
   BadgeDollarSign,
   Bell,
+  Code,
   CreditCard,
   FileText,
   House,
@@ -161,5 +162,12 @@ export const navItems: NavItem[] = [
     permission: "admins:read",
     group: "Settings",
     icon: UserCog,
+  },
+  {
+    to: "/settings/api-keys",
+    label: "API keys",
+    permission: "apiKeys:read",
+    group: "Settings",
+    icon: Code,
   },
 ]

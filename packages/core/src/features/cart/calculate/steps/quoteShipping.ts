@@ -3,9 +3,12 @@ import type { Address } from "../../../tax"
 import type { CartAddress, CartData } from "../../queries/cartData"
 import type { CalcConfig, ShippingTotals } from "../types"
 
-/** Zone input from the cart address (`country_code`, `region`); `null` without a country. */
+/**
+ * Zone input from the cart address; `null` without a country. The shop API stores `country`,
+ * older rows and fixtures use `country_code`, so both are read.
+ */
 export function toAddress(address: CartAddress | null): Address | null {
-  const country = address?.country_code
+  const country = address?.country ?? address?.country_code
   if (typeof country !== "string" || country === "") return null
   const region = address?.region
   return { country, region: typeof region === "string" && region !== "" ? region : null }

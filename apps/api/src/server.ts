@@ -16,6 +16,7 @@ import {
 } from "@openmers/core"
 import { createApp } from "./app"
 import { createCommerceConfig } from "./commerce/config"
+import { fakeExternalTaxPort } from "./commerce/fakeExternalTax"
 import { agentRuntimeFromEnv } from "./features/agent/runtime"
 import { emailConfigFromEnv } from "./platform/email"
 import { readEnv } from "./platform/env"
@@ -45,7 +46,11 @@ const { storage, local } = storageFromEnv(env)
 const platform = createNodePlatform({ sqlite, kek: env.OPENMERS_KEK, storage })
 
 // One commerce configuration for API and worker (payment registry for sweep and reconcile).
-const commerce = createCommerceConfig({ platform, publicUrl: env.OPENMERS_PUBLIC_URL })
+const commerce = createCommerceConfig({
+  platform,
+  publicUrl: env.OPENMERS_PUBLIC_URL,
+  externalTax: fakeExternalTaxPort(),
+})
 
 // Handlers arrive with their own features; unregistered topics become `failed`.
 const poller = createPoller({

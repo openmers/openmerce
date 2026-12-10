@@ -4,10 +4,11 @@
 import { channels, notificationTemplates } from "@openmers/db"
 import { and, eq } from "drizzle-orm"
 import type { Platform } from "../../../platform"
-import { PASSWORD_RESET_EMAIL_EVENT } from "../../auth"
+import { ADMIN_INVITE_EMAIL_EVENT, PASSWORD_RESET_EMAIL_EVENT } from "../../auth"
 import { renderTemplate } from "../template/engine"
 import { layoutForChannel } from "../template/layout"
 import {
+  buildAdminInviteData,
   buildPasswordResetData,
   defaultTemplates,
   type NotificationLang,
@@ -34,6 +35,21 @@ export function readMessage(
   payload: Record<string, unknown>,
   topic: string,
 ): DeliveryMessage | null {
+  if (topic === ADMIN_INVITE_EMAIL_EVENT) {
+    const data = buildAdminInviteData(payload)
+    if (data.email.length === 0) return null
+    const token = typeof payload.token === "string" ? payload.token : ""
+    return {
+      type: "admin_invite",
+      channel: "email",
+      recipient: data.email,
+      // Admin mail is not tied to a storefront; the default channel supplies layout and language.
+      salesChannelId: null,
+      lang: undefined,
+      data,
+      secrets: [data.email, token, data.url ?? ""],
+    }
+  }
   if (topic === PASSWORD_RESET_EMAIL_EVENT) {
     const data = buildPasswordResetData(payload)
     if (data.email.length === 0) return null

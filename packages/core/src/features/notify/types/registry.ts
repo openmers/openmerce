@@ -2,6 +2,7 @@
 // schema and built-in `en`/`tr` templates. A stored `notification_templates` row overrides a type;
 // the built-in default is the fallback, and `en` is the last resort for an unsupported language.
 import type { ZodTypeAny } from "zod"
+import { adminInviteType } from "./admin_invite"
 import { exportReadyType } from "./export_ready"
 import { newOrderAdminType } from "./new_order_admin"
 import { orderDeliveredType } from "./order_delivered"
@@ -42,6 +43,7 @@ export const NOTIFICATION_TYPES = {
   password_reset: passwordResetType,
   refund_settled: refundSettledType,
   export_ready: exportReadyType,
+  admin_invite: adminInviteType,
 } as const satisfies Record<string, NotificationTypeDefinition>
 
 export type NotificationTypeCode = keyof typeof NOTIFICATION_TYPES

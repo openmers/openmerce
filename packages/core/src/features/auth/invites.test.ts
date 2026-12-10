@@ -59,7 +59,7 @@ describe("createAdminInvite", () => {
     expect(result).toEqual({ ok: true, adminPublicId: expect.stringMatching(/^adm_/) })
     const mail = lastInviteMail(conn)
     expect(mail).toMatchObject({ email: EMAIL })
-    expect(mail.url).toBe(`https://admin.test/invite?token=${encodeURIComponent(mail.token)}`)
+    expect(mail.url).toBe(`https://admin.test/invite#token=${encodeURIComponent(mail.token)}`)
 
     const row = conn.prepare("SELECT token_hash, expires_at FROM admin_invites").get() as {
       token_hash: string

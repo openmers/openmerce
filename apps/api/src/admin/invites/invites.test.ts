@@ -17,7 +17,7 @@ afterEach(() => {
   for (const close of closers.splice(0)) close()
 })
 
-async function harness() {
+async function harness(publicUrl?: string) {
   const file = openTestDb({ file: true })
   const sqlite = openNodeSqlite(file.path)
   const platform = createNodePlatform({ sqlite, now: () => NOW, kek: "test-kek" })
@@ -30,7 +30,7 @@ async function harness() {
     load: () => loadChannels(platform),
     version: async () => 1,
   })
-  const app = createApp({ platform, channels, now: () => NOW, authSecret: SECRET })
+  const app = createApp({ platform, channels, now: () => NOW, authSecret: SECRET, publicUrl })
   const post = (path: string, input: unknown, cookie?: string) =>
     app.request(`http://${HOST}/rpc/admin/${path}`, {
       method: "POST",
@@ -41,17 +41,16 @@ async function harness() {
     expect((await post("setup/create", OWNER)).status).toBe(200)
     return cookieOf(await post("auth/login", { email: OWNER.email, password: OWNER.password }))
   }
-  const inviteToken = () =>
-    (
-      JSON.parse(
-        sqlite.write
-          .prepare("SELECT payload FROM outbox WHERE event = 'admin.invite' ORDER BY id DESC")
-          .pluck()
-          .get() as string,
-      ) as { token: string }
-    ).token
+  const inviteMail = () =>
+    JSON.parse(
+      sqlite.write
+        .prepare("SELECT payload FROM outbox WHERE event = 'admin.invite' ORDER BY id DESC")
+        .pluck()
+        .get() as string,
+    ) as { token: string; url?: string }
+  const inviteToken = () => inviteMail().token
   const client = (cookie?: string) => rpcTestClient(app, HOST, cookie).admin.invites
-  return { app, sqlite, post, client, loginOwner, inviteToken }
+  return { app, sqlite, post, client, loginOwner, inviteMail, inviteToken }
 }
 
 const cookieOf = (res: Response) =>
@@ -89,6 +88,17 @@ describe("admin.invites", () => {
         .pluck()
         .get(),
     ).toBe(1)
+  })
+
+  it("links the admin accept page with the token in the fragment, never in audit data", async () => {
+    const h = await harness("https://shop.test/")
+    const owner = await h.loginOwner()
+    await h.client(owner).create.$post({ json: { email: INVITED.email } })
+
+    const mail = h.inviteMail()
+    expect(mail.url).toBe(`https://shop.test/admin/invite#token=${mail.token}`)
+    const audit = h.sqlite.write.prepare("SELECT * FROM audit_log").all()
+    expect(JSON.stringify(audit)).not.toContain(mail.token)
   })
 
   it("accepts the invite, sets the password and makes the admin active", async () => {

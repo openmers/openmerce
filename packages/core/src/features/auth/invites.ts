@@ -34,7 +34,7 @@ export type CreateAdminInviteInput = {
   email: string
   /** Display name of the invited admin; the e-mail local part when omitted. */
   name?: string
-  /** Public page that sets the first password; `?token=` is appended to the outbox payload. */
+  /** Public page that sets the first password; `#token=` is appended in the outbox payload. */
   inviteUrl?: string
   ttlMs?: number
   requestId?: string
@@ -72,7 +72,8 @@ function emailStatement(db: Db, mail: InviteEmail, now: number): AtomicStatement
   }
   if (mail.inviteUrl) {
     const url = new URL(mail.inviteUrl)
-    url.searchParams.set("token", mail.token)
+    // Fragment, not query: browsers never send it, so no access or proxy log records the token.
+    url.hash = new URLSearchParams({ token: mail.token }).toString()
     payload.url = url.toString()
   }
   return db

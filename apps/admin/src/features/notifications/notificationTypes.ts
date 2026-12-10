@@ -9,6 +9,7 @@ export type NotificationType =
   | "password_reset"
   | "refund_settled"
   | "export_ready"
+  | "admin_invite"
 
 export type NotificationLang = "en" | "tr"
 
@@ -22,6 +23,7 @@ export const NOTIFICATION_TYPE_ORDER: readonly NotificationType[] = [
   "password_reset",
   "refund_settled",
   "export_ready",
+  "admin_invite",
 ]
 
 export const NOTIFICATION_LANGS: readonly NotificationLang[] = ["en", "tr"]
@@ -36,11 +38,12 @@ export const NOTIFICATION_LABELS: Record<NotificationType, string> = {
   password_reset: "Password reset",
   refund_settled: "Refund settled",
   export_ready: "Export ready (admin)",
+  admin_invite: "Admin invite",
 }
 
-/** Password reset is the account-recovery path and an export link has no other delivery route. */
+/** Password reset, admin invites and export links have no other delivery route. */
 export function isTypeLocked(type: NotificationType): boolean {
-  return type === "password_reset" || type === "export_ready"
+  return type === "password_reset" || type === "export_ready" || type === "admin_invite"
 }
 
 export type TemplateDraft = { subject: string; html: string }

@@ -7,6 +7,11 @@ import { accessCtx } from "../admins/ctx"
 
 const create = fromContract(contract.admin.invites.create)
 
+/** Admin SPA accept page; only the configured origin is used, never a request header. */
+function inviteUrl(publicUrl: string): string {
+  return `${publicUrl.replace(/\/+$/, "")}/admin/invite`
+}
+
 /**
  * Admin invites (`/rpc/admin/invites/*`): the core row is created without an audit write, so the admin
  * row, invite token and outbox mail stay in core and the audit row is added right after. Optional
@@ -27,6 +32,7 @@ export const invitesRoutes = new Hono<RpcEnv>().post(
         name: input.name,
         requestId: c.var.rpc.ctx.requestId,
         assignments,
+        ...(c.var.rpc.publicUrl ? { inviteUrl: inviteUrl(c.var.rpc.publicUrl) } : {}),
       },
       c.var.rpc.ctx.now,
     )

@@ -15,6 +15,7 @@ const notificationTypeSchema = z.enum([
   "password_reset",
   "refund_settled",
   "export_ready",
+  "admin_invite",
 ])
 const langSchema = z.enum(["en", "tr"])
 

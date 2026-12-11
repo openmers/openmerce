@@ -8,7 +8,13 @@ import type { FacetValueRef } from "../facets/facetsForm"
 import { ConflictPanel } from "./ConflictPanel"
 import { FacetValuesField } from "./FacetValuesField"
 import { useFacetValueOptions } from "./facetValueOptions"
+import { PersonalizationFields } from "./PersonalizationFields"
 import { ProductForm } from "./ProductForm"
+import {
+  type PersonalizationValues,
+  personalizationError,
+  toPersonalizationValues,
+} from "./personalizationForm"
 import {
   type FieldErrors,
   type ProductDetail,
@@ -40,6 +46,9 @@ function EditForm({ product }: { product: ProductDetail }) {
   const [base, setBase] = useState(product)
   const [values, setValues] = useState(() => toValues(product))
   const [facetValues, setFacetValues] = useState<FacetValueRef[]>(() => [...product.facetValues])
+  const [personalization, setPersonalization] = useState<PersonalizationValues>(() =>
+    toPersonalizationValues(product.personalization, product.translations[0]?.lang ?? "en"),
+  )
   const [errors, setErrors] = useState<FieldErrors>({})
   const [conflict, setConflict] = useState<ProductDetail | null>(null)
 
@@ -51,6 +60,9 @@ function EditForm({ product }: { product: ProductDetail }) {
       setBase(fresh)
       setValues(toValues(fresh))
       setFacetValues([...fresh.facetValues])
+      setPersonalization(
+        toPersonalizationValues(fresh.personalization, fresh.translations[0]?.lang ?? "en"),
+      )
       setConflict(null)
       toast.success("Product saved")
       void queryClient.invalidateQueries({
@@ -67,8 +79,8 @@ function EditForm({ product }: { product: ProductDetail }) {
   })
 
   function submit(against: ProductDetail) {
-    const input = toUpdateInput(against, values, facetValues)
-    const found = validate(input, "edit")
+    const input = toUpdateInput(against, values, facetValues, personalization)
+    const found = validate(input, "edit", personalizationError(personalization))
     setErrors(found)
     if (Object.keys(found).length === 0) save.mutate(input)
   }
@@ -88,6 +100,12 @@ function EditForm({ product }: { product: ProductDetail }) {
               setBase(conflict)
               setValues(toValues(conflict))
               setFacetValues([...conflict.facetValues])
+              setPersonalization(
+                toPersonalizationValues(
+                  conflict.personalization,
+                  conflict.translations[0]?.lang ?? "en",
+                ),
+              )
               setConflict(null)
             }}
             onOverwrite={() => {
@@ -106,6 +124,14 @@ function EditForm({ product }: { product: ProductDetail }) {
         onChange={setValues}
         onSubmit={() => submit(base)}
       />
+      <Container>
+        <PersonalizationFields
+          value={personalization}
+          disabled={!canSave}
+          error={errors.personalization}
+          onChange={setPersonalization}
+        />
+      </Container>
       <Container>
         <FacetValuesField
           groups={options.groups}

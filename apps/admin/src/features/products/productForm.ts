@@ -5,6 +5,11 @@ import {
   productUpdateInputSchema,
 } from "@openmers/contract"
 import { type FacetValueRef, sameFacetValues } from "../facets/facetsForm"
+import {
+  type PersonalizationValues,
+  personalizationChanged,
+  toPersonalizationPatch,
+} from "./personalizationForm"
 
 type Client = ContractClient<typeof contract>
 export type ProductDetail = Awaited<ReturnType<Client["admin"]["products"]["get"]>>
@@ -33,7 +38,7 @@ export type ProductFormValues = {
   taxCategoryCode: string
 }
 export type ProductField = keyof ProductFormValues
-export type FieldErrors = Partial<Record<ProductField | "form", string>>
+export type FieldErrors = Partial<Record<ProductField | "form" | "personalization", string>>
 
 export const emptyProduct: ProductFormValues = {
   lang: "en",
@@ -82,6 +87,7 @@ export function toUpdateInput(
   base: ProductDetail,
   values: ProductFormValues,
   facetValues?: FacetValueRef[],
+  personalization?: PersonalizationValues,
 ): UpdateInput {
   const input: UpdateInput = {
     publicId: base.publicId,
@@ -91,6 +97,13 @@ export function toUpdateInput(
   }
   if (facetValues && !sameFacetValues(facetValues, base.facetValues)) {
     input.facetValues = facetValues
+  }
+  if (personalization && personalizationChanged(personalization, base.personalization)) {
+    input.patch.personalization = toPersonalizationPatch(
+      personalization,
+      base.personalization,
+      values.lang,
+    )
   }
   return input
 }
@@ -118,10 +131,16 @@ function collect(issues: { path: PropertyKey[]; message: string }[]): FieldError
 }
 
 /** Validates with the contract's own input schema, so client and server rules cannot drift. */
-export function validate(input: CreateInput | UpdateInput, mode: "create" | "edit"): FieldErrors {
+export function validate(
+  input: CreateInput | UpdateInput,
+  mode: "create" | "edit",
+  personalizationMessage?: string | null,
+): FieldErrors {
   const schema = mode === "create" ? productCreateInputSchema : productUpdateInputSchema
   const result = schema.safeParse(input)
-  return result.success ? {} : collect(result.error.issues)
+  const errors = result.success ? {} : collect(result.error.issues)
+  if (personalizationMessage) errors.personalization = personalizationMessage
+  return errors
 }
 
 /** Fields whose server value differs from the user's, for the version-conflict view. */

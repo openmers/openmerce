@@ -7,6 +7,7 @@ const acknowledge: JobHandler = async () => {}
 
 export const unconsumedEventHandlers = defineHandlers({
   "order.fulfilled": acknowledge,
+  "order.completed": acknowledge,
   "return.requested": acknowledge,
   "payment.duplicate": acknowledge,
   "promotion.changed": acknowledge,

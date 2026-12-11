@@ -3,21 +3,18 @@ import type { PersonalizationFieldModel } from "../../../lib/personalization"
 
 // Personalization inputs of the add-to-cart form. Field names carry the value type
 // (`personalization[text][key]`, …) so the JS-free cart handler rebuilds the object without the
-// definition. `suffix` keeps ids unique across the per-variant forms; image fields are not rendered
-// here because they need the upload flow.
+// definition. `suffix` keeps ids unique across the per-variant forms. An image field is a file
+// input; the product template switches its form to multipart so the cart handler can upload it.
 type Props = { fields: PersonalizationFieldModel[]; suffix: string }
 const { fields, suffix } = Astro.props
 const inputClass = "rounded-md border border-border bg-background px-2 py-1.5 text-sm"
-const renderable = fields.filter(
-  (field): field is Exclude<PersonalizationFieldModel, { type: "image" }> => field.type !== "image",
-)
 ---
 
 {
-  renderable.length > 0 && (
+  fields.length > 0 && (
     <fieldset class="flex flex-col gap-3 rounded-md border border-border p-3">
       <legend class="px-1 text-xs text-muted-foreground">Personalization</legend>
-      {renderable.map((field) => {
+      {fields.map((field) => {
         const id = `personalization-${field.key}-${suffix}`
         const text = `${field.label}${field.required ? " *" : ""}`
         if (field.type === "text") {
@@ -44,6 +41,21 @@ const renderable = fields.filter(
                   class={inputClass}
                 />
               )}
+            </label>
+          )
+        }
+        if (field.type === "image") {
+          return (
+            <label for={id} class="flex flex-col gap-1 text-xs text-muted-foreground">
+              <span>{text}</span>
+              <input
+                id={id}
+                name={`personalization[image][${field.key}]`}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                required={field.required}
+                class={inputClass}
+              />
             </label>
           )
         }

@@ -121,7 +121,7 @@ describe("runCartAction", () => {
 
   it("reports a refused personalization with its own error code", async () => {
     const { client } = fakeClient({
-      addLine: vi.fn().mockRejectedValue(new RpcError("PERSONALIZATION_INVALID")),
+      addLine: vi.fn().mockRejectedValue(new RpcError("INVALID_INPUT", { data: { key: "photo" } })),
     })
     const target = await runCartAction(
       form({ action: "add", variant: "var_1", quantity: "1" }),
@@ -129,5 +129,16 @@ describe("runCartAction", () => {
       CART,
     )
     expect(target).toBe(`${CART}?error=personalization_failed`)
+  })
+
+  it("refuses an image the API will not take, without adding the line", async () => {
+    const { client, cart } = fakeClient()
+    const create = vi.fn().mockRejectedValue(new RpcError("INVALID_INPUT"))
+    Object.assign(client, { uploads: { create } })
+    const data = form({ action: "add", variant: "var_1", quantity: "1" })
+    data.set("personalization[image][photo]", new File(["<svg/>"], "a.svg", { type: "image/svg" }))
+    const target = await runCartAction(data, client, CART)
+    expect(target).toBe(`${CART}?error=personalization_failed`)
+    expect(cart.addLine).not.toHaveBeenCalled()
   })
 })

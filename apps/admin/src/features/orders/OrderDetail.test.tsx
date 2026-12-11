@@ -29,6 +29,7 @@ const order = {
       unitPriceNet: 5_000,
       unitPriceGross: 6_025,
       personalization: null,
+      images: {},
     },
   ],
   payments: [],
@@ -50,7 +51,13 @@ describe("OrderDetail", () => {
   })
 
   it("shows the personalization values of a line", async () => {
-    const lines = [{ ...order.lines[0], personalization: { engraving: "Ada", gift: true } }]
+    const lines = [
+      {
+        ...order.lines[0],
+        personalization: { engraving: "Ada", gift: true, photo: "med_1" },
+        images: { photo: "https://media.test/signed" },
+      },
+    ]
     mockApi({
       "admin.me": me(["orders:read"]),
       "admin.orders.get": () => ({ order: { ...order, lines } }),
@@ -59,6 +66,10 @@ describe("OrderDetail", () => {
 
     expect(await screen.findByText("engraving: Ada")).toBeInTheDocument()
     expect(screen.getByText("gift: yes")).toBeInTheDocument()
+    expect(screen.getByRole("img", { name: "Sneaker photo" })).toHaveAttribute(
+      "src",
+      "https://media.test/signed",
+    )
   })
 
   it("warns when stock could not be reserved", async () => {

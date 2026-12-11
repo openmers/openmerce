@@ -80,7 +80,8 @@ export function toPersonalization(raw: unknown, lang: string): PersonalizationMo
 
 // `personalization[<type>][<key>]`: the field name carries the value type, so a boolean checkbox
 // arrives as `true` instead of the browser's default `"on"` string.
-const FIELD_NAME = /^personalization\[(text|select|image|boolean)\]\[([a-z][a-z0-9_]{0,39})\]$/
+// Image fields are not read here: their value is the media id the upload step returns.
+const FIELD_NAME = /^personalization\[(text|select|boolean)\]\[([a-z][a-z0-9_]{0,39})\]$/
 
 /**
  * Reads the submitted personalization fields. Empty strings are dropped (the server applies

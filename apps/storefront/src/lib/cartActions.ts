@@ -2,6 +2,11 @@ import { RpcError } from "@openmers/contract/client"
 import type { ShopClient } from "./api"
 import { createShopApi, getChannelInfo } from "./api"
 import { personalizationFromFormData } from "./personalization"
+import {
+  MAX_UPLOAD_BODY,
+  UploadRefused,
+  uploadPersonalizationImages,
+} from "./personalizationUpload"
 import { buildPath, parsePath } from "./routes"
 import { copyResponseCookies, type VisitorContext, visitorFrom } from "./visitor"
 
@@ -18,7 +23,11 @@ export type CartErrorCode =
   | "unknown_action"
 
 // The API refuses a bad or disallowed personalization; surface it apart from a generic add failure.
-const PERSONALIZATION_CODES = new Set(["PERSONALIZATION_INVALID", "PERSONALIZATION_NOT_ALLOWED"])
+// The API reports a refused field as INVALID_INPUT with the field key in `data`.
+function isPersonalizationError(error: unknown): boolean {
+  if (!(error instanceof RpcError) || error.code !== "INVALID_INPUT") return false
+  return typeof (error.data as { key?: unknown } | undefined)?.key === "string"
+}
 
 const FAILURES = {
   add: "add_failed",
@@ -59,7 +68,9 @@ export async function runCartAction(
         const quantity = parseQuantity(formData.get("quantity"))
         if (quantity === null) return fail("invalid_quantity")
         if (action === "add") {
-          const personalization = personalizationFromFormData(formData)
+          const images = await uploadPersonalizationImages(formData, api)
+          const fields = { ...personalizationFromFormData(formData), ...images }
+          const personalization = Object.keys(fields).length > 0 ? fields : undefined
           await api.cart.addLine({
             variant,
             quantity,
@@ -69,7 +80,7 @@ export async function runCartAction(
       }
       return cartPath
     } catch (error) {
-      if (action === "add" && error instanceof RpcError && PERSONALIZATION_CODES.has(error.code)) {
+      if (action === "add" && (error instanceof UploadRefused || isPersonalizationError(error))) {
         return fail("personalization_failed")
       }
       return fail(FAILURES[action])
@@ -109,6 +120,16 @@ export async function handleCartPost(context: CartPostContext): Promise<Response
   })
   if (!parsed || "redirect" in parsed || parsed.section !== "cart" || parsed.slug) return null
 
+  // Image files ride on a multipart body: read it only when it declares a bounded size.
+  const sent = context.request.headers
+  const multipart = sent.get("content-type")?.startsWith("multipart/") ?? false
+  const length = Number(sent.get("content-length") ?? (multipart ? Number.NaN : 0))
+  if (!(length <= MAX_UPLOAD_BODY)) {
+    return new Response("Request too large", {
+      status: 413,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    })
+  }
   const visitor = visitorFrom(context)
   const api = createShopApi(parsed.lang, visitor)
   const formData = await context.request.formData()

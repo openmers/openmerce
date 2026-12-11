@@ -50,6 +50,7 @@ function orderView() {
         unitPriceNet: 2000,
         unitPriceGross: 2500,
         personalization: null,
+        images: {},
       },
     ],
     payments: [{ id: "pay_1", amount: 5000, currency: "USD", state: "captured", refunded: 0 }],

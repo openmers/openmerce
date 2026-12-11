@@ -104,7 +104,16 @@ const breadcrumbLd = jsonLdScript(
                   </span>
                 </div>
                 {v.inStock && (
-                  <form method="post" action={cartPath} class="flex flex-col gap-3">
+                  <form
+                    method="post"
+                    action={cartPath}
+                    enctype={
+                      product.personalization?.fields.some((f) => f.type === "image")
+                        ? "multipart/form-data"
+                        : undefined
+                    }
+                    class="flex flex-col gap-3"
+                  >
                     <input type="hidden" name="action" value="add" />
                     <input type="hidden" name="variant" value={v.id} />
                     {product.personalization && (

@@ -10,6 +10,12 @@ describe("personalizationLines", () => {
     ])
   })
 
+  it("hides the media id of an uploaded image", () => {
+    expect(personalizationLines({ photo: "med_0123456789AB" })).toEqual([
+      { key: "photo", text: "image attached" },
+    ])
+  })
+
   it("returns no rows for null or an empty object", () => {
     expect(personalizationLines(null)).toEqual([])
     expect(personalizationLines(undefined)).toEqual([])

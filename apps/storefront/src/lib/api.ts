@@ -37,6 +37,16 @@ function visitorHeaders(visitor: ShopVisitor): Record<string, string> {
   return headers
 }
 
+/** The `Cookie` header a browser would send after receiving `setCookies`. */
+export function withSetCookies(cookie: string | null | undefined, setCookies: string[]): string {
+  const jar = new Map<string, string>()
+  for (const pair of [...(cookie?.split(";") ?? []), ...setCookies.map((c) => c.split(";")[0])]) {
+    const at = pair?.indexOf("=") ?? -1
+    if (pair && at > 0) jar.set(pair.slice(0, at).trim(), pair.slice(at + 1).trim())
+  }
+  return [...jar].map(([name, value]) => `${name}=${value}`).join("; ")
+}
+
 /**
  * Per-request client. The language header mirrors the API's `x-openmers-lang`; the channel header
  * behaviour is unchanged. Pass a `visitor` only for personalised calls (cart/checkout): catalog
@@ -63,7 +73,10 @@ export function createShopApi(
   const collect = visitor
     ? async (url: string, init: RequestInit) => {
         const response = await fetch(url, init)
-        visitor.responseCookies?.push(...response.headers.getSetCookie())
+        const set = response.headers.getSetCookie()
+        visitor.responseCookies?.push(...set)
+        // Later calls of this request must see them, e.g. the cart an upload just created.
+        visitor.cookie = withSetCookies(visitor.cookie, set)
         return response
       }
     : undefined

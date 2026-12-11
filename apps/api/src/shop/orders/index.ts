@@ -40,7 +40,7 @@ export const ordersRoutes = new Hono<RpcEnv>()
       customerId: customer.id,
     })
     if (!order) throw new RpcError("NOT_FOUND")
-    return c.json(orderOut({ order: orderView(order) }), 200)
+    return c.json(orderOut({ order: await orderView(context, order) }), 200)
   })
   .post("/guest", shopInput(shape.guest), async (c) => {
     const context = c.var.rpc
@@ -49,7 +49,7 @@ export const ordersRoutes = new Hono<RpcEnv>()
       channelId: context.ctx.channel.id,
     })
     if (!order) throw new RpcError("NOT_FOUND")
-    return c.json(orderOut({ order: orderView(order) }), 200)
+    return c.json(orderOut({ order: await orderView(context, order) }), 200)
   })
   .post("/document", shopInput(shape.document), async (c) => {
     const context = c.var.rpc

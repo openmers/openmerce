@@ -132,11 +132,13 @@ export async function handleGuestOrderPage(Astro: GuestOrderContext): Promise<Gu
       ? await submitGuestReturn(api, extraHeaders, token, order, await Astro.request.formData())
       : { status: null, error: null }
   delete extraHeaders["Idempotency-Key"]
+  // A new return changes what is still returnable; the order read before the submit is stale.
+  const fresh = outcome.status ? ((await loadGuestOrder(api, token)) ?? order) : order
   const [settings, list] = await Promise.all([api.returns.settings(), api.returns.list({ token })])
   return {
     view: "order",
     props: {
-      ...toOrderDetailModel(order, info.defaultLang, info.defaultLang),
+      ...toOrderDetailModel(fresh, info.defaultLang, info.defaultLang),
       lang: info.defaultLang,
       defaultLang: info.defaultLang,
       title: `Order ${order.number}`,

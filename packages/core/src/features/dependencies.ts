@@ -37,7 +37,7 @@ export const featureDependencies: Record<string, readonly string[]> = {
   ids: [],
   media: ["ids"],
   menus: ["audit", "cache", "ids"],
-  notify: ["audit", "auth", "ids", "outbox"],
+  notify: ["audit", "auth", "ids", "orders", "outbox"],
   observability: ["extend", "settings"],
   onboarding: [],
   orders: ["audit", "auth", "customers", "ids", "outbox", "payments", "pricing", "stock", "tax"],

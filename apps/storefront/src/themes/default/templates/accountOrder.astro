@@ -1,5 +1,6 @@
 ---
 import type { AccountOrderDetailProps } from "../../../lib/accountOrdersView"
+import OrderDetail from "../components/OrderDetail.astro"
 import Layout from "../Layout.astro"
 
 type Props = AccountOrderDetailProps
@@ -73,74 +74,15 @@ const linkClass = "text-sm text-fg-interactive hover:text-fg-interactive-hover"
     )
   }
 
-  <dl class="mb-8 grid grid-cols-2 gap-3 rounded-lg border border-border p-4 text-sm md:grid-cols-4">
-    <div><dt class="text-muted-foreground">State</dt><dd>{state}</dd></div>
-    <div><dt class="text-muted-foreground">Payment</dt><dd>{paymentStatus}</dd></div>
-    <div><dt class="text-muted-foreground">Fulfillment</dt><dd>{fulfillmentStatus}</dd></div>
-    <div><dt class="text-muted-foreground">Total</dt><dd>{totals.totalText}</dd></div>
-  </dl>
-
-  <section class="mb-8">
-    <h2 class="txt-compact-large-plus mb-3">Items</h2>
-    <ul class="divide-y divide-border rounded-lg border border-border">
-      {lines.map((line) => (
-        <li class="flex flex-col gap-1 px-4 py-3 md:flex-row md:items-center md:justify-between">
-          <div class="flex flex-col gap-1">
-            <span class="font-medium">{line.name}</span>
-            {line.sku && <span class="txt-compact-small text-muted-foreground">{line.sku}</span>}
-          </div>
-          <span class="text-sm">{line.quantity} × {line.unitText} = {line.totalText}</span>
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  <div class="mb-8 grid gap-8 lg:grid-cols-2">
-    <section>
-      <h2 class="txt-compact-large-plus mb-3">Totals</h2>
-      <dl class="flex flex-col gap-2 text-sm">
-        <div class="flex justify-between"><dt class="text-muted-foreground">Subtotal</dt><dd>{totals.subtotalText}</dd></div>
-        <div class="flex justify-between"><dt class="text-muted-foreground">Discount</dt><dd>{totals.discountText}</dd></div>
-        <div class="flex justify-between"><dt class="text-muted-foreground">Shipping</dt><dd>{totals.shippingText}</dd></div>
-        <div class="flex justify-between"><dt class="text-muted-foreground">Tax</dt><dd>{totals.taxText}</dd></div>
-        <div class="flex justify-between border-t border-border pt-2 font-medium"><dt>Total</dt><dd>{totals.totalText}</dd></div>
-      </dl>
-    </section>
-    <section>
-      <h2 class="txt-compact-large-plus mb-3">Payments</h2>
-      {payments.length === 0
-        ? <p class="text-sm text-muted-foreground">No payments recorded.</p>
-        : (
-          <ul class="flex flex-col gap-2 text-sm">
-            {payments.map((payment) => (
-              <li class="flex justify-between gap-4">
-                <span>{payment.state}</span>
-                <span>{payment.amountText} <span class="text-muted-foreground">(refunded {payment.refundedText})</span></span>
-              </li>
-            ))}
-          </ul>
-        )}
-    </section>
-  </div>
-
-  <section class="mb-8">
-    <h2 class="txt-compact-large-plus mb-3">Fulfillments</h2>
-    {fulfillments.length === 0
-      ? <p class="text-sm text-muted-foreground">No shipments yet.</p>
-      : (
-        <ul class="flex flex-col gap-2 text-sm">
-          {fulfillments.map((fulfillment) => (
-            <li class="flex flex-wrap justify-between gap-2 rounded-lg border border-border px-4 py-3">
-              <span>{fulfillment.state}</span>
-              <span class="text-muted-foreground">
-                {fulfillment.carrier ?? "—"} {fulfillment.trackingNumber ?? ""}
-              </span>
-              {fulfillment.deliveredText && <span>Delivered {fulfillment.deliveredText}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-  </section>
+  <OrderDetail
+    state={state}
+    paymentStatus={paymentStatus}
+    fulfillmentStatus={fulfillmentStatus}
+    lines={lines}
+    totals={totals}
+    payments={payments}
+    fulfillments={fulfillments}
+  />
 
   <section class="rounded-lg border border-border p-4">
     <h2 class="txt-compact-large-plus mb-2">Returns</h2>

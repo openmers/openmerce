@@ -1,0 +1,10 @@
+---
+import { handleGuestOrderPage } from "../lib/guestOrderPage"
+import NotFound from "../themes/default/templates/404.astro"
+import GuestOrderView from "../themes/default/templates/guestOrder.astro"
+
+const result = await handleGuestOrderPage(Astro)
+---
+
+{result.view === "order" && <GuestOrderView {...result.props} />}
+{result.view === "missing" && <NotFound />}

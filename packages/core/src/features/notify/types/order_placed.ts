@@ -19,6 +19,9 @@ export const orderPlacedDataSchema = z.object({
       total: z.string(),
     }),
   ),
+  /** Guest order id; delivery signs it into `url`, never stored with the token. */
+  order: z.string().optional(),
+  url: z.string().optional(),
 })
 
 export type OrderPlacedData = z.infer<typeof orderPlacedDataSchema>
@@ -64,12 +67,14 @@ const en = {
     "<p>Thanks for your order <strong>{{ number }}</strong>.</p>" +
     "<ul>{{#each lines}}<li>{{ name }} &times; {{ quantity }} — {{ total }}</li>{{/each}}</ul>" +
     "<p>Subtotal: {{ subtotal }}<br>Shipping: {{ shipping }}<br>" +
-    "<strong>Total: {{ total }}</strong></p>",
+    "<strong>Total: {{ total }}</strong></p>" +
+    '{{#if url}}<p><a href="{{ url }}">View your order</a></p>{{/if}}',
   text:
     "Hi {{ customerName }},\n\n" +
     "Thanks for your order {{ number }}.\n" +
     "{{#each lines}}- {{ name }} x {{ quantity }} - {{ total }}\n{{/each}}" +
-    "\nSubtotal: {{ subtotal }}\nShipping: {{ shipping }}\nTotal: {{ total }}\n",
+    "\nSubtotal: {{ subtotal }}\nShipping: {{ shipping }}\nTotal: {{ total }}\n" +
+    "{{#if url}}\nView your order: {{ url }}\n{{/if}}",
 }
 
 const tr = {
@@ -79,12 +84,14 @@ const tr = {
     "<p><strong>{{ number }}</strong> numaralı siparişiniz için teşekkürler.</p>" +
     "<ul>{{#each lines}}<li>{{ name }} &times; {{ quantity }} — {{ total }}</li>{{/each}}</ul>" +
     "<p>Ara toplam: {{ subtotal }}<br>Kargo: {{ shipping }}<br>" +
-    "<strong>Toplam: {{ total }}</strong></p>",
+    "<strong>Toplam: {{ total }}</strong></p>" +
+    '{{#if url}}<p><a href="{{ url }}">Siparişinizi görüntüleyin</a></p>{{/if}}',
   text:
     "Merhaba {{ customerName }},\n\n" +
     "{{ number }} numaralı siparişiniz için teşekkürler.\n" +
     "{{#each lines}}- {{ name }} x {{ quantity }} - {{ total }}\n{{/each}}" +
-    "\nAra toplam: {{ subtotal }}\nKargo: {{ shipping }}\nToplam: {{ total }}\n",
+    "\nAra toplam: {{ subtotal }}\nKargo: {{ shipping }}\nToplam: {{ total }}\n" +
+    "{{#if url}}\nSiparişinizi görüntüleyin: {{ url }}\n{{/if}}",
 }
 
 /** Data used by admin previews and test sends; satisfies `orderPlacedDataSchema`. */
@@ -96,6 +103,7 @@ export const orderPlacedSample: OrderPlacedData = {
   shipping: "$5.00",
   total: "$45.00",
   lines: [{ name: "Sample item", quantity: 1, total: "$40.00" }],
+  url: "https://example.com/order?token=otk_sample",
 }
 
 export const orderPlacedType = {

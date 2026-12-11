@@ -23,18 +23,23 @@ export const orderPlacedHandler: JobHandler = async (job, ctx) => {
   // An unpaid manual order (e.g. cash on delivery) is not a plain confirmation yet.
   const pendingPayment = order.paymentStatus === "awaiting"
   const type = pendingPayment ? "payment_pending" : "order_placed"
+  // A guest has no account page; delivery turns the order id into a tokenized link at send time.
+  const guestOrder = customer.userId === null ? { order: orderPublicId } : {}
 
   let data: unknown
   if (pendingPayment) {
-    data = buildPaymentPendingData(
-      {
-        number: order.number,
-        customerName: name,
-        currency: order.currency,
-        amountDue: order.totalGross,
-      },
-      lang,
-    )
+    data = {
+      ...buildPaymentPendingData(
+        {
+          number: order.number,
+          customerName: name,
+          currency: order.currency,
+          amountDue: order.totalGross,
+        },
+        lang,
+      ),
+      ...guestOrder,
+    }
   } else {
     const lines = await p.db
       .select({
@@ -44,18 +49,21 @@ export const orderPlacedHandler: JobHandler = async (job, ctx) => {
       })
       .from(orderLines)
       .where(eq(orderLines.orderId, order.id))
-    data = buildOrderPlacedData(
-      {
-        number: order.number,
-        currency: order.currency,
-        subtotalNet: order.subtotalNet,
-        shippingTotal: order.shippingTotal,
-        totalGross: order.totalGross,
-        customerName: name,
-        lines,
-      },
-      lang,
-    )
+    data = {
+      ...buildOrderPlacedData(
+        {
+          number: order.number,
+          currency: order.currency,
+          subtotalNet: order.subtotalNet,
+          shippingTotal: order.shippingTotal,
+          totalGross: order.totalGross,
+          customerName: name,
+          lines,
+        },
+        lang,
+      ),
+      ...guestOrder,
+    }
   }
 
   const statements = await buildNotifyStatements(p, {

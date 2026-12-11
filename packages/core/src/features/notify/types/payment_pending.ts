@@ -11,6 +11,9 @@ export const paymentPendingDataSchema = z.object({
   currency: z.string(),
   amount: z.string(),
   instructions: z.string().optional(),
+  /** Guest order id; delivery signs it into `url`, never stored with the token. */
+  order: z.string().optional(),
+  url: z.string().optional(),
 })
 
 export type PaymentPendingData = z.infer<typeof paymentPendingDataSchema>
@@ -46,11 +49,13 @@ const en = {
     "<p>Hi {{ customerName }},</p>" +
     "<p>We received your order <strong>{{ number }}</strong>. The amount still to be paid is " +
     "<strong>{{ amount }}</strong>.</p>" +
-    "{{#if instructions}}<p>{{ instructions }}</p>{{/if}}",
+    "{{#if instructions}}<p>{{ instructions }}</p>{{/if}}" +
+    '{{#if url}}<p><a href="{{ url }}">View your order</a></p>{{/if}}',
   text:
     "Hi {{ customerName }},\n\n" +
     "We received your order {{ number }}. The amount still to be paid is {{ amount }}.\n" +
-    "{{#if instructions}}{{ instructions }}\n{{/if}}",
+    "{{#if instructions}}{{ instructions }}\n{{/if}}" +
+    "{{#if url}}View your order: {{ url }}\n{{/if}}",
 }
 
 const tr = {
@@ -59,11 +64,13 @@ const tr = {
     "<p>Merhaba {{ customerName }},</p>" +
     "<p><strong>{{ number }}</strong> numaralı siparişinizi aldık. Ödenecek tutar " +
     "<strong>{{ amount }}</strong>.</p>" +
-    "{{#if instructions}}<p>{{ instructions }}</p>{{/if}}",
+    "{{#if instructions}}<p>{{ instructions }}</p>{{/if}}" +
+    '{{#if url}}<p><a href="{{ url }}">Siparişinizi görüntüleyin</a></p>{{/if}}',
   text:
     "Merhaba {{ customerName }},\n\n" +
     "{{ number }} numaralı siparişinizi aldık. Ödenecek tutar {{ amount }}.\n" +
-    "{{#if instructions}}{{ instructions }}\n{{/if}}",
+    "{{#if instructions}}{{ instructions }}\n{{/if}}" +
+    "{{#if url}}Siparişinizi görüntüleyin: {{ url }}\n{{/if}}",
 }
 
 /** Data used by admin previews and test sends; satisfies `paymentPendingDataSchema`. */

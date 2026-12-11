@@ -15,6 +15,7 @@ import {
 } from "../types"
 import { safeError, writeLog } from "./deliveryLog"
 import { readMessage, renderMessage, resolveChannel } from "./message"
+import { withOrderLink } from "./orderLink"
 
 const FALLBACK_FROM = "no-reply@localhost"
 
@@ -100,7 +101,12 @@ export function createDeliveryHandler(options: DeliveryOptions = {}): JobHandler
       return
     }
 
-    const data = definition.dataSchema.parse(message.data)
+    const parsed = definition.dataSchema.parse(message.data)
+    const data = await withOrderLink(ctx, {
+      type: message.type,
+      salesChannelId: channel.id,
+      data: parsed,
+    })
     const rendered = await renderMessage(p, {
       type: message.type,
       // The order's language wins; the channel default covers rows without one.

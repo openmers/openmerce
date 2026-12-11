@@ -44,6 +44,8 @@ export type NotificationCustomer = {
   email: string
   firstName: string | null
   lastName: string | null
+  /** `null` for a guest (no account). */
+  userId?: number | null
 }
 
 export type OrderRecipient = {
@@ -80,6 +82,7 @@ export async function loadOrderRecipient(
       email: customers.email,
       firstName: customers.firstName,
       lastName: customers.lastName,
+      userId: customers.userId,
     })
     .from(customers)
     .where(eq(customers.id, order.customerId))

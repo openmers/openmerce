@@ -1,0 +1,46 @@
+---
+import type { GuestOrderProps } from "../../../lib/guestOrderPage"
+import OrderDetail from "../components/OrderDetail.astro"
+import Layout from "../Layout.astro"
+
+type Props = GuestOrderProps
+const {
+  lang,
+  defaultLang,
+  canonicalPath,
+  title,
+  number,
+  dateText,
+  state,
+  paymentStatus,
+  fulfillmentStatus,
+  lines,
+  totals,
+  payments,
+  fulfillments,
+} = Astro.props
+---
+
+<Layout
+  title={title}
+  lang={lang}
+  defaultLang={defaultLang}
+  canonicalPath={canonicalPath}
+  description={title}
+  robots="noindex"
+>
+  <div class="mb-6">
+    <p class="txt-compact-small text-muted-foreground">{dateText}</p>
+    <h1 class="h2-webs">Order {number}</h1>
+  </div>
+
+  <OrderDetail
+    state={state}
+    paymentStatus={paymentStatus}
+    fulfillmentStatus={fulfillmentStatus}
+    lines={lines}
+    totals={totals}
+    payments={payments}
+    fulfillments={fulfillments}
+  />
+</Layout>

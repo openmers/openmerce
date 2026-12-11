@@ -34,9 +34,9 @@ export async function setStock(
   ctx: StockCtx,
   input: SetStockInput,
 ): Promise<{ version: number | null }> {
-  assertCount(input.onHand, "eldeki miktar")
-  if (input.safety !== undefined) assertCount(input.safety, "güvenlik stoku")
-  if (input.version !== undefined) assertCount(input.version, "sürüm")
+  assertCount(input.onHand, "on-hand quantity")
+  if (input.safety !== undefined) assertCount(input.safety, "safety stock")
+  if (input.version !== undefined) assertCount(input.version, "version")
   const p = ctx.platform
   const variantId = variantIdByPublicId(input.variantPublicId)
   const locationId = locationIdByPublicId(input.locationPublicId)
@@ -109,7 +109,7 @@ export async function setStock(
   const result = await p.atomic(stmts)
   if (!affected(result, stmts.length - 1)) {
     await classifyLevelMiss(p.db, input.variantPublicId, input.locationPublicId)
-    throw new StockError("CONFLICT", "sürüm çakışması: stok başka bir yazımla değişti")
+    throw new StockError("CONFLICT", "version conflict: stock changed by another write")
   }
   return { version: input.version === undefined ? null : input.version + 1 }
 }

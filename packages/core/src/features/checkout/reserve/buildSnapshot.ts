@@ -18,7 +18,7 @@ export function allocateStock(data: CartData): StockLine[] {
   for (const [variantId, quantity] of need) {
     // `data.stock` is in priority order (loadCartData)
     const at = data.stock.find((s) => s.variantId === variantId && s.sellable >= quantity)
-    if (!at) throw new CheckoutError("INSUFFICIENT_STOCK", "stok yetersiz")
+    if (!at) throw new CheckoutError("INSUFFICIENT_STOCK", "insufficient stock")
     out.push({ variantId, locationId: at.locationId, quantity })
   }
   return out

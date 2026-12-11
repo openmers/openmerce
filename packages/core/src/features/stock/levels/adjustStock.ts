@@ -35,7 +35,7 @@ export async function adjustStock(
 ): Promise<{ applied: true }> {
   const { delta } = input
   if (!Number.isSafeInteger(delta) || delta === 0) {
-    throw new StockError("INVALID_INPUT", "fark sıfırdan farklı tamsayı olmalı")
+    throw new StockError("INVALID_INPUT", "delta must be a non-zero integer")
   }
   const p = ctx.platform
   const variantId = variantIdByPublicId(input.variantPublicId)
@@ -95,7 +95,7 @@ export async function adjustStock(
   const result = await p.atomic(stmts)
   if (!affected(result, stmts.length - 1)) {
     await classifyLevelMiss(p.db, input.variantPublicId, input.locationPublicId)
-    throw new StockError("INVALID_INPUT", "eldeki stok negatife düşemez")
+    throw new StockError("INVALID_INPUT", "on-hand stock cannot go negative")
   }
   return { applied: true }
 }

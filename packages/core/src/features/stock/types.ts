@@ -40,6 +40,6 @@ export type StockLine = { variantId: number; locationId: number; quantity: numbe
 
 export function assertCount(value: number, what: string, min = 0): void {
   if (!Number.isSafeInteger(value) || value < min) {
-    throw new StockError("INVALID_INPUT", `${what} en az ${min} tamsayı olmalı`)
+    throw new StockError("INVALID_INPUT", `${what} must be an integer of at least ${min}`)
   }
 }

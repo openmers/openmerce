@@ -27,9 +27,9 @@ export async function createLocation(
   input: CreateLocationInput,
 ): Promise<{ publicId: string }> {
   const name = input.name.trim()
-  if (name.length === 0) throw new StockError("INVALID_INPUT", "depo adı boş olamaz")
+  if (name.length === 0) throw new StockError("INVALID_INPUT", "location name cannot be empty")
   if (input.countryCode != null && !/^[A-Z]{2}$/.test(input.countryCode)) {
-    throw new StockError("INVALID_INPUT", "ülke kodu iki büyük harf olmalı")
+    throw new StockError("INVALID_INPUT", "country code must be two uppercase letters")
   }
   const p = ctx.platform
   const publicId = await insertWithPublicId(
@@ -63,7 +63,7 @@ export async function linkLocationToChannel(
   ctx: StockCtx,
   input: { locationPublicId: string; priority: number },
 ): Promise<void> {
-  assertCount(input.priority, "öncelik")
+  assertCount(input.priority, "priority")
   const p = ctx.platform
   const insert = guardedInsertStatement(
     channelStockLocations,
@@ -83,7 +83,7 @@ export async function linkLocationToChannel(
         "priority" = excluded."priority", "updated_at" = excluded."updated_at"`,
     },
   ])
-  if (!affected(result, 0)) throw new StockError("NOT_FOUND", "depo bulunamadı")
+  if (!affected(result, 0)) throw new StockError("NOT_FOUND", "location not found")
 }
 
 export type LocationItem = {

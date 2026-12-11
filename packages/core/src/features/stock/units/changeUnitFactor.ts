@@ -38,7 +38,7 @@ function noOpenReferenceGuard(variantId: number): SQL {
 export async function changeUnitFactor(ctx: StockCtx, input: ChangeUnitFactorInput): Promise<void> {
   const { unitFactor } = input
   if (!Number.isSafeInteger(unitFactor) || unitFactor < 1) {
-    throw new StockError("INVALID_INPUT", "birim çarpanı en az 1 tamsayı olmalı")
+    throw new StockError("INVALID_INPUT", "unit factor must be an integer of at least 1")
   }
   const p = ctx.platform
   const variant = (
@@ -51,7 +51,7 @@ export async function changeUnitFactor(ctx: StockCtx, input: ChangeUnitFactorInp
       )
       .limit(1)
   )[0]
-  if (!variant) throw new StockError("NOT_FOUND", "varyant bulunamadı")
+  if (!variant) throw new StockError("NOT_FOUND", "variant not found")
   if (variant.unitFactor === unitFactor) return
 
   // The audit row is inserted after the update in the same transaction. Its guard checks the written
@@ -94,7 +94,7 @@ export async function changeUnitFactor(ctx: StockCtx, input: ChangeUnitFactorInp
   if (!changed) {
     throw new StockError(
       "CONFLICT",
-      "açık rezervasyon veya sipariş varken birim çarpanı değiştirilemez",
+      "unit factor cannot change while an open reservation or order exists",
     )
   }
 }

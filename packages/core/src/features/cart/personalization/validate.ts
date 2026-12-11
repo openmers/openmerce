@@ -54,7 +54,7 @@ function matches(pattern: string, value: string): boolean {
   try {
     return new RegExp(`^(?:${pattern})$`, "u").test(value)
   } catch {
-    throw new CartError("INVALID_INPUT", "kişiselleştirme deseni geçersiz")
+    throw new CartError("INVALID_INPUT", "invalid personalization pattern")
   }
 }
 
@@ -74,12 +74,12 @@ export function validatePersonalization(
     return validatePersonalization(def, {}, media)
   }
   if (typeof input !== "object" || Array.isArray(input)) {
-    throw new CartError("INVALID_INPUT", "kişiselleştirme nesne olmalı")
+    throw new CartError("INVALID_INPUT", "personalization must be an object")
   }
   const entries = Object.entries(input)
   if (def === null) {
     if (entries.length === 0) return null
-    throw new CartError("PERSONALIZATION_NOT_ALLOWED", "bu varyant kişiselleştirilemez")
+    throw new CartError("PERSONALIZATION_NOT_ALLOWED", "this variant cannot be personalized")
   }
   const byKey = new Map(def.fields.map((f) => [f.key, f]))
   for (const [key] of entries) {

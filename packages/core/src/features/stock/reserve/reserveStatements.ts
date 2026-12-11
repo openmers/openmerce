@@ -44,18 +44,19 @@ const OPS: Record<StockOp, OpSpec> = {
 
 /** Lines for the same (variant, warehouse) are summed; two conditions are not written for one row. */
 function aggregate(lines: readonly StockLine[]): StockLine[] {
-  if (lines.length === 0) throw new StockError("INVALID_INPUT", "kalem yok")
+  if (lines.length === 0) throw new StockError("INVALID_INPUT", "no lines")
   const byKey = new Map<string, StockLine>()
   for (const line of lines) {
     for (const value of [line.variantId, line.locationId, line.quantity]) {
       if (!Number.isSafeInteger(value) || value < 1) {
-        throw new StockError("INVALID_INPUT", "kimlik ve adet pozitif tamsayı olmalı")
+        throw new StockError("INVALID_INPUT", "id and quantity must be positive integers")
       }
     }
     const key = `${line.variantId}:${line.locationId}`
     const prev = byKey.get(key)
     const quantity = (prev?.quantity ?? 0) + line.quantity
-    if (!Number.isSafeInteger(quantity)) throw new StockError("INVALID_INPUT", "adet çok büyük")
+    if (!Number.isSafeInteger(quantity))
+      throw new StockError("INVALID_INPUT", "quantity is too large")
     byKey.set(key, { ...line, quantity })
   }
   return [...byKey.values()]
@@ -84,7 +85,7 @@ function allHold(op: StockOp, lines: readonly StockLine[], ref: StockRef): SQL {
 
 function assertRef(ref: StockRef): void {
   if (typeof ref.id === "number" && (!Number.isSafeInteger(ref.id) || ref.id < 1)) {
-    throw new StockError("INVALID_INPUT", "referans kimliği pozitif tamsayı olmalı")
+    throw new StockError("INVALID_INPUT", "reference id must be a positive integer")
   }
 }
 

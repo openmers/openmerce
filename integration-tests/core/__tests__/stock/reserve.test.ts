@@ -87,7 +87,7 @@ describeOnTargets("stock reservation", (getDb) => {
 
   it("an invalid line is rejected", async () => {
     const s = await prepare(1, 1)
-    expect(() => reserveStatements([], REF, 1)).toThrow(/kalem yok/)
+    expect(() => reserveStatements([], REF, 1)).toThrow(/no lines/)
     expect(() => reserveStatements([s.line(s.ids.a, 0)], REF, 1)).toThrow()
     expect(() => reserveStatements([s.line(s.ids.a, 1.5)], REF, 1)).toThrow()
   })

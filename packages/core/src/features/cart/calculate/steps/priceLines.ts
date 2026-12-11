@@ -35,7 +35,7 @@ export function priceLines(
     const { price } = resolved
     const unitPrice = price.amount + surcharge
     const amount = unitPrice * line.quantity
-    if (!Number.isSafeInteger(amount)) throw new Error("satır tutarı çok büyük")
+    if (!Number.isSafeInteger(amount)) throw new Error("line amount is too large")
     lines.push({
       key: String(line.id),
       lineId: line.id,

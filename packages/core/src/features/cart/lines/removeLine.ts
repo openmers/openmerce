@@ -16,7 +16,7 @@ export async function removeLine(
   input: RemoveLineInput,
 ): Promise<{ version: number }> {
   const { cart, line } = await loadForWrite(ctx, input)
-  if (!line) throw new CartError("NOT_FOUND", "sepet satırı yok")
+  if (!line) throw new CartError("NOT_FOUND", "cart line not found")
   const stmt = sqlStatement(sql`DELETE FROM "cart_lines" WHERE "id" = ${line.id}
     AND ${cartGuard(cart)}`)
   return writeLines(ctx, cart, [stmt])

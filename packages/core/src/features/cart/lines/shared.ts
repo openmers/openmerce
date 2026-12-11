@@ -9,7 +9,10 @@ export const MAX_LINE_QUANTITY = 9999
 
 export function assertQuantity(quantity: number): void {
   if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX_LINE_QUANTITY) {
-    throw new CartError("INVALID_INPUT", `adet 1-${MAX_LINE_QUANTITY} arası tamsayı olmalı`)
+    throw new CartError(
+      "INVALID_INPUT",
+      `quantity must be an integer between 1 and ${MAX_LINE_QUANTITY}`,
+    )
   }
 }
 
@@ -42,13 +45,13 @@ export async function loadForWrite(
         AND l."line_key" = ${input.lineKey ?? ""}`),
   ])
   const c = cartRows[0]
-  if (!c) throw new CartError("NOT_FOUND", "sepet yok")
+  if (!c) throw new CartError("NOT_FOUND", "cart not found")
   const cart = { id: Number(c.id), version: Number(c.version) }
   if (c.status !== "active" || (input.version !== undefined && input.version !== cart.version)) {
-    throw new CartError("CART_CHANGED", "sepet değişti")
+    throw new CartError("CART_CHANGED", "cart changed")
   }
   const v = variantRows[0]
-  if (!v) throw new CartError("NOT_FOUND", "varyant yok")
+  if (!v) throw new CartError("NOT_FOUND", "variant not found")
   const l = lineRows[0]
   return {
     cart,
@@ -94,7 +97,7 @@ export async function writeLines(
 ): Promise<{ version: number }> {
   const all = [...stmts, bumpVersion(cart, ctx.now)]
   const result = await ctx.platform.atomic(all)
-  if (!affected(result, all.length - 1)) throw new CartError("CART_CHANGED", "sepet değişti")
+  if (!affected(result, all.length - 1)) throw new CartError("CART_CHANGED", "cart changed")
   return { version: cart.version + 1 }
 }
 

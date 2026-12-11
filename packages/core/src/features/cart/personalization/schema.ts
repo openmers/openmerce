@@ -60,10 +60,10 @@ export const personalizationDefinition = z.union([
       surcharge: z.array(surchargeRule).default([]),
     })
     .refine((d) => new Set(d.fields.map((f) => f.key)).size === d.fields.length, {
-      message: "alan anahtarları benzersiz olmalı",
+      message: "field keys must be unique",
     })
     .refine((d) => d.surcharge.every((r) => d.fields.some((f) => f.key === r.when)), {
-      message: "ek ücret tanımda olmayan alana bağlı",
+      message: "surcharge references a field not in the definition",
     }),
 ])
 

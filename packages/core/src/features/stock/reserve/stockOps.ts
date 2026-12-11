@@ -17,7 +17,7 @@ export async function reserveStock(
   now: number,
 ): Promise<void> {
   if (!(await run(p, reserveStatements(lines, ref, now)))) {
-    throw new StockError("INSUFFICIENT_STOCK", "stok yetersiz")
+    throw new StockError("INSUFFICIENT_STOCK", "insufficient stock")
   }
 }
 

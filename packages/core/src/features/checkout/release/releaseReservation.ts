@@ -23,7 +23,7 @@ export async function releaseReservation(
       WHERE "public_id" = ${input.reservationPublicId}`),
   ])
   const row = rows[0]
-  if (!row) throw new CheckoutError("NOT_FOUND", "rezervasyon yok")
+  if (!row) throw new CheckoutError("NOT_FOUND", "reservation not found")
   if (!(OPEN_RESERVATION_STATUSES as readonly unknown[]).includes(row.status)) return false
   const id = Number(row.id)
   const snapshot = JSON.parse(String(row.snapshot)) as { allocation?: StockLine[] }

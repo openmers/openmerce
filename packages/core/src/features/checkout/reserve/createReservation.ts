@@ -27,23 +27,24 @@ export type CreateReservationInput = {
 } & Pick<SnapshotInput, "consents" | "legalPolicyVersion" | "legalPages" | "attribution">
 
 function assertReservable(data: CartData, totals: CartTotals): void {
-  if (data.cart.status !== "active") throw new CheckoutError("CART_CHANGED", "sepet aktif değil")
-  if (data.lines.length === 0) throw new CheckoutError("INVALID_INPUT", "sepet boş")
-  if (totals.unavailable.length > 0) throw new CheckoutError("INVALID_INPUT", "fiyatsız satır var")
+  if (data.cart.status !== "active") throw new CheckoutError("CART_CHANGED", "cart is not active")
+  if (data.lines.length === 0) throw new CheckoutError("INVALID_INPUT", "cart is empty")
+  if (totals.unavailable.length > 0)
+    throw new CheckoutError("INVALID_INPUT", "cart has unpriced lines")
   if (totals.shipping.needsShipping && totals.shipping.methodId === null) {
-    throw new CheckoutError("INVALID_INPUT", "kargo yöntemi seçilmedi")
+    throw new CheckoutError("INVALID_INPUT", "shipping method not selected")
   }
   // Variant minimum quantity (pure rule already in cart/rules).
   for (const line of data.lines) {
     const qty = qtyRules(line.quantity, { min: line.minOrderQty ?? undefined })
-    if (!qty.ok) throw new CheckoutError("INVALID_INPUT", `miktar kuralı: ${qty.code}`)
+    if (!qty.ok) throw new CheckoutError("INVALID_INPUT", `quantity rule: ${qty.code}`)
   }
   // Channel minimum order amount, compared on the gross total before shipping.
   const orderGross = totals.gross - totals.shipping.gross
   const minAmount = data.minOrderAmounts?.[data.cart.currency] ?? null
   const total = minOrderTotal(orderGross, minAmount)
   if (!total.ok) {
-    throw new CheckoutError("INVALID_INPUT", `asgari sepet tutarı: ${total.shortBy} eksik`)
+    throw new CheckoutError("INVALID_INPUT", `minimum order total: ${total.shortBy} short`)
   }
 }
 
@@ -112,7 +113,7 @@ export async function createReservation(
   const result = await ctx.platform.atomic(stmts)
   if (!affected(result, 0)) throw await whyNot(ctx.platform, data)
   if (undo.length > 0 && affected(result, 1 + usage.statements.length)) {
-    throw new CheckoutError("COUPON_EXHAUSTED", "kupon kullanım sınırı doldu")
+    throw new CheckoutError("COUPON_EXHAUSTED", "coupon usage limit reached")
   }
   return { publicId }
 }
@@ -124,7 +125,7 @@ async function whyNot(p: Pick<Platform, "batch">, data: CartData): Promise<Check
   ])
   const row = rows[0]
   if (!row || Number(row.version) !== data.cart.version || row.status !== "active") {
-    return new CheckoutError("CART_CHANGED", "sepet değişti")
+    return new CheckoutError("CART_CHANGED", "cart changed")
   }
-  return new CheckoutError("INSUFFICIENT_STOCK", "stok yetersiz")
+  return new CheckoutError("INSUFFICIENT_STOCK", "insufficient stock")
 }

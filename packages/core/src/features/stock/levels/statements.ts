@@ -76,15 +76,17 @@ export async function classifyLevelMiss(
       .where(eq(productVariants.publicId, variantPublicId))
       .limit(1)
   )[0]
-  if (!variant || variant.deletedAt !== null)
-    throw new StockError("NOT_FOUND", "varyant bulunamadı")
+  if (!variant || variant.deletedAt !== null) throw new StockError("NOT_FOUND", "variant not found")
   if (variant.base !== null) {
-    throw new StockError("INVALID_INPUT", "paket varyantına stok yazılamaz (taban varyanta yazın)")
+    throw new StockError(
+      "INVALID_INPUT",
+      "stock cannot be written to a bundle variant (write to the base variant)",
+    )
   }
   const location = await db
     .select({ id: stockLocations.id })
     .from(stockLocations)
     .where(eq(stockLocations.publicId, locationPublicId))
     .limit(1)
-  if (location.length === 0) throw new StockError("NOT_FOUND", "depo bulunamadı")
+  if (location.length === 0) throw new StockError("NOT_FOUND", "location not found")
 }

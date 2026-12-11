@@ -9,6 +9,7 @@ import {
 import { purgeExpiredCarts } from "../features/cart"
 import { reconcileJob, sweepExpired } from "../features/checkout"
 import { retentionSweep } from "../features/customers/deletion/retentionSweep"
+import { autoCompleteDelivered } from "../features/fulfillment/jobs/autoCompleteDelivered"
 import { purgeExpired } from "../features/idempotency"
 import { sweepCartUploads, sweepPending } from "../features/media"
 import { DEAD_MAN_SWITCH_TASK, runDeadManSwitch } from "../features/observability"
@@ -41,6 +42,7 @@ export const MAINTENANCE_TASKS = {
   retainAudit: "audit.retain",
   verifyReports: "reports.verify",
   retentionSweep: "customers.retention_sweep",
+  autoCompleteDelivered: "orders.auto_complete_delivered",
   deadManSwitch: DEAD_MAN_SWITCH_TASK,
 } as const
 
@@ -163,6 +165,11 @@ export async function runMaintenanceOnce(
     () => retentionSweep(platform, { now: input.now }),
     Math.floor(input.now / DAY_MS) * DAY_MS,
   )
+  // Delivered orders move to `completed` after the channel's return window, through the normal
+  // transition (event row and audit).
+  const autoComplete = await run(MAINTENANCE_TASKS.autoCompleteDelivered, () =>
+    autoCompleteDelivered(platform, { now: input.now }),
+  )
   const tasks: MaintenanceResult["tasks"] = {
     requeueStuck: requeue,
     purgeSent: sent,
@@ -172,6 +179,7 @@ export async function runMaintenanceOnce(
     retainAudit: retain,
     verifyReports: reports,
     retentionSweep: retention,
+    autoCompleteDelivered: autoComplete,
     sweepPendingMedia: await run(MAINTENANCE_TASKS.sweepPendingMedia, () => sweepPending(media)),
     sweepCartUploads: await run(MAINTENANCE_TASKS.sweepCartUploads, () => sweepCartUploads(media)),
     purgeExpiredCarts: await run(MAINTENANCE_TASKS.purgeExpiredCarts, () =>

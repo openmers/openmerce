@@ -33,6 +33,7 @@ describeOnTargets("runMaintenanceOnce", (getDb) => {
     expect(first.tasks.requeueStuck.ran).toBe(true)
     expect(first.tasks.purgeIdempotency.ran).toBe(true)
     expect(first.tasks.purgeExpiredCarts).toEqual({ ran: true, affected: 0 })
+    expect(first.tasks.autoCompleteDelivered).toEqual({ ran: true, affected: 0 })
     expect(await p.db.select().from(outbox)).toHaveLength(0)
 
     const second = await runMaintenanceOnce(p, { now: NOW + 1_000 })
@@ -49,11 +50,12 @@ describeOnTargets("runMaintenanceOnce", (getDb) => {
       expirePriceLists: { ran: false, affected: 0 },
       verifyReports: { ran: false, affected: 0 },
       retentionSweep: { ran: false, affected: 0 },
+      autoCompleteDelivered: { ran: false, affected: 0 },
       deadManSwitch: { ran: false, affected: 0 },
     })
 
     const runs = await p.db.select().from(scheduledRuns)
-    expect(runs).toHaveLength(13)
+    expect(runs).toHaveLength(14)
     expect(runs.map((row) => row.task).sort()).toEqual(Object.values(MAINTENANCE_TASKS).sort())
     expect(runs.every((row) => row.status === "done" && row.finishedAt !== null)).toBe(true)
   })
@@ -64,7 +66,7 @@ describeOnTargets("runMaintenanceOnce", (getDb) => {
     const next = await runMaintenanceOnce(p, { now: NOW + MAINTENANCE_PERIOD_MS })
     expect(next.period).toBe(NOW + MAINTENANCE_PERIOD_MS)
     expect(next.tasks.purgeSent.ran).toBe(true)
-    expect(await p.db.select().from(scheduledRuns)).toHaveLength(24)
+    expect(await p.db.select().from(scheduledRuns)).toHaveLength(26)
   })
 
   it("seals the audit chain and writes the daily anchor in the same tick", async () => {

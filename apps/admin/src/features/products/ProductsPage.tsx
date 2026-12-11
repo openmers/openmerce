@@ -24,6 +24,7 @@ import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
 import { useCursorPages } from "../../lib/useCursorPages"
+import { ProductImportButton } from "./ProductImportButton"
 import { type ProductStatus, statusColor, statusLabel } from "./productForm"
 
 export const PRODUCTS_PAGE_SIZE = 20
@@ -114,13 +115,16 @@ export function ProductsPage() {
           </SelectContent>
         </Select>
         {can("products:write") ? (
-          <Button
-            size="small"
-            variant="secondary"
-            onClick={() => navigate({ to: "/products/new" })}
-          >
-            New product
-          </Button>
+          <>
+            <ProductImportButton />
+            <Button
+              size="small"
+              variant="secondary"
+              onClick={() => navigate({ to: "/products/new" })}
+            >
+              New product
+            </Button>
+          </>
         ) : null}
       </DataTableToolbar>
       {query.error ? (

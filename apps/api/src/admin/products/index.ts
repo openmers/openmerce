@@ -12,6 +12,7 @@ import type { RpcEnv } from "../../rpc/context"
 import { adminScope, assertRecordAccess } from "../accessScope"
 import { bulkRoutes } from "./bulk"
 import { digitalRoutes } from "./digital"
+import { importRoutes } from "./importCsv"
 import { variantsRoutes } from "./variants"
 
 const list = fromContract(contract.admin.products.list)
@@ -63,4 +64,5 @@ export const productsRoutes = new Hono<RpcEnv>()
   })
   .route("/variants", variantsRoutes)
   .route("/digital", digitalRoutes)
+  .route("/", importRoutes)
   .route("/", bulkRoutes)

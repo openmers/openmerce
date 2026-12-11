@@ -101,6 +101,29 @@ describe("upsertMany", () => {
     expect(statuses(again)).toEqual(["unchanged"])
   })
 
+  it("keeps the languages and fields the entry leaves out", async () => {
+    const { ctx } = await prepare()
+    const full = {
+      translations: [
+        { lang: "en", name: "Lamp", slug: "lamp", description: "Warm light" },
+        { lang: "tr", name: "Lamba", slug: "lamba" },
+      ],
+      variants: [{ sku: "LAMP-1", taxCategoryCode: "standard" }],
+    }
+    const [created] = await upsertMany(ctx, [full])
+    if (!created?.ok) throw new Error("create failed")
+    const patch = { ...full, translations: [{ lang: "en", name: "Desk lamp" }] }
+    expect((await upsertMany(ctx, [patch]))[0]).toMatchObject({ status: "updated" })
+    const translations = (await getProduct(ctx, created.publicId))?.translations
+    expect(translations).toHaveLength(2)
+    expect(translations?.find((t) => t.lang === "en")).toMatchObject({
+      name: "Desk lamp",
+      slug: "lamp",
+      description: "Warm light",
+    })
+    expect((await upsertMany(ctx, [patch]))[0]).toMatchObject({ status: "unchanged" })
+  })
+
   it("a bad entry reports its code and the rest of the batch still commits", async () => {
     const { ctx, rows } = await prepare()
     const results = await upsertMany(ctx, [

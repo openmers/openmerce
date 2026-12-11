@@ -140,6 +140,7 @@ export const EXPECTED_TOOL_NAMES = [
   "products_digital_list",
   "products_digital_remove",
   "products_get",
+  "products_importCsv",
   "products_list",
   "products_update",
   "products_upsertMany",

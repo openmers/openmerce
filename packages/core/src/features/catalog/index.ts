@@ -1,5 +1,16 @@
 export { catalogEvents, PRODUCT_CHANGED } from "./events"
 export {
+  PRODUCT_IMPORT_MAX_ROWS,
+  type ProductCsvEntry,
+  type ProductCsvParseResult,
+  type ProductCsvRowError,
+  parseProductCsv,
+} from "./import/parseCsv"
+export {
+  type ProductUpsertPreviewResult,
+  previewUpsertMany,
+} from "./import/previewUpsertMany"
+export {
   type ProductUpsertResult,
   type ProductUpsertStatus,
   UPSERT_MAX_ENTRIES,

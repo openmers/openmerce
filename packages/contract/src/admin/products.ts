@@ -5,7 +5,11 @@ import { cursorInputSchema, pageSchema } from "../shared/pagination"
 import {
   adminProductsCreateMany,
   adminProductsDeleteMany,
+  adminProductsImportCsv,
   adminProductsUpsertMany,
+  PRODUCT_IMPORT_MAX_CSV_CHARS,
+  productImportResultSchema,
+  productImportRowSchema,
 } from "./productBulk"
 import { adminProductsDigital } from "./productDigital"
 import {
@@ -133,7 +137,15 @@ export const adminProductsDelete = adminProcedure("products:delete")
   .input(productRefSchema)
   .output(writeResultSchema)
 
-export { adminProductsCreateMany, adminProductsDeleteMany, adminProductsUpsertMany }
+export {
+  adminProductsCreateMany,
+  adminProductsDeleteMany,
+  adminProductsImportCsv,
+  adminProductsUpsertMany,
+  PRODUCT_IMPORT_MAX_CSV_CHARS,
+  productImportResultSchema,
+  productImportRowSchema,
+}
 
 export const adminVariantsCreate = adminProcedure("products:write")
   .meta(agentTool({ risk: "write", summary: "Add a variant with facet values to a product." }))
@@ -184,6 +196,7 @@ export const adminProducts = {
   create: adminProductsCreate,
   createMany: adminProductsCreateMany,
   upsertMany: adminProductsUpsertMany,
+  importCsv: adminProductsImportCsv,
   update: adminProductsUpdate,
   delete: adminProductsDelete,
   deleteMany: adminProductsDeleteMany,

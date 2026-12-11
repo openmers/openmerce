@@ -21,7 +21,7 @@ function compileRules<D extends ConditionDef<never> | ActionDef<never>>(
 ): { def: D; args: never }[] {
   return rules.map((rule) => {
     const def = defs.get(rule.code)
-    if (!def) throw new Error(`bilinmeyen operasyon: ${rule.code}`)
+    if (!def) throw new Error(`unknown operation: ${rule.code}`)
     const parsed = def.args.safeParse(rule.args ?? {})
     if (!parsed.success) throw new Error(`${rule.code}: ${parsed.error.message}`)
     return { def, args: parsed.data }

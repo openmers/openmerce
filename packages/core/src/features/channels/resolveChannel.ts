@@ -25,7 +25,7 @@ export function normalizeHost(host: string): string {
 export function resolveChannel(host: string, index: DomainIndex): ResolvedChannel {
   const name = normalizeHost(host)
   const hit = index.get(name)
-  if (!hit) throw new ChannelError("UNKNOWN_DOMAIN", `bilinmeyen alan adı: ${name}`)
+  if (!hit) throw new ChannelError("UNKNOWN_DOMAIN", `unknown domain: ${name}`)
   const { channel, domain } = hit
   if (domain.secondaryMode === "redirect") {
     const primary = channel.domains.find((d) => d.isPrimary)

@@ -51,7 +51,7 @@ function fail(code: SecurityHeaderErrorCode, message: string): never {
 /** Validates a single origin; a trailing slash (common configuration) is trimmed. */
 export function assertOrigin(value: string, field: string): string {
   const candidate = value.endsWith("/") ? value.slice(0, -1) : value
-  if (!ORIGIN.test(candidate)) fail("INVALID_ORIGIN", `${field}: geçersiz köken`)
+  if (!ORIGIN.test(candidate)) fail("INVALID_ORIGIN", `${field}: invalid origin`)
   return candidate
 }
 
@@ -87,7 +87,7 @@ function contentSecurityPolicy(input: SecurityHeadersInput, payment: readonly st
 }
 
 function assertNonce(nonce: string): string {
-  if (!NONCE.test(nonce)) fail("INVALID_NONCE", "nonce geçersiz")
+  if (!NONCE.test(nonce)) fail("INVALID_NONCE", "invalid nonce")
   return nonce
 }
 

@@ -92,10 +92,10 @@ const appOwners = new Map<string, string>()
 export function registerAppPermissions(appId: string, permissions: readonly string[]): void {
   for (const p of permissions) {
     if (!PERMISSION_FORMAT.test(p)) {
-      throw new PermissionError("INVALID_PERMISSION", `geçersiz izin biçimi: ${p}`)
+      throw new PermissionError("INVALID_PERMISSION", `invalid permission format: ${p}`)
     }
     if (known.has(p) && appOwners.get(p) !== appId) {
-      throw new PermissionError("DUPLICATE_PERMISSION", `izin zaten kayıtlı: ${p}`)
+      throw new PermissionError("DUPLICATE_PERMISSION", `permission already registered: ${p}`)
     }
   }
   for (const p of permissions) {

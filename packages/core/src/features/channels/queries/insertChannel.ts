@@ -25,10 +25,10 @@ export function assertChannelLists(input: {
   langs: string[]
 }): void {
   if (!input.currencies.includes(input.defaultCurrency)) {
-    throw new ChannelError("INVALID_CHANNEL", "currencies default_currency'yi içermeli")
+    throw new ChannelError("INVALID_CHANNEL", "currencies must include default_currency")
   }
   if (!input.langs.includes(input.defaultLang)) {
-    throw new ChannelError("INVALID_CHANNEL", "langs default_lang'i içermeli")
+    throw new ChannelError("INVALID_CHANNEL", "langs must include default_lang")
   }
 }
 

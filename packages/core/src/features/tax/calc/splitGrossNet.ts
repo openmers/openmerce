@@ -19,7 +19,7 @@ function divRound(a: bigint, b: bigint): bigint {
 
 function assertInt(value: number, what: string): void {
   if (!Number.isSafeInteger(value) || value < 0) {
-    throw new TaxError("INVALID_INPUT", `${what} negatif olmayan tamsayı olmalı`)
+    throw new TaxError("INVALID_INPUT", `${what} must be a non-negative integer`)
   }
 }
 
@@ -30,8 +30,8 @@ function assertInt(value: number, what: string): void {
  * a `bigint` (no overflow). `net + tax = gross` holds exactly in both directions.
  */
 export function splitGrossNet(input: SplitInput): Split {
-  assertInt(input.amount, "tutar")
-  assertInt(input.rateBp, "oran")
+  assertInt(input.amount, "amount")
+  assertInt(input.rateBp, "rate")
   const amount = BigInt(input.amount)
   const rate = BigInt(input.rateBp)
   if (input.includesTax) {
@@ -40,7 +40,7 @@ export function splitGrossNet(input: SplitInput): Split {
   }
   const tax = Number(divRound(amount * rate, BP))
   const gross = input.amount + tax
-  if (!Number.isSafeInteger(gross)) throw new TaxError("INVALID_INPUT", "tutar çok büyük")
+  if (!Number.isSafeInteger(gross)) throw new TaxError("INVALID_INPUT", "amount is too large")
   return { net: input.amount, tax, gross }
 }
 

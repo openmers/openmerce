@@ -47,9 +47,9 @@ describe("registry", () => {
     expect(resolveSetting("test-app.mode", [], null)).toBe("a")
     expect(() =>
       registerAppSetting("test-app", "mode", { schema: z.string(), default: "a", scopes: [] }),
-    ).toThrow(/zaten/)
+    ).toThrow(/already registered/)
     expect(() =>
       registerSetting("smtp.password", { schema: z.string(), default: "", scopes: [] }),
-    ).toThrow(/sır/)
+    ).toThrow(/secret/)
   })
 })

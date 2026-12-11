@@ -10,7 +10,7 @@ export const PUBLIC_ID_BODY_LENGTH = 10
  * If `length` is given, bytes are reused in a loop (for buffers shorter than 10 bytes).
  */
 export function encodeCrockford(bytes: Uint8Array, length = PUBLIC_ID_BODY_LENGTH): string {
-  if (bytes.length === 0) throw new RangeError("Crockford kodlaması için bayt gerekli")
+  if (bytes.length === 0) throw new RangeError("Crockford encoding requires bytes")
   let out = ""
   for (let i = 0; i < length; i += 1) {
     const byte = bytes[i % bytes.length] as number

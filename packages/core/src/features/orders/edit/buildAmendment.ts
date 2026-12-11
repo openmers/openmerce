@@ -43,7 +43,7 @@ function splitInput(
   includesTax: boolean,
 ): SplitInput {
   const amount = (includesTax ? unitPriceGross : unitPriceNet) * quantity
-  if (!Number.isSafeInteger(amount)) throw new OrderError("INVALID_INPUT", "tutar çok büyük")
+  if (!Number.isSafeInteger(amount)) throw new OrderError("INVALID_INPUT", "amount is too large")
   return { amount, rateBp, includesTax }
 }
 

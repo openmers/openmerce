@@ -26,9 +26,9 @@ export async function rollback(
     .from(channelThemes)
     .where(eq(channelThemes.channelId, input.channelId))
     .limit(1)
-  if (!link) throw new ThemeError("NOT_FOUND", "kanalın teması yok")
+  if (!link) throw new ThemeError("NOT_FOUND", "channel has no theme")
   if (link.previousBuildId === null) {
-    throw new ThemeError("NO_PREVIOUS_BUILD", "geri alınacak önceki derleme yok")
+    throw new ThemeError("NO_PREVIOUS_BUILD", "no previous build to roll back to")
   }
 
   const [previous] = await p.db
@@ -36,9 +36,9 @@ export async function rollback(
     .from(themeBuilds)
     .where(eq(themeBuilds.id, link.previousBuildId))
     .limit(1)
-  if (!previous) throw new ThemeError("NO_PREVIOUS_BUILD", "önceki derleme bulunamadı")
+  if (!previous) throw new ThemeError("NO_PREVIOUS_BUILD", "previous build not found")
   if (previous.state !== "ready" || previous.expiredAt !== null) {
-    throw new ThemeError("BUILD_NOT_READY", "önceki derleme yayınlanabilir değil")
+    throw new ThemeError("BUILD_NOT_READY", "previous build is not publishable")
   }
   const [current] = await p.db
     .select({ publicId: themeBuilds.publicId })
@@ -80,7 +80,7 @@ export async function rollback(
   )
   const [rows = 0] = await p.atomic([update, audit])
   if (rows === 0) {
-    throw new ThemeError("CONFLICT", "tema işaretçisi başkası tarafından değişti")
+    throw new ThemeError("CONFLICT", "theme pointer changed concurrently")
   }
   return { ok: true }
 }

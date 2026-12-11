@@ -22,7 +22,7 @@ export type SealedSecret = {
 /** A `string` KEK is HKDF input as UTF-8 bytes; a `CryptoKey` must be `HKDF` + `deriveKey`. */
 async function kekMaterial(kek: Kek): Promise<CryptoKey> {
   if (typeof kek !== "string") return kek
-  if (kek.length === 0) throw new Error("KEK boş")
+  if (kek.length === 0) throw new Error("KEK is empty")
   return crypto.subtle.importKey("raw", encoder.encode(kek), "HKDF", false, ["deriveKey"])
 }
 
@@ -70,7 +70,7 @@ export async function decryptSecret(
   addr: SecretAddress,
   sealed: SealedSecret,
 ): Promise<string> {
-  if (sealed.iv.byteLength !== IV_BYTES) throw new Error("IV 12 bayt olmalı")
+  if (sealed.iv.byteLength !== IV_BYTES) throw new Error("IV must be 12 bytes")
   const key = await deriveDataKey(kek, sealed.kekVersion)
   const out = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: sealed.iv, additionalData: secretAad(addr) },

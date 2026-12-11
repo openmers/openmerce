@@ -36,7 +36,7 @@ function total(lines: readonly ShipLine[], unit: (l: ShipLine) => number | null)
     if (value === null) return null
     sum += value * l.quantity
   }
-  if (!Number.isSafeInteger(sum)) throw new Error("kargo toplamı çok büyük")
+  if (!Number.isSafeInteger(sum)) throw new Error("shipping total is too large")
   return sum
 }
 

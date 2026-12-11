@@ -38,7 +38,7 @@ export type Jwks = {
 type KeyMaterial = { privateKey: CryptoKey; publicJwk: JsonWebKey; kid: string }
 
 function invalid(): AppError {
-  return new AppError("INVALID_APP_SESSION", "geçersiz uygulama oturum jetonu")
+  return new AppError("INVALID_APP_SESSION", "invalid app session token")
 }
 
 function base64url(bytes: Uint8Array): string {

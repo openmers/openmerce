@@ -30,7 +30,7 @@ export function isDemoMode(p: Pick<Platform, "secrets">): boolean {
 export function requireKek(p: Pick<Platform, "secrets">): Kek {
   const kek = p.secrets.kek
   if (kek === undefined || isDemoMode(p)) {
-    throw new SecretError("VAULT_ASLEEP", "KEK yok: kasa uykuda (demo kip)")
+    throw new SecretError("VAULT_ASLEEP", "missing KEK: vault is asleep (demo mode)")
   }
   return kek
 }

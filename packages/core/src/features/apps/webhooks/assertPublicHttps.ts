@@ -37,29 +37,29 @@ export async function assertPublicHttps(
   try {
     url = new URL(raw)
   } catch {
-    return reject("webhook adresi geçerli bir URL değil")
+    return reject("webhook URL is not valid")
   }
-  if (url.protocol !== "https:") return reject("webhook adresi https olmalı")
+  if (url.protocol !== "https:") return reject("webhook URL must use https")
   if (url.username !== "" || url.password !== "") {
-    return reject("webhook adresinde kimlik bilgisi olamaz")
+    return reject("webhook URL must not contain credentials")
   }
 
   const hostname = url.hostname.toLowerCase().replace(/\.$/, "")
-  if (hostname === "") return reject("webhook adresinde sunucu adı yok")
+  if (hostname === "") return reject("webhook URL has no hostname")
   const bare = hostname.startsWith("[") && hostname.endsWith("]") ? hostname.slice(1, -1) : hostname
 
   if (!options.allowPrivate) {
     if (bare === "localhost" || bare.endsWith(".localhost")) {
-      return reject("webhook adresi localhost olamaz")
+      return reject("webhook URL cannot be localhost")
     }
-    if (isIpLiteral(bare)) return reject("webhook adresinde IP sabiti kullanılamaz")
+    if (isIpLiteral(bare)) return reject("webhook URL cannot use an IP literal")
   }
 
   if (options.resolve) {
     const addresses = await options.resolve(bare)
-    if (addresses.length === 0) return reject("webhook sunucusu çözümlenemedi")
+    if (addresses.length === 0) return reject("webhook host could not be resolved")
     if (!options.allowPrivate && addresses.some(isBlockedAddress)) {
-      return reject("webhook adresi özel ağa çözümleniyor")
+      return reject("webhook URL resolves to a private network")
     }
     return { url, addresses }
   }

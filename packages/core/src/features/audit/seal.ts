@@ -68,10 +68,10 @@ export async function sealAuditLog(
   const batchSize = input.batchSize ?? SEAL_LIMITS.batchSize
   const maxBatches = input.maxBatches ?? SEAL_LIMITS.maxBatches
   if (!Number.isInteger(batchSize) || batchSize < 1) {
-    throw new RangeError(`batchSize pozitif tamsayı olmalı: ${batchSize}`)
+    throw new RangeError(`batchSize must be a positive integer: ${batchSize}`)
   }
   if (!Number.isInteger(maxBatches) || maxBatches < 1) {
-    throw new RangeError(`maxBatches pozitif tamsayı olmalı: ${maxBatches}`)
+    throw new RangeError(`maxBatches must be a positive integer: ${maxBatches}`)
   }
 
   let sealed = 0

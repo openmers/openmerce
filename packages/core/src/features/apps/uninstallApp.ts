@@ -62,7 +62,7 @@ export async function requireInstalledApp(p: Pick<Platform, "db">, publicId: str
     .where(eq(appInstallations.publicId, publicId))
     .limit(1)
   if (!row || row.status === "uninstalled") {
-    throw new AppError("APP_NOT_FOUND", "uygulama kurulu değil")
+    throw new AppError("APP_NOT_FOUND", "app is not installed")
   }
   return row
 }

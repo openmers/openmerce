@@ -72,16 +72,16 @@ export type ThemeState = {
 /** A settings document must be a JSON object; arrays and scalars are rejected. */
 export function assertSettingsObject(value: unknown, where: string): Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    throw new ThemeError("INVALID_INPUT", `${where} bir JSON nesnesi olmalı`)
+    throw new ThemeError("INVALID_INPUT", `${where} must be a JSON object`)
   }
   try {
     const json = JSON.stringify(value)
     if (new TextEncoder().encode(json).length > MAX_SETTINGS_BYTES) {
-      throw new ThemeError("INVALID_INPUT", `${where} ${MAX_SETTINGS_BYTES} baytı aşıyor`)
+      throw new ThemeError("INVALID_INPUT", `${where} exceeds ${MAX_SETTINGS_BYTES} bytes`)
     }
   } catch (error) {
     if (error instanceof ThemeError) throw error
-    throw new ThemeError("INVALID_INPUT", `${where} JSON'a çevrilemedi`)
+    throw new ThemeError("INVALID_INPUT", `${where} could not be serialized to JSON`)
   }
   return value as Record<string, unknown>
 }

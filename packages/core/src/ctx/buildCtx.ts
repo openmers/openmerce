@@ -52,8 +52,8 @@ function pickCurrency(requested: string | undefined, channel: Ctx["channel"]): s
 }
 
 function assertInput(now: number, requestId: string): void {
-  if (!Number.isInteger(now) || now < 0) throw new RangeError(`geçersiz now: ${String(now)}`)
-  if (!requestId.trim()) throw new RangeError("requestId boş olamaz")
+  if (!Number.isInteger(now) || now < 0) throw new RangeError(`invalid now: ${String(now)}`)
+  if (!requestId.trim()) throw new RangeError("requestId cannot be empty")
 }
 
 /**

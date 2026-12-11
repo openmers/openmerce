@@ -15,7 +15,7 @@ export const tierArgs = z
         if (!prev) return true
         return prev.upTo !== null && (t.upTo === null || t.upTo > prev.upTo)
       }),
-    "kademeler artan sırada, sınırsız kademe yalnız sonda",
+    "tiers must be ascending, unbounded tier last only",
   )
 
 /** Fallback fee for unknown weight/dimensions; without it the method is not eligible. */

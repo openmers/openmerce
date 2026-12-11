@@ -13,6 +13,6 @@ export function allAffected(result: AtomicResult): boolean {
 /** Did statement `i` touch a row ("did I win"). An out-of-range index is an error. */
 export function affected(result: AtomicResult, i: number): boolean {
   const n = result[i]
-  if (n === undefined) throw new RangeError(`atomic sonucunda ${i}. ifade yok (${result.length})`)
+  if (n === undefined) throw new RangeError(`no statement ${i} in atomic result (${result.length})`)
   return n > 0
 }

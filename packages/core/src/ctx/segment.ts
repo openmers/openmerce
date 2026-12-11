@@ -18,7 +18,7 @@ export function normalizePriceListIds(ids: readonly number[]): number[] {
   const seen = new Set<number>()
   for (const id of ids) {
     if (!Number.isInteger(id) || id < 0) {
-      throw new RangeError(`geçersiz fiyat listesi kimliği: ${String(id)}`)
+      throw new RangeError(`invalid price list id: ${String(id)}`)
     }
     seen.add(id)
   }
@@ -27,8 +27,8 @@ export function normalizePriceListIds(ids: readonly number[]): number[] {
 
 function part(name: string, value: string): string {
   const trimmed = value.trim()
-  if (trimmed.length === 0) throw new RangeError(`${name} boş olamaz`)
-  if (trimmed.includes(SEPARATOR)) throw new RangeError(`${name} "${SEPARATOR}" içeremez`)
+  if (trimmed.length === 0) throw new RangeError(`${name} cannot be empty`)
+  if (trimmed.includes(SEPARATOR)) throw new RangeError(`${name} cannot contain "${SEPARATOR}"`)
   return trimmed
 }
 
@@ -38,11 +38,11 @@ function part(name: string, value: string): string {
  * segments cannot collapse into the same key.
  */
 export function segmentKey(input: SegmentInput): string {
-  const channel = part("kanal", input.channel)
-  const lang = part("dil", input.lang).toLowerCase()
-  const currency = part("para birimi", input.currency).toUpperCase()
+  const channel = part("channel", input.channel)
+  const lang = part("lang", input.lang).toLowerCase()
+  const currency = part("currency", input.currency).toUpperCase()
   if (!/^[A-Z]{3}$/.test(currency)) {
-    throw new RangeError(`geçersiz para birimi: ${currency}`)
+    throw new RangeError(`invalid currency: ${currency}`)
   }
   const priceListIds = normalizePriceListIds(input.priceListIds)
   return [channel, lang, currency, priceListIds.join(",")].join(SEPARATOR)

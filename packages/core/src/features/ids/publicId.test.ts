@@ -35,8 +35,8 @@ describe("newPublicId", () => {
   })
 
   it("rejects a prefix not in the map", () => {
-    expect(() => newPublicId("zzz_")).toThrow(/önek haritada yok/)
-    expect(() => newPublicId("1x_")).toThrow(/geçersiz önek/)
+    expect(() => newPublicId("zzz_")).toThrow(/prefix not in map/)
+    expect(() => newPublicId("1x_")).toThrow(/invalid prefix/)
     expect(() => newPublicId("chn")).not.toThrow()
   })
 

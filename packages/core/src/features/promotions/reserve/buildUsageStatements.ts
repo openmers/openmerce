@@ -21,7 +21,8 @@ export type UsageStatements = {
 }
 
 function assertId(value: number, what: string): void {
-  if (!Number.isSafeInteger(value) || value < 1) throw new Error(`${what} pozitif tamsayı olmalı`)
+  if (!Number.isSafeInteger(value) || value < 1)
+    throw new Error(`${what} must be a positive integer`)
 }
 
 /**
@@ -41,10 +42,10 @@ function assertId(value: number, what: string): void {
 export function buildUsageStatements(input: UsageInput): UsageStatements {
   const ids = [...new Set(input.results.filter((r) => r.effective).map((r) => r.promotionId))]
   ids.forEach((id) => {
-    assertId(id, "promosyon kimliği")
+    assertId(id, "promotion id")
   })
-  if (typeof input.reservationId === "number") assertId(input.reservationId, "rezervasyon kimliği")
-  if (input.customerId !== null) assertId(input.customerId, "müşteri kimliği")
+  if (typeof input.reservationId === "number") assertId(input.reservationId, "reservation id")
+  if (input.customerId !== null) assertId(input.customerId, "customer id")
   if (ids.length === 0) return { statements: [], expected: 0, guard: sql`1 = 1` }
 
   const idSet = sql`(SELECT CAST("value" AS INTEGER) FROM json_each(${JSON.stringify(ids)}))`
@@ -77,7 +78,7 @@ export function buildUsageStatements(input: UsageInput): UsageStatements {
  * turned into an order), then the rows are deleted. A second release has no effect (no rows left).
  */
 export function buildReleaseUsageStatements(reservationId: number | SQL): AtomicStatement[] {
-  if (typeof reservationId === "number") assertId(reservationId, "rezervasyon kimliği")
+  if (typeof reservationId === "number") assertId(reservationId, "reservation id")
   const mine = sql`"promotion_usage" u WHERE u."reservation_id" = ${reservationId}
     AND u."order_id" IS NULL`
   return [

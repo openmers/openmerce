@@ -49,7 +49,7 @@ export async function saveDraft(
   input: SaveDraftInput,
   now: number,
 ): Promise<{ version: number }> {
-  const draft = assertSettingsObject(input.settings, "tema ayarları")
+  const draft = assertSettingsObject(input.settings, "theme settings")
   const themeId = await resolveThemeId(p, input.channelId, input.themePublicId)
 
   const [row] = await p.db
@@ -61,13 +61,13 @@ export async function saveDraft(
   if (row && row.version !== input.expectedVersion) {
     throw new ThemeError(
       "CONFLICT",
-      `tema ayarları eskidi: ${input.expectedVersion} (güncel ${row.version})`,
+      `theme settings are stale: ${input.expectedVersion} (current ${row.version})`,
     )
   }
 
   if (!row) {
     if (input.expectedVersion !== 0) {
-      throw new ThemeError("CONFLICT", "tema ayarları başkası tarafından değişti")
+      throw new ThemeError("CONFLICT", "theme settings changed concurrently")
     }
     const insert = p.db
       .insert(themeSettings)
@@ -120,7 +120,7 @@ export async function saveDraft(
   )
   const [rows = 0] = await p.atomic([update, audit])
   if (rows === 0) {
-    throw new ThemeError("CONFLICT", "tema ayarları başkası tarafından değişti")
+    throw new ThemeError("CONFLICT", "theme settings changed concurrently")
   }
   return { version: input.expectedVersion + 1 }
 }
@@ -140,14 +140,14 @@ export async function publishSettings(
     .from(themeSettings)
     .where(and(eq(themeSettings.channelId, input.channelId), eq(themeSettings.themeId, themeId)))
     .limit(1)
-  if (!row) throw new ThemeError("NOT_FOUND", "tema ayarları yok")
+  if (!row) throw new ThemeError("NOT_FOUND", "theme settings not found")
   if (row.version !== input.expectedVersion) {
     throw new ThemeError(
       "CONFLICT",
-      `tema ayarları eskidi: ${input.expectedVersion} (güncel ${row.version})`,
+      `theme settings are stale: ${input.expectedVersion} (current ${row.version})`,
     )
   }
-  if (row.draft === null) throw new ThemeError("INVALID_INPUT", "yayınlanacak taslak yok")
+  if (row.draft === null) throw new ThemeError("INVALID_INPUT", "no draft to publish")
 
   const where = versionWhere(input.channelId, themeId, input.expectedVersion)
   const update = p.db
@@ -172,7 +172,7 @@ export async function publishSettings(
   )
   const [rows = 0] = await p.atomic([update, audit])
   if (rows === 0) {
-    throw new ThemeError("CONFLICT", "tema ayarları başkası tarafından değişti")
+    throw new ThemeError("CONFLICT", "theme settings changed concurrently")
   }
   return { version: input.expectedVersion + 1 }
 }

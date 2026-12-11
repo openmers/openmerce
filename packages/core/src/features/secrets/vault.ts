@@ -29,8 +29,8 @@ export async function setSecret(
   actor: AuditActor,
 ): Promise<void> {
   const kek = requireKek(p)
-  if (ref.key.trim() === "") throw new SecretError("INVALID_SECRET", "sır anahtarı boş")
-  if (value === "") throw new SecretError("INVALID_SECRET", "sır değeri boş")
+  if (ref.key.trim() === "") throw new SecretError("INVALID_SECRET", "secret key cannot be empty")
+  if (value === "") throw new SecretError("INVALID_SECRET", "secret value cannot be empty")
   const sealed = await encryptSecret(kek, ref, value)
   const row = {
     ciphertext: asBlob(sealed.ciphertext),
@@ -81,7 +81,7 @@ export async function useSecret<T>(
     .from(secrets)
     .where(where(ref))
     .limit(1)
-  if (!row) throw new SecretError("SECRET_NOT_FOUND", `sır yok: ${ref.scope}:${ref.key}`)
+  if (!row) throw new SecretError("SECRET_NOT_FOUND", `secret not found: ${ref.scope}:${ref.key}`)
   const value = await decryptSecret(kek, ref, {
     ciphertext: toBytes(row.ciphertext),
     iv: toBytes(row.iv),

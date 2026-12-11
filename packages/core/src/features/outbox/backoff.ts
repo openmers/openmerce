@@ -8,7 +8,7 @@ export function nextAttemptDelay(
   attempts: number,
   limits: Pick<OutboxLimits, "baseBackoffMs" | "maxBackoffMs"> = OUTBOX_LIMITS,
 ): number {
-  if (attempts < 1) throw new RangeError(`attempts en az 1 olmalı, gelen: ${attempts}`)
+  if (attempts < 1) throw new RangeError(`attempts must be at least 1, got: ${attempts}`)
   const delay = limits.baseBackoffMs * 2 ** attempts
   return Math.min(delay, limits.maxBackoffMs)
 }

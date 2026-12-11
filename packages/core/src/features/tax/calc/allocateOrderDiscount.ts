@@ -10,11 +10,11 @@ import { TaxError } from "../types"
 export function allocateOrderDiscount(discount: number, amounts: readonly number[]): number[] {
   for (const value of [discount, ...amounts]) {
     if (!Number.isSafeInteger(value) || value < 0) {
-      throw new TaxError("INVALID_INPUT", "tutarlar negatif olmayan tamsayı olmalı")
+      throw new TaxError("INVALID_INPUT", "amounts must be non-negative integers")
     }
   }
   const total = amounts.reduce((a, b) => a + b, 0)
-  if (!Number.isSafeInteger(total)) throw new TaxError("INVALID_INPUT", "toplam çok büyük")
+  if (!Number.isSafeInteger(total)) throw new TaxError("INVALID_INPUT", "total is too large")
   if (total === 0) return amounts.map(() => 0)
   const d = BigInt(Math.min(discount, total))
   const t = BigInt(total)

@@ -12,7 +12,7 @@ export type Lru<V> = {
 type Entry<V> = { value: V; expiresAt: number }
 
 export function createLru<V>(opts: { max: number; ttlMs?: number }): Lru<V> {
-  if (!(opts.max >= 1)) throw new RangeError("max en az 1 olmalı")
+  if (!(opts.max >= 1)) throw new RangeError("max must be at least 1")
   // Map keeps insertion order: the first key is the oldest.
   const map = new Map<string, Entry<V>>()
   return {

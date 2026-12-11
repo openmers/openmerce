@@ -47,7 +47,7 @@ export function collectRequirements(
   const queries: AtomicStatement[] = []
   for (const key of keys) {
     const req = REQUIREMENTS[key]
-    if (!req) throw new Error(`bilinmeyen promosyon gereksinimi: ${key}`)
+    if (!req) throw new Error(`unknown promotion requirement: ${key}`)
     const q = req.query(p, ctx)
     if (q === null) continue
     planned.push({ key, req })

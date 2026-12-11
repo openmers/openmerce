@@ -48,9 +48,9 @@ const registry = new Map<string, SettingDefinition>()
 
 /** Registers the key; a duplicate or secret-looking key is an error. */
 export function registerSetting<T>(key: string, def: SettingDefinition<T>): void {
-  if (looksLikeSecret(key)) throw new SettingError("SECRET_KEY", `sır gibi görünen anahtar: ${key}`)
+  if (looksLikeSecret(key)) throw new SettingError("SECRET_KEY", `key looks like a secret: ${key}`)
   if (registry.has(key))
-    throw new SettingError("DUPLICATE_SETTING", `anahtar zaten kayıtlı: ${key}`)
+    throw new SettingError("DUPLICATE_SETTING", `key already registered: ${key}`)
   registry.set(key, def as SettingDefinition)
 }
 
@@ -61,16 +61,16 @@ export function registerAppSetting<T>(appId: string, key: string, def: SettingDe
 
 export function getSettingDefinition(key: string): SettingDefinition {
   const def = registry.get(key)
-  if (!def) throw new SettingError("UNKNOWN_SETTING", `bilinmeyen ayar: ${key}`)
+  if (!def) throw new SettingError("UNKNOWN_SETTING", `unknown setting: ${key}`)
   return def
 }
 
 /** Before writing: the key is registered, the scope allowed, the value matches the schema. Returns the parsed value. */
 export function parseSettingValue(key: string, scope: SettingScope, value: unknown): unknown {
-  if (looksLikeSecret(key)) throw new SettingError("SECRET_KEY", `sır gibi görünen anahtar: ${key}`)
+  if (looksLikeSecret(key)) throw new SettingError("SECRET_KEY", `key looks like a secret: ${key}`)
   const def = getSettingDefinition(key)
   if (!def.scopes.includes(scope)) {
-    throw new SettingError("SCOPE_NOT_ALLOWED", `${key} ${scope} kapsamında yazılamaz`)
+    throw new SettingError("SCOPE_NOT_ALLOWED", `${key} cannot be written in ${scope} scope`)
   }
   const parsed = def.schema.safeParse(value)
   if (!parsed.success) throw new SettingError("INVALID_SETTING", `${key}: ${parsed.error.message}`)

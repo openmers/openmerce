@@ -31,7 +31,7 @@ export async function insertWithPublicId(
   opts: InsertWithPublicIdOptions,
 ): Promise<string> {
   const attempts = opts.attempts ?? PUBLIC_ID_INSERT_ATTEMPTS
-  if (attempts < 1) throw new RangeError(`deneme sayısı en az 1 olmalı: ${attempts}`)
+  if (attempts < 1) throw new RangeError(`attempts must be at least 1: ${attempts}`)
 
   let lastError: unknown
   for (let attempt = 0; attempt < attempts; attempt += 1) {

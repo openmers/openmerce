@@ -96,7 +96,7 @@ export async function currentThemeId(
     .innerJoin(themeBuilds, eq(channelThemes.themeBuildId, themeBuilds.id))
     .where(eq(channelThemes.channelId, channelId))
     .limit(1)
-  if (!row) throw new ThemeError("NOT_FOUND", "kanalın teması yok")
+  if (!row) throw new ThemeError("NOT_FOUND", "channel has no theme")
   return row
 }
 
@@ -111,10 +111,10 @@ export async function resolveThemeId(
     .from(themes)
     .where(eq(themes.publicId, themePublicId))
     .limit(1)
-  if (!theme) throw new ThemeError("NOT_FOUND", `tema yok: ${themePublicId}`)
+  if (!theme) throw new ThemeError("NOT_FOUND", `theme not found: ${themePublicId}`)
   const current = await currentThemeId(p, channelId)
   if (current.themeId !== theme.id) {
-    throw new ThemeError("CONFLICT", "tema kanalın yayındaki teması değil")
+    throw new ThemeError("CONFLICT", "theme is not the channel's published theme")
   }
   return theme.id
 }

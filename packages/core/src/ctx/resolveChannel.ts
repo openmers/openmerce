@@ -43,9 +43,9 @@ export function resolveRequestChannel(input: ResolveRequestChannelInput): Resolv
   const header = input.channelHeader?.trim()
   if (header) {
     const channel = channelFromHeader(input.snapshot, header)
-    if (!channel) throw new ChannelError("INVALID_CHANNEL", `bilinmeyen kanal: ${header}`)
+    if (!channel) throw new ChannelError("INVALID_CHANNEL", `unknown channel: ${header}`)
     return { kind: "serve", channel, lang: channel.defaultLang }
   }
-  if (!input.host?.trim()) throw new ChannelError("UNKNOWN_DOMAIN", "Host başlığı yok")
+  if (!input.host?.trim()) throw new ChannelError("UNKNOWN_DOMAIN", "missing Host header")
   return resolveChannel(input.host, input.snapshot.byDomain)
 }

@@ -20,7 +20,7 @@ export function appSessionIssuer(input: AppSessionIssuerInput): string {
   if (input.publicUrl?.trim()) return new URL(input.publicUrl).origin
   const primary = input.channel.domains.find((domain) => domain.isPrimary)
   if (!primary) {
-    throw new AppError("INVALID_APP_SESSION", "uygulama oturumu adresi tanımlı değil")
+    throw new AppError("INVALID_APP_SESSION", "app session origin is not configured")
   }
   return `https://${primary.domain}`
 }

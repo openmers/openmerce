@@ -4,8 +4,8 @@ import type { JobHandler, JobHandlers } from "./types"
 /** Freezes the registry and rejects empty topic names; features define their handlers this way. */
 export function defineHandlers(handlers: JobHandlers): JobHandlers {
   for (const [topic, handler] of Object.entries(handlers)) {
-    if (topic.trim() === "") throw new RangeError("handler topic'i boş olamaz")
-    if (typeof handler !== "function") throw new TypeError(`handler fonksiyon değil: ${topic}`)
+    if (topic.trim() === "") throw new RangeError("handler topic cannot be empty")
+    if (typeof handler !== "function") throw new TypeError(`handler for ${topic} is not a function`)
   }
   return Object.freeze({ ...handlers })
 }

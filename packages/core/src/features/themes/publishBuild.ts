@@ -51,12 +51,12 @@ export async function publishBuild(
     .from(themeBuilds)
     .where(eq(themeBuilds.publicId, input.buildPublicId))
     .limit(1)
-  if (!build) throw new ThemeError("NOT_FOUND", `derleme yok: ${input.buildPublicId}`)
+  if (!build) throw new ThemeError("NOT_FOUND", `build not found: ${input.buildPublicId}`)
   if (build.themeId !== current.themeId) {
-    throw new ThemeError("INVALID_INPUT", "derleme bu kanalın temasına ait değil")
+    throw new ThemeError("INVALID_INPUT", "build does not belong to this channel's theme")
   }
   if (build.state !== "ready" || build.expiredAt !== null) {
-    throw new ThemeError("BUILD_NOT_READY", `derleme yayınlanabilir değil: ${build.state}`)
+    throw new ThemeError("BUILD_NOT_READY", `build is not publishable: ${build.state}`)
   }
 
   const nextVersion = input.expectedVersion + 1
@@ -110,7 +110,7 @@ export async function publishBuild(
 
   const [bumpRows = 0, pointerRows = 0] = await p.atomic([bump, pointer, audit])
   if (bumpRows === 0 || pointerRows === 0) {
-    throw new ThemeError("CONFLICT", "tema ya da ayarlar başkası tarafından değişti")
+    throw new ThemeError("CONFLICT", "theme or settings changed concurrently")
   }
   return { version: nextVersion }
 }

@@ -60,7 +60,7 @@ export function anchorPayload(anchor: { day: number; lastSeq: number; lastHash: 
 
 /** HKDF-SHA-256(kek) -> HMAC-SHA-256 key, bound to the audit anchor purpose. */
 async function anchorKey(kek: AnchorKek): Promise<CryptoKey> {
-  if (typeof kek === "string" && kek === "") throw new Error("KEK boş")
+  if (typeof kek === "string" && kek === "") throw new Error("KEK is empty")
   const material =
     typeof kek === "string"
       ? await crypto.subtle.importKey("raw", encoder.encode(kek), "HKDF", false, ["deriveKey"])

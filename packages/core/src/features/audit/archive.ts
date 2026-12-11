@@ -111,9 +111,9 @@ export async function readArchiveObject(
   try {
     header = JSON.parse(firstLine)
   } catch {
-    throw new Error(`audit arşivi başlığı okunamadı: ${key}`)
+    throw new Error(`audit archive header could not be read: ${key}`)
   }
-  if (!isHeader(header)) throw new Error(`audit arşivi başlığı geçersiz: ${key}`)
+  if (!isHeader(header)) throw new Error(`audit archive header is invalid: ${key}`)
   return { sha256: await sha256Hex(bytes), header }
 }
 
@@ -168,7 +168,7 @@ export async function archiveExpiredAudit(
     // `head` is cheaper than a read; the object is only opened when it already exists.
     if (await p.storage.head(key)) {
       const existing = await readArchiveObject(p.storage, key)
-      if (!existing) throw new Error(`audit arşivi kayboldu: ${key}`)
+      if (!existing) throw new Error(`audit archive disappeared: ${key}`)
       archives.push({
         month,
         key,
@@ -183,7 +183,8 @@ export async function archiveExpiredAudit(
 
     const first = monthRows[0]
     const last = monthRows[monthRows.length - 1]
-    if (!first || !last || last.rowHash === null) throw new Error(`audit arşivi sınırı yok: ${key}`)
+    if (!first || !last || last.rowHash === null)
+      throw new Error(`audit archive has no bounds: ${key}`)
 
     const { start, end } = monthRange(month)
     const anchors = await p.db

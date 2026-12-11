@@ -35,7 +35,7 @@ const TOPIC = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/
 function assertKnownPermissions(permissions: readonly string[]): void {
   for (const permission of permissions) {
     if (!isPermission(permission)) {
-      throw new AppError("UNKNOWN_PERMISSION", `bilinmeyen izin: ${permission}`)
+      throw new AppError("UNKNOWN_PERMISSION", `unknown permission: ${permission}`)
     }
   }
 }
@@ -45,7 +45,7 @@ async function normalizeWebhooks(input: InstallPrivateAppInput): Promise<Install
   const webhooks: InstallWebhookInput[] = []
   for (const entry of input.webhooks ?? []) {
     const topic = entry.topic.trim()
-    if (!TOPIC.test(topic)) throw new AppError("INVALID_APP", `geçersiz webhook konusu: ${topic}`)
+    if (!TOPIC.test(topic)) throw new AppError("INVALID_APP", `invalid webhook topic: ${topic}`)
     const url = (
       await assertPublicHttps(entry.url, { allowPrivate: input.allowPrivateWebhooks })
     ).url.toString()
@@ -68,7 +68,7 @@ export async function installPrivateApp(
   now: number,
 ): Promise<InstallPrivateAppResult> {
   const name = input.name.trim()
-  if (name === "") throw new AppError("INVALID_APP", "uygulama adı boş olamaz")
+  if (name === "") throw new AppError("INVALID_APP", "app name cannot be empty")
   const permissions = [...new Set(input.permissions)]
   assertKnownPermissions(permissions)
   const webhooks = await normalizeWebhooks(input)
@@ -126,7 +126,7 @@ export async function installPrivateApp(
     .from(appInstallations)
     .where(eq(appInstallations.publicId, publicId))
     .limit(1)
-  if (!app) throw new AppError("APP_NOT_FOUND", "kurulum satırı okunamadı")
+  if (!app) throw new AppError("APP_NOT_FOUND", "installation row could not be read")
 
   let storedSecret: string | null = webhookSecret
   try {

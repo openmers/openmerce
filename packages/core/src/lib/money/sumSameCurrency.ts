@@ -29,7 +29,7 @@ export function sumSameCurrency(items: readonly Money[]): number {
     if (item.currency !== first.currency) {
       throw new MoneyError(
         "CURRENCY_MISMATCH",
-        `para birimleri aynı toplamda kullanılamaz: ${first.currency}, ${item.currency}`,
+        `cannot sum different currencies: ${first.currency}, ${item.currency}`,
       )
     }
     total += item.amount

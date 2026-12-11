@@ -16,8 +16,8 @@ const PREFIX_SHAPE = /^[a-z][a-z0-9]{1,5}_$/
 /** `chn` / `chn_` → `chn_`; throws if invalid. */
 export function normalizePrefix(prefix: string): PublicIdPrefix {
   const withUnderscore = prefix.endsWith("_") ? prefix : `${prefix}_`
-  if (!PREFIX_SHAPE.test(withUnderscore)) throw new RangeError(`geçersiz önek: ${prefix}`)
-  if (!isPublicIdPrefix(withUnderscore)) throw new RangeError(`önek haritada yok: ${prefix}`)
+  if (!PREFIX_SHAPE.test(withUnderscore)) throw new RangeError(`invalid prefix: ${prefix}`)
+  if (!isPublicIdPrefix(withUnderscore)) throw new RangeError(`prefix not in map: ${prefix}`)
   return withUnderscore
 }
 

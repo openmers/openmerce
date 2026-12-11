@@ -111,6 +111,21 @@ describe("admin digital files", () => {
     expect(removed.json).toEqual({ ok: true })
     expect((await a.call("admin/products/digital/list", { variantId })).json.items).toEqual([])
     expect((await a.call("admin/products/digital/remove", { variantId, mediaId })).status).toBe(404)
+
+    // both writes land in the audit log; the failed attempts above wrote none
+    const auditRows = h.sqlite.write
+      .prepare(
+        `SELECT action, entity_type, before, after FROM audit_log
+         WHERE entity_public_id = ? AND action = 'products:write' ORDER BY seq`,
+      )
+      .all(variantId) as { action: string; entity_type: string; before: string; after: string }[]
+    expect(auditRows.map((row) => row.entity_type)).toEqual(["product_variant", "product_variant"])
+    expect(JSON.parse(auditRows[0]?.after ?? "{}")).toEqual({
+      mediaId,
+      label: "Manual.pdf",
+      version: 1,
+    })
+    expect(JSON.parse(auditRows[1]?.before ?? "{}")).toEqual({ mediaId })
     // the buyer's entitlement keeps its file
     expect((await jane.call("shop/downloads/claim", { id })).status).toBe(200)
   })

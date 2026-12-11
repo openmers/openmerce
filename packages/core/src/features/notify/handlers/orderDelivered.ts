@@ -25,7 +25,11 @@ export const orderDeliveredHandler: JobHandler = async (job, ctx) => {
   if (fulfillment?.kind !== "physical") return
 
   const lines = await p.db
-    .select({ name: orderLines.name, quantity: fulfillmentLines.quantity })
+    .select({
+      name: orderLines.name,
+      quantity: fulfillmentLines.quantity,
+      personalization: orderLines.personalization,
+    })
     .from(fulfillmentLines)
     .innerJoin(orderLines, eq(orderLines.id, fulfillmentLines.orderLineId))
     .where(eq(fulfillmentLines.fulfillmentId, fulfillment.id))

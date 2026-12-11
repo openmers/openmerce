@@ -32,15 +32,23 @@ export const returnApprovedHandler: JobHandler = async (job, ctx) => {
   const stored = Array.isArray(ret.lines) ? ret.lines : []
   if (stored.length === 0) return
   const ids = stored.map((line) => line.order_line_id)
-  const names = await p.db
-    .select({ id: orderLines.id, name: orderLines.name })
+  const rows = await p.db
+    .select({
+      id: orderLines.id,
+      name: orderLines.name,
+      personalization: orderLines.personalization,
+    })
     .from(orderLines)
     .where(inArray(orderLines.id, ids))
-  const nameById = new Map(names.map((row) => [row.id, row.name]))
-  const lines = stored.map((line) => ({
-    name: nameById.get(line.order_line_id) ?? "",
-    quantity: line.quantity,
-  }))
+  const byId = new Map(rows.map((row) => [row.id, row]))
+  const lines = stored.map((line) => {
+    const row = byId.get(line.order_line_id)
+    return {
+      name: row?.name ?? "",
+      quantity: line.quantity,
+      personalization: row?.personalization ?? null,
+    }
+  })
 
   const lang = toNotificationLang(order.lang)
   const data = buildReturnApprovedData({

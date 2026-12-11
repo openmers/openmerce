@@ -46,6 +46,7 @@ export const orderPlacedHandler: JobHandler = async (job, ctx) => {
         name: orderLines.name,
         quantity: orderLines.quantity,
         unitPriceGross: orderLines.unitPriceGross,
+        personalization: orderLines.personalization,
       })
       .from(orderLines)
       .where(eq(orderLines.orderId, order.id))

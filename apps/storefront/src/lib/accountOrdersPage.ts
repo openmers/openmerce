@@ -1,4 +1,5 @@
 import { RpcError } from "@openmers/contract/client"
+import { submitReorder, submitReturn } from "./accountOrderActions"
 import {
   toOrderDetailModel,
   toOrderListModel,
@@ -15,12 +16,8 @@ import {
 } from "./accountRoutes"
 import { createShopApi, getChannelInfo } from "./api"
 import * as downloads from "./orderDownloads"
-import {
-  parseReturnForm,
-  returnErrorCode,
-  returnErrorMessage,
-  returnStatusMessage,
-} from "./returnForm"
+import { returnErrorMessage, returnStatusMessage } from "./returnForm"
+import { buildPath } from "./routes"
 import { copyResponseCookies, type VisitorContext, visitorFrom } from "./visitor"
 
 // Request handling for the list/detail/document order pages (root + language-prefixed). Templates
@@ -131,42 +128,6 @@ export async function handleAccountOrders(
   }
 }
 
-async function submitReturn(
-  Astro: AccountOrdersContext,
-  api: ReturnType<typeof createShopApi>,
-  extraHeaders: Record<string, string>,
-  visitor: ReturnType<typeof visitorFrom>,
-  actionPath: string,
-  lang: string,
-  defaultLang: string,
-  lines: { id: string; quantity: number }[],
-  formData: FormData,
-): Promise<AccountOrdersResult> {
-  const parsed = parseReturnForm(formData, lines)
-  if (!parsed.ok) {
-    return { response: redirectWithCookies(visitor, `${actionPath}?error=${parsed.error}`, 303) }
-  }
-  extraHeaders["Idempotency-Key"] =
-    (formData.get("idempotencyKey") as string | null)?.trim() || crypto.randomUUID()
-  try {
-    await api.returns.request({
-      orderId: Astro.params.id ?? "",
-      lines: parsed.lines,
-      kind: parsed.kind,
-      ...(parsed.reason ? { reason: parsed.reason } : {}),
-    })
-    return {
-      response: redirectWithCookies(visitor, `${actionPath}?status=return_requested`, 303),
-    }
-  } catch (error) {
-    if (isCode(error, UNAUTHENTICATED)) {
-      return { response: redirectWithCookies(visitor, signInFor(lang, defaultLang), 302) }
-    }
-    const code = error instanceof RpcError ? returnErrorCode(error.code) : "request_failed"
-    return { response: redirectWithCookies(visitor, `${actionPath}?error=${code}`, 303) }
-  }
-}
-
 /** Order detail; POST opens a return on the same page. */
 export async function handleAccountOrder(
   Astro: AccountOrdersContext,
@@ -188,6 +149,19 @@ export async function handleAccountOrder(
     const lines = order.lines.map((line) => ({ id: line.id, quantity: line.quantity }))
     if (Astro.request.method === "POST") {
       const formData = await Astro.request.formData()
+      if (formData.get("action") === "reorder") {
+        const cartPath = buildPath({ lang, section: "cart" }, defaultLang)
+        return {
+          response: await submitReorder(
+            api,
+            visitor,
+            id,
+            cartPath,
+            actionPath,
+            signInFor(lang, defaultLang),
+          ),
+        }
+      }
       const downloadId = downloads.postedDownloadId(formData)
       if (downloadId !== null) {
         // The API claims only the signed-in customer's own entitlements; others are refused.
@@ -200,17 +174,18 @@ export async function handleAccountOrder(
         copyResponseCookies(visitor, response.headers)
         return { response }
       }
-      return await submitReturn(
-        Astro,
-        api,
-        extraHeaders,
-        visitor,
-        actionPath,
-        lang,
-        defaultLang,
-        lines,
-        formData,
-      )
+      return {
+        response: await submitReturn(
+          api,
+          extraHeaders,
+          visitor,
+          id,
+          actionPath,
+          signInFor(lang, defaultLang),
+          lines,
+          formData,
+        ),
+      }
     }
     const [settings, list, owned] = await Promise.all([
       api.returns.settings(),

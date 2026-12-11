@@ -37,6 +37,7 @@ type Props = {
   cartPath: string
   cart: CartModel | null
   errorMessage: string | null
+  noticeMessage: string | null
 }
 const {
   view,
@@ -61,6 +62,7 @@ const {
   cartPath,
   cart,
   errorMessage,
+  noticeMessage,
 } = Astro.props
 ---
 
@@ -95,6 +97,7 @@ const {
       cart={cart}
       cartPath={cartPath}
       errorMessage={errorMessage}
+      noticeMessage={noticeMessage}
       lang={lang}
       defaultLang={defaultLang}
       alternates={alternates}

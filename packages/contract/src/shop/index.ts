@@ -5,6 +5,7 @@ import { shopCheckout } from "./checkout"
 import { shopDownloads } from "./downloads"
 import { shopHealth } from "./health"
 import { shopOrders } from "./orders"
+import { shopReorder } from "./reorder"
 import { shopReturns } from "./returns"
 import { shopUploads } from "./uploads"
 
@@ -16,6 +17,7 @@ export const shop = {
   cart: shopCart,
   checkout: shopCheckout,
   orders: shopOrders,
+  reorder: shopReorder,
   downloads: shopDownloads,
   returns: shopReturns,
   uploads: shopUploads,
@@ -56,5 +58,6 @@ export {
   orderViewSchema,
   shopOrders,
 } from "./orders"
+export { shopReorder } from "./reorder"
 export { shopReturns } from "./returns"
 export { shopUploads, uploadResultSchema, uploadTicketSchema } from "./uploads"

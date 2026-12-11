@@ -73,3 +73,18 @@ export function cartErrorMessage(code: string | null): string | null {
   if (!code) return null
   return CART_ERROR_MESSAGES[code] ?? "Something went wrong. Please try again."
 }
+
+/**
+ * "Buy again" outcome encoded in the cart URL after the reorder redirect: tells the shopper which
+ * order lines could not be re-added (gone, inactive, out of stock or invalid personalization).
+ */
+export function reorderNotice(searchParams: URLSearchParams): string | null {
+  if (searchParams.get("reordered") !== "1") return null
+  const skipped = searchParams
+    .getAll("skipped")
+    .map((name) => name.trim().slice(0, 120))
+    .filter((name) => name !== "")
+    .slice(0, 20)
+  if (skipped.length === 0) return "Items from your order were added to your cart."
+  return `These items could not be added to your cart: ${skipped.join(", ")}.`
+}

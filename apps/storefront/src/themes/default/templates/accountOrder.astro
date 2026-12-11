@@ -48,7 +48,16 @@ const linkClass = "text-sm text-fg-interactive hover:text-fg-interactive-hover"
       <p class="txt-compact-small text-muted-foreground">{dateText}</p>
       <h1 class="h2-webs">Order {number}</h1>
     </div>
-    <div class="flex items-center gap-4">
+    <div class="flex flex-wrap items-center gap-4">
+      <form method="post" action={returnActionPath}>
+        <input type="hidden" name="action" value="reorder" />
+        <button
+          type="submit"
+          class="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:opacity-90"
+        >
+          Buy again
+        </button>
+      </form>
       <a href={documentPath} target="_blank" rel="noopener" class={linkClass}>
         Print / download order summary
       </a>

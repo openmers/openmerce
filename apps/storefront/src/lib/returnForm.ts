@@ -64,6 +64,7 @@ const RETURN_ERROR_MESSAGES: Record<string, string> = {
   returns_disabled: "Returns are not available for this order.",
   invalid_return: "This return does not match the order.",
   request_failed: "Something went wrong. Please try again in a moment.",
+  reorder_failed: "Could not add the items to your cart. Please try again.",
 }
 
 export function returnErrorMessage(code: string | null): string | null {

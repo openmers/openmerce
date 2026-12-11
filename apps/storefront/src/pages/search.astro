@@ -1,0 +1,11 @@
+---
+import { handleSearchPage } from "../lib/searchPage"
+import NotFound from "../themes/default/templates/404.astro"
+import SearchView from "../themes/default/templates/search.astro"
+
+const result = await handleSearchPage(Astro)
+if ("response" in result) return result.response
+---
+
+{result.view === "search" && <SearchView {...result.props} />}
+{result.view === "missing" && <NotFound />}

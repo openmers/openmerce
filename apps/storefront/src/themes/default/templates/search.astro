@@ -1,0 +1,81 @@
+---
+import type { SearchProps } from "../../../lib/searchPage"
+import ProductCard from "../components/ProductCard.astro"
+import Layout from "../Layout.astro"
+
+type Props = SearchProps
+const {
+  lang,
+  defaultLang,
+  canonicalPath,
+  title,
+  description,
+  actionPath,
+  query,
+  cards,
+  nextPagePath,
+} = Astro.props
+const inputClass = "w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+---
+
+<Layout
+  title={title}
+  lang={lang}
+  defaultLang={defaultLang}
+  canonicalPath={canonicalPath}
+  description={description}
+  robots="noindex,follow"
+>
+  <h1 class="h2-webs mb-6">Search</h1>
+
+  <form method="get" action={actionPath} role="search" class="mb-8 flex max-w-xl gap-2">
+    <input
+      type="search"
+      name="q"
+      value={query}
+      placeholder="Search products"
+      aria-label="Search products"
+      class={inputClass}
+    />
+    <button
+      type="submit"
+      class="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90"
+    >
+      Search
+    </button>
+  </form>
+
+  {
+    query.length === 0 ? (
+      <p class="text-muted-foreground">Enter a term to search the catalog.</p>
+    ) : cards.length === 0 ? (
+      <div class="rounded-lg border border-dashed border-border p-12 text-center">
+        <p class="txt-compact-large-plus">No results for “{query}”</p>
+        <p class="mt-2 text-sm text-muted-foreground">
+          Try a different spelling or a broader term.
+        </p>
+      </div>
+    ) : (
+      <>
+        <p class="mb-4 text-sm text-muted-foreground">
+          {cards.length} {cards.length === 1 ? "result" : "results"} for “{query}”
+        </p>
+        <div class="grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4">
+          {cards.map((card) => (
+            <ProductCard card={card} />
+          ))}
+        </div>
+      </>
+    )
+  }
+
+  {
+    nextPagePath && (
+      <nav class="mt-10 flex justify-center" aria-label="Pagination">
+        <a href={nextPagePath} class="rounded-lg border border-border px-5 py-2.5 text-sm">
+          Next
+        </a>
+      </nav>
+    )
+  }
+</Layout>

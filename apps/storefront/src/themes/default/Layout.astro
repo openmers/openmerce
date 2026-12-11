@@ -4,6 +4,7 @@ import { accountPath } from "../../lib/accountRoutes"
 import { loadLegalPages } from "../../lib/legalPages"
 import { loadMenus } from "../../lib/menus"
 import { type Alternate, buildPath } from "../../lib/routes"
+import { searchPath } from "../../lib/searchPage"
 import MenuNav from "./components/MenuNav.astro"
 
 type Props = {
@@ -87,6 +88,20 @@ const others = languages
       <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
         <a href={buildPath({ lang }, defaultLang)} class="txt-compact-large-plus">Store</a>
         <div class="flex items-center gap-4">
+          <form
+            method="get"
+            action={searchPath(lang, defaultLang)}
+            role="search"
+            class="hidden items-center gap-2 sm:flex"
+          >
+            <input
+              type="search"
+              name="q"
+              placeholder="Search"
+              aria-label="Search products"
+              class="w-36 rounded-md border border-border bg-background px-2 py-1 text-sm"
+            />
+          </form>
           <a
             href={buildPath({ lang, section: "cart" }, defaultLang)}
             class="txt-compact-small uppercase text-muted-foreground hover:text-foreground"

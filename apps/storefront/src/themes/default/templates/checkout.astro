@@ -186,7 +186,14 @@ const termsLink = legalLinks.find((link) => link.role === "terms")
           <ul class="flex flex-col gap-2 text-sm">
             {checkout.summary.lines.map((line) => (
               <li class="flex justify-between gap-4">
-                <span>{line.name} × {line.quantity}</span>
+                <span class="flex flex-col gap-0.5">
+                  <span>{line.name} × {line.quantity}</span>
+                  {line.personalization.map((entry) => (
+                    <span class="txt-compact-small text-muted-foreground">
+                      {entry.key}: {entry.text}
+                    </span>
+                  ))}
+                </span>
                 <span>{line.lineTotalText}</span>
               </li>
             ))}

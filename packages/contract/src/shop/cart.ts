@@ -28,6 +28,8 @@ export const shopCartView = z.object({
           name: z.string(),
           sku: z.string(),
           quantity: z.number().int(),
+          /** Submitted personalization values; `null` when the line has none. */
+          personalization: z.record(z.string(), z.unknown()).nullable(),
           /** `false`: no price in this currency; checkout rejects the cart. */
           available: z.boolean(),
           unitPrice: money,

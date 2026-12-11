@@ -25,6 +25,7 @@ export function cartView(loaded: LoadedCart | null, channelId: number) {
           name: l.name,
           sku: l.sku,
           quantity: l.quantity,
+          personalization: l.personalization,
           available: p !== undefined,
           unitPrice: p?.unitPrice ?? 0,
           amount: p?.amount ?? 0,

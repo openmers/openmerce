@@ -1,5 +1,6 @@
 import { accountOrderDocumentPath, accountOrderPath, accountOrdersPath } from "./accountRoutes"
 import type { ShopClient } from "./api"
+import { type PersonalizationLine, personalizationLines } from "./personalizationValues"
 import { formatPrice } from "./present"
 
 // Presentation model and pure parsing for the JS-free order pages. No I/O and no Astro, so the
@@ -63,6 +64,7 @@ export type OrderLineModel = {
   name: string
   sku: string | null
   quantity: number
+  personalization: PersonalizationLine[]
   /** Units the return form may offer; zero means the line cannot be returned. */
   returnableQuantity: number
   unitText: string
@@ -131,6 +133,7 @@ export function toOrderDetailModel(
       name: line.name,
       sku: line.sku,
       quantity: line.quantity,
+      personalization: personalizationLines(line.personalization),
       returnableQuantity: line.returnableQuantity,
       unitText: money(line.unitPriceGross),
       totalText: money(line.unitPriceGross * line.quantity),

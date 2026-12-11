@@ -1,4 +1,5 @@
 import type { ShopClient } from "./api"
+import { type PersonalizationLine, personalizationLines } from "./personalizationValues"
 import { formatPrice } from "./present"
 
 export type CartData = NonNullable<Awaited<ReturnType<ShopClient["cart"]["get"]>>["cart"]>
@@ -11,6 +12,7 @@ export type CartLineModel = {
   name: string
   sku: string
   quantity: number
+  personalization: PersonalizationLine[]
   unitPriceText: string
   lineTotalText: string
   available: boolean
@@ -40,6 +42,7 @@ export function toCartModel(data: CartData | null): CartModel | null {
       name: line.name,
       sku: line.sku,
       quantity: line.quantity,
+      personalization: personalizationLines(line.personalization),
       unitPriceText: money(line.unitPrice),
       lineTotalText: money(line.gross),
       available: line.available,

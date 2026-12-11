@@ -22,6 +22,8 @@ export type RequestReturnInput = {
   orderPublicId: string
   /** Shop request: the order must belong to this customer. */
   customerId?: number
+  /** Shop request by a guest whose token already resolved the order: customer rules, no owner filter. */
+  guest?: boolean
   lines: ReturnLineInput[]
   kind: ReturnKind
   reason?: string
@@ -58,7 +60,8 @@ export async function requestReturn(
   input: RequestReturnInput,
 ): Promise<RequestReturnResult> {
   const { settings, maxDaysConfigured } = await loadReturnSettings(ctx.platform.db, ctx.channelId)
-  if (input.customerId !== undefined && !settings.customerCanRequest) {
+  const fromShop = input.customerId !== undefined || input.guest === true
+  if (fromShop && !settings.customerCanRequest) {
     throw new ReturnError("CUSTOMER_RETURNS_DISABLED", "customer return requests are disabled")
   }
   const customerFilter =

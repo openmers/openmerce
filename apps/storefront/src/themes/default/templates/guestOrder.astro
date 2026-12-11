@@ -1,6 +1,7 @@
 ---
 import type { GuestOrderProps } from "../../../lib/guestOrderPage"
 import OrderDetail from "../components/OrderDetail.astro"
+import ReturnSection from "../components/ReturnSection.astro"
 import Layout from "../Layout.astro"
 
 type Props = GuestOrderProps
@@ -18,6 +19,11 @@ const {
   totals,
   payments,
   fulfillments,
+  returnSettings,
+  returns,
+  idempotencyKey,
+  statusMessage,
+  errorMessage,
 } = Astro.props
 ---
 
@@ -34,6 +40,24 @@ const {
     <h1 class="h2-webs">Order {number}</h1>
   </div>
 
+  {
+    statusMessage && (
+      <p role="status" class="mb-6 rounded-lg border border-border bg-muted px-4 py-3 text-sm">
+        {statusMessage}
+      </p>
+    )
+  }
+  {
+    errorMessage && (
+      <p
+        role="alert"
+        class="mb-6 rounded-lg border border-border-error bg-muted px-4 py-3 text-sm text-fg-error"
+      >
+        {errorMessage}
+      </p>
+    )
+  }
+
   <OrderDetail
     state={state}
     paymentStatus={paymentStatus}
@@ -42,5 +66,13 @@ const {
     totals={totals}
     payments={payments}
     fulfillments={fulfillments}
+  />
+
+  {/* No action: the form posts back to this URL, token included. */}
+  <ReturnSection
+    returnSettings={returnSettings}
+    returns={returns}
+    lines={lines}
+    idempotencyKey={idempotencyKey}
   />
 </Layout>

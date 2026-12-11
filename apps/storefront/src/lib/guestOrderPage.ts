@@ -1,18 +1,31 @@
 import { RpcError } from "@openmers/contract/client"
-import { type OrderDetailModel, toOrderDetailModel } from "./accountOrders"
+import {
+  type OrderDetailModel,
+  parseReturnForm,
+  type ReturnSettingsModel,
+  type ReturnSummaryModel,
+  returnErrorCode,
+  returnErrorMessage,
+  returnStatusMessage,
+  toOrderDetailModel,
+  toReturnListModel,
+  toReturnSettingsModel,
+} from "./accountOrders"
 import { createShopApi, getChannelInfo, type ShopClient } from "./api"
 import { type VisitorContext, visitorFrom } from "./visitor"
 
 // Guest order page (`/order?token=otk_…`), linked from the order mail. The token is a bearer
-// secret: the page is never cached or indexed, sends no referrer, and every bad token ends on the
-// same plain not-found page that says nothing about why.
+// secret: the page is never cached or indexed, its referrer never carries the query, and every bad
+// token ends on the same plain not-found page that says nothing about why.
 
 /** Public path; the order mail builds the same path on the channel's primary domain. */
 export const GUEST_ORDER_PATH = "/order"
 
 export const GUEST_ORDER_HEADERS = {
   "cache-control": "no-store",
-  "referrer-policy": "no-referrer",
+  // Not `no-referrer`: browsers then send `Origin: null` on the return form POST and the CSRF
+  // check refuses it. `strict-origin` keeps the Origin and sends only the origin as referrer.
+  "referrer-policy": "strict-origin",
   "x-robots-tag": "noindex",
 } as const
 
@@ -48,6 +61,7 @@ export async function loadGuestOrder(
 
 export type GuestOrderContext = VisitorContext & {
   url: URL
+  request: { method: string; formData: () => Promise<FormData> }
   response: { status: number; headers: Headers }
 }
 
@@ -56,9 +70,46 @@ export type GuestOrderProps = OrderDetailModel & {
   defaultLang: string
   title: string
   canonicalPath: string
+  returnSettings: ReturnSettingsModel
+  returns: ReturnSummaryModel[]
+  idempotencyKey: string
+  statusMessage: string | null
+  errorMessage: string | null
 }
 
 export type GuestOrderResult = { view: "missing" } | { view: "order"; props: GuestOrderProps }
+
+type Outcome = { status: string | null; error: string | null }
+
+/**
+ * Return form POST, answered on the same page instead of a redirect so the token never lands in a
+ * `Location` header. A browser resubmit sends the same idempotency key and replays the first answer.
+ */
+export async function submitGuestReturn(
+  api: ShopClient,
+  headers: Record<string, string>,
+  token: string,
+  order: GuestOrder,
+  formData: FormData,
+): Promise<Outcome> {
+  const lines = order.lines.map((line) => ({ id: line.id, quantity: line.quantity }))
+  const parsed = parseReturnForm(formData, lines)
+  if (!parsed.ok) return { status: null, error: parsed.error }
+  const key = formData.get("idempotencyKey")
+  headers["Idempotency-Key"] = (typeof key === "string" && key.trim()) || crypto.randomUUID()
+  try {
+    await api.returns.request({
+      token,
+      lines: parsed.lines,
+      kind: parsed.kind,
+      ...(parsed.reason ? { reason: parsed.reason } : {}),
+    })
+    return { status: "return_requested", error: null }
+  } catch (error) {
+    const code = error instanceof RpcError ? returnErrorCode(error.code) : "request_failed"
+    return { status: null, error: code }
+  }
+}
 
 export async function handleGuestOrderPage(Astro: GuestOrderContext): Promise<GuestOrderResult> {
   for (const [name, value] of Object.entries(GUEST_ORDER_HEADERS)) {
@@ -66,12 +117,20 @@ export async function handleGuestOrderPage(Astro: GuestOrderContext): Promise<Gu
   }
   const info = await getChannelInfo()
   // Visitor headers keep the API's per-visitor rate limit on token guesses.
-  const api = createShopApi(info.defaultLang, visitorFrom(Astro))
-  const order = await loadGuestOrder(api, guestOrderToken(Astro.url))
-  if (!order) {
+  const extraHeaders: Record<string, string> = {}
+  const api = createShopApi(info.defaultLang, visitorFrom(Astro), extraHeaders)
+  const token = guestOrderToken(Astro.url)
+  const order = await loadGuestOrder(api, token)
+  if (!order || token === null) {
     Astro.response.status = 404
     return { view: "missing" }
   }
+  const outcome: Outcome =
+    Astro.request.method === "POST"
+      ? await submitGuestReturn(api, extraHeaders, token, order, await Astro.request.formData())
+      : { status: null, error: null }
+  delete extraHeaders["Idempotency-Key"]
+  const [settings, list] = await Promise.all([api.returns.settings(), api.returns.list({ token })])
   return {
     view: "order",
     props: {
@@ -80,6 +139,11 @@ export async function handleGuestOrderPage(Astro: GuestOrderContext): Promise<Gu
       defaultLang: info.defaultLang,
       title: `Order ${order.number}`,
       canonicalPath: GUEST_ORDER_PATH,
+      returnSettings: toReturnSettingsModel(settings),
+      returns: toReturnListModel(list.items, info.defaultLang),
+      idempotencyKey: crypto.randomUUID(),
+      statusMessage: returnStatusMessage(outcome.status),
+      errorMessage: returnErrorMessage(outcome.error),
     },
   }
 }

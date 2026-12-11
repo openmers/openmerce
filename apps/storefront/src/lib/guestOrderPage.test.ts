@@ -1,7 +1,12 @@
 import { RpcError } from "@openmers/contract/client"
 import { describe, expect, it, vi } from "vitest"
 import type { ShopClient } from "./api"
-import { GUEST_ORDER_HEADERS, guestOrderToken, loadGuestOrder } from "./guestOrderPage"
+import {
+  GUEST_ORDER_HEADERS,
+  guestOrderToken,
+  loadGuestOrder,
+  submitGuestReturn,
+} from "./guestOrderPage"
 
 function fakeClient(guest: ReturnType<typeof vi.fn>) {
   return { orders: { guest } } as unknown as ShopClient
@@ -39,11 +44,52 @@ describe("guest order page", () => {
     await expect(loadGuestOrder(fakeClient(guest), "otk_x")).rejects.toBeInstanceOf(RpcError)
   })
 
-  it("is never cached, indexed or sent as a referrer", () => {
+  it("is never cached or indexed and never sends its query as a referrer", () => {
     expect(GUEST_ORDER_HEADERS).toEqual({
       "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
+      "referrer-policy": "strict-origin",
       "x-robots-tag": "noindex",
+    })
+  })
+})
+
+describe("guest return form", () => {
+  type Order = Parameters<typeof submitGuestReturn>[3]
+  const order = { lines: [{ id: "itm_1", quantity: 2 }] } as unknown as Order
+  const form = (fields: Record<string, string>) => {
+    const data = new FormData()
+    for (const [name, value] of Object.entries(fields)) data.set(name, value)
+    return data
+  }
+  const returnsClient = (request: ReturnType<typeof vi.fn>) =>
+    ({ returns: { request } }) as unknown as ShopClient
+
+  it("sends the token, the order's lines and the form's idempotency key", async () => {
+    const request = vi.fn().mockResolvedValue({ id: "ret_1" })
+    const headers: Record<string, string> = {}
+    const data = form({ kind: "withdrawal", "quantity-itm_1": "1", idempotencyKey: "key-12345678" })
+    const outcome = await submitGuestReturn(returnsClient(request), headers, "otk_a", order, data)
+    expect(outcome).toEqual({ status: "return_requested", error: null })
+    expect(request).toHaveBeenCalledWith({
+      token: "otk_a",
+      lines: [{ orderLineId: "itm_1", quantity: 1 }],
+      kind: "withdrawal",
+    })
+    expect(headers["Idempotency-Key"]).toBe("key-12345678")
+  })
+
+  it("stops invalid forms before the API and maps API refusals", async () => {
+    const request = vi.fn().mockRejectedValue(new RpcError("WINDOW_CLOSED"))
+    const client = returnsClient(request)
+    expect(await submitGuestReturn(client, {}, "otk_a", order, form({ kind: "other" }))).toEqual({
+      status: null,
+      error: "no_items",
+    })
+    expect(request).not.toHaveBeenCalled()
+    const data = form({ kind: "other", "quantity-itm_1": "2" })
+    expect(await submitGuestReturn(client, {}, "otk_a", order, data)).toEqual({
+      status: null,
+      error: "window_closed",
     })
   })
 })

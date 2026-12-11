@@ -1,6 +1,7 @@
 ---
 import type { AccountOrderDetailProps } from "../../../lib/accountOrdersView"
 import OrderDetail from "../components/OrderDetail.astro"
+import ReturnSection from "../components/ReturnSection.astro"
 import Layout from "../Layout.astro"
 
 type Props = AccountOrderDetailProps
@@ -29,9 +30,6 @@ const {
   statusMessage,
   errorMessage,
 } = Astro.props
-const inputClass = "rounded-md border border-border bg-background px-3 py-1.5 text-sm"
-const buttonClass =
-  "mt-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90"
 const linkClass = "text-sm text-fg-interactive hover:text-fg-interactive-hover"
 ---
 
@@ -84,60 +82,13 @@ const linkClass = "text-sm text-fg-interactive hover:text-fg-interactive-hover"
     fulfillments={fulfillments}
   />
 
-  <section class="rounded-lg border border-border p-4">
-    <h2 class="txt-compact-large-plus mb-2">Returns</h2>
-    <p class="text-sm text-muted-foreground">{returnSettings.description}</p>
-    <p class="mt-1 text-sm text-muted-foreground">Returns are accepted within {returnSettings.maxDays} days.</p>
-
-    {returns.length > 0 && (
-      <ul class="mt-4 flex flex-col gap-2 text-sm">
-        {returns.map((item) => (
-          <li class="flex flex-wrap justify-between gap-2">
-            <span>{item.kind} · {item.state}</span>
-            <span class="text-muted-foreground">{item.dateText}</span>
-          </li>
-        ))}
-      </ul>
-    )}
-
-    {returnSettings.canRequest && (
-      <form method="post" action={returnActionPath} class="mt-6 flex flex-col gap-4">
-        <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-        <fieldset class="flex flex-col gap-2">
-          <legend class="txt-compact-small text-muted-foreground">Items to return</legend>
-          {lines.map((line) => (
-            <label class="flex items-center justify-between gap-4 text-sm">
-              <span>{line.name} (ordered {line.quantity})</span>
-              <input
-                type="number"
-                name={`quantity-${line.id}`}
-                min="0"
-                max={line.quantity}
-                value="0"
-                class={`${inputClass} w-20`}
-              />
-            </label>
-          ))}
-        </fieldset>
-        <fieldset class="flex flex-col gap-2">
-          <legend class="txt-compact-small text-muted-foreground">Type</legend>
-          <label class="flex items-center gap-2 text-sm">
-            <input type="radio" name="kind" value="withdrawal" required />
-            <span>Withdrawal</span>
-          </label>
-          <label class="flex items-center gap-2 text-sm">
-            <input type="radio" name="kind" value="other" />
-            <span>Other</span>
-          </label>
-        </fieldset>
-        <label class="flex flex-col gap-2">
-          <span class="txt-compact-small text-muted-foreground">Reason (optional)</span>
-          <textarea name="reason" maxlength="500" rows="3" class={inputClass}></textarea>
-        </label>
-        <button type="submit" class={buttonClass}>Request return</button>
-      </form>
-    )}
-  </section>
+  <ReturnSection
+    returnSettings={returnSettings}
+    returns={returns}
+    lines={lines}
+    idempotencyKey={idempotencyKey}
+    actionPath={returnActionPath}
+  />
 
   <a href={accountPath} class={`${linkClass} mt-8 inline-block`}>Back to your account</a>
 </Layout>

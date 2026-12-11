@@ -6,6 +6,7 @@ import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { meQuery } from "../../lib/session"
 import { ExportSection } from "./ExportSection"
+import { LowStockSection } from "./LowStockSection"
 import { RangeSelector } from "./RangeSelector"
 import { RebuildButton } from "./RebuildButton"
 import { RecentOrders } from "./RecentOrders"
@@ -20,6 +21,7 @@ import { SalesChart } from "./SalesChart"
 import { SetupChecklistCard } from "./SetupChecklistCard"
 import { StatCards } from "./StatCards"
 import { TaxSummarySection } from "./TaxSummarySection"
+import { TopCustomersSection } from "./TopCustomersSection"
 import { TopProductsTable } from "./TopProductsTable"
 
 /** `/home`: channel-scoped sales overview, top products, recent orders and a summary rebuild. */
@@ -114,6 +116,10 @@ export function Dashboard() {
               ))
             )}
           </Container>
+
+          <TopCustomersSection range={range} />
+
+          <LowStockSection />
 
           {taxSummary.error ? (
             <Alert variant="error">{toApiError(taxSummary.error).message}</Alert>

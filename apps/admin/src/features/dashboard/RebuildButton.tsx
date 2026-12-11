@@ -14,6 +14,8 @@ export function RebuildButton() {
       void queryClient.invalidateQueries({ queryKey: rpc.admin.reports.overview.key() })
       void queryClient.invalidateQueries({ queryKey: rpc.admin.reports.topProducts.key() })
       void queryClient.invalidateQueries({ queryKey: rpc.admin.reports.taxSummary.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.reports.lowStock.key() })
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.reports.topCustomers.key() })
       setMessage("Rebuild started. Numbers update in the background.")
       toast.success("Report rebuild started")
     },

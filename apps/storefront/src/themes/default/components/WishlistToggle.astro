@@ -1,0 +1,28 @@
+---
+type Props = {
+  actionPath: string
+  signInPath: string
+  productId: string
+  favourited: boolean
+  signedIn: boolean
+}
+
+const { actionPath, signInPath, productId, favourited, signedIn } = Astro.props
+const buttonClass = "rounded-md border border-border px-3 py-1.5 text-sm hover:border-foreground"
+---
+
+{
+  signedIn ? (
+    <form method="post" action={actionPath} class="flex">
+      <input type="hidden" name="action" value={favourited ? "remove" : "add"} />
+      <input type="hidden" name="productId" value={productId} />
+      <button type="submit" class={buttonClass}>
+        {favourited ? "Remove from favourites" : "Add to favourites"}
+      </button>
+    </form>
+  ) : (
+    <a href={signInPath} class={buttonClass}>
+      Sign in to save favourites
+    </a>
+  )
+}

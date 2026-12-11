@@ -1,0 +1,35 @@
+---
+import type { FavouriteModel } from "../../../lib/wishlist"
+
+type Props = { actionPath: string; favourites: FavouriteModel[] }
+
+const { actionPath, favourites } = Astro.props
+---
+
+<section class="mt-6 max-w-md rounded-lg border border-border p-6">
+  <h2 class="txt-compact-large-plus">Favourites</h2>
+  {
+    favourites.length === 0 ? (
+      <p class="mt-2 text-sm text-muted-foreground">No favourites yet.</p>
+    ) : (
+      <ul class="mt-3 flex flex-col divide-y divide-border">
+        {favourites.map((item) => (
+          <li class="flex items-center justify-between gap-4 py-2 text-sm">
+            <span>
+              {item.productId}
+              {item.variantId ? ` · ${item.variantId}` : ""}
+            </span>
+            <form method="post" action={actionPath}>
+              <input type="hidden" name="action" value="removeFavourite" />
+              <input type="hidden" name="productId" value={item.productId} />
+              {item.variantId && <input type="hidden" name="variantId" value={item.variantId} />}
+              <button type="submit" class="text-fg-interactive hover:text-fg-interactive-hover">
+                Remove
+              </button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</section>

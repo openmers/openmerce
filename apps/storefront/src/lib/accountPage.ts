@@ -3,6 +3,7 @@ import {
   ACCOUNT_ERROR,
   runCancelDeletion,
   runForgot,
+  runRemoveFavourite,
   runRequestDeletion,
   runReset,
   runSignIn,
@@ -27,6 +28,7 @@ import {
 } from "./accountView"
 import { createShopApi, getChannelInfo } from "./api"
 import { copyResponseCookies, type VisitorContext, visitorFrom } from "./visitor"
+import { loadFavourites } from "./wishlist"
 
 // Shared request handling for the twelve account page files (root + language-prefixed). It returns a
 // Response for redirects/errors or the props the template renders; the pages stay thin.
@@ -120,6 +122,7 @@ async function dispatch(
       const action = formData.get("action")
       if (action === "requestDeletion") return runRequestDeletion(api, context)
       if (action === "cancelDeletion") return runCancelDeletion(api, context)
+      if (action === "removeFavourite") return runRemoveFavourite(formData, api, context)
       return runSignOut(api, context)
     }
     default:
@@ -187,6 +190,7 @@ export async function handleAccountPage(
       (TOKEN_PAGES.has(kind) && !token ? accountErrorMessage("missing_token") : null),
     token,
     customer: null,
+    favourites: null,
     deletionRequestedAt: null,
   }
 
@@ -194,12 +198,14 @@ export async function handleAccountPage(
 
   try {
     const data = await api.account.me()
+    const favourites = await loadFavourites(api)
     copyResponseCookies(visitor, Astro.response.headers)
     return {
       view: "account",
       props: {
         ...base,
         customer: toCustomerModel(data.customer),
+        favourites,
         deletionRequestedAt:
           data.deletionRequestedAt === null
             ? null

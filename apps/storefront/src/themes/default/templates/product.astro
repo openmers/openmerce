@@ -1,12 +1,16 @@
 ---
+import { accountPath } from "../../../lib/accountRoutes"
 import type { ProductModel } from "../../../lib/present"
 import { type Alternate, buildPath } from "../../../lib/routes"
 import { breadcrumbJsonLd, jsonLdScript, productJsonLd } from "../../../lib/structuredData"
+import type { WishlistToggleModel } from "../../../lib/wishlist"
 import PersonalizationFields from "../components/PersonalizationFields.astro"
+import WishlistToggle from "../components/WishlistToggle.astro"
 import Layout from "../Layout.astro"
 
 type Props = {
   product: ProductModel
+  wishlist: WishlistToggleModel | null
   origin: string
   lang: string
   defaultLang: string
@@ -19,6 +23,7 @@ type Props = {
 }
 const {
   product,
+  wishlist,
   origin,
   lang,
   defaultLang,
@@ -86,6 +91,17 @@ const breadcrumbLd = jsonLdScript(
     <div class="flex flex-col gap-4">
       <h1 class="h2-webs">{product.title}</h1>
       <p class="txt-compact-xlarge">{product.priceText}</p>
+      {
+        wishlist && product.id && (
+          <WishlistToggle
+            actionPath={canonicalPath}
+            signInPath={accountPath(lang, defaultLang, "signIn")}
+            productId={product.id}
+            favourited={wishlist.favourited}
+            signedIn={wishlist.signedIn}
+          />
+        )
+      }
       {
         product.description && (
           <p class="whitespace-pre-line text-muted-foreground">{product.description}</p>

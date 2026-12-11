@@ -16,6 +16,7 @@ export const ACCOUNT_STATUS = {
   emailVerified: "email_verified",
   deletionRequested: "deletion_requested",
   deletionCancelled: "deletion_cancelled",
+  favouriteRemoved: "favourite_removed",
 } as const
 
 export const ACCOUNT_ERROR = {
@@ -170,6 +171,24 @@ export async function runCancelDeletion(
     return withError(page, ACCOUNT_ERROR.requestFailed)
   }
   return withStatus(page, ACCOUNT_STATUS.deletionCancelled)
+}
+
+/** Removes one saved favourite from the overview list. */
+export async function runRemoveFavourite(
+  formData: FormData,
+  api: ShopClient,
+  context: AccountActionContext,
+): Promise<string> {
+  const page = path(context, "overview")
+  const productId = field(formData, "productId")
+  if (!productId) return withError(page, ACCOUNT_ERROR.requestFailed)
+  const variantId = field(formData, "variantId")
+  try {
+    await api.wishlist.remove({ productId, ...(variantId ? { variantId } : {}) })
+  } catch {
+    return withError(page, ACCOUNT_ERROR.requestFailed)
+  }
+  return withStatus(page, ACCOUNT_STATUS.favouriteRemoved)
 }
 
 /** Confirms the e-mail from the mail token (GET only renders the button; POST calls this). */

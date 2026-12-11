@@ -1,5 +1,10 @@
 import { contract } from "@openmers/contract"
-import { addToWishlist, listWishlist, removeFromWishlist } from "@openmers/core"
+import {
+  addToWishlist,
+  assertWishlistEnabled,
+  listWishlist,
+  removeFromWishlist,
+} from "@openmers/core"
 import { Hono } from "hono"
 import type { ApiContext } from "../../rpc/base"
 import { type RpcEnv, shopContext } from "../../rpc/context"
@@ -16,6 +21,11 @@ function ownerOf(context: ApiContext) {
 /** Favourites (`/rpc/shop/wishlist/*`): thin handlers over `core`; a disabled app answers 404. */
 export const wishlistRoutes = new Hono<RpcEnv>()
   .use(shopContext)
+  // Before the sign-in check: a disabled app must look disabled to signed-out visitors too.
+  .use(async (c, next) => {
+    await assertWishlistEnabled(c.var.rpc.platform.db)
+    await next()
+  })
   .post("/list", async (c) => {
     const context = c.var.rpc
     return c.json({ items: await listWishlist(context.platform, ownerOf(context)) }, 200)

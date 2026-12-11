@@ -13,17 +13,20 @@ import {
   type ProductModel,
   toCard,
   toPage,
-  toProduct,
 } from "../lib/present"
 import type { PostCardModel, PostModel } from "../lib/presentBlog"
+import { loadProductPage } from "../lib/productPage"
 import { type Alternate, buildPath, parsePath } from "../lib/routes"
 import type { StoreViewName } from "../lib/view"
 import { copyResponseCookies, visitorFrom } from "../lib/visitor"
+import { handleWishlistPost, type WishlistToggleModel } from "../lib/wishlist"
 import StoreView from "../themes/default/View.astro"
 
 // JS-free cart mutations: POST → 303 (the action layer copies any API `Set-Cookie` onto the redirect).
 const postResponse = await handleCartPost(Astro)
 if (postResponse) return postResponse
+const wishlistResponse = await handleWishlistPost(Astro)
+if (wishlistResponse) return wishlistResponse
 
 const info = await getChannelInfo()
 const parsed = parsePath(Astro.url.pathname, {
@@ -36,6 +39,7 @@ if (parsed && "redirect" in parsed) return Astro.redirect(parsed.redirect, 301)
 let view: StoreViewName = "missing"
 let cards: CardModel[] = []
 let product: ProductModel | null = null
+let wishlist: WishlistToggleModel | null = null
 let collection: CollectionModel | null = null
 let content: PageModel | null = null
 let post: PostModel | null = null
@@ -83,35 +87,19 @@ if (parsed && !("redirect" in parsed)) {
     description = "Cart"
     view = "cart"
   } else if (parsed.section === "products" && parsed.slug) {
-    const data = await api.catalog.product({ slug: parsed.slug }).then(
-      (res) => res.product,
-      (error: unknown) => {
-        if (error instanceof RpcError && error.code === "NOT_FOUND") return null
-        throw error
-      },
-    )
-    if (data) {
-      const model = toProduct(data, lang)
-      product = model
-      title = model.seo.title?.trim() || model.title
-      description = model.seo.description?.trim() || model.title
-      alternates = model.hreflang.map((h) => ({
-        lang: h.lang,
-        path: buildPath({ lang: h.lang, section: "products", slug: h.slug }, info.defaultLang),
-      }))
-      if (!alternates.some((a) => sameLang(a.lang, lang))) {
-        alternates.push({ lang, path: canonicalPath })
-      }
+    const loaded = await loadProductPage(Astro, {
+      lang,
+      defaultLang: info.defaultLang,
+      slug: parsed.slug,
+    })
+    if (loaded && "redirect" in loaded) return Astro.redirect(loaded.redirect, 301)
+    if (loaded) {
+      product = loaded.product
+      wishlist = loaded.wishlist
+      title = loaded.title
+      description = loaded.description
+      alternates = loaded.alternates
       view = "product"
-    } else {
-      // A renamed product keeps its old URL alive with a permanent redirect to the current slug.
-      const resolved = await api.catalog.resolveSlug({ slug: parsed.slug }).catch(() => null)
-      if (resolved && resolved.slug !== parsed.slug) {
-        return Astro.redirect(
-          buildPath({ lang, section: "products", slug: resolved.slug }, info.defaultLang),
-          301,
-        )
-      }
     }
   } else if (parsed.section === "collections" && parsed.slug) {
     const data = await api.catalog.collection({ slug: parsed.slug }).then(
@@ -227,6 +215,7 @@ if (view === "missing") {
   defaultLang={info.defaultLang}
   cards={cards}
   product={product}
+  wishlist={wishlist}
   collection={collection}
   content={content}
   post={post}

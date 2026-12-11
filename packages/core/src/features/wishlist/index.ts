@@ -11,6 +11,10 @@ export {
   type WishlistOwner,
 } from "./items"
 export {
+  type WishlistMergeIds,
+  wishlistMergeStatements,
+} from "./merge"
+export {
   getWishlistSettings,
   setWishlistEnabled,
   WISHLIST_APP_ID,

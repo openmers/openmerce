@@ -35,6 +35,8 @@ describe("shop wishlist", () => {
     const productId = productOf(h)
     expect((await a.call("shop/wishlist/add", { productId })).status).toBe(404)
     expect((await a.call("shop/wishlist/list", {})).status).toBe(404)
+    // The storefront reads this to hide the control from signed-out visitors.
+    expect((await h.client().call("shop/wishlist/list", {})).status).toBe(404)
 
     const adm = await enabled(h)
     expect((await adm.call("admin/wishlist/settings/get", {})).json).toEqual({ enabled: true })

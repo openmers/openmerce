@@ -11,6 +11,7 @@ const invites = client.admin.invites
 const roles = client.admin.roles
 const apiKeys = client.admin.apiKeys
 const notifications = client.admin.notifications
+const wishlist = client.admin.wishlist
 
 export const newRpc = {
   customers: {
@@ -101,6 +102,13 @@ export const newRpc = {
     list: procedure(["admin", "apiKeys", "list"], apiKeys.list),
     create: procedure(["admin", "apiKeys", "create"], apiKeys.create),
     revoke: procedure(["admin", "apiKeys", "revoke"], apiKeys.revoke),
+  },
+  wishlist: {
+    key: () => [["admin", "wishlist"]],
+    settings: {
+      get: procedure(["admin", "wishlist", "settings", "get"], wishlist.settings.get),
+      update: procedure(["admin", "wishlist", "settings", "update"], wishlist.settings.update),
+    },
   },
   notifications: {
     key: () => [["admin", "notifications"]],

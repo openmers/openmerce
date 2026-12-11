@@ -5,6 +5,7 @@ import type { CardModel, CollectionModel, PageModel, ProductModel } from "../../
 import type { PostCardModel, PostModel } from "../../lib/presentBlog"
 import type { Alternate } from "../../lib/routes"
 import type { StoreViewName } from "../../lib/view"
+import type { WishlistToggleModel } from "../../lib/wishlist"
 import NotFound from "./templates/404.astro"
 import Blog from "./templates/blog.astro"
 import Cart from "./templates/cart.astro"
@@ -20,6 +21,7 @@ type Props = {
   defaultLang: string
   cards: CardModel[]
   product: ProductModel | null
+  wishlist: WishlistToggleModel | null
   collection: CollectionModel | null
   content: PageModel | null
   post: PostModel | null
@@ -45,6 +47,7 @@ const {
   defaultLang,
   cards,
   product,
+  wishlist,
   collection,
   content,
   post,
@@ -82,6 +85,7 @@ const {
   ) : view === "product" && product ? (
     <Product
       product={product}
+      wishlist={wishlist}
       origin={origin}
       lang={lang}
       defaultLang={defaultLang}

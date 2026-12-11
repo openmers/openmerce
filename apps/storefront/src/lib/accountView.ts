@@ -1,4 +1,5 @@
 import type { AccountKind } from "./accountRoutes"
+import type { FavouriteModel } from "./wishlist"
 
 // Presentation model for the account pages. Templates only print strings; unknown query codes map to
 // `null` so no attacker-controlled text is ever echoed.
@@ -28,6 +29,8 @@ export type AccountProps = {
   /** Only rendered on the reset and verify pages (a hidden form field). */
   token: string
   customer: AccountCustomerModel | null
+  /** Saved favourites; `null` when the app is off, so the section is hidden. */
+  favourites: FavouriteModel[] | null
   /** Formatted pending erasure date, or `null` when no request is pending. */
   deletionRequestedAt: string | null
 }
@@ -52,6 +55,7 @@ const STATUS_MESSAGES: Record<string, string> = {
   email_verified: "Your email is verified. Please sign in.",
   deletion_requested: "Your account is scheduled for deletion.",
   deletion_cancelled: "Account deletion cancelled.",
+  favourite_removed: "Favourite removed.",
 }
 
 const ERROR_MESSAGES: Record<string, string> = {

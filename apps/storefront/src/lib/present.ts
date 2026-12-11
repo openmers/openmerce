@@ -21,6 +21,8 @@ export type VariantModel = {
 export type ProductSeo = { title: string | null; description: string | null }
 export type ProductStockBucket = "out" | "low" | "in_stock"
 export type ProductModel = {
+  /** Public product id; absent only in hand-built models (structured data, tests). */
+  id?: string | null
   title: string
   priceText: string
   description: string | null
@@ -70,6 +72,7 @@ export function toCard(card: Card, lang: string, defaultLang: string): CardModel
 const imageSchema = z.object({ url: z.string(), srcset: z.string().nullable().catch(null) })
 // Only the fields the default theme renders; the rest of the read model is ignored.
 const productViewSchema = z.object({
+  product: z.string().optional(),
   name: z.string(),
   description: z.string().nullable().catch(null),
   seo: z
@@ -119,6 +122,7 @@ export function toProduct(data: Record<string, unknown>, lang = "en"): ProductMo
   const valueName = (option: string, value: string) =>
     view.options.find((o) => o.code === option)?.values.find((v) => v.code === value)?.name ?? value
   return {
+    id: view.product ?? null,
     title: view.name,
     priceText: priceText(view.price.min, view.price.max, currency),
     description: view.description,

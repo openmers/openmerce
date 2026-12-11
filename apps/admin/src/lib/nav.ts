@@ -5,6 +5,7 @@ import {
   Code,
   CreditCard,
   FileText,
+  Heart,
   House,
   Inbox,
   Landmark,
@@ -141,6 +142,13 @@ export const navItems: NavItem[] = [
     permission: "settings:read",
     group: "Settings",
     icon: Undo2,
+  },
+  {
+    to: "/settings/wishlist",
+    label: "Favourites",
+    permission: "settings:read",
+    group: "Settings",
+    icon: Heart,
   },
   {
     to: "/settings/notifications",

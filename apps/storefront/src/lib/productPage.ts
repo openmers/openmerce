@@ -1,0 +1,73 @@
+import { RpcError } from "@openmers/contract/client"
+import { createShopApi } from "./api"
+import { type ProductModel, toProduct } from "./present"
+import { type Alternate, buildPath } from "./routes"
+import { copyResponseCookies, type VisitorContext, visitorFrom } from "./visitor"
+import { loadWishlistToggle, type WishlistToggleModel } from "./wishlist"
+
+// Product page loading, extracted from the catch-all route so the page stays under the file-size
+// limit. It also resolves the favourites toggle; `null` means the app is off and nothing renders.
+
+export type ProductPageModel = {
+  product: ProductModel
+  title: string
+  description: string
+  alternates: Alternate[]
+  wishlist: WishlistToggleModel | null
+}
+
+export type ProductPageResult = ProductPageModel | { redirect: string } | null
+
+export type ProductPageContext = VisitorContext & {
+  response: { headers: Headers }
+}
+
+const sameLang = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+
+export async function loadProductPage(
+  context: ProductPageContext,
+  input: { lang: string; defaultLang: string; slug: string },
+): Promise<ProductPageResult> {
+  const visitor = visitorFrom(context)
+  const api = createShopApi(input.lang, visitor)
+  const data = await api.catalog.product({ slug: input.slug }).then(
+    (res) => res.product,
+    (error: unknown) => {
+      if (error instanceof RpcError && error.code === "NOT_FOUND") return null
+      throw error
+    },
+  )
+  if (!data) {
+    // A renamed product keeps its old URL alive with a permanent redirect to the current slug.
+    const resolved = await api.catalog.resolveSlug({ slug: input.slug }).catch(() => null)
+    if (!resolved || resolved.slug === input.slug) return null
+    return {
+      redirect: buildPath(
+        { lang: input.lang, section: "products", slug: resolved.slug },
+        input.defaultLang,
+      ),
+    }
+  }
+
+  const product = toProduct(data, input.lang)
+  const canonicalPath = buildPath(
+    { lang: input.lang, section: "products", slug: input.slug },
+    input.defaultLang,
+  )
+  const alternates = product.hreflang.map((entry) => ({
+    lang: entry.lang,
+    path: buildPath({ lang: entry.lang, section: "products", slug: entry.slug }, input.defaultLang),
+  }))
+  if (!alternates.some((entry) => sameLang(entry.lang, input.lang))) {
+    alternates.push({ lang: input.lang, path: canonicalPath })
+  }
+  const wishlist = await loadWishlistToggle(api, product.id)
+  copyResponseCookies(visitor, context.response.headers)
+  return {
+    product,
+    title: product.seo.title?.trim() || product.title,
+    description: product.seo.description?.trim() || product.title,
+    alternates,
+    wishlist,
+  }
+}

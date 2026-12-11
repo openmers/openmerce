@@ -80,11 +80,10 @@ export function cartErrorMessage(code: string | null): string | null {
  */
 export function reorderNotice(searchParams: URLSearchParams): string | null {
   if (searchParams.get("reordered") !== "1") return null
-  const skipped = searchParams
-    .getAll("skipped")
-    .map((name) => name.trim().slice(0, 120))
-    .filter((name) => name !== "")
-    .slice(0, 20)
-  if (skipped.length === 0) return "Items from your order were added to your cart."
-  return `These items could not be added to your cart: ${skipped.join(", ")}.`
+  // Only a count travels in the URL: free text there would let a crafted link write the notice.
+  const skipped = Number(searchParams.get("skipped"))
+  if (!Number.isInteger(skipped) || skipped < 1)
+    return "Items from your order were added to your cart."
+  const items = skipped === 1 ? "1 item" : `${Math.min(skipped, 999)} items`
+  return `${items} from your order could not be added to your cart.`
 }

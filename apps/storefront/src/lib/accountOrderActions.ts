@@ -45,7 +45,7 @@ export async function submitReturn(
   }
 }
 
-/** Re-adds the order's lines from the cart rules and redirects to the cart with skipped names. */
+/** Re-adds the order's lines from the cart rules and redirects to the cart with the skipped count. */
 export async function submitReorder(
   api: ShopClient,
   visitor: ShopVisitor,
@@ -57,7 +57,7 @@ export async function submitReorder(
   try {
     const result = await api.reorder.apply({ orderId })
     const query = new URLSearchParams({ reordered: "1" })
-    for (const name of result.skipped) query.append("skipped", name)
+    if (result.skipped.length > 0) query.set("skipped", String(result.skipped.length))
     return redirect(visitor, `${cartPath}?${query}`, 303)
   } catch (error) {
     if (isCode(error, "UNAUTHENTICATED")) return redirect(visitor, signInPath, 302)

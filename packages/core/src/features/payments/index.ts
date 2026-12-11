@@ -8,6 +8,11 @@ export { createPaymentMethod } from "./admin/createPaymentMethod"
 export { deletePaymentMethod } from "./admin/deletePaymentMethod"
 export { getPaymentMethod } from "./admin/getPaymentMethod"
 export {
+  type ListMethodMismatchesInput,
+  listMethodMismatches,
+  type MethodMismatch,
+} from "./admin/listMethodMismatches"
+export {
   type ListPaymentMethodsInput,
   listPaymentMethods,
   PAYMENT_METHOD_PAGE_DEFAULT,

@@ -20,6 +20,7 @@ import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
 import { printHtml } from "../../lib/printHtml"
 import { useCursorPages } from "../../lib/useCursorPages"
+import { MethodMismatchesCard } from "./MethodMismatches"
 import { PendingTransfersCard } from "./PendingTransfersCard"
 
 const PAGE_SIZE = 20
@@ -95,6 +96,7 @@ export function OrdersPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <MethodMismatchesCard />
       <PendingTransfersCard />
       <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
         <DataTableToolbar>

@@ -20,6 +20,7 @@ import { DocumentsSection } from "./DocumentsSection"
 import { DownloadsSection } from "./DownloadsSection"
 import { EditItemsPanel } from "./EditItemsPanel"
 import { FulfillmentPanel } from "./FulfillmentPanel"
+import { MethodMismatchAlert } from "./MethodMismatches"
 import { NotesSection } from "./NotesSection"
 import { OrderActions } from "./OrderActions"
 import { OrderSteps } from "./OrderSteps"
@@ -31,7 +32,7 @@ export function OrderDetail({ id }: { id: string }) {
   if (query.error) return <Alert variant="error">{toApiError(query.error).message}</Alert>
   if (!query.data) return <Skeleton className="h-48 w-full" />
 
-  const { order } = query.data
+  const { order, paymentWarnings = [] } = query.data
   const money = (minor: number) => formatMoney(minor, order.currency)
   const totals: [string, number][] = [
     ["Subtotal", order.subtotalNet],
@@ -59,6 +60,7 @@ export function OrderDetail({ id }: { id: string }) {
           being held; verify availability before completing or fulfilling it.
         </Alert>
       ) : null}
+      <MethodMismatchAlert items={paymentWarnings} />
       <Container className="px-0">
         <Table>
           <TableHeader>

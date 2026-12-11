@@ -123,5 +123,9 @@ export const commerceRpc = {
       ["admin", "payments", "pendingTransfers"],
       payments.pendingTransfers,
     ),
+    methodMismatches: procedure(
+      ["admin", "payments", "methodMismatches"],
+      payments.methodMismatches,
+    ),
   },
 }

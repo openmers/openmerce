@@ -4,7 +4,9 @@ import { CheckoutError } from "../types"
 import type { SettleCtx, SettleInput } from "./settle"
 import type { SettleSnapshot } from "./snapshot"
 
-const ACTION = "payment:method_mismatch"
+/** Audit action of a refused event of another method than the reservation's. */
+export const METHOD_MISMATCH_ACTION = "payment:method_mismatch"
+const ACTION = METHOD_MISMATCH_ACTION
 
 /**
  * Refuses a payment that does not match the reservation before any order is written. A capture

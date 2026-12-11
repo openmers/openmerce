@@ -111,6 +111,7 @@ export const EXPECTED_TOOL_NAMES = [
   "payment_methods_update",
   "payments_capture",
   "payments_confirmTransfer",
+  "payments_methodMismatches",
   "payments_pendingTransfers",
   "payments_refund",
   "posts_create",

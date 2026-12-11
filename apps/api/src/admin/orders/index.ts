@@ -8,6 +8,7 @@ import {
   editOrderNote,
   evaluateAmendment,
   getOrder,
+  listMethodMismatches,
   listOrderEntitlements,
   listOrderNotes,
   listOrderSteps,
@@ -71,7 +72,11 @@ export const ordersRoutes = new Hono<RpcEnv>()
       scope: await adminScope(context, "orders"),
     })
     if (!order) throw new RpcError("NOT_FOUND")
-    return c.json({ order: await orderView(context, order) }, 200)
+    const paymentWarnings = await listMethodMismatches(context.platform, {
+      channelId: context.ctx.channel.id,
+      orderPublicId: order.publicId,
+    })
+    return c.json({ order: await orderView(context, order), paymentWarnings }, 200)
   })
   .post("/amendPreview", amendPreview.guard, amendPreview.input, async (c) => {
     const context = c.var.rpc

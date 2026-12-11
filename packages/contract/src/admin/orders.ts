@@ -25,10 +25,27 @@ export const adminOrdersList = adminProcedure("orders:read")
   )
   .output(pageSchema(orderSummarySchema))
 
+/** A refused capture/release/pending event whose payment method differs from the checkout's. */
+export const methodMismatchSchema = z.object({
+  reservation: z.string(),
+  event: z.enum(["capture", "release", "pending"]),
+  method: z.string(),
+  reservationMethod: z.string(),
+  reference: z.string().nullable(),
+  amount: z.number().int().nullable(),
+  currency: z.string().nullable(),
+  at: z.number().int(),
+})
+
 export const adminOrdersGet = adminProcedure("orders:read")
-  .meta(agentTool({ risk: "read", summary: "Read one order with its lines and payments." }))
+  .meta(
+    agentTool({
+      risk: "read",
+      summary: "Read one order with its lines, payments and payment method mismatch warnings.",
+    }),
+  )
   .input(z.object({ id }))
-  .output(z.object({ order: orderViewSchema }))
+  .output(z.object({ order: orderViewSchema, paymentWarnings: z.array(methodMismatchSchema) }))
 
 /** Cancellation has its own endpoint (stock release + refunds). */
 export const adminOrdersTransition = adminProcedure("orders:write")
@@ -88,6 +105,16 @@ export const adminPaymentsPendingTransfers = adminProcedure("orders:read")
     }),
   )
   .output(z.object({ items: z.array(pendingTransferSchema) }))
+
+/** Refused events of another method whose checkout never became an order, newest first. */
+export const adminPaymentsMethodMismatches = adminProcedure("orders:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary: "List refused payment events whose method differs from a checkout without an order.",
+    }),
+  )
+  .output(z.object({ items: z.array(methodMismatchSchema) }))
 
 const noteId = z.number().int().positive()
 const noteBody = z.string().trim().min(1).max(5000)
@@ -182,4 +209,5 @@ export const adminPayments = {
   refund: adminPaymentsRefund,
   confirmTransfer: adminPaymentsConfirmTransfer,
   pendingTransfers: adminPaymentsPendingTransfers,
+  methodMismatches: adminPaymentsMethodMismatches,
 }

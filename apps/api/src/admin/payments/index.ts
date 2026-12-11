@@ -2,6 +2,7 @@ import { contract } from "@openmers/contract"
 import {
   capturePayment,
   confirmBankTransfer,
+  listMethodMismatches,
   listPendingTransfers,
   refundPayment,
 } from "@openmers/core"
@@ -15,6 +16,7 @@ const capture = fromContract(contract.admin.payments.capture)
 const refund = fromContract(contract.admin.payments.refund)
 const confirmTransfer = fromContract(contract.admin.payments.confirmTransfer)
 const pendingTransfers = guardOf(contract.admin.payments.pendingTransfers)
+const methodMismatches = guardOf(contract.admin.payments.methodMismatches)
 
 /** Admin payments (`/rpc/admin/payments/*`): capture, refund and bank-transfer confirmation. */
 export const paymentsRoutes = new Hono<RpcEnv>()
@@ -63,5 +65,10 @@ export const paymentsRoutes = new Hono<RpcEnv>()
       channelId: rpc.ctx.channel.id,
       methodIds,
     })
+    return c.json({ items }, 200)
+  })
+  .post("/methodMismatches", methodMismatches, async (c) => {
+    const rpc = c.var.rpc
+    const items = await listMethodMismatches(rpc.platform, { channelId: rpc.ctx.channel.id })
     return c.json({ items }, 200)
   })

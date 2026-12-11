@@ -75,11 +75,14 @@ export function createNodePlatform(opts: NodePlatformOptions): NodePlatform {
   // shortcut: outbox item 9 — even if the nudge is lost, the poller processes the job (04-olaylar-isler-outbox).
   const enqueue: Enqueue = async (_job) => undefined
 
-  const window = createFixedWindow({
-    limit: opts.rateLimit?.limit ?? 60,
-    windowMs: opts.rateLimit?.windowMs ?? 60_000,
-  })
-  const rateLimit: RateLimit = async (key) => window.hit(key, now())
+  // One storefront page makes several reads of the general `api` group, so it gets a larger budget;
+  // login, checkout, search and upload stay strict. Keys are `channel:group:client`.
+  const windowOf = (limit: number) =>
+    createFixedWindow({ limit, windowMs: opts.rateLimit?.windowMs ?? 60_000 })
+  const strict = windowOf(opts.rateLimit?.limit ?? 60)
+  const general = windowOf(opts.rateLimit?.limit ?? 300)
+  const rateLimit: RateLimit = async (key) =>
+    (key.includes(":api:") ? general : strict).hit(key, now())
 
   return {
     db: sqlite.db,

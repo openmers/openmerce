@@ -172,7 +172,7 @@ export function ProductImportButton() {
               />
               <Hint>
                 Columns: sku, name, taxCategoryCode, slug, lang, description, seoTitle,
-                seoDescription, facetValues (facetCode:code|...). No status column.
+                seoDescription, status (draft|active|archived), facetValues (facetCode:code|...).
               </Hint>
             </div>
             {shown ? (

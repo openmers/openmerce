@@ -1,9 +1,13 @@
 import type {
   CreateProductInput,
   FacetValueInput,
+  ProductStatus,
   ProductTranslationInput,
 } from "../products/types"
+import { type CsvRecord, type ProductCsvRowError, readCsvRecords } from "./readRecords"
 import { UPSERT_MAX_ENTRIES } from "./upsertMany"
+
+export type { ProductCsvRowError } from "./readRecords"
 
 /** Boundary limit for one import; matches the upsert batch ceiling. */
 export const PRODUCT_IMPORT_MAX_ROWS = UPSERT_MAX_ENTRIES
@@ -11,17 +15,12 @@ export const PRODUCT_IMPORT_MAX_ROWS = UPSERT_MAX_ENTRIES
 /** One data row read from the CSV, with the physical line its record started on. */
 export type ProductCsvEntry = { line: number; input: CreateProductInput }
 
-/** A row (or the header) that could not become an input; `line` is 1-based. */
-export type ProductCsvRowError = { line: number; message: string }
-
 export type ProductCsvParseResult = {
   entries: ProductCsvEntry[]
   errors: ProductCsvRowError[]
   /** Non-blank data records after the header, valid or not. */
   dataRows: number
 }
-
-type Record = { line: number; cells: string[] }
 
 const COLUMNS = new Set([
   "sku",
@@ -32,83 +31,17 @@ const COLUMNS = new Set([
   "seotitle",
   "seodescription",
   "taxcategorycode",
+  "status",
   "facetvalues",
 ])
 
 const REQUIRED = ["sku", "name", "taxcategorycode"]
 
-/**
- * Reads RFC-4180-style records: quoted fields, escaped quotes (`""`), commas and newlines inside
- * quotes, CRLF, a leading BOM and blank lines. Blank lines are not data rows and are skipped.
- */
-function readRecords(text: string): { records: Record[]; errors: ProductCsvRowError[] } {
-  const records: Record[] = []
-  const errors: ProductCsvRowError[] = []
-  let cells: string[] = []
-  let field = ""
-  let inQuotes = false
-  let line = 1
-  let recordLine = 1
-  let index = text.charCodeAt(0) === 0xfeff ? 1 : 0
+const STATUSES = new Set<string>(["draft", "active", "archived"] satisfies ProductStatus[])
 
-  const endField = () => {
-    cells.push(field)
-    field = ""
-  }
-  const endRecord = () => {
-    endField()
-    const blank = cells.every((cell) => cell.trim() === "")
-    if (!blank) records.push({ line: recordLine, cells })
-    cells = []
-    recordLine = line
-  }
-
-  for (; index < text.length; index++) {
-    const character = text[index]
-    if (inQuotes) {
-      if (character === '"') {
-        if (text[index + 1] === '"') {
-          field += '"'
-          index++
-        } else {
-          inQuotes = false
-        }
-      } else {
-        field += character
-        if (character === "\n") line++
-      }
-      continue
-    }
-    if (character === '"') {
-      inQuotes = true
-      continue
-    }
-    if (character === ",") {
-      endField()
-      continue
-    }
-    if (character === "\r") {
-      if (text[index + 1] === "\n") continue
-      endRecord()
-      line++
-      recordLine = line
-      continue
-    }
-    if (character === "\n") {
-      endRecord()
-      line++
-      recordLine = line
-      continue
-    }
-    field += character
-  }
-
-  if (inQuotes) {
-    errors.push({ line: recordLine, message: "unterminated quoted field" })
-    return { records: [], errors }
-  }
-  if (field !== "" || cells.length > 0) endRecord()
-  return { records, errors }
+function parseStatus(value: string): ProductStatus | ProductCsvRowError {
+  if (STATUSES.has(value)) return value as ProductStatus
+  return { line: 0, message: `status must be draft, active or archived, got "${value}"` }
 }
 
 function parseFacetValues(value: string): FacetValueInput[] | ProductCsvRowError {
@@ -135,7 +68,7 @@ function missingRequired(cells: Map<string, string>): string[] {
 }
 
 function toEntry(
-  record: Record,
+  record: CsvRecord,
   header: Map<string, number>,
   columnCount: number,
   defaultLang: string,
@@ -180,6 +113,13 @@ function toEntry(
     },
   }
 
+  const rawStatus = cells.get("status") ?? ""
+  if (rawStatus !== "") {
+    const status = parseStatus(rawStatus)
+    if (typeof status !== "string") return { line: record.line, message: status.message }
+    entry.input.status = status
+  }
+
   const facets = cells.get("facetvalues")
   if (facets) {
     const parsed = parseFacetValues(facets)
@@ -195,7 +135,7 @@ function toEntry(
  * dropped silently. The caller still validates each input against the contract schema.
  */
 export function parseProductCsv(text: string, defaultLang: string): ProductCsvParseResult {
-  const { records, errors } = readRecords(text)
+  const { records, errors } = readCsvRecords(text)
   const headerRecord = records[0]
   if (!headerRecord) {
     if (errors.length > 0) return { entries: [], errors, dataRows: 0 }

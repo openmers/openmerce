@@ -101,6 +101,31 @@ describe("upsertMany", () => {
     expect(statuses(again)).toEqual(["unchanged"])
   })
 
+  it("applies status through the same update path, with audit and reindex side effects", async () => {
+    const { conn, ctx, rows } = await prepare()
+    const [created] = await upsertMany(ctx, [entry("Alpha", "alpha", "SKU-A")])
+    if (!created?.ok) throw new Error("create failed")
+    expect((await getProduct(ctx, created.publicId))?.status).toBe("draft")
+    // Drain the create's reindex job so the update's enqueue is visible (pending jobs dedupe by product).
+    conn.prepare("DELETE FROM outbox").run()
+    const auditBefore = rows("audit_log")
+
+    const [updated] = await upsertMany(ctx, [
+      entry("Alpha", "alpha", "SKU-A", { status: "active" }),
+    ])
+    expect(updated).toMatchObject({ ok: true, status: "updated" })
+    expect((await getProduct(ctx, created.publicId))?.status).toBe("active")
+    expect(rows("audit_log")).toBe(Number(auditBefore) + 1)
+    expect(conn.prepare("SELECT kind, dedupe_key FROM outbox").get()).toEqual({
+      kind: "reindex",
+      dedupe_key: `product:${created.publicId}`,
+    })
+
+    const [blank] = await upsertMany(ctx, [entry("Alpha", "alpha", "SKU-A")])
+    expect(blank).toMatchObject({ ok: true, status: "unchanged" })
+    expect((await getProduct(ctx, created.publicId))?.status).toBe("active")
+  })
+
   it("keeps the languages and fields the entry leaves out", async () => {
     const { ctx } = await prepare()
     const full = {

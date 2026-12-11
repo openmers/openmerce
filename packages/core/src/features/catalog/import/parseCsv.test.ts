@@ -77,6 +77,31 @@ describe("parseProductCsv", () => {
     expect(result.errors[0]?.message).toContain("facetCode:code")
   })
 
+  it("parses the optional status column and rejects an unknown value on its line", () => {
+    const csv = [
+      `${HEADER},status`,
+      "A-1,Alpha,standard,active",
+      "B-2,Bravo,standard,live",
+      "C-3,Charlie,standard,",
+    ].join("\n")
+    const result = parseProductCsv(csv, "en")
+    expect(
+      result.entries.map((entry) => [entry.input.variants[0]?.sku, entry.input.status]),
+    ).toEqual([
+      ["A-1", "active"],
+      ["C-3", undefined],
+    ])
+    expect(result.errors).toEqual([
+      { line: 3, message: 'status must be draft, active or archived, got "live"' },
+    ])
+  })
+
+  it("leaves status unset when the column is missing", () => {
+    const result = parseProductCsv(`${HEADER}\nA-1,Alpha,standard`, "en")
+    expect(result.errors).toEqual([])
+    expect(result.entries[0]?.input.status).toBeUndefined()
+  })
+
   it("reports an unterminated quoted field with its start line", () => {
     const result = parseProductCsv(`${HEADER}\nA-1,"Alpha,standard`, "en")
     expect(result.entries).toEqual([])

@@ -85,6 +85,35 @@ describe("admin product CSV import endpoint", () => {
     ])
   })
 
+  it("applies the optional status column and rejects an unknown status", async () => {
+    const h = await harness()
+    const products = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.products
+    h.setup()
+    const text = [
+      "sku,name,taxCategoryCode,status",
+      "CSV-A,Alpha,standard,active",
+      "CSV-B,Bravo,standard,",
+      "CSV-C,Charlie,standard,live",
+    ].join("\n")
+
+    const response = await products.importCsv.$post({ json: { csv: text } })
+    expect(response.status).toBe(200)
+    const result = (await response.json()) as Result
+    expect(result.counts).toEqual({ created: 2, updated: 0, unchanged: 0, failed: 1 })
+    expect(result.rows).toMatchObject([
+      { line: 2, ok: true, status: "created" },
+      { line: 3, ok: true, status: "created" },
+      { line: 4, ok: false, code: "INVALID_INPUT" },
+    ])
+    expect(result.rows[2]?.message).toBe('status must be draft, active or archived, got "live"')
+
+    const list = (await (await products.list.$post({ json: { limit: 10 } })).json()) as {
+      items: { name: string; status: string }[]
+    }
+    expect(list.items.find((item) => item.name === "Alpha")?.status).toBe("active")
+    expect(list.items.find((item) => item.name === "Bravo")?.status).toBe("draft")
+  })
+
   it("rejects more than 500 data rows at the boundary", async () => {
     const h = await harness()
     const products = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.products

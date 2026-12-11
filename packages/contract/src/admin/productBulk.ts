@@ -93,7 +93,7 @@ export const adminProductsImportCsv = adminProcedure("products:write")
     agentTool({
       risk: "write",
       summary:
-        "Preview or import products from CSV text (sku, name, taxCategoryCode, ...); per-line results.",
+        "Preview or import products from CSV text (sku, name, taxCategoryCode, status, ...); per-line results.",
     }),
   )
   .input(

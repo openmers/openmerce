@@ -1,9 +1,5 @@
 import { RpcError } from "@openmers/contract/client"
 import {
-  parseReturnForm,
-  returnErrorCode,
-  returnErrorMessage,
-  returnStatusMessage,
   toOrderDetailModel,
   toOrderListModel,
   toReturnListModel,
@@ -18,6 +14,12 @@ import {
   resolveAccountRoute,
 } from "./accountRoutes"
 import { createShopApi, getChannelInfo } from "./api"
+import {
+  parseReturnForm,
+  returnErrorCode,
+  returnErrorMessage,
+  returnStatusMessage,
+} from "./returnForm"
 import { copyResponseCookies, type VisitorContext, visitorFrom } from "./visitor"
 
 // Request handling for the list/detail/document order pages (root + language-prefixed). Templates

@@ -2,12 +2,15 @@ import { orders } from "@openmers/db"
 import { sql } from "drizzle-orm"
 import { type Platform, sqlStatement } from "../../../platform"
 import { allowAllScope, type CompiledScope, withScope } from "../../auth"
+import { returnableQuantitySql } from "./returnableSql"
 
 export type OrderLineView = {
   publicId: string
   name: string
   sku: string | null
   quantity: number
+  /** Delivered minus quantities on non-rejected returns; the shop form's max. */
+  returnableQuantity: number
   unitPriceNet: number
   unitPriceGross: number
   personalization: Record<string, unknown> | null
@@ -83,8 +86,9 @@ export async function getOrder(
   }).where
   const [rows = [], lines = [], payments = [], fulfillments = []] = await p.batch([
     sqlStatement(sql`SELECT "orders".* FROM "orders" WHERE ${where ?? sql`1 = 1`}`),
-    sqlStatement(sql`SELECT l."public_id", l."name", l."sku", l."quantity", l."unit_price_net",
-        l."unit_price_gross", l."personalization"
+    sqlStatement(sql`SELECT l."public_id", l."name", l."sku", l."quantity",
+        l."unit_price_net", l."unit_price_gross", l."personalization",
+        ${returnableQuantitySql} AS "returnable"
       FROM "order_lines" l JOIN "orders" ON "orders"."id" = l."order_id"
       WHERE ${where ?? sql`1 = 1`} ORDER BY l."id"`),
     sqlStatement(sql`SELECT p."public_id", p."amount", p."currency", p."state",
@@ -119,6 +123,7 @@ export async function getOrder(
       name: String(l.name),
       sku: l.sku == null ? null : String(l.sku),
       quantity: Number(l.quantity),
+      returnableQuantity: Number(l.returnable),
       unitPriceNet: Number(l.unit_price_net),
       unitPriceGross: Number(l.unit_price_gross),
       personalization: json(l.personalization),

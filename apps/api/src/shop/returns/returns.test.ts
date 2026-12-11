@@ -39,6 +39,37 @@ describe("shop returns", () => {
     expect((await b.call("shop/returns/list", { orderId })).status).toBe(404)
   })
 
+  it("exposes the per-line returnable quantity on the order view", async () => {
+    const h = await commerceHarness(closers)
+    const a = await signedIn(h, "a@example.com")
+    const { orderId, lineId } = deliveredOrder(h, await customerId(h, "a@example.com"), 3)
+    const returnable = async () =>
+      (await a.call("shop/orders/get", { id: orderId })).json.order.lines[0].returnableQuantity
+
+    expect(await returnable()).toBe(3)
+    await a.call(
+      "shop/returns/request",
+      { orderId, lines: [{ orderLineId: lineId, quantity: 2 }], kind: "other" },
+      key(),
+    )
+    expect(await returnable()).toBe(1)
+    h.run(
+      `INSERT INTO returns (public_id, order_id, lines, state, kind, created_at, updated_at)
+       VALUES ('ret_rejected', (SELECT id FROM orders WHERE public_id = ?), ?, 'rejected', 'other', ?, ?)`,
+      orderId,
+      JSON.stringify([
+        {
+          order_line_id: h.one<number>("SELECT id FROM order_lines WHERE public_id = ?", lineId),
+          quantity: 3,
+          restockable: true,
+        },
+      ]),
+      NOW,
+      NOW,
+    )
+    expect(await returnable()).toBe(1)
+  })
+
   it("runs request → admin approve → admin receive and restocks once", async () => {
     const h = await commerceHarness(closers)
     const a = await signedIn(h, "a@example.com")

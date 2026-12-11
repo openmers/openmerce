@@ -1,17 +1,19 @@
 import { RpcError } from "@openmers/contract/client"
 import {
   type OrderDetailModel,
-  parseReturnForm,
   type ReturnSettingsModel,
   type ReturnSummaryModel,
-  returnErrorCode,
-  returnErrorMessage,
-  returnStatusMessage,
   toOrderDetailModel,
   toReturnListModel,
   toReturnSettingsModel,
 } from "./accountOrders"
 import { createShopApi, getChannelInfo, type ShopClient } from "./api"
+import {
+  parseReturnForm,
+  returnErrorCode,
+  returnErrorMessage,
+  returnStatusMessage,
+} from "./returnForm"
 import { type VisitorContext, visitorFrom } from "./visitor"
 
 // Guest order page (`/order?token=otk_…`), linked from the order mail. The token is a bearer

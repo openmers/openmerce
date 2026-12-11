@@ -2,16 +2,19 @@ import { describe, expect, it } from "vitest"
 import {
   formatOrderDate,
   MAX_CURSOR_LENGTH,
-  parseReturnForm,
-  returnErrorCode,
-  returnErrorMessage,
-  returnStatusMessage,
   toOrderDetailModel,
   toOrderListModel,
   toReturnListModel,
   toReturnSettingsModel,
   validCursor,
 } from "./accountOrders"
+import {
+  parseReturnForm,
+  returnableLines,
+  returnErrorCode,
+  returnErrorMessage,
+  returnStatusMessage,
+} from "./returnForm"
 
 function form(entries: Record<string, string>): FormData {
   const data = new FormData()
@@ -43,6 +46,7 @@ function orderView() {
         name: "Tea",
         sku: "T-1",
         quantity: 2,
+        returnableQuantity: 1,
         unitPriceNet: 2000,
         unitPriceGross: 2500,
         personalization: null,
@@ -124,11 +128,21 @@ describe("detail model", () => {
     expect(model.dateText).toMatch(/2024/)
     expect(formatOrderDate(PLACED_AT, "xx")).toMatch(/2024/)
     expect(model.lines[0]?.totalText).toContain("50")
+    expect(model.lines[0]?.returnableQuantity).toBe(1)
     expect(model.totals.totalText).toContain("50")
     expect(model.payments[0]?.amountText).toContain("50")
     expect(model.fulfillments[0]?.carrier).toBe("DHL")
     expect(model.fulfillments[0]?.trackingNumber).toBe("TRK1")
     expect(model.documentPath).toBe("/account/orders/ord_1/document")
+  })
+
+  it("offers only lines that still have returnable units", () => {
+    const model = toOrderDetailModel(orderView(), "en", "en")
+    const line = model.lines[0]
+    expect(line).toBeDefined()
+    if (!line) return
+    expect(returnableLines([line]).map((item) => item.id)).toEqual(["oln_1"])
+    expect(returnableLines([{ ...line, returnableQuantity: 0 }])).toEqual([])
   })
 })
 

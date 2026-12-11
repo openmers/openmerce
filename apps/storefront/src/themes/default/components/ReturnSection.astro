@@ -4,6 +4,7 @@ import type {
   ReturnSettingsModel,
   ReturnSummaryModel,
 } from "../../../lib/accountOrders"
+import { returnableLines } from "../../../lib/returnForm"
 
 // Returns block of an order page: policy, earlier returns and the JS-free request form. Without
 // `actionPath` the form posts back to the current URL.
@@ -15,6 +16,7 @@ type Props = {
   actionPath?: string
 }
 const { returnSettings, returns, lines, idempotencyKey, actionPath } = Astro.props
+const formLines = returnableLines(lines)
 const inputClass = "rounded-md border border-border bg-background px-3 py-1.5 text-sm"
 const buttonClass =
   "mt-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90"
@@ -36,19 +38,19 @@ const buttonClass =
     </ul>
   )}
 
-  {returnSettings.canRequest && (
+  {returnSettings.canRequest && formLines.length > 0 && (
     <form method="post" action={actionPath} class="mt-6 flex flex-col gap-4">
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <fieldset class="flex flex-col gap-2">
         <legend class="txt-compact-small text-muted-foreground">Items to return</legend>
-        {lines.map((line) => (
+        {formLines.map((line) => (
           <label class="flex items-center justify-between gap-4 text-sm">
-            <span>{line.name} (ordered {line.quantity})</span>
+            <span>{line.name} (returnable {line.returnableQuantity})</span>
             <input
               type="number"
               name={`quantity-${line.id}`}
               min="0"
-              max={line.quantity}
+              max={line.returnableQuantity}
               value="0"
               class={`${inputClass} w-20`}
             />

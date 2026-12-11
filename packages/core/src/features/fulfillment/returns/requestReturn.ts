@@ -4,9 +4,9 @@ import { affected, guardedInsertStatement, sqlStatement } from "../../../platfor
 import { auditStatement } from "../../audit"
 import { auditActorOf } from "../../customers/account/auditActor"
 import { newPublicId } from "../../ids"
+import { deliveredQuantitySql, returnableQuantitySql } from "../../orders/queries/returnableSql"
 import { enqueueStatement } from "../../outbox"
 import { approveReturn } from "./approveReturn"
-import { parseStoredLines } from "./loadReturn"
 import { loadReturnSettings } from "./settings"
 import { type NoticeChannel, type ReturnCtx, ReturnError, type ReturnKind } from "./types"
 import { assertReturnWindow } from "./window"
@@ -45,6 +45,7 @@ type LineRow = {
   fulfillment_type: string
   customizes_goods: number
   delivered: number
+  returnable: number
   exempt_kind: string | null
   digital_used: number
 }
@@ -66,17 +67,15 @@ export async function requestReturn(
   }
   const customerFilter =
     input.customerId === undefined ? sql`` : sql` AND "customer_id" = ${input.customerId}`
-  const [orderRows = [], lineRows = [], returnRows = []] = await ctx.platform.batch([
+  const [orderRows = [], lineRows = []] = await ctx.platform.batch([
     sqlStatement(sql`SELECT "id", "state",
         (SELECT max(f."delivered_at") FROM "fulfillments" f
           WHERE f."order_id" = "orders"."id" AND f."state" = 'delivered') AS "delivered_at"
       FROM "orders" WHERE "public_id" = ${input.orderPublicId}
         AND "channel_id" = ${ctx.channelId}${customerFilter}`),
     sqlStatement(sql`SELECT l."id", l."public_id", l."location_id", l."quantity", l."stock_units",
-        l."fulfillment_type", l."customizes_goods",
-        coalesce((SELECT sum(fl."quantity") FROM "fulfillment_lines" fl
-          JOIN "fulfillments" f ON f."id" = fl."fulfillment_id"
-          WHERE fl."order_line_id" = l."id" AND f."state" = 'delivered'), 0) AS "delivered",
+        l."fulfillment_type", l."customizes_goods", ${deliveredQuantitySql} AS "delivered",
+        ${returnableQuantitySql} AS "returnable",
         coalesce(v."withdrawal_exempt_kind", p."withdrawal_exempt_kind") AS "exempt_kind",
         (SELECT count(*) FROM "digital_entitlements" de
           WHERE de."order_line_id" = l."id" AND de."downloads" > 0) AS "digital_used"
@@ -85,9 +84,6 @@ export async function requestReturn(
       JOIN "products" p ON p."id" = v."product_id"
       WHERE l."order_id" = (SELECT "id" FROM "orders" WHERE "public_id" = ${input.orderPublicId}
         AND "channel_id" = ${ctx.channelId})`),
-    sqlStatement(sql`SELECT r."lines" FROM "returns" r
-      WHERE r."order_id" = (SELECT "id" FROM "orders" WHERE "public_id" = ${input.orderPublicId}
-        AND "channel_id" = ${ctx.channelId}) AND r."state" <> 'rejected'`),
   ])
   const order = orderRows[0]
   if (!order) throw new ReturnError("NOT_FOUND", "order not found")
@@ -101,15 +97,8 @@ export async function requestReturn(
     byId.set(Number(row.id), row)
   }
   const requested = aggregate(input.lines, byPublic)
-  const already = new Map<number, number>()
-  for (const row of returnRows) {
-    for (const line of parseStoredLines(row.lines)) {
-      already.set(line.orderLineId, (already.get(line.orderLineId) ?? 0) + line.quantity)
-    }
-  }
   for (const [orderLineId, quantity] of requested) {
-    const delivered = Number(byId.get(orderLineId)?.delivered ?? 0)
-    if (quantity > delivered - (already.get(orderLineId) ?? 0)) {
+    if (quantity > Number(byId.get(orderLineId)?.returnable ?? 0)) {
       throw new ReturnError("INVALID_INPUT", "quantity exceeds the delivered amount")
     }
   }

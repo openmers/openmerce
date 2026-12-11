@@ -7,6 +7,7 @@ export type ApiError = { code: ApiErrorCode; message: string }
 // shortcut: English-only messages, move to Lingui catalogs with admin i18n.
 const messages: Record<ApiErrorCode, string> = {
   INVALID_INPUT: "Some fields are invalid.",
+  TERMS_REQUIRED: "The terms consent is required.",
   UNAUTHENTICATED: "Your session has ended or the credentials are wrong.",
   FORBIDDEN: "You do not have permission for this action.",
   NOT_FOUND: "The record was not found.",

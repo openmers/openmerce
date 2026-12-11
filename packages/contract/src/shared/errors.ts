@@ -6,6 +6,8 @@ import { z } from "zod"
  */
 export const errorCodes = [
   "INVALID_INPUT",
+  /** Checkout needs the channel's terms consent and the request did not carry it. */
+  "TERMS_REQUIRED",
   "UNAUTHENTICATED",
   "FORBIDDEN",
   "NOT_FOUND",

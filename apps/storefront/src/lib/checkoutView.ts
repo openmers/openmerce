@@ -155,6 +155,7 @@ const CHECKOUT_ERROR_MESSAGES: Record<CheckoutErrorCode, string> = {
   address_invalid: "Check the address fields and try again.",
   shipping_failed: "Could not save the shipping method.",
   payment_failed: "That payment method is not available right now.",
+  terms_required: "Accept the terms to place your order.",
   checkout_failed: "Your order could not be placed. Please try again.",
 }
 

@@ -1,7 +1,7 @@
 import { createShopApi, type ShopClient } from "./api"
 import { buildPath } from "./routes"
 
-export type LegalLink = { label: string; href: string }
+export type LegalLink = { role: string; label: string; href: string }
 
 const LABELS: Record<string, string> = {
   terms: "Terms",
@@ -24,6 +24,7 @@ export async function loadLegalPages(
   try {
     const data = await api.catalog.legalPages()
     return data.items.map((item) => ({
+      role: item.role,
       label: LABELS[item.role] ?? item.role,
       href: buildPath({ lang, section: "pages", slug: item.slug }, defaultLang),
     }))

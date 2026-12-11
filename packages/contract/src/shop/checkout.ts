@@ -6,6 +6,9 @@ import { orderRefSchema } from "./orders"
 // Checkout (05-sepet §3, §5-6): `reserve` needs an `Idempotency-Key` header (same key + same body
 // returns the same reservation); `return` is the payment return page (provider truth → settle).
 
+/** Consent code for the channel's terms page; required when that page is published. */
+export const TERMS_CONSENT = "terms"
+
 const name = z.string().trim().max(100).optional()
 
 const okOutput = z.object({ ok: z.literal(true) })

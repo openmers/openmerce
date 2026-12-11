@@ -21,6 +21,7 @@ const {
   orderNumber,
 } = Astro.props
 const legalLinks = await loadLegalPages(Astro.request, lang, defaultLang)
+const termsLink = legalLinks.find((link) => link.role === "terms")
 ---
 
 <Layout
@@ -153,6 +154,22 @@ const legalLinks = await loadLegalPages(Astro.request, lang, defaultLang)
                       <span>{method.name}</span>
                     </label>
                   ))}
+                  {
+                    termsLink && (
+                      <label class="flex items-start gap-2 text-sm">
+                        <input type="checkbox" name="consents" value="terms" required class="mt-1" />
+                        <span>
+                          I agree to the{" "}
+                          <a
+                            href={termsLink.href}
+                            class="text-fg-interactive underline hover:text-fg-interactive-hover"
+                          >
+                            {termsLink.label}
+                          </a>.
+                        </span>
+                      </label>
+                    )
+                  }
                   <button type="submit" class="mt-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90">
                     Place order
                   </button>

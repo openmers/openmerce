@@ -1,6 +1,7 @@
-import { RpcError } from "@openmers/contract"
+import { RpcError, TERMS_CONSENT } from "@openmers/contract"
 import {
   createReservation,
+  getShopLegalPages,
   issueGuestToken,
   legalPolicyVersionFrom,
   legalSnapshot,
@@ -85,6 +86,15 @@ async function place(context: Context, input: Input) {
   const expiresAt = now + holdMs(method)
   const legalPages = await legalSnapshot(context.ctx)
   const legalPolicyVersion = legalPolicyVersionFrom(legalPages)
+  // Only a published, channel-linked terms page makes the consent mandatory; shops without one
+  // keep checking out without the box.
+  const legalLinks = await getShopLegalPages(context.ctx)
+  if (
+    legalLinks.some((page) => page.role === TERMS_CONSENT) &&
+    !input.consents?.includes(TERMS_CONSENT)
+  ) {
+    throw new RpcError("TERMS_REQUIRED", { message: "terms consent required" })
+  }
   const { publicId } = await createReservation(context.ctx, {
     data,
     totals: cart.totals,

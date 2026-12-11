@@ -11,6 +11,7 @@ export type CheckoutErrorCode =
   | "address_invalid"
   | "shipping_failed"
   | "payment_failed"
+  | "terms_required"
   | "checkout_failed"
 
 export type CheckoutActionResult =
@@ -98,6 +99,7 @@ function mapError(error: unknown, fallback: CheckoutErrorCode): CheckoutErrorCod
   if (!(error instanceof RpcError)) return fallback
   if (error.code === "CART_CHANGED") return "cart_changed"
   if (error.code === "NOT_FOUND") return "cart_empty"
+  if (error.code === "TERMS_REQUIRED") return "terms_required"
   return fallback
 }
 
@@ -144,9 +146,17 @@ async function placeOrder(
   const idempotencyKey = field(formData, "idempotencyKey") || crypto.randomUUID()
   context.headers["Idempotency-Key"] = idempotencyKey
   const version = intField(formData, "version")
+  // Consents arrive as repeated checkbox values; the server decides which ones are required.
+  const consents = formData
+    .getAll("consents")
+    .filter((value): value is string => typeof value === "string")
+    .map((value) => value.trim())
+    .filter(Boolean)
   try {
     const result = await api.checkout.reserve(
-      version === undefined ? { paymentMethod } : { paymentMethod, version },
+      version === undefined
+        ? { paymentMethod, ...(consents.length > 0 ? { consents } : {}) }
+        : { paymentMethod, ...(consents.length > 0 ? { consents } : {}), version },
     )
     if (result.next.kind === "redirect") {
       const location = safeRedirectUrl(result.next.url)

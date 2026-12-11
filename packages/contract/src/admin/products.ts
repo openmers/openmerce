@@ -7,6 +7,7 @@ import {
   adminProductsDeleteMany,
   adminProductsUpsertMany,
 } from "./productBulk"
+import { adminProductsDigital } from "./productDigital"
 import {
   productCreateInputSchema,
   productRefSchema,
@@ -192,4 +193,5 @@ export const adminProducts = {
     remove: adminVariantsRemove,
     changeUnitFactor: adminVariantsChangeUnitFactor,
   },
+  digital: adminProductsDigital,
 }

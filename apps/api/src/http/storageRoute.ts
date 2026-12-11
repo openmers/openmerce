@@ -1,4 +1,4 @@
-import { ADMIN_UPLOADS, PUBLIC_CACHE_CONTROL } from "@openmers/core"
+import { ADMIN_UPLOADS, PRIVATE_ADMIN_UPLOADS, PUBLIC_CACHE_CONTROL } from "@openmers/core"
 import type { Hono } from "hono"
 import type { LocalStorage } from "../platform/node/localStorage"
 import { STORAGE_ROUTE } from "../platform/node/localStorage"
@@ -36,12 +36,11 @@ export function mountLocalStorage(app: Hono<AppEnv>, storage: LocalStorage, now:
   app.put(`${STORAGE_ROUTE}*`, async (c) => {
     const key = keyOf(c.req.path)
     if (!signed(c, "PUT", key)) return apiError(c, 403, "FORBIDDEN")
+    const max = key.startsWith("private/") ? PRIVATE_ADMIN_UPLOADS.maxBytes : ADMIN_UPLOADS.maxBytes
     const length = Number(c.req.header("content-length"))
-    if (!Number.isSafeInteger(length) || length > ADMIN_UPLOADS.maxBytes) {
-      return apiError(c, 413, "INVALID_INPUT")
-    }
+    if (!Number.isSafeInteger(length) || length > max) return apiError(c, 413, "INVALID_INPUT")
     const body = new Uint8Array(await c.req.arrayBuffer())
-    if (body.byteLength > ADMIN_UPLOADS.maxBytes) return apiError(c, 413, "INVALID_INPUT")
+    if (body.byteLength > max) return apiError(c, 413, "INVALID_INPUT")
     await storage.put(key, body)
     return c.body(null, 200)
   })

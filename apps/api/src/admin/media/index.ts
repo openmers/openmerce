@@ -1,5 +1,12 @@
 import { contract, RpcError } from "@openmers/contract"
-import { ADMIN_UPLOADS, confirmUpload, createUpload, deleteMedia, listMedia } from "@openmers/core"
+import {
+  ADMIN_UPLOADS,
+  confirmUpload,
+  createUpload,
+  deleteMedia,
+  listMedia,
+  PRIVATE_ADMIN_UPLOADS,
+} from "@openmers/core"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
@@ -18,7 +25,7 @@ export const mediaRoutes = new Hono<RpcEnv>()
       await createUpload(c.var.rpc.ctx, {
         mime: input.mime,
         bytes: input.bytes,
-        policy: ADMIN_UPLOADS,
+        policy: input.bucket === "private" ? PRIVATE_ADMIN_UPLOADS : ADMIN_UPLOADS,
         bucket: input.bucket,
         prefix: "media",
       }),
@@ -29,6 +36,7 @@ export const mediaRoutes = new Hono<RpcEnv>()
     const r = await confirmUpload(c.var.rpc.ctx, {
       id: c.req.valid("json").id,
       policy: ADMIN_UPLOADS,
+      privatePolicy: PRIVATE_ADMIN_UPLOADS,
     })
     return c.json(
       { id: r.id, status: r.status, width: r.width, height: r.height, reason: r.reason ?? null },

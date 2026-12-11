@@ -3,11 +3,13 @@ import { affected, type Storage, sqlStatement } from "../../../platform"
 import { inChannel } from "../delete/deleteMedia"
 import { generateLadder } from "../images/port"
 import { type MediaCtx, MediaError, type UploadPolicy } from "../types"
-import { SNIFF_BYTES, sniffMagic } from "./sniffMagic"
+import { SNIFF_BYTES, sniffFile, sniffMagic } from "./sniffMagic"
 
 export type ConfirmUploadInput = {
   id: string
   policy: UploadPolicy
+  /** Policy for rows in the private bucket; defaults to `policy`. */
+  privatePolicy?: UploadPolicy
   /** Only this owner's media can be confirmed (customer uploads); admin passes none. */
   owner?: { kind: "cart" | "order"; id: number }
 }
@@ -89,25 +91,28 @@ export async function confirmUpload(
     await p.storage.delete(key)
     return { ...current, status: "rejected" as const, reason }
   }
-  if (meta.size > input.policy.maxBytes) return reject("too_large")
-  const sniffed = sniffMagic((await readHead(p.storage, key, SNIFF_BYTES)) ?? new Uint8Array())
-  if (!sniffed || !input.policy.mimes.includes(sniffed.mime) || sniffed.mime !== current.mime) {
-    return reject("type")
-  }
-  const max = input.policy.maxPixels
-  if (sniffed.width > max || sniffed.height > max) return reject("dimensions")
+  const policy = row.bucket === "private" ? (input.privatePolicy ?? input.policy) : input.policy
+  if (meta.size > policy.maxBytes) return reject("too_large")
+  const head = (await readHead(p.storage, key, SNIFF_BYTES)) ?? new Uint8Array()
+  const image = sniffMagic(head)
+  const mime = image?.mime ?? sniffFile(head)
+  if (!mime || !policy.mimes.includes(mime) || mime !== current.mime) return reject("type")
+  const max = policy.maxPixels
+  if (image && (image.width > max || image.height > max)) return reject("dimensions")
+  const width = image?.width ?? null
+  const height = image?.height ?? null
 
   const sizes =
-    row.bucket === "public"
+    row.bucket === "public" && image
       ? await generateLadder(p.images, p.storage, {
           key,
-          width: sniffed.width,
+          width: image.width,
           bytes: () => readAll(p.storage, key),
         })
       : []
   const result = await p.atomic([
     sqlStatement(sql`UPDATE "media" SET "status" = 'ready', "bytes" = ${meta.size},
-      "width" = ${sniffed.width}, "height" = ${sniffed.height}, "sizes" = ${JSON.stringify(sizes)},
+      "width" = ${width}, "height" = ${height}, "sizes" = ${JSON.stringify(sizes)},
       "updated_at" = ${ctx.now} WHERE "id" = ${id} AND "status" = 'pending'`),
   ])
   // a concurrent confirm or the sweeper got there first: report what is stored now
@@ -116,7 +121,7 @@ export async function confirmUpload(
     ...current,
     status: "ready",
     bytes: meta.size,
-    width: sniffed.width,
-    height: sniffed.height,
+    width,
+    height,
   }
 }

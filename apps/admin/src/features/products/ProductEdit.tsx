@@ -6,6 +6,7 @@ import { apiErrorCode, toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import type { FacetValueRef } from "../facets/facetsForm"
 import { ConflictPanel } from "./ConflictPanel"
+import { DigitalFiles } from "./DigitalFiles"
 import { FacetValuesField } from "./FacetValuesField"
 import { useFacetValueOptions } from "./facetValueOptions"
 import { PersonalizationFields } from "./PersonalizationFields"
@@ -33,6 +34,11 @@ export function ProductEdit({ id }: { id: string }) {
     <div className="flex flex-col gap-4">
       <EditForm product={query.data} />
       <VariantsTable variants={query.data.variants} />
+      {query.data.variants
+        .filter((v) => v.fulfillmentType === "digital")
+        .map((v) => (
+          <DigitalFiles key={v.publicId} variantId={v.publicId} sku={v.sku} />
+        ))}
     </div>
   )
 }

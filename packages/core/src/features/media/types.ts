@@ -1,6 +1,6 @@
 import { DomainError, registerDomainStatus } from "../../errors"
 import type { Platform } from "../../platform"
-import type { SniffedMime } from "./upload/sniffMagic"
+import type { FileMime, SniffedMime } from "./upload/sniffMagic"
 
 /** `channel`: the caller's channel; library rows are visible only in channels they are attached to. */
 export type MediaCtx = { platform: Platform; now: number; channel?: { id: number } }
@@ -31,7 +31,11 @@ export class MediaError extends DomainError<MediaErrorCode> {
 }
 
 /** Server-side limits; the client-declared type and size are checked again on confirm. */
-export type UploadPolicy = { mimes: readonly SniffedMime[]; maxBytes: number; maxPixels: number }
+export type UploadPolicy = {
+  mimes: readonly (SniffedMime | FileMime)[]
+  maxBytes: number
+  maxPixels: number
+}
 
 /** Customer personalization images: PNG/JPEG/WebP, 10 MB, 8000 px (12-medya). */
 export const CUSTOMER_UPLOADS: UploadPolicy = {
@@ -47,11 +51,26 @@ export const ADMIN_UPLOADS: UploadPolicy = {
   maxPixels: 8000,
 }
 
-export const EXTENSIONS: Record<SniffedMime, string> = {
+/**
+ * Admin private files (digital product downloads): images plus PDF/ZIP/EPUB. Never served by the
+ * public URL; read only through a signed link.
+ * shortcut: the local disk driver buffers a `PUT` in memory, so the cap stays at 100 MB; raise it
+ * once that route streams to disk.
+ */
+export const PRIVATE_ADMIN_UPLOADS: UploadPolicy = {
+  mimes: [...ADMIN_UPLOADS.mimes, "application/pdf", "application/zip", "application/epub+zip"],
+  maxBytes: 100 * 1024 * 1024,
+  maxPixels: ADMIN_UPLOADS.maxPixels,
+}
+
+export const EXTENSIONS: Record<SniffedMime | FileMime, string> = {
   "image/png": "png",
   "image/jpeg": "jpg",
   "image/webp": "webp",
   "image/gif": "gif",
+  "application/pdf": "pdf",
+  "application/zip": "zip",
+  "application/epub+zip": "epub",
 }
 
 /** Signed upload and private read links live 15 minutes (12-medya). */

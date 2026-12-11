@@ -1,6 +1,6 @@
 import { gif, jpeg, png, webpExtended, webpLossless, webpLossy } from "@openmers/test-utils"
 import { describe, expect, it } from "vitest"
-import { sniffMagic } from "./sniffMagic"
+import { sniffFile, sniffMagic } from "./sniffMagic"
 
 const text = (s: string) => new TextEncoder().encode(s)
 
@@ -38,5 +38,14 @@ describe("sniffMagic", () => {
     expect(sniffMagic(png(640, 480).slice(0, 18))).toBeNull()
     expect(sniffMagic(png(0, 10))).toBeNull()
     expect(sniffMagic(jpeg(10, 10).slice(0, 8))).toBeNull()
+  })
+
+  it("sniffFile tells PDF, ZIP and EPUB apart and rejects the rest", () => {
+    const zipHead = "PK\x03\x04".padEnd(30, "\0")
+    expect(sniffFile(text("%PDF-1.7\n"))).toBe("application/pdf")
+    expect(sniffFile(text(`${zipHead}docs/readme.txt`))).toBe("application/zip")
+    expect(sniffFile(text(`${zipHead}mimetypeapplication/epub+zip`))).toBe("application/epub+zip")
+    expect(sniffFile(text("<html></html>"))).toBeNull()
+    expect(sniffFile(png(10, 10))).toBeNull()
   })
 })

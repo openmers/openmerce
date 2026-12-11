@@ -41,6 +41,9 @@ describe("agent parity", () => {
     expect(getAgentTool(admin.products.variants.remove as never)).toMatchObject({
       risk: "destructive",
     })
+    expect(getAgentTool(admin.products.digital.remove as never)).toMatchObject({
+      risk: "destructive",
+    })
     expect(getAgentTool(admin.prices.set as never)).toMatchObject({ risk: "destructive" })
     expect(getAgentTool(admin.payments.confirmTransfer as never)).toMatchObject({ risk: "money" })
   })

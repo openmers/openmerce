@@ -1,4 +1,10 @@
 export {
+  attachDigitalAsset,
+  type DigitalAssetView,
+  listDigitalAssets,
+  removeDigitalAsset,
+} from "./assets"
+export {
   claimDownload,
   DigitalError,
   type DigitalErrorCode,

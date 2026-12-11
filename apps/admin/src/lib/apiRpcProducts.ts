@@ -22,6 +22,11 @@ export const productsRpc = {
       update: procedure(["admin", "products", "variants", "update"], products.variants.update),
       remove: procedure(["admin", "products", "variants", "remove"], products.variants.remove),
     },
+    digital: {
+      list: procedure(["admin", "products", "digital", "list"], products.digital.list),
+      attach: procedure(["admin", "products", "digital", "attach"], products.digital.attach),
+      remove: procedure(["admin", "products", "digital", "remove"], products.digital.remove),
+    },
   },
   themes: {
     key: () => [["admin", "themes"]],

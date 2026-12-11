@@ -34,6 +34,9 @@ const TYPES: Record<string, string> = {
   webp: "image/webp",
   gif: "image/gif",
   csv: "text/csv;charset=utf-8",
+  pdf: "application/pdf",
+  zip: "application/zip",
+  epub: "application/epub+zip",
 }
 
 /** `public/...` or `private/...`, no `..`, no empty segment: keys can never leave `dir`. */

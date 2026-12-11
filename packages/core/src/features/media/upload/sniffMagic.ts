@@ -48,6 +48,16 @@ function webp(b: Uint8Array): Sniffed | null {
   return null
 }
 
+/** Non-image files accepted in the private bucket only (digital product downloads). */
+export type FileMime = "application/pdf" | "application/zip" | "application/epub+zip"
+
+/** `null` = not an accepted document/archive. An EPUB is a ZIP whose first entry names its type. */
+export function sniffFile(b: Uint8Array): FileMime | null {
+  if (ascii(b, 0, "%PDF-")) return "application/pdf"
+  if (!ascii(b, 0, "PK\x03\x04")) return null
+  return ascii(b, 30, "mimetypeapplication/epub+zip") ? "application/epub+zip" : "application/zip"
+}
+
 /** `null` = not an accepted image (unknown, truncated, SVG/HTML, zero size). */
 export function sniffMagic(b: Uint8Array): Sniffed | null {
   let out: Sniffed | null = null

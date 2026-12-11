@@ -18,6 +18,7 @@ export {
   MediaError,
   type MediaErrorCode,
   PENDING_TTL_MS,
+  PRIVATE_ADMIN_UPLOADS,
   type UploadPolicy,
 } from "./types"
 export {
@@ -26,4 +27,11 @@ export {
   confirmUpload,
 } from "./upload/confirmUpload"
 export { type CreatedUpload, type CreateUploadInput, createUpload } from "./upload/createUpload"
-export { SNIFF_BYTES, type Sniffed, type SniffedMime, sniffMagic } from "./upload/sniffMagic"
+export {
+  type FileMime,
+  SNIFF_BYTES,
+  type Sniffed,
+  type SniffedMime,
+  sniffFile,
+  sniffMagic,
+} from "./upload/sniffMagic"

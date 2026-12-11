@@ -9,7 +9,6 @@ import {
   MediaError,
   type UploadPolicy,
 } from "../types"
-import type { SniffedMime } from "./sniffMagic"
 
 export type CreateUploadInput = {
   /** Declared by the client; verified from the bytes on confirm. */
@@ -53,7 +52,7 @@ export async function createUpload(
   }
   const publicId = newPublicId("med_")
   const name = crypto.randomUUID().replaceAll("-", "")
-  const key = `${input.bucket}/${input.prefix}/${name}.${EXTENSIONS[mime as SniffedMime]}`
+  const key = `${input.bucket}/${input.prefix}/${name}.${EXTENSIONS[mime]}`
   const p = ctx.platform
   await p.atomic([
     p.db

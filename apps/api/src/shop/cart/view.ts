@@ -1,9 +1,15 @@
+import { cartImageLinks, type Platform } from "@openmers/core"
 import type { LoadedCart } from "./current"
 
 /** Public cart shape (`shopCartView`): public ids only, amounts in minor units. */
-export function cartView(loaded: LoadedCart | null, channelId: number) {
+export async function cartView(
+  ctx: { platform: Pick<Platform, "batch" | "storage">; now: number },
+  loaded: LoadedCart | null,
+  channelId: number,
+) {
   if (!loaded) return { cart: null }
   const { config, data, totals } = loaded
+  const links = await cartImageLinks(ctx, { id: data.cart.id, lines: data.lines })
   const priced = new Map(totals.lines.map((l) => [l.lineId, l]))
   const methodPublicId = (id: number | null) =>
     id === null ? null : (config.shippingMethods.find((m) => m.id === id)?.publicId ?? null)
@@ -26,6 +32,7 @@ export function cartView(loaded: LoadedCart | null, channelId: number) {
           sku: l.sku,
           quantity: l.quantity,
           personalization: l.personalization,
+          images: links.get(l.lineKey) ?? {},
           available: p !== undefined,
           unitPrice: p?.unitPrice ?? 0,
           amount: p?.amount ?? 0,

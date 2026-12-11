@@ -2,6 +2,7 @@
 import type { CartModel } from "../../../lib/cartView"
 import { checkoutPath } from "../../../lib/checkoutRoutes"
 import { type Alternate, buildPath } from "../../../lib/routes"
+import PersonalizationLines from "../components/PersonalizationLines.astro"
 import Layout from "../Layout.astro"
 
 type Props = {
@@ -83,11 +84,7 @@ const empty = !cart || cart.lines.length === 0
               <li class="flex flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between">
                 <div class="flex flex-col gap-1">
                   <span class="font-medium">{line.name}</span>
-                  {line.personalization.map((entry) => (
-                    <span class="txt-compact-small text-muted-foreground">
-                      {entry.key}: {entry.text}
-                    </span>
-                  ))}
+                  <PersonalizationLines name={line.name} entries={line.personalization} />
                   <span class="txt-compact-small text-muted-foreground">{line.sku}</span>
                   <span class="txt-compact-small">{line.unitPriceText}</span>
                   {!line.available && <span class="text-sm text-fg-error">Unavailable</span>}

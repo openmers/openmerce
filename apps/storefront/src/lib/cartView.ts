@@ -42,7 +42,7 @@ export function toCartModel(data: CartData | null): CartModel | null {
       name: line.name,
       sku: line.sku,
       quantity: line.quantity,
-      personalization: personalizationLines(line.personalization),
+      personalization: personalizationLines(line.personalization, line.images),
       unitPriceText: money(line.unitPrice),
       lineTotalText: money(line.gross),
       available: line.available,

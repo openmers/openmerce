@@ -1,6 +1,7 @@
 ---
 import type { CheckoutProps } from "../../../lib/checkoutView"
 import { loadLegalPages } from "../../../lib/legalPages"
+import PersonalizationLines from "../components/PersonalizationLines.astro"
 import Layout from "../Layout.astro"
 import CheckoutAddress from "./checkoutAddress.astro"
 
@@ -189,11 +190,7 @@ const termsLink = legalLinks.find((link) => link.role === "terms")
               <li class="flex justify-between gap-4">
                 <span class="flex flex-col gap-0.5">
                   <span>{line.name} × {line.quantity}</span>
-                  {line.personalization.map((entry) => (
-                    <span class="txt-compact-small text-muted-foreground">
-                      {entry.key}: {entry.text}
-                    </span>
-                  ))}
+                  <PersonalizationLines name={line.name} entries={line.personalization} />
                 </span>
                 <span>{line.lineTotalText}</span>
               </li>

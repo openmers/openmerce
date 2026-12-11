@@ -133,7 +133,7 @@ export function toOrderDetailModel(
       name: line.name,
       sku: line.sku,
       quantity: line.quantity,
-      personalization: personalizationLines(line.personalization),
+      personalization: personalizationLines(line.personalization, line.images),
       returnableQuantity: line.returnableQuantity,
       unitText: money(line.unitPriceGross),
       totalText: money(line.unitPriceGross * line.quantity),

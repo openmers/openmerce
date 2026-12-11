@@ -1,0 +1,26 @@
+---
+import type { PersonalizationLine } from "../../../lib/personalizationValues"
+
+// Personalization rows of one cart or order line: an uploaded image renders as a small thumbnail
+// that opens the full signed image, plain text values print as `key: value`.
+type Props = { name: string; entries: PersonalizationLine[] }
+const { name, entries } = Astro.props
+---
+
+{
+  entries.map((entry) =>
+    entry.imageUrl ? (
+      <a href={entry.imageUrl} target="_blank" rel="noopener" class="mt-1 block w-fit">
+        <img
+          src={entry.imageUrl}
+          alt={`${name} ${entry.key}`}
+          class="size-16 rounded-md border border-border object-cover"
+        />
+      </a>
+    ) : (
+      <span class="txt-compact-small text-muted-foreground">
+        {entry.key}: {entry.text}
+      </span>
+    ),
+  )
+}

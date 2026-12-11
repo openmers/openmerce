@@ -1,5 +1,5 @@
 import { createShopClient, type ShopClient } from "@openmers/contract/client"
-import { requestHost } from "./requestHost"
+import { requestClient, requestHost } from "./requestHost"
 
 /** Typed Shop API client; the storefront never sees the admin router. */
 export type { ShopClient }
@@ -55,7 +55,8 @@ export function createShopApi(
     if (host) headers["x-openmers-host"] = host
     if (channel) headers["x-openmers-channel"] = channel
     if (lang) headers["x-openmers-lang"] = lang
-    if (visitor) Object.assign(headers, visitorHeaders(visitor))
+    const client = visitor ?? requestClient.getStore()
+    if (client) Object.assign(headers, visitorHeaders(client))
     if (extraHeaders) Object.assign(headers, extraHeaders)
     return headers
   }

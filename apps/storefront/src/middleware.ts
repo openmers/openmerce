@@ -1,6 +1,7 @@
 import { defineMiddleware } from "astro:middleware"
 import { needsNoStore } from "./lib/cacheHeader"
-import { requestHost } from "./lib/requestHost"
+import { requestClient, requestHost } from "./lib/requestHost"
+import { visitorFrom } from "./lib/visitor"
 
 // The admin Store tab embeds the storefront in an iframe; only the admin origin may frame it.
 const adminOrigin = process.env.OPENMERS_ADMIN_ORIGIN ?? "http://localhost:5173"
@@ -29,7 +30,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
       })
     }
   }
-  const response = await requestHost.run(request.headers.get("host") ?? "", () => next())
+  // Address headers only: cookie-less reads stay anonymous and cacheable.
+  const client = { ...visitorFrom(context), cookie: null, responseCookies: undefined }
+  const response = await requestClient.run(client, () =>
+    requestHost.run(request.headers.get("host") ?? "", () => next()),
+  )
   if (needsNoStore(request, response)) response.headers.set("cache-control", "private, no-store")
   response.headers.set("Content-Security-Policy", `frame-ancestors 'self' ${adminOrigin}`)
   return response

@@ -98,9 +98,13 @@ export type ProductPostContext = VisitorContext & {
 
 /**
  * Intercepts a POST to a product page, runs the favourite action and redirects back with 303.
+ * `formData` is the already-read body when another handler on the same page shares the read.
  * Returns `null` for every other request so the page renders normally.
  */
-export async function handleWishlistPost(context: ProductPostContext): Promise<Response | null> {
+export async function handleWishlistPost(
+  context: ProductPostContext,
+  sharedFormData?: FormData,
+): Promise<Response | null> {
   if (context.request.method !== "POST") return null
   const info = await getChannelInfo()
   const parsed = parsePath(context.url.pathname, {
@@ -115,7 +119,7 @@ export async function handleWishlistPost(context: ProductPostContext): Promise<R
     { lang: parsed.lang, section: "products", slug: parsed.slug },
     info.defaultLang,
   )
-  const formData = await context.request.formData()
+  const formData = sharedFormData ?? (await context.request.formData())
   const location = await runWishlistAction(formData, api, {
     productPath,
     signInPath: accountPath(parsed.lang, info.defaultLang, "signIn"),

@@ -16,17 +16,26 @@ import {
 } from "../lib/present"
 import type { PostCardModel, PostModel } from "../lib/presentBlog"
 import { loadProductPage } from "../lib/productPage"
+import { handleReviewPost, type ReviewsModel } from "../lib/reviews"
 import { type Alternate, buildPath, parsePath } from "../lib/routes"
 import type { StoreViewName } from "../lib/view"
 import { copyResponseCookies, visitorFrom } from "../lib/visitor"
 import { handleWishlistPost, type WishlistToggleModel } from "../lib/wishlist"
 import StoreView from "../themes/default/View.astro"
 
-// JS-free cart mutations: POST → 303 (the action layer copies any API `Set-Cookie` onto the redirect).
+// JS-free mutations: POST → 303 (the action layer copies any API `Set-Cookie` onto the redirect).
 const postResponse = await handleCartPost(Astro)
 if (postResponse) return postResponse
-const wishlistResponse = await handleWishlistPost(Astro)
-if (wishlistResponse) return wishlistResponse
+// Product pages multiplex two forms on one POST; read the body once and share it.
+if (Astro.request.method === "POST") {
+  const productForm = await Astro.request.formData().catch(() => null)
+  if (productForm) {
+    const reviewResponse = await handleReviewPost(Astro, productForm)
+    if (reviewResponse) return reviewResponse
+    const wishlistResponse = await handleWishlistPost(Astro, productForm)
+    if (wishlistResponse) return wishlistResponse
+  }
+}
 
 const info = await getChannelInfo()
 const parsed = parsePath(Astro.url.pathname, {
@@ -40,6 +49,7 @@ let view: StoreViewName = "missing"
 let cards: CardModel[] = []
 let product: ProductModel | null = null
 let wishlist: WishlistToggleModel | null = null
+let reviews: ReviewsModel | null = null
 let collection: CollectionModel | null = null
 let content: PageModel | null = null
 let post: PostModel | null = null
@@ -96,6 +106,7 @@ if (parsed && !("redirect" in parsed)) {
     if (loaded) {
       product = loaded.product
       wishlist = loaded.wishlist
+      reviews = loaded.reviews
       title = loaded.title
       description = loaded.description
       alternates = loaded.alternates
@@ -216,6 +227,7 @@ if (view === "missing") {
   cards={cards}
   product={product}
   wishlist={wishlist}
+  reviews={reviews}
   collection={collection}
   content={content}
   post={post}

@@ -1,12 +1,13 @@
 import { RpcError } from "@openmers/contract/client"
 import { createShopApi } from "./api"
 import { type ProductModel, toProduct } from "./present"
+import { loadProductReviews, parseReviewCursor, type ReviewsModel, reviewNotice } from "./reviews"
 import { type Alternate, buildPath } from "./routes"
 import { copyResponseCookies, type VisitorContext, visitorFrom } from "./visitor"
 import { loadWishlistToggle, type WishlistToggleModel } from "./wishlist"
 
 // Product page loading, extracted from the catch-all route so the page stays under the file-size
-// limit. It also resolves the favourites toggle; `null` means the app is off and nothing renders.
+// limit. It also resolves the favourites toggle and reviews; `null` means the app is off.
 
 export type ProductPageModel = {
   product: ProductModel
@@ -14,12 +15,14 @@ export type ProductPageModel = {
   description: string
   alternates: Alternate[]
   wishlist: WishlistToggleModel | null
+  reviews: ReviewsModel | null
 }
 
 export type ProductPageResult = ProductPageModel | { redirect: string } | null
 
 export type ProductPageContext = VisitorContext & {
   response: { headers: Headers }
+  url: URL
 }
 
 const sameLang = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
@@ -62,6 +65,15 @@ export async function loadProductPage(
     alternates.push({ lang: input.lang, path: canonicalPath })
   }
   const wishlist = await loadWishlistToggle(api, product.id)
+  const reviewsBase = await loadProductReviews(
+    api,
+    product.id,
+    parseReviewCursor(context.url.searchParams.get("reviews")),
+    input.lang,
+  )
+  const reviews = reviewsBase
+    ? { ...reviewsBase, notice: reviewNotice(context.url.searchParams) }
+    : null
   copyResponseCookies(visitor, context.response.headers)
   return {
     product,
@@ -69,5 +81,6 @@ export async function loadProductPage(
     description: product.seo.description?.trim() || product.title,
     alternates,
     wishlist,
+    reviews,
   }
 }

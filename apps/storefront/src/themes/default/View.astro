@@ -3,6 +3,7 @@ import type { CartModel } from "../../lib/cartView"
 import type { CatalogFilters, FacetGroup } from "../../lib/catalogFilters"
 import type { CardModel, CollectionModel, PageModel, ProductModel } from "../../lib/present"
 import type { PostCardModel, PostModel } from "../../lib/presentBlog"
+import type { ReviewsModel } from "../../lib/reviews"
 import type { Alternate } from "../../lib/routes"
 import type { StoreViewName } from "../../lib/view"
 import type { WishlistToggleModel } from "../../lib/wishlist"
@@ -22,6 +23,7 @@ type Props = {
   cards: CardModel[]
   product: ProductModel | null
   wishlist: WishlistToggleModel | null
+  reviews: ReviewsModel | null
   collection: CollectionModel | null
   content: PageModel | null
   post: PostModel | null
@@ -48,6 +50,7 @@ const {
   cards,
   product,
   wishlist,
+  reviews,
   collection,
   content,
   post,
@@ -86,6 +89,7 @@ const {
     <Product
       product={product}
       wishlist={wishlist}
+      reviews={reviews}
       origin={origin}
       lang={lang}
       defaultLang={defaultLang}

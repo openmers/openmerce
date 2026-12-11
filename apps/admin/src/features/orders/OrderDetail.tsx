@@ -72,7 +72,15 @@ export function OrderDetail({ id }: { id: string }) {
           <TableBody>
             {order.lines.map((line) => (
               <TableRow key={line.id}>
-                <TableCell>{line.name}</TableCell>
+                <TableCell>
+                  {line.name}
+                  {/* The seller needs these values to produce the item. */}
+                  {Object.entries(line.personalization ?? {}).map(([key, value]) => (
+                    <Text key={key} size="small" className="text-muted-foreground">
+                      {key}: {value === true ? "yes" : String(value)}
+                    </Text>
+                  ))}
+                </TableCell>
                 <TableCell>{line.sku ?? "-"}</TableCell>
                 <TableCell className="text-right">{line.quantity}</TableCell>
                 <TableCell className="text-right">{money(line.unitPriceGross)}</TableCell>

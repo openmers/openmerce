@@ -49,6 +49,18 @@ describe("OrderDetail", () => {
     expect(api.callsTo("admin.orders.get")[0]?.input).toEqual({ id: "ord_1" })
   })
 
+  it("shows the personalization values of a line", async () => {
+    const lines = [{ ...order.lines[0], personalization: { engraving: "Ada", gift: true } }]
+    mockApi({
+      "admin.me": me(["orders:read"]),
+      "admin.orders.get": () => ({ order: { ...order, lines } }),
+    })
+    renderApp("/orders/ord_1?embedded=1")
+
+    expect(await screen.findByText("engraving: Ada")).toBeInTheDocument()
+    expect(screen.getByText("gift: yes")).toBeInTheDocument()
+  })
+
   it("warns when stock could not be reserved", async () => {
     mockApi({
       "admin.me": me(["orders:read"]),

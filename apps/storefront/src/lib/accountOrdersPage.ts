@@ -14,6 +14,7 @@ import {
   resolveAccountRoute,
 } from "./accountRoutes"
 import { createShopApi, getChannelInfo } from "./api"
+import * as downloads from "./orderDownloads"
 import {
   parseReturnForm,
   returnErrorCode,
@@ -139,8 +140,8 @@ async function submitReturn(
   lang: string,
   defaultLang: string,
   lines: { id: string; quantity: number }[],
+  formData: FormData,
 ): Promise<AccountOrdersResult> {
-  const formData = await Astro.request.formData()
   const parsed = parseReturnForm(formData, lines)
   if (!parsed.ok) {
     return { response: redirectWithCookies(visitor, `${actionPath}?error=${parsed.error}`, 303) }
@@ -186,6 +187,19 @@ export async function handleAccountOrder(
     const { order } = await api.orders.get({ id })
     const lines = order.lines.map((line) => ({ id: line.id, quantity: line.quantity }))
     if (Astro.request.method === "POST") {
+      const formData = await Astro.request.formData()
+      const downloadId = downloads.postedDownloadId(formData)
+      if (downloadId !== null) {
+        // The API claims only the signed-in customer's own entitlements; others are refused.
+        const claimed = await downloads.claimDownload(api, downloadId)
+        if ("error" in claimed) {
+          const location = `${actionPath}?error=${claimed.error}`
+          return { response: redirectWithCookies(visitor, location, 303) }
+        }
+        const response = downloads.downloadRedirect(claimed.url)
+        copyResponseCookies(visitor, response.headers)
+        return { response }
+      }
       return await submitReturn(
         Astro,
         api,
@@ -195,11 +209,13 @@ export async function handleAccountOrder(
         lang,
         defaultLang,
         lines,
+        formData,
       )
     }
-    const [settings, list] = await Promise.all([
+    const [settings, list, owned] = await Promise.all([
       api.returns.settings(),
       api.returns.list({ orderId: id }),
+      api.downloads.list({ orderId: id }),
     ])
     copyResponseCookies(visitor, Astro.response.headers)
     const props: AccountOrderDetailProps = {
@@ -215,9 +231,12 @@ export async function handleAccountOrder(
       returnSettings: toReturnSettingsModel(settings),
       returns: toReturnListModel(list.items, lang),
       returnActionPath: actionPath,
+      downloads: downloads.toDownloadModels(owned.items, lang, Date.now()),
       idempotencyKey: crypto.randomUUID(),
       statusMessage: returnStatusMessage(Astro.url.searchParams.get("status")),
-      errorMessage: returnErrorMessage(Astro.url.searchParams.get("error")),
+      errorMessage:
+        downloads.downloadErrorMessage(Astro.url.searchParams.get("error")) ??
+        returnErrorMessage(Astro.url.searchParams.get("error")),
     }
     return { view: "order", props }
   } catch (error) {

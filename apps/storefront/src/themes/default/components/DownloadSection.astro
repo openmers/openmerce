@@ -1,0 +1,38 @@
+---
+import { DOWNLOAD_FIELD, type DownloadModel } from "../../../lib/orderDownloads"
+
+// Digital downloads of an order. Each button posts the entitlement id; the server answers with a
+// redirect to a short-lived link, so the page itself never holds one. Without `actionPath` the
+// form posts back to the current URL (the guest page keeps its token that way).
+type Props = { downloads: DownloadModel[]; actionPath?: string }
+const { downloads, actionPath } = Astro.props
+---
+
+{downloads.length > 0 && (
+  <section class="mb-6 rounded-lg border border-border p-4">
+    <h2 class="txt-compact-large-plus mb-2">Downloads</h2>
+    <ul class="flex flex-col gap-3">
+      {downloads.map((item) => (
+        <li class="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <div>
+            <p>{item.label}</p>
+            <p class="text-muted-foreground">{item.note}</p>
+          </div>
+          {item.available ? (
+            <form method="post" action={actionPath}>
+              <input type="hidden" name={DOWNLOAD_FIELD} value={item.id} />
+              <button
+                type="submit"
+                class="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90"
+              >
+                Download
+              </button>
+            </form>
+          ) : (
+            <span class="text-muted-foreground">Unavailable</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  </section>
+)}

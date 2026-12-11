@@ -81,5 +81,16 @@ describe("shop downloads", () => {
     const id = list.json.items[0].id as string
     expect((await h.client().call("shop/downloads/claim", { id, token })).status).toBe(200)
     expect((await h.client().call("shop/downloads/list", { token: "otk_wrong" })).status).toBe(404)
+    expect((await h.client().call("shop/downloads/claim", { id, token: "otk_wrong" })).status).toBe(
+      404,
+    )
+    // Another guest's valid token opens only their own order.
+    const other = await buy(h, h.client(), "guest-dl-key-0002")
+    if (!other.token) throw new Error("no guest token")
+    const foreign = await h.client().call("shop/downloads/claim", { id, token: other.token })
+    expect(foreign.status).toBe(404)
+    expect(
+      h.one<number>("SELECT downloads FROM digital_entitlements WHERE public_id = ?", id),
+    ).toBe(1)
   })
 })

@@ -1,5 +1,6 @@
 ---
 import type { AccountOrderDetailProps } from "../../../lib/accountOrdersView"
+import DownloadSection from "../components/DownloadSection.astro"
 import OrderDetail from "../components/OrderDetail.astro"
 import ReturnSection from "../components/ReturnSection.astro"
 import Layout from "../Layout.astro"
@@ -26,6 +27,7 @@ const {
   returnSettings,
   returns,
   returnActionPath,
+  downloads,
   idempotencyKey,
   statusMessage,
   errorMessage,
@@ -81,6 +83,8 @@ const linkClass = "text-sm text-fg-interactive hover:text-fg-interactive-hover"
     payments={payments}
     fulfillments={fulfillments}
   />
+
+  <DownloadSection downloads={downloads} actionPath={returnActionPath} />
 
   <ReturnSection
     returnSettings={returnSettings}

@@ -4,6 +4,7 @@ import type {
   ReturnSettingsModel,
   ReturnSummaryModel,
 } from "./accountOrders"
+import type { DownloadModel } from "./orderDownloads"
 
 // Props and fixed response metadata for the order pages. Kept apart so the request handling stays
 // small and templates get one stable shape.
@@ -32,6 +33,7 @@ export type AccountOrderDetailProps = OrderDetailModel & {
   returnSettings: ReturnSettingsModel
   returns: ReturnSummaryModel[]
   returnActionPath: string
+  downloads: DownloadModel[]
   idempotencyKey: string
   statusMessage: string | null
   errorMessage: string | null

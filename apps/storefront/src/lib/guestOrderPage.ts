@@ -9,6 +9,14 @@ import {
 } from "./accountOrders"
 import { createShopApi, getChannelInfo, type ShopClient } from "./api"
 import {
+  claimDownload,
+  type DownloadModel,
+  downloadErrorMessage,
+  downloadRedirect,
+  postedDownloadId,
+  toDownloadModels,
+} from "./orderDownloads"
+import {
   parseReturnForm,
   returnErrorCode,
   returnErrorMessage,
@@ -74,12 +82,16 @@ export type GuestOrderProps = OrderDetailModel & {
   canonicalPath: string
   returnSettings: ReturnSettingsModel
   returns: ReturnSummaryModel[]
+  downloads: DownloadModel[]
   idempotencyKey: string
   statusMessage: string | null
   errorMessage: string | null
 }
 
-export type GuestOrderResult = { view: "missing" } | { view: "order"; props: GuestOrderProps }
+export type GuestOrderResult =
+  | { view: "missing" }
+  | { view: "order"; props: GuestOrderProps }
+  | { response: Response }
 
 type Outcome = { status: string | null; error: string | null }
 
@@ -127,14 +139,27 @@ export async function handleGuestOrderPage(Astro: GuestOrderContext): Promise<Gu
     Astro.response.status = 404
     return { view: "missing" }
   }
-  const outcome: Outcome =
-    Astro.request.method === "POST"
-      ? await submitGuestReturn(api, extraHeaders, token, order, await Astro.request.formData())
-      : { status: null, error: null }
+  let outcome: Outcome = { status: null, error: null }
+  if (Astro.request.method === "POST") {
+    const formData = await Astro.request.formData()
+    const downloadId = postedDownloadId(formData)
+    if (downloadId !== null) {
+      // The token goes to the API, never into the redirect; the API checks it owns the entitlement.
+      const claimed = await claimDownload(api, downloadId, token)
+      if ("url" in claimed) return { response: downloadRedirect(claimed.url) }
+      outcome = { status: null, error: claimed.error }
+    } else {
+      outcome = await submitGuestReturn(api, extraHeaders, token, order, formData)
+    }
+  }
   delete extraHeaders["Idempotency-Key"]
   // A new return changes what is still returnable; the order read before the submit is stale.
   const fresh = outcome.status ? ((await loadGuestOrder(api, token)) ?? order) : order
-  const [settings, list] = await Promise.all([api.returns.settings(), api.returns.list({ token })])
+  const [settings, list, downloads] = await Promise.all([
+    api.returns.settings(),
+    api.returns.list({ token }),
+    api.downloads.list({ token }),
+  ])
   return {
     view: "order",
     props: {
@@ -145,9 +170,10 @@ export async function handleGuestOrderPage(Astro: GuestOrderContext): Promise<Gu
       canonicalPath: GUEST_ORDER_PATH,
       returnSettings: toReturnSettingsModel(settings),
       returns: toReturnListModel(list.items, info.defaultLang),
+      downloads: toDownloadModels(downloads.items, info.defaultLang, Date.now()),
       idempotencyKey: crypto.randomUUID(),
       statusMessage: returnStatusMessage(outcome.status),
-      errorMessage: returnErrorMessage(outcome.error),
+      errorMessage: downloadErrorMessage(outcome.error) ?? returnErrorMessage(outcome.error),
     },
   }
 }

@@ -2,6 +2,7 @@ import { defineMiddleware } from "astro:middleware"
 import { RpcError } from "@openmers/contract/client"
 import { needsNoStore } from "./lib/cacheHeader"
 import { requestClient, requestHost } from "./lib/requestHost"
+import { applyBaseSecurityHeaders } from "./lib/securityHeader"
 import { visitorFrom } from "./lib/visitor"
 
 // The admin Store tab embeds the storefront in an iframe; only the admin origin may frame it.
@@ -46,6 +47,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     .run(client, () => requestHost.run(request.headers.get("host") ?? "", () => next()))
     .catch(tooManyRequests)
   if (needsNoStore(request, response)) response.headers.set("cache-control", "private, no-store")
+  applyBaseSecurityHeaders(request, response)
   response.headers.set("Content-Security-Policy", `frame-ancestors 'self' ${adminOrigin}`)
   return response
 })

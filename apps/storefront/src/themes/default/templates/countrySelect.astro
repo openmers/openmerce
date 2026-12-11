@@ -1,0 +1,30 @@
+---
+import { countryOptions } from "../../../lib/countries"
+
+type Props = {
+  id: string
+  name: string
+  label: string
+  value: string
+  lang: string
+  required?: boolean
+  selectClass: string
+}
+const { id, name, label, value, lang, required = false, selectClass } = Astro.props
+const options = countryOptions(lang)
+const selected = value.trim().toUpperCase()
+---
+
+<div class="flex flex-col gap-1">
+  <label for={id} class="txt-compact-small text-muted-foreground">{label}</label>
+  <select id={id} name={name} autocomplete="country" required={required} class={selectClass}>
+    <option value="">Select a country</option>
+    {
+      options.map((option) => (
+        <option value={option.code} selected={option.code === selected}>
+          {option.name}
+        </option>
+      ))
+    }
+  </select>
+</div>

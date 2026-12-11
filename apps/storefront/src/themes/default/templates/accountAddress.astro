@@ -52,7 +52,7 @@ const actionPath = `${addressesPath}/${encodeURIComponent(id)}`
 
   <form method="post" action={actionPath} class="flex max-w-md flex-col gap-3">
     <input type="hidden" name="version" value={version} />
-    <AccountAddressFields form={form} idPrefix="address-edit" />
+    <AccountAddressFields form={form} idPrefix="address-edit" lang={lang} />
     <button
       type="submit"
       class="mt-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90"

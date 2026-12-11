@@ -1,8 +1,9 @@
 ---
 import type { AddressFormField, AddressFormModel } from "../../../lib/accountAddresses"
+import CountrySelect from "./countrySelect.astro"
 
-type Props = { form: AddressFormModel; idPrefix: string }
-const { form, idPrefix } = Astro.props
+type Props = { form: AddressFormModel; idPrefix: string; lang: string }
+const { form, idPrefix, lang } = Astro.props
 
 const inputClass = "rounded-md border border-border bg-background px-3 py-1.5 text-sm"
 const fields: {
@@ -23,14 +24,6 @@ const fields: {
   { name: "region", label: "State or region", autocomplete: "address-level1" },
   { name: "district", label: "District", autocomplete: "address-level3" },
   { name: "postalCode", label: "Postal code", autocomplete: "postal-code", maxLength: 12 },
-  {
-    name: "country",
-    label: "Country (2 letters)",
-    autocomplete: "country",
-    required: true,
-    maxLength: 2,
-    pattern: "[A-Za-z]{2}",
-  },
   { name: "phone", label: "Phone", autocomplete: "tel", maxLength: 16 },
   { name: "taxId", label: "Tax ID", autocomplete: "off", maxLength: 50 },
   { name: "taxIdType", label: "Tax ID type", autocomplete: "off", maxLength: 30 },
@@ -57,3 +50,13 @@ const fields: {
     </div>
   ))
 }
+
+<CountrySelect
+  id={`${idPrefix}-country`}
+  name="country"
+  label="Country"
+  value={form.country}
+  lang={lang}
+  required
+  selectClass={inputClass}
+/>

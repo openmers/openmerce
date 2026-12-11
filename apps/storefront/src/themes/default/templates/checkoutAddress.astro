@@ -1,5 +1,6 @@
 ---
 import type { CheckoutAddressModel } from "../../../lib/checkoutView"
+import CountrySelect from "./countrySelect.astro"
 
 type Props = {
   checkoutPath: string
@@ -7,8 +8,9 @@ type Props = {
   address: CheckoutAddressModel
   billing: CheckoutAddressModel
   hasBillingAddress: boolean
+  lang: string
 }
-const { checkoutPath, email, address, billing, hasBillingAddress } = Astro.props
+const { checkoutPath, email, address, billing, hasBillingAddress, lang } = Astro.props
 
 const inputClass = "rounded-md border border-border bg-background px-3 py-1.5 text-sm"
 const fields: {
@@ -28,13 +30,6 @@ const fields: {
   { name: "region", label: "State or region", autocomplete: "address-level1" },
   { name: "district", label: "District", autocomplete: "address-level3" },
   { name: "postalCode", label: "Postal code", autocomplete: "postal-code", maxLength: 12 },
-  {
-    name: "country",
-    label: "Country (2 letters)",
-    autocomplete: "country",
-    required: true,
-    maxLength: 2,
-  },
   { name: "phone", label: "Phone", autocomplete: "tel", maxLength: 16 },
   { name: "taxId", label: "Tax number", autocomplete: "off", maxLength: 50 },
   { name: "taxIdType", label: "Tax number type", autocomplete: "off", maxLength: 30 },
@@ -80,6 +75,15 @@ const shippingFields = fields.filter((field) => !TAX_FIELDS.includes(field.name)
         </div>
       ))
     }
+    <CountrySelect
+      id="checkout-country"
+      name="country"
+      label="Country"
+      value={address.country}
+      lang={lang}
+      required
+      selectClass={inputClass}
+    />
     <details
       class="rounded-md border border-border p-3"
       open={hasBillingAddress}
@@ -111,6 +115,14 @@ const shippingFields = fields.filter((field) => !TAX_FIELDS.includes(field.name)
             </div>
           ))
         }
+        <CountrySelect
+          id="checkout-billing-country"
+          name="billing_country"
+          label="Country"
+          value={billing.country}
+          lang={lang}
+          selectClass={inputClass}
+        />
       </div>
     </details>
     <button

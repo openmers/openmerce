@@ -14,13 +14,15 @@ type Overrides = {
   stockException?: boolean
   deliveredAt?: number | null
   fulfillmentUpdatedAt?: number
+  shippedQuantity?: number
+  settledAmount?: number
 }
 
 function setup(getDb: () => Database.Database, overrides: Overrides = {}) {
   const s = seed(getDb())
   const db = getDb()
   const deliveredAt = overrides.deliveredAt === undefined ? NOW - 20 * DAY : overrides.deliveredAt
-  s.run(
+  const fulfillment = s.run(
     `INSERT INTO fulfillments (public_id, order_id, location_id, kind, state, handler_code,
        delivered_at, created_at, updated_at)
      VALUES ('ful_1', ?, ?, 'physical', 'delivered', 'manual', ?, ?, ?)`,
@@ -29,6 +31,22 @@ function setup(getDb: () => Database.Database, overrides: Overrides = {}) {
     deliveredAt,
     NOW,
     overrides.fulfillmentUpdatedAt ?? NOW,
+  )
+  // the completion guard reads real shipments and settled money, not only the cached columns
+  s.run(
+    "INSERT INTO fulfillment_lines (fulfillment_id, order_line_id, quantity) VALUES (?, ?, ?)",
+    fulfillment,
+    s.line,
+    overrides.shippedQuantity ?? 3,
+  )
+  s.run(
+    `INSERT INTO payments (public_id, order_id, payment_method_id, amount, currency, state,
+       created_at, updated_at)
+     VALUES ('pay_1', ?, (SELECT id FROM payment_methods), ?, 'USD', 'settled', ?, ?)`,
+    s.order,
+    overrides.settledAmount ?? 3600,
+    NOW,
+    NOW,
   )
   s.run(
     `UPDATE orders SET state = ?, payment_status = ?, fulfillment_status = ?,
@@ -77,6 +95,18 @@ describeOnTargets("orders.auto_complete_delivered", (getDb) => {
 
   it("waits for a fully settled payment", async () => {
     const { platform, state } = setup(getDb, { paymentStatus: "authorized" })
+    expect(await autoCompleteDelivered(platform, { now: NOW })).toBe(0)
+    expect(state()).toBe("placed")
+  })
+
+  it("does not trust a cached paid status when settled money is short", async () => {
+    const { platform, state } = setup(getDb, { settledAmount: 3000 })
+    expect(await autoCompleteDelivered(platform, { now: NOW })).toBe(0)
+    expect(state()).toBe("placed")
+  })
+
+  it("does not trust a cached delivered status when units are unshipped", async () => {
+    const { platform, state } = setup(getDb, { shippedQuantity: 2 })
     expect(await autoCompleteDelivered(platform, { now: NOW })).toBe(0)
     expect(state()).toBe("placed")
   })

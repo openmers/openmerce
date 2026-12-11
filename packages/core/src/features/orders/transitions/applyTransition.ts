@@ -9,6 +9,7 @@ import {
 } from "../../../platform"
 import { enqueueStatement } from "../../outbox"
 import { OrderError, type OrderState } from "../types"
+import { completableSql } from "./completionGuard"
 import { canTransition } from "./transitions"
 
 export type TransitionInput = {
@@ -38,8 +39,10 @@ export async function applyTransition(
   }
   await input.guard?.({ orderPublicId: input.orderPublicId, from: input.from, to: input.to })
   const id = sql`(SELECT "id" FROM "orders" WHERE "public_id" = ${input.orderPublicId})`
+  // Completion also needs the order paid and shipped at write time, not only at read time.
+  const ready = input.to === "completed" ? sql` AND ${completableSql}` : sql``
   const won = sql`EXISTS (SELECT 1 FROM "orders" WHERE "public_id" = ${input.orderPublicId}
-    AND "state" = ${input.from})`
+    AND "state" = ${input.from}${ready})`
   const stmts = [
     guardedInsertStatement(
       orderEvents,
@@ -66,7 +69,7 @@ export async function applyTransition(
     ),
     ...(input.extra?.(won) ?? []),
     sqlStatement(sql`UPDATE "orders" SET "state" = ${input.to}, "updated_at" = ${ctx.now}
-      WHERE "public_id" = ${input.orderPublicId} AND "state" = ${input.from}`),
+      WHERE "public_id" = ${input.orderPublicId} AND "state" = ${input.from}${ready}`),
   ]
   const result = await ctx.platform.atomic(stmts)
   return affected(result, stmts.length - 1)

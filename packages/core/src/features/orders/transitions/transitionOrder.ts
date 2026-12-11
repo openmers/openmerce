@@ -5,6 +5,7 @@ import { auditStatement } from "../../audit"
 import { auditActorOf } from "../../customers/account/auditActor"
 import { OrderError, type OrderState } from "../types"
 import { applyTransition } from "./applyTransition"
+import { assertCompletable } from "./completionGuard"
 
 export type OrderAdminCtx = {
   platform: Pick<Platform, "atomic" | "batch" | "db">
@@ -59,6 +60,9 @@ export async function transitionOrder(
   input: { orderPublicId: string; to: Exclude<OrderState, "cancelled" | "placed"> },
 ): Promise<boolean> {
   const from = await readOrderState(ctx, input.orderPublicId)
+  if (from === "placed" && input.to === "completed") {
+    await assertCompletable(ctx.platform, input.orderPublicId)
+  }
   return applyTransition(ctx, {
     orderPublicId: input.orderPublicId,
     from,

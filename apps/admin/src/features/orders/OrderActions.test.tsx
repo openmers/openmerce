@@ -88,7 +88,7 @@ describe("OrderActions", () => {
     mockApi({
       ...handlers(),
       "admin.orders.transition": () => {
-        throw new ApiFail("CONFLICT", 409, "order state changed")
+        throw new ApiFail("CONFLICT", 409, "order cannot be completed: it is not fully paid")
       },
     })
     const user = userEvent.setup()
@@ -98,7 +98,9 @@ describe("OrderActions", () => {
     const dialog = within(await screen.findByRole("dialog"))
     await user.click(dialog.getByRole("button", { name: "Complete order" }))
 
-    expect(await dialog.findByText("order state changed")).toBeInTheDocument()
+    expect(
+      await dialog.findByText("order cannot be completed: it is not fully paid"),
+    ).toBeInTheDocument()
   })
 
   it("cancels with an optional reason", async () => {

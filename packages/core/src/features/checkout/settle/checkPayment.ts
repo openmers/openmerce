@@ -11,7 +11,7 @@ const ACTION = "payment:method_mismatch"
  * reported by another method than the reservation's is refused for every caller (webhook, return
  * page, reconcile, admin): a signed event of one provider must not settle another method's
  * checkout. That capture may still be real money, so it is audited once per (reservation,
- * method, reference) for a human to refund or reconcile; the error makes the provider retry.
+ * method, reference) for a human to refund or reconcile; the webhook answers a final 409.
  */
 export async function checkPayment(
   ctx: SettleCtx,
@@ -30,29 +30,43 @@ export async function checkPayment(
       currency: pay.currency,
       state: pay.state,
     }
-    const unrecorded = sql`NOT EXISTS (SELECT 1 FROM "audit_log" WHERE "action" = ${ACTION}
-      AND "entity_public_id" = ${input.reservationPublicId}
-      AND json_extract("after", '$.method') = ${pay.methodId}
-      AND json_extract("after", '$.reference') IS ${pay.reference})`
-    await ctx.platform.atomic([
-      auditStatement(
-        ctx.platform.db,
-        {
-          actor: { type: "system" },
-          action: ACTION,
-          entityType: "checkout_reservation",
-          entityPublicId: input.reservationPublicId,
-          channelId: res.channelId,
-          after,
-        },
-        ctx.now,
-        unrecorded,
-      ),
-    ])
+    await auditMethodMismatch(ctx, input.reservationPublicId, res.channelId, after)
     throw new CheckoutError("PAYMENT_MISMATCH", "payment method does not match the reservation")
   }
   const snap = res.snapshot
   if (pay.amount !== snap.totals.gross || pay.currency !== snap.currency) {
     throw new CheckoutError("PAYMENT_MISMATCH", "payment does not match the reservation")
   }
+}
+
+/**
+ * Audits an event of another method than the reservation's, once per (reservation, method,
+ * reference, event kind); `event` is unset for captures.
+ */
+export async function auditMethodMismatch(
+  ctx: SettleCtx,
+  reservationPublicId: string,
+  channelId: number,
+  after: { method: number; reference?: string | null; event?: string } & Record<string, unknown>,
+): Promise<void> {
+  const unrecorded = sql`NOT EXISTS (SELECT 1 FROM "audit_log" WHERE "action" = ${ACTION}
+    AND "entity_public_id" = ${reservationPublicId}
+    AND json_extract("after", '$.method') = ${after.method}
+    AND json_extract("after", '$.reference') IS ${after.reference ?? null}
+    AND json_extract("after", '$.event') IS ${after.event ?? null})`
+  await ctx.platform.atomic([
+    auditStatement(
+      ctx.platform.db,
+      {
+        actor: { type: "system" },
+        action: ACTION,
+        entityType: "checkout_reservation",
+        entityPublicId: reservationPublicId,
+        channelId,
+        after,
+      },
+      ctx.now,
+      unrecorded,
+    ),
+  ])
 }

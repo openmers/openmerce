@@ -87,4 +87,23 @@ describeOnTargets("payment webhook", (getDb) => {
       handleWebhook(s.rctx, { method: s.method, request: await s.fake.request(odd, SECRET) }),
     ).rejects.toMatchObject({ code: "UNKNOWN_EVENT", retryable: true })
   })
+
+  it("release or pending of another method's reservation changes nothing and is audited once", async () => {
+    const s = await seedPayments(getDb())
+    const r = await s.reserve({ qty: 2, methodId: s.paymentMethodId })
+    for (const kind of ["release", "pending", "release"]) {
+      const event = { kind, eventId: `evt_${kind}`, reservationPublicId: r.publicId }
+      await expect(
+        handleWebhook(s.rctx, { method: s.method, request: await s.fake.request(event, SECRET) }),
+      ).rejects.toMatchObject({ code: "AMOUNT_MISMATCH", retryable: false })
+    }
+    const db = getDb()
+    expect(db.prepare("SELECT status FROM checkout_reservations").pluck().get()).toBe("active")
+    expect(level(db, s.ids.a)).toMatchObject({ reserved: 2 })
+    const audited = db
+      .prepare("SELECT json_extract(after, '$.event') FROM audit_log WHERE action = ?")
+      .pluck()
+      .all("payment:method_mismatch")
+    expect(audited.sort()).toEqual(["pending", "release"])
+  })
 })

@@ -8,6 +8,7 @@ import type { RefundCtx } from "../refunds/ledger"
 import { syncRefund } from "../refunds/syncRefund"
 import type { PaymentMethod } from "../registry/paymentMethods"
 import { PaymentError } from "../types"
+import { checkEventMethod } from "./checkMethod"
 
 export type WebhookOutcome =
   | { kind: "paid"; orderPublicId: string; created: boolean; stockException: boolean }
@@ -50,6 +51,7 @@ export async function applyNormalized(
         throw e
       }
     case "release":
+      await checkEventMethod(ctx, method.id, truth)
       return {
         kind: "release",
         changed: await releaseReservation(ctx, {
@@ -58,6 +60,7 @@ export async function applyNormalized(
         }),
       }
     case "pending":
+      await checkEventMethod(ctx, method.id, truth)
       return {
         kind: "pending",
         changed: await markPaymentPending(ctx, { reservationPublicId: truth.reservationPublicId }),

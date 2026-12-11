@@ -1,3 +1,4 @@
+import { unguardCsvCell } from "../../../lib/csvGuard"
 import type {
   CreateProductInput,
   FacetValueInput,
@@ -80,7 +81,8 @@ function toEntry(
     }
   }
   const cells = new Map<string, string>()
-  for (const [column, position] of header) cells.set(column, (record.cells[position] ?? "").trim())
+  for (const [column, position] of header)
+    cells.set(column, unguardCsvCell((record.cells[position] ?? "").trim()))
 
   const missing = missingRequired(cells)
   if (missing.length > 0) {

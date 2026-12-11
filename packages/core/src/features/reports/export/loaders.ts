@@ -10,6 +10,7 @@ import {
 import { and, asc, eq, gt, gte, lt, ne, sql } from "drizzle-orm"
 import { toMajorUnits } from "../../../lib/money"
 import type { Platform } from "../../../platform"
+import { productLoader } from "./productLoader"
 import type { ExportRow, RowLoader } from "./rows"
 import type { ExportKind } from "./types"
 
@@ -213,6 +214,7 @@ export function loaderFor(
   if (kind === "orders") return orderLoader(p, channelId, range)
   if (kind === "order_lines") return orderLineLoader(p, channelId, range)
   if (kind === "customers") return customerLoader(p, channelId)
+  if (kind === "products") return productLoader(p)
   return stockLoader(p, channelId)
 }
 

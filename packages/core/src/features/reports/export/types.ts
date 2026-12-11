@@ -1,7 +1,7 @@
 import { DomainError, registerDomainStatus } from "../../../errors"
 
 /** Exportable data sets (05-ticaret/16-raporlama.md section 5). */
-export const EXPORT_KINDS = ["orders", "order_lines", "customers", "stock"] as const
+export const EXPORT_KINDS = ["orders", "order_lines", "customers", "stock", "products"] as const
 export type ExportKind = (typeof EXPORT_KINDS)[number]
 
 /** The extra read permission each kind needs, on top of `reports:read`. */
@@ -10,6 +10,7 @@ export const EXPORT_PERMISSION: Record<ExportKind, string> = {
   order_lines: "orders:read",
   customers: "customers:read",
   stock: "stock:read",
+  products: "products:read",
 }
 
 /** Kinds that require a `from`/`to` day range. */

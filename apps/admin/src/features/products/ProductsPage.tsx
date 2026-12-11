@@ -24,6 +24,7 @@ import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
 import { useCursorPages } from "../../lib/useCursorPages"
+import { ProductExportButton } from "./ProductExportButton"
 import { ProductImportButton } from "./ProductImportButton"
 import { type ProductStatus, statusColor, statusLabel } from "./productForm"
 
@@ -114,6 +115,7 @@ export function ProductsPage() {
             ))}
           </SelectContent>
         </Select>
+        <ProductExportButton />
         {can("products:write") ? (
           <>
             <ProductImportButton />

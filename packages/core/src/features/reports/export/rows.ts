@@ -52,4 +52,17 @@ export const HEADERS: Record<ExportKind, string[]> = {
     "Created at",
   ],
   stock: ["Variant", "SKU", "Location", "On hand", "Reserved", "Safety", "Sellable"],
+  // Same names the product CSV import accepts, so an exported file re-imports unchanged.
+  products: [
+    "sku",
+    "name",
+    "taxCategoryCode",
+    "slug",
+    "lang",
+    "description",
+    "seoTitle",
+    "seoDescription",
+    "status",
+    "facetValues",
+  ],
 }

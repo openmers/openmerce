@@ -2,7 +2,8 @@
 // CR would let a spreadsheet treat the value as a formula, so it is prefixed with a quote and then
 // quoted when it contains a delimiter or newline. Every export uses this one function.
 
-const RISKY_PREFIX = /^[=+\-@\t\r]/
+import { RISKY_PREFIX } from "../../../lib/csvGuard"
+
 const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/
 
 /** One CSV cell: formula-guarded, quoted only when it has to be. */

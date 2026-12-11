@@ -110,7 +110,7 @@ const taxSummarySchema = z.object({
 })
 
 const exportInput = z.object({
-  kind: z.enum(["orders", "order_lines", "customers", "stock"]),
+  kind: z.enum(["orders", "order_lines", "customers", "stock", "products"]),
   from: daySchema.optional(),
   to: daySchema.optional(),
 })
@@ -179,7 +179,7 @@ export const adminReportsExport = adminProcedure("reports:read")
     agentTool({
       risk: "write",
       summary:
-        "Queue a CSV export (orders, order lines, customers or stock) for this channel; the download link arrives by e-mail.",
+        "Queue a CSV export (orders, order lines, customers, stock or products) for this channel; the download link arrives by e-mail.",
     }),
   )
   .input(exportInput)

@@ -16,6 +16,7 @@ import {
   unconsumedEventHandlers,
 } from "@openmers/core"
 import { createApp } from "./app"
+import { runBootCompatibilityCheck } from "./boot/compat"
 import { createCommerceConfig } from "./commerce/config"
 import { fakeExternalTaxPort } from "./commerce/fakeExternalTax"
 import { httpExternalTaxPort } from "./commerce/httpExternalTax"
@@ -41,6 +42,8 @@ if (notifyEmail && !env.OPENMERS_PUBLIC_URL) {
   console.warn("OPENMERS_PUBLIC_URL is unset: invite and password e-mails will carry no link")
 }
 const workerOnly = process.argv.includes("--worker")
+// Advisory pre-flight: log every incompatibility but never stop startup (SIRA 229).
+runBootCompatibilityCheck()
 const sqlite = openNodeSqlite(env.OPENMERS_DB)
 if (env.OPENMERS_MIGRATIONS_DIR) {
   const applied = applyPendingMigrations(sqlite, env.OPENMERS_MIGRATIONS_DIR)

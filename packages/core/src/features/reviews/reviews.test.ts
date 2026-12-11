@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { deliveredOrder, NOW, reviewSetup } from "./__testing__/seed"
-import { moderateReview } from "./moderation"
+import { listReviews, moderateReview } from "./moderation"
 import { getProductRatingSummary, listProductReviews } from "./read"
 import { createReview } from "./reviews"
 
@@ -142,5 +142,41 @@ describe("reviews", () => {
         now: NOW,
       }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" })
+  })
+
+  it("lists the moderation queue of the channel by status, newest first with a cursor", async () => {
+    const s = await reviewSetup()
+    const ids: string[] = []
+    for (const [i, productId] of [s.product.publicId, s.other.publicId].entries()) {
+      const c = s.customer()
+      const { id } = await createReview(
+        s.platform,
+        { customerId: c.id, channelId: s.channelId },
+        { productId, rating: 3, body: `Review ${i}`, locale: "en" },
+        NOW + i,
+      )
+      ids.push(id)
+    }
+    await moderateReview(s.platform, {
+      reviewId: ids[0] as string,
+      status: "flagged",
+      actor: admin,
+      now: NOW,
+    })
+    const page = await listReviews(s.platform, { channelId: s.channelId, limit: 1 })
+    expect(page.items).toEqual([
+      expect.objectContaining({ id: ids[1], productId: s.other.publicId, status: "pending" }),
+    ])
+    expect(page.items[0]).not.toHaveProperty("customerId")
+    const next = await listReviews(s.platform, {
+      channelId: s.channelId,
+      limit: 1,
+      cursor: page.nextCursor,
+    })
+    expect(next).toMatchObject({ items: [{ id: ids[0], status: "flagged" }], nextCursor: null })
+    const flagged = await listReviews(s.platform, { channelId: s.channelId, status: "flagged" })
+    expect(flagged.items.map((r) => r.id)).toEqual([ids[0]])
+    // Reviews of products not linked to the channel stay out.
+    expect((await listReviews(s.platform, { channelId: s.channelId + 999 })).items).toEqual([])
   })
 })

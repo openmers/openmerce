@@ -7,6 +7,7 @@ import { shopHealth } from "./health"
 import { shopOrders } from "./orders"
 import { shopReorder } from "./reorder"
 import { shopReturns } from "./returns"
+import { shopReviews } from "./reviews"
 import { shopUploads } from "./uploads"
 import { shopWishlist } from "./wishlist"
 
@@ -22,6 +23,7 @@ export const shop = {
   downloads: shopDownloads,
   returns: shopReturns,
   uploads: shopUploads,
+  reviews: shopReviews,
   wishlist: shopWishlist,
 }
 
@@ -62,5 +64,6 @@ export {
 } from "./orders"
 export { shopReorder } from "./reorder"
 export { shopReturns } from "./returns"
+export { ratingSummarySchema, shopReviewSchema, shopReviews } from "./reviews"
 export { shopUploads, uploadResultSchema, uploadTicketSchema } from "./uploads"
 export { shopWishlist, shopWishlistItem } from "./wishlist"

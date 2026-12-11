@@ -26,6 +26,7 @@ import { adminPromotions } from "./promotions"
 import { adminRedirects } from "./redirects"
 import { adminReports } from "./reports"
 import { adminReturns } from "./returns"
+import { adminReviews } from "./reviews"
 import { adminShippingMethods } from "./shippingMethods"
 import { adminStock } from "./stock"
 import { adminSystem } from "./system"
@@ -72,6 +73,7 @@ export const admin = {
   onboarding: adminOnboarding,
   agent: adminAgent,
   apps: adminApps,
+  reviews: adminReviews,
   wishlist: adminWishlist,
 }
 export {
@@ -222,6 +224,7 @@ export {
 } from "./promotions"
 export * from "./redirects"
 export * from "./returns"
+export * from "./reviews"
 export {
   adminShippingMethods,
   adminShippingMethodsCreate,

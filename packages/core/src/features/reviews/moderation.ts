@@ -1,8 +1,14 @@
-import { type reviewStatuses, reviews } from "@openmers/db"
-import { and, eq, sql } from "drizzle-orm"
+import {
+  productChannels,
+  products,
+  type reviewSources,
+  type reviewStatuses,
+  reviews,
+} from "@openmers/db"
+import { and, desc, eq, sql } from "drizzle-orm"
 import type { Platform } from "../../platform"
 import { type AuditActor, auditStatement } from "../audit"
-import { assertReviewsEnabled, ReviewError } from "./reviews"
+import { assertReviewsEnabled, REVIEW_LIMITS, ReviewError } from "./reviews"
 
 export type ReviewStatus = (typeof reviewStatuses)[number]
 
@@ -54,4 +60,65 @@ export async function moderateReview(
   ])
   if (!updated) throw new ReviewError("CONFLICT", "review changed, reload and retry")
   return { id: input.reviewId, status: input.status, changed: true }
+}
+
+export type AdminReview = {
+  id: string
+  productId: string
+  rating: number
+  title: string | null
+  body: string
+  displayName: string
+  status: ReviewStatus
+  verifiedPurchase: boolean
+  locale: string
+  source: (typeof reviewSources)[number]
+  createdAt: number
+  updatedAt: number
+}
+
+/**
+ * Moderation queue: reviews of products linked to the channel, newest first, optionally one status.
+ * `cursor` is the last review id of the previous page. The author's customer id is not returned.
+ */
+export async function listReviews(
+  platform: Pick<Platform, "db">,
+  input: { channelId: number; status?: ReviewStatus; cursor?: string | null; limit?: number },
+): Promise<{ items: AdminReview[]; nextCursor: string | null }> {
+  const db = platform.db
+  await assertReviewsEnabled(db)
+  const limit = Math.min(Math.max(Math.trunc(input.limit ?? 20), 1), REVIEW_LIMITS.page)
+  const after = input.cursor
+    ? sql`(${reviews.createdAt}, ${reviews.id}) < (SELECT c.created_at, c.id FROM ${reviews} c
+        WHERE c.public_id = ${input.cursor})`
+    : undefined
+  const rows = await db
+    .select({
+      id: reviews.publicId,
+      productId: products.publicId,
+      rating: reviews.rating,
+      title: reviews.title,
+      body: reviews.body,
+      displayName: reviews.displayName,
+      status: reviews.status,
+      verifiedPurchase: reviews.verifiedPurchase,
+      locale: reviews.locale,
+      source: reviews.source,
+      createdAt: reviews.createdAt,
+      updatedAt: reviews.updatedAt,
+    })
+    .from(reviews)
+    .innerJoin(products, eq(products.id, reviews.productId))
+    .innerJoin(
+      productChannels,
+      and(
+        eq(productChannels.productId, reviews.productId),
+        eq(productChannels.channelId, input.channelId),
+      ),
+    )
+    .where(and(input.status ? eq(reviews.status, input.status) : undefined, after))
+    .orderBy(desc(reviews.createdAt), desc(reviews.id))
+    .limit(limit + 1)
+  const items = rows.slice(0, limit)
+  return { items, nextCursor: rows.length > limit ? (items.at(-1)?.id ?? null) : null }
 }

@@ -4,7 +4,13 @@ export {
   reviewAnonymizeStatement,
   reviewMergeStatements,
 } from "./customerData"
-export { type ModerateReviewInput, moderateReview, type ReviewStatus } from "./moderation"
+export {
+  type AdminReview,
+  listReviews,
+  type ModerateReviewInput,
+  moderateReview,
+  type ReviewStatus,
+} from "./moderation"
 export {
   getProductRatingSummary,
   listProductReviews,

@@ -149,6 +149,7 @@ export const PRIVATE_SHOP = new Set([
   "checkout",
   "orders",
   "reorder",
+  "reviews",
   "uploads",
   "wishlist",
 ])

@@ -31,7 +31,7 @@ const CURSOR_SHAPE = /^\d{1,16}$/
 
 /** The cursor only carries the variant's internal id; the row's public id is what the client sees. */
 export function decodeNoPriceCursor(value: string): number {
-  if (!CURSOR_SHAPE.test(value)) throw new PricingError("INVALID_INPUT", "geçersiz imleç")
+  if (!CURSOR_SHAPE.test(value)) throw new PricingError("INVALID_INPUT", "invalid cursor")
   return Number(value)
 }
 

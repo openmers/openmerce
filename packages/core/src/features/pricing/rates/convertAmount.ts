@@ -12,7 +12,7 @@ export type MinorDigits = {
 
 function digits(value: number | undefined): bigint {
   const d = value ?? 2
-  if (!Number.isInteger(d) || d < 0 || d > 4) throw new RangeError(`geçersiz basamak: ${d}`)
+  if (!Number.isInteger(d) || d < 0 || d > 4) throw new RangeError(`invalid digits: ${d}`)
   return BigInt(d)
 }
 
@@ -24,15 +24,15 @@ function digits(value: number | undefined): bigint {
  */
 export function convertAmount(amount: number, rateE9: number, minor: MinorDigits = {}): number {
   if (!Number.isSafeInteger(amount) || amount < 0) {
-    throw new RangeError(`tutar negatif olmayan güvenli tamsayı olmalı: ${amount}`)
+    throw new RangeError(`amount must be a non-negative safe integer: ${amount}`)
   }
   if (!Number.isSafeInteger(rateE9) || rateE9 <= 0) {
-    throw new RangeError(`kur pozitif güvenli tamsayı olmalı: ${rateE9}`)
+    throw new RangeError(`rate must be a positive safe integer: ${rateE9}`)
   }
   const num = BigInt(amount) * BigInt(rateE9) * 10n ** digits(minor.to)
   const den = RATE_SCALE * 10n ** digits(minor.from)
   // floor(num/den + 1/2) = floor((2·num + den) / (2·den)); both are non-negative.
   const result = (2n * num + den) / (2n * den)
-  if (result > MAX_SAFE) throw new RangeError("çevrilen tutar güvenli tamsayı aralığını aşıyor")
+  if (result > MAX_SAFE) throw new RangeError("converted amount exceeds safe integer range")
   return Number(result)
 }

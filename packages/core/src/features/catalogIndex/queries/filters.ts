@@ -42,12 +42,12 @@ export async function resolveFilters(
 ): Promise<MatchFilter[] | null> {
   const facets = input.facets ?? []
   if (facets.length + (input.collection ? 1 : 0) > MAX_FILTERS) {
-    throw new CatalogIndexError("INVALID_INPUT", "çok fazla filtre")
+    throw new CatalogIndexError("INVALID_INPUT", "too many filters")
   }
   const channel = ctx.channel.id
   const queries: { kind: MatchFilter["kind"]; query: SQL }[] = facets.map((ref) => {
     const match = FACET_REF.exec(ref)
-    if (!match) throw new CatalogIndexError("INVALID_INPUT", `geçersiz filtre: ${ref}`)
+    if (!match) throw new CatalogIndexError("INVALID_INPUT", `invalid filter: ${ref}`)
     return {
       kind: "facet",
       query: sql`SELECT fv.id, (SELECT count(*) FROM catalog_index_facets m

@@ -32,10 +32,10 @@ export type SetPriceResult =
   | { ok: false; index: number; code: "INVALID_INPUT" | "NOT_FOUND"; message: string }
 
 function invalidReason(item: SetPriceItem, minQty: number): string | undefined {
-  if (!Number.isSafeInteger(minQty) || minQty < 1) return "min_qty en az 1 tamsayı olmalı"
-  if (!isMoney(item.amount)) return "tutar negatif olmayan tamsayı (küçük birim) olmalı"
+  if (!Number.isSafeInteger(minQty) || minQty < 1) return "min_qty must be an integer of at least 1"
+  if (!isMoney(item.amount)) return "amount must be a non-negative integer (minor units)"
   if (item.compareAtAmount != null && !isMoney(item.compareAtAmount)) {
-    return "üstü çizili tutar negatif olmayan tamsayı olmalı"
+    return "compare-at amount must be a non-negative integer"
   }
   return undefined
 }
@@ -55,7 +55,7 @@ export async function setPrices(
 ): Promise<SetPriceResult[]> {
   const { items } = input
   if (items.length === 0 || items.length > SET_PRICES_MAX) {
-    throw new PricingError("INVALID_INPUT", `kayıt sayısı 1..${SET_PRICES_MAX} olmalı`)
+    throw new PricingError("INVALID_INPUT", `entry count must be between 1 and ${SET_PRICES_MAX}`)
   }
   const p = ctx.platform
   const channelId = ctx.channel.id
@@ -72,7 +72,7 @@ export async function setPrices(
     const reason = invalidReason(item, minQty)
     const key = `${item.variantPublicId}\u0000${minQty}`
     if (reason || seen.has(key)) {
-      const message = reason ?? "aynı varyant ve kademe yükte yineleniyor"
+      const message = reason ?? "duplicate variant and tier in payload"
       results[index] = { ok: false, index, code: "INVALID_INPUT", message }
       return
     }
@@ -185,7 +185,7 @@ export async function setPrices(
     const minQty = item.minQty ?? 1
     results[index] = affected(result, stmt)
       ? { ok: true, index, value: { variantPublicId: item.variantPublicId, minQty } }
-      : { ok: false, index, code: "NOT_FOUND", message: "varyant bulunamadı" }
+      : { ok: false, index, code: "NOT_FOUND", message: "variant not found" }
   }
   await p.purge(purgeTags)
   return results

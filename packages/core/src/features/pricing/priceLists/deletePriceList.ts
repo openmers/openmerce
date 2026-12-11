@@ -63,7 +63,7 @@ export async function deletePriceList(
   }
   if (!affected(result, stmts.length - 1)) {
     await findPriceList(p.db, input.publicId, channelId)
-    throw new PricingError("CONFLICT", "base liste silinemez")
+    throw new PricingError("CONFLICT", "base list cannot be deleted")
   }
   return { publicId: input.publicId }
 }

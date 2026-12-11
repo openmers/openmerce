@@ -37,7 +37,7 @@ async function upsertOne(
   mayUpdate?: (publicId: string) => Promise<boolean>,
 ): Promise<{ status: ProductUpsertStatus; publicId: string; version: number }> {
   const sku = entry.variants[0]?.sku.trim()
-  if (!sku) throw new CatalogError("INVALID_INPUT", "en az bir varyant ve SKU gerekli")
+  if (!sku) throw new CatalogError("INVALID_INPUT", "at least one variant and an SKU are required")
 
   const row = await findBySku(ctx, sku)
   if (!row) return { status: "created", ...(await createProduct(ctx, entry)) }
@@ -70,7 +70,10 @@ export async function upsertMany(
   mayUpdate?: (publicId: string) => Promise<boolean>,
 ): Promise<ProductUpsertResult[]> {
   if (entries.length === 0 || entries.length > UPSERT_MAX_ENTRIES) {
-    throw new CatalogError("INVALID_INPUT", `kayıt sayısı 1..${UPSERT_MAX_ENTRIES} olmalı`)
+    throw new CatalogError(
+      "INVALID_INPUT",
+      `entry count must be between 1 and ${UPSERT_MAX_ENTRIES}`,
+    )
   }
   const results: ProductUpsertResult[] = []
   for (const [index, entry] of entries.entries()) {

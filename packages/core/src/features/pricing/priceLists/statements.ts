@@ -30,6 +30,6 @@ export async function findPriceList(
       .where(and(eq(priceLists.publicId, publicId), eq(priceLists.channelId, channelId)))
       .limit(1)
   )[0]
-  if (!row) throw new PricingError("NOT_FOUND", "fiyat listesi bulunamadı")
+  if (!row) throw new PricingError("NOT_FOUND", "price list not found")
   return row
 }

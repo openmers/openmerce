@@ -14,7 +14,7 @@ export function isProvidedSlug(slug: string | undefined): slug is string {
 /** Normalize a manual slug; no suffix is added, the DB unique index maps a collision to `CONFLICT`. */
 export function normalizeManualSlug(slug: string, lang: string): string {
   const normalized = toSlug(slug, lang)
-  if (normalized.length === 0) throw new CatalogError("INVALID_INPUT", "slug geçersiz")
+  if (normalized.length === 0) throw new CatalogError("INVALID_INPUT", "invalid slug")
   return normalized
 }
 

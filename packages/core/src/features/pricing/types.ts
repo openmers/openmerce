@@ -31,7 +31,7 @@ const CURRENCY = /^[A-Z]{3}$/
 
 export function assertCurrency(currency: string): void {
   if (!CURRENCY.test(currency)) {
-    throw new PricingError("INVALID_INPUT", `geçersiz para birimi: ${currency}`)
+    throw new PricingError("INVALID_INPUT", `invalid currency: ${currency}`)
   }
 }
 
@@ -43,7 +43,7 @@ export function isMoney(value: unknown): value is number {
 /** `starts_at < ends_at` (when both are set). */
 export function assertWindow(startsAt?: number | null, endsAt?: number | null): void {
   if (startsAt != null && endsAt != null && startsAt >= endsAt) {
-    throw new PricingError("INVALID_INPUT", "başlangıç bitişten önce olmalı")
+    throw new PricingError("INVALID_INPUT", "start must be before end")
   }
 }
 
@@ -51,10 +51,13 @@ export function assertWindow(startsAt?: number | null, endsAt?: number | null): 
 export function mapPricingWriteError(error: unknown): never {
   const message = error instanceof Error ? error.message : String(error)
   if (/UNIQUE/i.test(message) && /price_lists\.(channel_id|currency)/i.test(message)) {
-    throw new PricingError("CONFLICT", "bu kanal ve para biriminde base liste zaten var")
+    throw new PricingError(
+      "CONFLICT",
+      "a base price list already exists for this channel and currency",
+    )
   }
   if (/FOREIGN KEY/i.test(message)) {
-    throw new PricingError("CONFLICT", "liste başka bir kayıt tarafından kullanılıyor")
+    throw new PricingError("CONFLICT", "list is used by another record")
   }
   throw error
 }

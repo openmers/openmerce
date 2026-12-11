@@ -148,8 +148,8 @@ export async function classifyProductMiss(db: Db, publicId: string): Promise<nev
       .where(eq(products.publicId, publicId))
       .limit(1)
   )[0]
-  if (!row || row.deletedAt !== null) throw new CatalogError("NOT_FOUND", "ürün bulunamadı")
-  throw new CatalogError("CONFLICT", "sürüm çakışması: ürün başka bir yazımla değişti")
+  if (!row || row.deletedAt !== null) throw new CatalogError("NOT_FOUND", "product not found")
+  throw new CatalogError("CONFLICT", "version conflict: product changed by another write")
 }
 
 /** A conditional write touched 0 rows: `NOT_FOUND` if the variant is missing, otherwise a version conflict `CONFLICT`. */
@@ -161,8 +161,8 @@ export async function classifyVariantMiss(db: Db, publicId: string): Promise<nev
       .where(eq(productVariants.publicId, publicId))
       .limit(1)
   )[0]
-  if (!row || row.deletedAt !== null) throw new CatalogError("NOT_FOUND", "varyant bulunamadı")
-  throw new CatalogError("CONFLICT", "sürüm çakışması: varyant başka bir yazımla değişti")
+  if (!row || row.deletedAt !== null) throw new CatalogError("NOT_FOUND", "variant not found")
+  throw new CatalogError("CONFLICT", "version conflict: variant changed by another write")
 }
 
 /** Duplicate translation language within the payload (the DB unique index is the last gate). */
@@ -170,8 +170,8 @@ export function assertUniqueLangs(translations: ReadonlyArray<{ lang: string }>)
   const seen = new Set<string>()
   for (const { lang } of translations) {
     const key = lang.trim().toLowerCase()
-    if (key.length === 0) throw new CatalogError("INVALID_INPUT", "dil kodu boş olamaz")
-    if (seen.has(key)) throw new CatalogError("INVALID_INPUT", `dil yineleniyor: ${lang}`)
+    if (key.length === 0) throw new CatalogError("INVALID_INPUT", "language code cannot be empty")
+    if (seen.has(key)) throw new CatalogError("INVALID_INPUT", `duplicate language: ${lang}`)
     seen.add(key)
   }
 }
@@ -183,8 +183,7 @@ export function assertUniqueOptionValues(
   const seen = new Set<string>()
   for (const entry of entries ?? []) {
     const key = entry.option.trim()
-    if (seen.has(key))
-      throw new CatalogError("INVALID_INPUT", `seçenekten birden çok değer: ${key}`)
+    if (seen.has(key)) throw new CatalogError("INVALID_INPUT", `multiple values for option: ${key}`)
     seen.add(key)
   }
 }
@@ -196,16 +195,16 @@ export function assertUniqueOptionValues(
 export function mapWriteError(error: unknown): never {
   const message = error instanceof Error ? error.message : String(error)
   if (/UNIQUE/i.test(message) && /product_variants\.sku/i.test(message)) {
-    throw new CatalogError("CONFLICT", "SKU zaten kullanılıyor")
+    throw new CatalogError("CONFLICT", "SKU already in use")
   }
   if (/UNIQUE/i.test(message) && /slug/i.test(message)) {
-    throw new CatalogError("CONFLICT", "slug bu dilde zaten kullanılıyor")
+    throw new CatalogError("CONFLICT", "slug already in use for this language")
   }
   if (/NOT NULL/i.test(message) && /tax_category_id/i.test(message)) {
-    throw new CatalogError("INVALID_INPUT", "vergi kategorisi bulunamadı")
+    throw new CatalogError("INVALID_INPUT", "tax category not found")
   }
   if (/NOT NULL/i.test(message) && /option_(value_)?id/i.test(message)) {
-    throw new CatalogError("INVALID_INPUT", "seçenek ya da seçenek değeri bulunamadı")
+    throw new CatalogError("INVALID_INPUT", "option or option value not found")
   }
   throw error
 }

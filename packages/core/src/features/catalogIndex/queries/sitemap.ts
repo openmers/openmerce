@@ -34,7 +34,7 @@ type Row = { id: number }
 /** Opaque-ish cursor: the last record's integer id (variant id for products). */
 function decodeCursor(value: string | undefined): number | undefined {
   if (value === undefined) return undefined
-  if (!/^\d{1,15}$/.test(value)) throw new CatalogIndexError("INVALID_INPUT", "geçersiz imleç")
+  if (!/^\d{1,15}$/.test(value)) throw new CatalogIndexError("INVALID_INPUT", "invalid cursor")
   return Number(value)
 }
 
@@ -50,7 +50,7 @@ function channelLangs(ctx: CatalogIndexCtx): string[] {
 /** Requested language must be served by the channel (otherwise the caller asked for nothing). */
 function checkedLang(ctx: CatalogIndexCtx, lang: string): string {
   if (!ctx.channel.langs.includes(lang)) {
-    throw new CatalogIndexError("INVALID_INPUT", "kanal bu dili sunmuyor")
+    throw new CatalogIndexError("INVALID_INPUT", "channel does not offer this language")
   }
   return lang
 }

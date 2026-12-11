@@ -66,11 +66,11 @@ export async function removeVariant(
           .where(eq(productVariants.publicId, input.publicId))
           .limit(1)
       )[0]
-      if (!row || row.deletedAt !== null) throw new CatalogError("NOT_FOUND", "varyant bulunamadı")
+      if (!row || row.deletedAt !== null) throw new CatalogError("NOT_FOUND", "variant not found")
       if (row.version !== input.version) {
-        throw new CatalogError("CONFLICT", "sürüm çakışması: varyant başka bir yazımla değişti")
+        throw new CatalogError("CONFLICT", "version conflict: variant changed by another write")
       }
-      throw new CatalogError("INVALID_INPUT", "son varyant silinemez")
+      throw new CatalogError("INVALID_INPUT", "the last variant cannot be deleted")
     }
   } catch (error) {
     mapWriteError(error)

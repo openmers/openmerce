@@ -122,7 +122,7 @@ describeOnTargets("catalog product writes", (getDb) => {
         ...base.variants.slice(1),
       ],
     }
-    await expect(createProduct(ctx, duplicated)).rejects.toThrow(/kombinasyon yineleniyor/)
+    await expect(createProduct(ctx, duplicated)).rejects.toThrow(/duplicate combination/)
     expect(count(getDb(), "products")).toBe(0)
     expect(count(getDb(), "product_variants")).toBe(0)
     expect(count(getDb(), "audit_log")).toBe(0)

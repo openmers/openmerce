@@ -17,7 +17,7 @@ export type CurrencyRateInput = {
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 function assertDay(day: string): void {
-  if (!DAY.test(day)) throw new PricingError("INVALID_INPUT", `geçersiz gün: ${day}`)
+  if (!DAY.test(day)) throw new PricingError("INVALID_INPUT", `invalid day: ${day}`)
 }
 
 /** Writes or corrects the day's rate (upsert on PK `(day, base, quote)`). */
@@ -29,11 +29,11 @@ export async function setRate(
   assertDay(input.day)
   assertCurrency(input.base)
   assertCurrency(input.quote)
-  if (input.base === input.quote) throw new PricingError("INVALID_INPUT", "aynı para birimi")
+  if (input.base === input.quote) throw new PricingError("INVALID_INPUT", "same currency")
   if (!Number.isSafeInteger(input.rateE9) || input.rateE9 <= 0) {
-    throw new PricingError("INVALID_INPUT", "kur pozitif tamsayı olmalı (rate_e9)")
+    throw new PricingError("INVALID_INPUT", "rate must be a positive integer (rate_e9)")
   }
-  if (input.source.trim().length === 0) throw new PricingError("INVALID_INPUT", "kaynak boş")
+  if (input.source.trim().length === 0) throw new PricingError("INVALID_INPUT", "source is empty")
   await p.atomic([
     p.db
       .insert(currencyRates)

@@ -27,13 +27,13 @@ describe("assertOptionCombinations", () => {
   it("a missing option is rejected", () => {
     expect(() =>
       assertOptionCombinations(options, [{ optionValues: [{ option: "size", value: "s" }] }]),
-    ).toThrow(/her seçenekten bir değer/)
+    ).toThrow(/one value for each option/)
   })
 
   it("a duplicate combination is rejected", () => {
     expect(() =>
       assertOptionCombinations(options, [variant("s", "red"), variant("s", "red")]),
-    ).toThrow(/kombinasyon yineleniyor/)
+    ).toThrow(/duplicate combination/)
   })
 
   it("two values from the same option and an unknown code are rejected", () => {
@@ -47,20 +47,20 @@ describe("assertOptionCombinations", () => {
           ],
         },
       ]),
-    ).toThrow(/birden çok değer/)
+    ).toThrow(/multiple values/)
     expect(() => assertOptionCombinations(options, [variant("xl", "red")])).toThrow(
-      /bilinmeyen seçenek değeri/,
+      /unknown option value/,
     )
     expect(() =>
       assertOptionCombinations(options, [{ optionValues: [{ option: "brand", value: "x" }] }]),
-    ).toThrow(/bilinmeyen seçenek/)
+    ).toThrow(/unknown option/)
   })
 
   it("in a product without options, variants carry no option values", () => {
     expect(() => assertOptionCombinations([], [{ optionValues: [] }])).not.toThrow()
     expect(() =>
       assertOptionCombinations([], [{ optionValues: [{ option: "size", value: "s" }] }]),
-    ).toThrow(/bilinmeyen seçenek/)
+    ).toThrow(/unknown option/)
   })
 
   it("duplicate option and value codes are rejected", () => {
@@ -72,9 +72,9 @@ describe("assertOptionCombinations", () => {
         ],
         [],
       ),
-    ).toThrow(/seçenek kodu yineleniyor/)
+    ).toThrow(/duplicate option code/)
     expect(() =>
       assertOptionCombinations([{ code: "size", values: [{ code: "s" }, { code: "s" }] }], []),
-    ).toThrow(/seçenek değeri yineleniyor/)
+    ).toThrow(/duplicate option value/)
   })
 })

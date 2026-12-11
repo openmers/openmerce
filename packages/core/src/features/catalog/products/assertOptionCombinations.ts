@@ -15,23 +15,23 @@ export function assertOptionCombinations(
   const valuesByOption = new Map<string, Set<string>>()
   for (const option of options) {
     const code = option.code.trim()
-    if (code.length === 0) throw new CatalogError("INVALID_INPUT", "seçenek kodu boş olamaz")
+    if (code.length === 0) throw new CatalogError("INVALID_INPUT", "option code cannot be empty")
     if (valuesByOption.has(code)) {
-      throw new CatalogError("INVALID_INPUT", `seçenek kodu yineleniyor: ${code}`)
+      throw new CatalogError("INVALID_INPUT", `duplicate option code: ${code}`)
     }
     const values = new Set<string>()
     for (const value of option.values) {
       const valueCode = value.code.trim()
       if (valueCode.length === 0) {
-        throw new CatalogError("INVALID_INPUT", `seçenek değeri kodu boş olamaz: ${code}`)
+        throw new CatalogError("INVALID_INPUT", `option value code cannot be empty: ${code}`)
       }
       if (values.has(valueCode)) {
-        throw new CatalogError("INVALID_INPUT", `seçenek değeri yineleniyor: ${code}=${valueCode}`)
+        throw new CatalogError("INVALID_INPUT", `duplicate option value: ${code}=${valueCode}`)
       }
       values.add(valueCode)
     }
     if (values.size === 0) {
-      throw new CatalogError("INVALID_INPUT", `seçeneğin değeri yok: ${code}`)
+      throw new CatalogError("INVALID_INPUT", `option has no values: ${code}`)
     }
     valuesByOption.set(code, values)
   }
@@ -43,28 +43,25 @@ export function assertOptionCombinations(
       const option = entry.option.trim()
       const values = valuesByOption.get(option)
       if (!values) {
-        throw new CatalogError("INVALID_INPUT", `bilinmeyen seçenek: ${option}`)
+        throw new CatalogError("INVALID_INPUT", `unknown option: ${option}`)
       }
       if (picked.has(option)) {
-        throw new CatalogError("INVALID_INPUT", `seçenekten birden çok değer: ${option}`)
+        throw new CatalogError("INVALID_INPUT", `multiple values for option: ${option}`)
       }
       if (!values.has(entry.value.trim())) {
-        throw new CatalogError(
-          "INVALID_INPUT",
-          `bilinmeyen seçenek değeri: ${option}=${entry.value}`,
-        )
+        throw new CatalogError("INVALID_INPUT", `unknown option value: ${option}=${entry.value}`)
       }
       picked.set(option, entry.value.trim())
     }
     if (picked.size !== valuesByOption.size) {
-      throw new CatalogError("INVALID_INPUT", "varyant her seçenekten bir değer taşımalı")
+      throw new CatalogError("INVALID_INPUT", "variant must carry one value for each option")
     }
     const key = [...valuesByOption.keys()]
       .sort()
       .map((option) => `${option}=${picked.get(option)}`)
       .join("|")
     if (key.length > 0 && combinations.has(key)) {
-      throw new CatalogError("INVALID_INPUT", `kombinasyon yineleniyor: ${key}`)
+      throw new CatalogError("INVALID_INPUT", `duplicate combination: ${key}`)
     }
     combinations.add(key)
   }

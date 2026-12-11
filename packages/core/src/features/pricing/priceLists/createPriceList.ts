@@ -33,12 +33,12 @@ export async function createPriceList(
   input: CreatePriceListInput,
 ): Promise<{ publicId: string }> {
   const name = input.name.trim()
-  if (name.length === 0) throw new PricingError("INVALID_INPUT", "liste adı boş olamaz")
+  if (name.length === 0) throw new PricingError("INVALID_INPUT", "list name cannot be empty")
   if (!PRICE_LIST_TYPES.includes(input.type)) {
-    throw new PricingError("INVALID_INPUT", `geçersiz liste türü: ${input.type}`)
+    throw new PricingError("INVALID_INPUT", `invalid list type: ${input.type}`)
   }
   const priority = input.priority ?? 0
-  if (!Number.isSafeInteger(priority)) throw new PricingError("INVALID_INPUT", "geçersiz öncelik")
+  if (!Number.isSafeInteger(priority)) throw new PricingError("INVALID_INPUT", "invalid priority")
   assertCurrency(input.currency)
   assertWindow(input.startsAt, input.endsAt)
 

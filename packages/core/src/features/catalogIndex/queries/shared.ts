@@ -101,7 +101,7 @@ export function decodeCursor(value: string, mode: string): Cursor {
       return parsed as Cursor
     }
   } catch {}
-  throw new CatalogIndexError("INVALID_INPUT", "geçersiz imleç")
+  throw new CatalogIndexError("INVALID_INPUT", "invalid cursor")
 }
 
 /** `rows` were fetched with `limit + 1`; the extra row only says that a next page exists. */

@@ -19,12 +19,12 @@ function patchOf(input: PriceListPatch): Record<string, unknown> {
   const patch: Record<string, unknown> = {}
   if (input.name !== undefined) {
     const name = input.name.trim()
-    if (name.length === 0) throw new PricingError("INVALID_INPUT", "liste adı boş olamaz")
+    if (name.length === 0) throw new PricingError("INVALID_INPUT", "list name cannot be empty")
     patch.name = name
   }
   if (input.priority !== undefined) {
     if (!Number.isSafeInteger(input.priority)) {
-      throw new PricingError("INVALID_INPUT", "geçersiz öncelik")
+      throw new PricingError("INVALID_INPUT", "invalid priority")
     }
     patch.priority = input.priority
   }
@@ -46,7 +46,7 @@ export async function updatePriceList(
   const p = ctx.platform
   const patch = patchOf(input.patch)
   assertWindow(input.patch.startsAt, input.patch.endsAt)
-  if (Object.keys(patch).length === 0) throw new PricingError("INVALID_INPUT", "değişiklik yok")
+  if (Object.keys(patch).length === 0) throw new PricingError("INVALID_INPUT", "no changes")
 
   const starts: SQL =
     input.patch.startsAt !== undefined ? sql`${input.patch.startsAt}` : sql`${priceLists.startsAt}`
@@ -86,7 +86,7 @@ export async function updatePriceList(
   const result = await p.atomic(stmts)
   if (!affected(result, stmts.length - 1)) {
     await findPriceList(p.db, input.publicId, ctx.channel.id)
-    throw new PricingError("INVALID_INPUT", "başlangıç bitişten önce olmalı")
+    throw new PricingError("INVALID_INPUT", "start must be before end")
   }
   return { publicId: input.publicId }
 }

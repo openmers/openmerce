@@ -10,16 +10,16 @@ export function assertHasVariant(
   opts: { previous?: readonly string[] } = {},
 ): void {
   if (variants.length === 0) {
-    throw new CatalogError("INVALID_INPUT", "ürünün en az bir varyantı olmalı")
+    throw new CatalogError("INVALID_INPUT", "product must have at least one variant")
   }
   const seen = new Set<string>()
   for (const variant of variants) {
     const sku = variant.sku.trim()
-    if (sku.length === 0) throw new CatalogError("INVALID_INPUT", "SKU boş olamaz")
-    if (seen.has(sku)) throw new CatalogError("CONFLICT", `SKU yineleniyor: ${sku}`)
+    if (sku.length === 0) throw new CatalogError("INVALID_INPUT", "SKU cannot be empty")
+    if (seen.has(sku)) throw new CatalogError("CONFLICT", `duplicate SKU: ${sku}`)
     seen.add(sku)
   }
   for (const sku of opts.previous ?? []) {
-    if (seen.has(sku.trim())) throw new CatalogError("CONFLICT", `SKU zaten kullanılıyor: ${sku}`)
+    if (seen.has(sku.trim())) throw new CatalogError("CONFLICT", `SKU already in use: ${sku}`)
   }
 }

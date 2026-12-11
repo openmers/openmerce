@@ -44,10 +44,10 @@ function assertRounding(rule: Record<string, unknown> | null): void {
   if (!rule) return
   const mode = rule.mode
   if (mode !== undefined && mode !== "half-up") {
-    throw new PricingError("INVALID_INPUT", `desteklenmeyen yuvarlama kipi: ${String(mode)}`)
+    throw new PricingError("INVALID_INPUT", `unsupported rounding mode: ${String(mode)}`)
   }
   if (rule.step !== undefined || rule.ending !== undefined) {
-    throw new PricingError("INVALID_INPUT", "step/ending yuvarlaması desteklenmiyor")
+    throw new PricingError("INVALID_INPUT", "step/ending rounding is not supported")
   }
 }
 
@@ -74,7 +74,7 @@ export async function convertCurrency(
   const { platform: p, now } = ctx
   const chunkSize = input.chunkSize ?? CONVERT_CURRENCY_CHUNK
   if (!Number.isSafeInteger(chunkSize) || chunkSize < 1) {
-    throw new RangeError(`chunkSize pozitif tamsayı olmalı: ${chunkSize}`)
+    throw new RangeError(`chunkSize must be a positive integer: ${chunkSize}`)
   }
 
   const target = (
@@ -91,10 +91,11 @@ export async function convertCurrency(
       .where(eq(priceLists.publicId, input.priceListPublicId))
       .limit(1)
   )[0]
-  if (!target) throw new PricingError("NOT_FOUND", "fiyat listesi bulunamadı")
-  if (target.status !== "active") throw new PricingError("INVALID_INPUT", "hedef liste etkin değil")
+  if (!target) throw new PricingError("NOT_FOUND", "price list not found")
+  if (target.status !== "active")
+    throw new PricingError("INVALID_INPUT", "target list is not active")
   if (target.sourceId == null) {
-    throw new PricingError("INVALID_INPUT", "kaynak fiyat listesi tanımlı değil")
+    throw new PricingError("INVALID_INPUT", "source price list is not set")
   }
   assertRounding(target.rounding)
 
@@ -105,9 +106,9 @@ export async function convertCurrency(
       .where(eq(priceLists.id, target.sourceId))
       .limit(1)
   )[0]
-  if (!source) throw new PricingError("NOT_FOUND", "kaynak fiyat listesi bulunamadı")
+  if (!source) throw new PricingError("NOT_FOUND", "source price list not found")
   if (source.currency === target.currency) {
-    throw new PricingError("INVALID_INPUT", "kaynak ve hedef para birimi aynı")
+    throw new PricingError("INVALID_INPUT", "source and target currency are the same")
   }
 
   const day = input.day ?? dayOf(now)
@@ -115,7 +116,7 @@ export async function convertCurrency(
   if (rateE9 == null) {
     throw new PricingError(
       "NOT_FOUND",
-      `kur bulunamadı: ${day} ${source.currency}/${target.currency}`,
+      `rate not found: ${day} ${source.currency}/${target.currency}`,
     )
   }
 

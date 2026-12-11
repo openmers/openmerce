@@ -11,6 +11,6 @@ export function encodeProductCursor(cursor: ProductCursor): string {
 
 export function decodeProductCursor(value: string): ProductCursor {
   const match = CURSOR_SHAPE.exec(value)
-  if (!match) throw new CatalogError("INVALID_INPUT", "geçersiz imleç")
+  if (!match) throw new CatalogError("INVALID_INPUT", "invalid cursor")
   return { updatedAt: Number(match[1]), publicId: match[2] as string }
 }

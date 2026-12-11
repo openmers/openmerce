@@ -38,11 +38,11 @@ export async function expirePriceLists(
 ): Promise<ExpirePriceListsResult> {
   const limit = input.limit ?? EXPIRE_PRICE_LISTS_LIMIT
   if (!Number.isSafeInteger(limit) || limit < 1) {
-    throw new RangeError(`limit pozitif tamsayı olmalı: ${limit}`)
+    throw new RangeError(`limit must be a positive integer: ${limit}`)
   }
   const cursor = input.cursor ?? 0
   if (!Number.isSafeInteger(cursor) || cursor < 0) {
-    throw new RangeError(`cursor negatif olmayan tamsayı olmalı: ${cursor}`)
+    throw new RangeError(`cursor must be a non-negative integer: ${cursor}`)
   }
   const { platform: p, now } = ctx
   const [rows = []] = await p.batch([

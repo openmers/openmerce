@@ -116,7 +116,7 @@ export async function addVariant(
   try {
     const result = await p.atomic(stmts)
     if (!affected(result, 0)) {
-      throw new CatalogError("NOT_FOUND", "ürün bulunamadı")
+      throw new CatalogError("NOT_FOUND", "product not found")
     }
   } catch (error) {
     mapWriteError(error)

@@ -4,7 +4,10 @@ import {
   customers,
   orderLines,
   orders,
+  products,
+  productVariants,
   returns,
+  wishlistItems,
 } from "@openmers/db"
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm"
 import type { Platform } from "../../../platform"
@@ -16,6 +19,7 @@ export const CUSTOMER_EXPORT_LIMITS = {
   orderLines: 5000,
   returns: 500,
   consents: 1000,
+  favourites: 500,
 } as const
 
 export type ExportCustomerDataInput = { customerId: number; channelId: number; now: number }
@@ -57,7 +61,7 @@ export async function exportCustomerData(
   const orderIds = sql`(SELECT ${orders.id} FROM ${orders}
     WHERE ${orders.customerId} = ${customerId} AND ${orders.channelId} = ${channelId}
     ORDER BY ${orders.placedAt} DESC, ${orders.id} DESC LIMIT ${CUSTOMER_EXPORT_LIMITS.orders})`
-  const [addressBook, paymentMethods, orderRows, lineRows, returnRows, consentRows] =
+  const [addressBook, paymentMethods, orderRows, lineRows, returnRows, consentRows, favouriteRows] =
     await Promise.all([
       listAccountAddresses(platform, customerId),
       db
@@ -145,6 +149,20 @@ export async function exportCustomerData(
         .where(eq(consents.customerId, customerId))
         .orderBy(desc(consents.createdAt), desc(consents.id))
         .limit(CUSTOMER_EXPORT_LIMITS.consents + 1),
+      db
+        .select({
+          productId: products.publicId,
+          variantId: productVariants.publicId,
+          createdAt: wishlistItems.createdAt,
+        })
+        .from(wishlistItems)
+        .innerJoin(products, eq(products.id, wishlistItems.productId))
+        .leftJoin(productVariants, eq(productVariants.id, wishlistItems.variantId))
+        .where(
+          and(eq(wishlistItems.customerId, customerId), eq(wishlistItems.channelId, channelId)),
+        )
+        .orderBy(desc(wishlistItems.createdAt), desc(wishlistItems.id))
+        .limit(CUSTOMER_EXPORT_LIMITS.favourites + 1),
     ])
 
   const truncated: string[] = []
@@ -178,6 +196,7 @@ export async function exportCustomerData(
       })),
     })),
     consents: cap("consents", consentRows),
+    favourites: cap("favourites", favouriteRows),
   }
 }
 

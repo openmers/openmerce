@@ -19,6 +19,7 @@ import {
   sessions,
   twoFactors,
   users,
+  wishlistItems,
 } from "@openmers/db"
 import { and, eq, inArray, sql } from "drizzle-orm"
 import { ANONYMOUS_ACTOR, type CtxActor } from "../../../ctx"
@@ -44,7 +45,8 @@ export type AnonymizeCustomerInput = {
  * - the customer row is kept (orders reference it) only as `state = anonymized`, `anon+<id>@invalid`,
  *   no profile fields and no `user_id`;
  * - the linked account's identity rows and login credentials are removed, so it can never sign in again;
- * - addresses, payment methods, notes, tags, group links, consent state and active carts are hard-deleted;
+ * - addresses, payment methods, notes, tags, group links, consent state, favourites and active carts
+ *   are hard-deleted;
  * - `consents` (append-only marketing evidence) is untouched;
  * - orders, payments, refunds, returns and documents are **untouched** for legal retention.
  *
@@ -197,6 +199,7 @@ export async function anonymizeCustomer(
       .toSQL(),
     db.delete(customerConsentState).where(eq(customerConsentState.customerId, row.id)).toSQL(),
     db.delete(addresses).where(eq(addresses.customerId, row.id)).toSQL(),
+    db.delete(wishlistItems).where(eq(wishlistItems.customerId, row.id)).toSQL(),
     ...(userId === null ? [] : [db.delete(users).where(eq(users.id, userId)).toSQL()]),
     auditStatement(
       db,

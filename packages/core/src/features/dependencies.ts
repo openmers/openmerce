@@ -57,6 +57,7 @@ export const featureDependencies: Record<string, readonly string[]> = {
   system: ["outbox"],
   tax: ["channels", "extend", "ids", "settings"],
   themes: ["audit", "ids"],
+  wishlist: ["audit", "settings"],
 }
 
 // shortcut: checkout, orders and payments import each other today (settlement, refunds, webhooks);

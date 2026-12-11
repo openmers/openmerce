@@ -8,6 +8,7 @@ import { shopOrders } from "./orders"
 import { shopReorder } from "./reorder"
 import { shopReturns } from "./returns"
 import { shopUploads } from "./uploads"
+import { shopWishlist } from "./wishlist"
 
 /** Shop API contract; one file per resource (`shop/<resource>.ts`). */
 export const shop = {
@@ -21,6 +22,7 @@ export const shop = {
   downloads: shopDownloads,
   returns: shopReturns,
   uploads: shopUploads,
+  wishlist: shopWishlist,
 }
 
 export {
@@ -61,3 +63,4 @@ export {
 export { shopReorder } from "./reorder"
 export { shopReturns } from "./returns"
 export { shopUploads, uploadResultSchema, uploadTicketSchema } from "./uploads"
+export { shopWishlist, shopWishlistItem } from "./wishlist"

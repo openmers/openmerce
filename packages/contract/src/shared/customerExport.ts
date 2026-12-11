@@ -89,4 +89,7 @@ export const customerDataExportSchema = z.object({
       createdAt: at,
     }),
   ),
+  favourites: z.array(
+    z.object({ productId: z.string(), variantId: z.string().nullable(), createdAt: at }),
+  ),
 })

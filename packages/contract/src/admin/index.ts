@@ -31,6 +31,7 @@ import { adminStock } from "./stock"
 import { adminSystem } from "./system"
 import { adminTax } from "./tax"
 import { adminThemes } from "./themes"
+import { adminWishlist } from "./wishlist"
 export const admin = {
   setup: { create: adminSetupCreate, taxCountries: adminSetupTaxCountries },
   auth: adminAuth,
@@ -71,6 +72,7 @@ export const admin = {
   onboarding: adminOnboarding,
   agent: adminAgent,
   apps: adminApps,
+  wishlist: adminWishlist,
 }
 export {
   adminAdmins,
@@ -242,3 +244,4 @@ export {
 export { adminSystem, adminSystemStatus } from "./system"
 export * from "./tax"
 export * from "./themes"
+export * from "./wishlist"

@@ -201,4 +201,6 @@ export const EXPECTED_TOOL_NAMES = [
   "themes_rollback",
   "themes_saveDraftSettings",
   "themes_state",
+  "wishlist_settings_get",
+  "wishlist_settings_update",
 ]

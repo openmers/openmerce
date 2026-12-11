@@ -12,6 +12,7 @@ const roles = client.admin.roles
 const apiKeys = client.admin.apiKeys
 const notifications = client.admin.notifications
 const wishlist = client.admin.wishlist
+const reviews = client.admin.reviews
 
 export const newRpc = {
   customers: {
@@ -109,6 +110,15 @@ export const newRpc = {
       get: procedure(["admin", "wishlist", "settings", "get"], wishlist.settings.get),
       update: procedure(["admin", "wishlist", "settings", "update"], wishlist.settings.update),
     },
+  },
+  reviews: {
+    key: () => [["admin", "reviews"]],
+    settings: {
+      get: procedure(["admin", "reviews", "settings", "get"], reviews.settings.get),
+      update: procedure(["admin", "reviews", "settings", "update"], reviews.settings.update),
+    },
+    list: procedure(["admin", "reviews", "list"], reviews.list),
+    moderate: procedure(["admin", "reviews", "moderate"], reviews.moderate),
   },
   notifications: {
     key: () => [["admin", "notifications"]],

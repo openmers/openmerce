@@ -1,0 +1,107 @@
+import { screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { me, mockApi } from "../../test/http"
+import { renderApp } from "../../test/renderApp"
+import { REVIEWS_PAGE_SIZE } from "./ReviewQueue"
+
+afterEach(() => vi.unstubAllGlobals())
+
+const row = {
+  id: "rev_1",
+  productId: "prod_1",
+  rating: 5,
+  title: "Lovely",
+  body: "Exactly as described.",
+  displayName: "Ada",
+  status: "pending",
+  verifiedPurchase: true,
+  locale: "en",
+  source: "storefront",
+  createdAt: 1_700_000_000_000,
+  updatedAt: 1_700_000_000_000,
+}
+
+function base(permissions: string[]) {
+  return {
+    "admin.me": me(permissions),
+    "admin.reviews.settings.get": () => ({ enabled: false }),
+    "admin.reviews.settings.update": (input: unknown) => ({
+      enabled: (input as { enabled: boolean }).enabled,
+    }),
+    "admin.reviews.list": () => ({ items: [row], nextCursor: null }),
+    "admin.reviews.moderate": (input: unknown) => ({
+      ...(input as { id: string; status: string }),
+      changed: true,
+    }),
+  }
+}
+
+describe("ReviewsPage", () => {
+  it("saves the on/off switch and shows the pending queue", async () => {
+    const api = mockApi(base(["reviews:moderate", "settings:read", "settings:write"]))
+    const user = userEvent.setup()
+    renderApp("/reviews?embedded=1")
+
+    expect(await screen.findByRole("cell", { name: "Lovely" })).toBeInTheDocument()
+    expect(screen.getByRole("cell", { name: "prod_1" })).toBeInTheDocument()
+    expect(screen.getByRole("cell", { name: "5 / 5" })).toBeInTheDocument()
+    expect(api.callsTo("admin.reviews.list")[0]?.input).toEqual({
+      cursor: undefined,
+      limit: REVIEWS_PAGE_SIZE,
+      status: "pending",
+    })
+
+    const toggle = screen.getByRole("switch", { name: "Enable reviews" })
+    expect(toggle).not.toBeChecked()
+    await user.click(toggle)
+    await user.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(() =>
+      expect(api.callsTo("admin.reviews.settings.update")[0]?.input).toEqual({ enabled: true }),
+    )
+  })
+
+  it("approves and rejects through the moderation endpoint", async () => {
+    const api = mockApi(base(["reviews:moderate"]))
+    const user = userEvent.setup()
+    renderApp("/reviews?embedded=1")
+
+    await screen.findByRole("cell", { name: "Lovely" })
+    await user.click(screen.getByRole("button", { name: "Approve" }))
+    await waitFor(() =>
+      expect(api.callsTo("admin.reviews.moderate")[0]?.input).toEqual({
+        id: "rev_1",
+        status: "approved",
+      }),
+    )
+
+    await user.click(screen.getByRole("button", { name: "Reject" }))
+    await waitFor(() =>
+      expect(api.callsTo("admin.reviews.moderate").at(-1)?.input).toEqual({
+        id: "rev_1",
+        status: "rejected",
+      }),
+    )
+  })
+
+  it("filters by status and hides moderation without reviews:moderate", async () => {
+    const api = mockApi(base(["settings:read"]))
+    const user = userEvent.setup()
+    renderApp("/reviews?embedded=1")
+
+    await screen.findByRole("cell", { name: "Lovely" })
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("combobox", { name: "Status filter" }))
+    await user.click(await screen.findByRole("option", { name: "Approved" }))
+    await waitFor(() =>
+      expect(api.callsTo("admin.reviews.list").at(-1)?.input).toEqual({
+        cursor: undefined,
+        limit: REVIEWS_PAGE_SIZE,
+        status: "approved",
+      }),
+    )
+  })
+})

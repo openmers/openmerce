@@ -17,6 +17,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
+import { Route as AppReviewsRouteImport } from './routes/_app/reviews'
 import { Route as HostIndexRouteImport } from './routes/_host/index'
 import { Route as AppBlogIndexRouteImport } from './routes/_app/blog/index'
 import { Route as AppBlogPostIdRouteImport } from './routes/_app/blog/$postId'
@@ -109,6 +110,11 @@ const SetupRoute = SetupRouteImport.update({
 const AppHomeRoute = AppHomeRouteImport.update({
   id: '/home',
   path: '/home',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReviewsRoute = AppReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
   getParentRoute: () => AppRoute,
 } as any)
 const HostIndexRoute = HostIndexRouteImport.update({
@@ -409,6 +415,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
   '/home': typeof AppHomeRoute
+  '/reviews': typeof AppReviewsRoute
   '/blog/$postId': typeof AppBlogPostIdRoute
   '/blog/new': typeof AppBlogNewRoute
   '/collections/$collectionId': typeof AppCollectionsCollectionIdRoute
@@ -472,6 +479,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
   '/home': typeof AppHomeRoute
+  '/reviews': typeof AppReviewsRoute
   '/blog/$postId': typeof AppBlogPostIdRoute
   '/blog/new': typeof AppBlogNewRoute
   '/collections/$collectionId': typeof AppCollectionsCollectionIdRoute
@@ -537,6 +545,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/setup': typeof SetupRoute
   '/_app/home': typeof AppHomeRoute
+  '/_app/reviews': typeof AppReviewsRoute
   '/_host/': typeof HostIndexRoute
   '/_app/blog/$postId': typeof AppBlogPostIdRoute
   '/_app/blog/new': typeof AppBlogNewRoute
@@ -603,6 +612,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/setup'
     | '/home'
+    | '/reviews'
     | '/blog/$postId'
     | '/blog/new'
     | '/collections/$collectionId'
@@ -666,6 +676,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/setup'
     | '/home'
+    | '/reviews'
     | '/blog/$postId'
     | '/blog/new'
     | '/collections/$collectionId'
@@ -730,6 +741,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/setup'
     | '/_app/home'
+    | '/_app/reviews'
     | '/_host/'
     | '/_app/blog/$postId'
     | '/_app/blog/new'
@@ -853,6 +865,13 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof AppHomeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reviews': {
+      id: '/_app/reviews'
+      path: '/reviews'
+      fullPath: '/reviews'
+      preLoaderRoute: typeof AppReviewsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_host/': {
@@ -1245,6 +1264,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppHomeRoute: typeof AppHomeRoute
+  AppReviewsRoute: typeof AppReviewsRoute
   AppBlogPostIdRoute: typeof AppBlogPostIdRoute
   AppBlogNewRoute: typeof AppBlogNewRoute
   AppCollectionsCollectionIdRoute: typeof AppCollectionsCollectionIdRoute
@@ -1302,6 +1322,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppHomeRoute: AppHomeRoute,
+  AppReviewsRoute: AppReviewsRoute,
   AppBlogPostIdRoute: AppBlogPostIdRoute,
   AppBlogNewRoute: AppBlogNewRoute,
   AppCollectionsCollectionIdRoute: AppCollectionsCollectionIdRoute,

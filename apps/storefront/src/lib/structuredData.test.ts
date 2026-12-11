@@ -57,6 +57,26 @@ describe("structured data", () => {
     })
   })
 
+  it("adds aggregateRating only when approved reviews exist", () => {
+    const ld = (rating?: { average: number | null; count: number } | null) =>
+      productJsonLd({
+        product: product(),
+        canonicalUrl: "https://shop.test/products/x",
+        origin: "https://shop.test",
+        rating,
+      })
+    expect(ld({ average: 4.26, count: 3 }).aggregateRating).toEqual({
+      "@type": "AggregateRating",
+      ratingValue: 4.3,
+      reviewCount: 3,
+      bestRating: 5,
+      worstRating: 1,
+    })
+    for (const none of [undefined, null, { average: null, count: 0 }]) {
+      expect(ld(none).aggregateRating).toBeUndefined()
+    }
+  })
+
   it("maps stock buckets and uses a single Offer when min equals max", () => {
     const offer = (bucket: ProductModel["stockBucket"]) =>
       productJsonLd({

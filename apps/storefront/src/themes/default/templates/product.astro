@@ -40,7 +40,7 @@ const {
 } = Astro.props
 const [cover, ...rest] = product.images
 const canonicalUrl = `${origin}${canonicalPath}`
-const productLd = jsonLdScript(productJsonLd({ product, canonicalUrl, origin }))
+const productLd = jsonLdScript(productJsonLd({ product, canonicalUrl, origin, rating: reviews }))
 const breadcrumbLd = jsonLdScript(
   breadcrumbJsonLd([
     { name: "Home", url: `${origin}${buildPath({ lang }, defaultLang)}` },

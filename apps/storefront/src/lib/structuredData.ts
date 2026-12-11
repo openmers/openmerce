@@ -44,11 +44,13 @@ export type ProductJsonLdInput = {
   product: ProductModel
   canonicalUrl: string
   origin: string
+  /** Approved-review summary; omitted (never zero-filled) when the app is off or nothing is rated. */
+  rating?: { average: number | null; count: number } | null
 }
 
-/** Product + offers. Ratings/reviews are never fabricated; only fields the read model carries. */
+/** Product + offers. Ratings come only from real approved reviews, never fabricated. */
 export function productJsonLd(input: ProductJsonLdInput): Record<string, unknown> {
-  const { product, canonicalUrl, origin } = input
+  const { product, canonicalUrl, origin, rating } = input
   const { min, max, currency } = product.price
   const common = {
     priceCurrency: currency,
@@ -77,6 +79,16 @@ export function productJsonLd(input: ProductJsonLdInput): Record<string, unknown
     sku,
     image: images.length > 0 ? images : undefined,
     offers,
+    aggregateRating:
+      rating && rating.count > 0 && rating.average !== null
+        ? {
+            "@type": "AggregateRating",
+            ratingValue: Math.round(rating.average * 10) / 10,
+            reviewCount: rating.count,
+            bestRating: 5,
+            worstRating: 1,
+          }
+        : undefined,
   }
 }
 

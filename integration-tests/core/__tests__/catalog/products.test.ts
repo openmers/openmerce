@@ -62,6 +62,20 @@ describeOnTargets("catalog product writes", (getDb) => {
     expect(JSON.stringify(detail)).not.toMatch(/"id":\d/)
   })
 
+  it("a digital variant is sellable without stock unless tracking is asked for", async () => {
+    const { ctx } = await prepare()
+    const digital = { taxCategoryCode: "standard", fulfillmentType: "digital" as const }
+    const created = await createProduct(ctx, {
+      translations: [{ lang: "en", name: "Ebook", slug: "ebook" }],
+      variants: [
+        { ...digital, sku: "EB-1" },
+        { ...digital, sku: "EB-2", trackInventory: true },
+      ],
+    })
+    const variants = (await getProduct(ctx, created.publicId))?.variants
+    expect(variants?.map((v) => v.trackInventory)).toEqual([false, true])
+  })
+
   it("if one statement fails, no product, option, variant, audit or outbox row remains", async () => {
     const { ctx } = await prepare()
     const first = productWithFourVariants({ skuPrefix: "A" })

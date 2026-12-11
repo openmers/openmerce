@@ -177,7 +177,7 @@ export async function createProduct(
             length: variant.length ?? null,
             width: variant.width ?? null,
             height: variant.height ?? null,
-            trackInventory: variant.trackInventory ?? true,
+            trackInventory: variant.trackInventory ?? variant.fulfillmentType !== "digital",
             allowBackorder: variant.allowBackorder ?? false,
             backorderFloor: variant.backorderFloor ?? null,
             minOrderQty: variant.minOrderQty ?? null,

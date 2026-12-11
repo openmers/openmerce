@@ -1,5 +1,6 @@
 ---
 import type { CartModel } from "../../lib/cartView"
+import type { CatalogFilters, FacetGroup } from "../../lib/catalogFilters"
 import type { CardModel, CollectionModel, PageModel, ProductModel } from "../../lib/present"
 import type { PostCardModel, PostModel } from "../../lib/presentBlog"
 import type { Alternate } from "../../lib/routes"
@@ -30,6 +31,8 @@ type Props = {
   title: string
   description: string
   nextPagePath?: string
+  collectionFilters?: CatalogFilters
+  collectionFacets?: FacetGroup[]
   origin: string
   cartPath: string
   cart: CartModel | null
@@ -52,6 +55,8 @@ const {
   title,
   description,
   nextPagePath,
+  collectionFilters,
+  collectionFacets,
   origin,
   cartPath,
   cart,
@@ -122,6 +127,8 @@ const {
       title={title}
       description={description}
       nextPagePath={nextPagePath}
+      filters={collectionFilters}
+      facets={collectionFacets}
     />
   ) : view === "blog" || view === "blogTag" ? (
     <Blog

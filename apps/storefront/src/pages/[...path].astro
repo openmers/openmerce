@@ -4,13 +4,14 @@ import { createShopApi, getChannelInfo } from "../lib/api"
 import { loadBlog } from "../lib/blogPage"
 import { handleCartPost } from "../lib/cartActions"
 import { type CartModel, cartErrorMessage, toCartModel } from "../lib/cartView"
+import { type CatalogFilters, emptyCatalogFilters, type FacetGroup } from "../lib/catalogFilters"
+import { loadCollectionPage } from "../lib/collectionPage"
 import {
   type CardModel,
   type CollectionModel,
   type PageModel,
   type ProductModel,
   toCard,
-  toCollection,
   toPage,
   toProduct,
 } from "../lib/present"
@@ -47,6 +48,8 @@ let alternates: Alternate[] = []
 let canonicalPath: string | undefined
 let cart: CartModel | null = null
 let errorMessage: string | null = null
+let collectionFilters: CatalogFilters = emptyCatalogFilters()
+let collectionFacets: FacetGroup[] = []
 let cartPath = buildPath({ lang: info.defaultLang, section: "cart" }, info.defaultLang)
 
 if (parsed && !("redirect" in parsed)) {
@@ -117,25 +120,23 @@ if (parsed && !("redirect" in parsed)) {
       },
     )
     if (data) {
-      const model = toCollection(data, lang, info.defaultLang)
-      const page = Astro.url.searchParams.get("page") ?? undefined
-      const list = await api.catalog.list({ collection: data.publicId, cursor: page, limit: 24 })
-      collection = model
-      cards = list.items.map((card) => toCard(card, lang, info.defaultLang))
-      title = model.seoTitle?.trim() || model.title
-      description = model.seoDescription?.trim() || model.description || model.title
-      alternates = model.hreflang.map((h) => ({
-        lang: h.lang,
-        path: buildPath({ lang: h.lang, section: "collections", slug: h.slug }, info.defaultLang),
-      }))
-      if (!alternates.some((a) => sameLang(a.lang, lang))) {
-        alternates.push({ lang, path: canonicalPath })
-      }
-      const basePath = canonicalPath
-      if (page) canonicalPath = `${basePath}?page=${encodeURIComponent(page)}`
-      if (list.nextCursor) {
-        nextPagePath = `${basePath}?page=${encodeURIComponent(list.nextCursor)}`
-      }
+      // The canonical URL stays the unfiltered collection; filters live only in the paging link.
+      const loaded = await loadCollectionPage(
+        api,
+        data,
+        lang,
+        info.defaultLang,
+        canonicalPath,
+        Astro.url,
+      )
+      collection = loaded.collection
+      collectionFilters = loaded.filters
+      collectionFacets = loaded.facets
+      cards = loaded.cards
+      nextPagePath = loaded.nextPagePath
+      title = loaded.title
+      description = loaded.description
+      alternates = loaded.alternates
       view = "collection"
     } else {
       // A renamed collection keeps its old URL alive with a permanent redirect to the current slug.
@@ -235,6 +236,8 @@ if (view === "missing") {
   title={title}
   description={description}
   nextPagePath={nextPagePath}
+  collectionFilters={collectionFilters}
+  collectionFacets={collectionFacets}
   origin={Astro.url.origin}
   cartPath={cartPath}
   cart={cart}

@@ -1,4 +1,12 @@
 ---
+import {
+  type CatalogFilters,
+  emptyCatalogFilters,
+  type FacetGroup,
+  filteredRobots,
+  hasCatalogFilters,
+  SORT_OPTIONS,
+} from "../../../lib/catalogFilters"
 import type { CardModel, CollectionModel } from "../../../lib/present"
 import { type Alternate, buildPath } from "../../../lib/routes"
 import { breadcrumbJsonLd, jsonLdScript } from "../../../lib/structuredData"
@@ -17,6 +25,8 @@ type Props = {
   title: string
   description: string
   nextPagePath?: string
+  filters?: CatalogFilters
+  facets?: FacetGroup[]
 }
 const {
   collection,
@@ -30,6 +40,8 @@ const {
   title,
   description,
   nextPagePath,
+  filters = emptyCatalogFilters(),
+  facets = [],
 } = Astro.props
 const canonicalUrl = `${origin}${canonicalPath}`
 const crumbs = [
@@ -50,7 +62,7 @@ const breadcrumbLd = jsonLdScript(breadcrumbJsonLd(crumbs))
   languages={languages}
   canonicalPath={canonicalPath}
   description={description}
-  robots={collection.robots}
+  robots={filteredRobots(collection.robots, filters)}
   type="website"
 >
   {
@@ -68,6 +80,65 @@ const breadcrumbLd = jsonLdScript(breadcrumbJsonLd(crumbs))
       <p class="mb-6 whitespace-pre-line text-muted-foreground">{collection.description}</p>
     )
   }
+  <form method="get" action={canonicalPath} class="mb-8 rounded-lg border border-border p-4">
+    <div class="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
+      <div class="flex flex-wrap gap-6">
+        {
+          facets.map((group) => (
+            <fieldset class="min-w-40">
+              <legend class="mb-2 text-sm font-medium">{group.label}</legend>
+              <div class="flex flex-col gap-1.5">
+                {group.options.map((option) => (
+                  <label class="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      name="facet"
+                      value={option.ref}
+                      checked={option.checked}
+                      class="rounded border-border"
+                    />
+                    <span>{option.label}</span>
+                    <span class="text-muted-foreground">({option.count})</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))
+        }
+        <div class="min-w-40">
+          <label class="mb-2 block text-sm font-medium" for="catalog-sort">Sort</label>
+          <select
+            id="catalog-sort"
+            name="sort"
+            class="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          >
+            {
+              SORT_OPTIONS.map((option) => (
+                <option value={option.value} selected={option.value === (filters.sort ?? "default")}>
+                  {option.label}
+                </option>
+              ))
+            }
+          </select>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          type="submit"
+          class="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90"
+        >
+          Apply
+        </button>
+        {
+          hasCatalogFilters(filters) && (
+            <a href={canonicalPath} class="text-sm text-muted-foreground hover:text-foreground">
+              Clear filters
+            </a>
+          )
+        }
+      </div>
+    </div>
+  </form>
   {
     collection.children.length > 0 && (
       <nav aria-label="Sub collections" class="mb-8 flex flex-wrap gap-3">

@@ -1,6 +1,7 @@
 import { z } from "zod"
 import type { ShopClient } from "./api"
 import { renderMarkdown } from "./markdown"
+import { type PersonalizationModel, toPersonalization } from "./personalization"
 import { buildPath } from "./routes"
 
 type Card = Awaited<ReturnType<ShopClient["catalog"]["list"]>>["items"][number]
@@ -31,6 +32,8 @@ export type ProductModel = {
   price: { min: number | null; max: number | null; currency: string }
   /** Best availability across variants, for structured data. */
   stockBucket: ProductStockBucket
+  /** Product-level input definition inherited by variants without their own; `null` when disabled. */
+  personalization: PersonalizationModel | null
 }
 
 // shortcut: fixed en-US formatting, switch to the channel's language once the API exposes it.
@@ -104,7 +107,7 @@ const productViewSchema = z.object({
 })
 
 /** `shop.catalog.product` data → product page model; throws if the read model lacks core fields. */
-export function toProduct(data: Record<string, unknown>): ProductModel {
+export function toProduct(data: Record<string, unknown>, lang = "en"): ProductModel {
   const view = productViewSchema.parse(data)
   const { currency } = view.price
   const stockBucket: ProductStockBucket = view.variants.some((v) => v.stock === "in_stock")
@@ -124,6 +127,7 @@ export function toProduct(data: Record<string, unknown>): ProductModel {
     images: view.images.map((img) => ({ src: img.url, srcset: img.srcset, alt: view.name })),
     price: { min: view.price.min, max: view.price.max, currency },
     stockBucket,
+    personalization: toPersonalization(data.personalization, lang),
     variants: view.variants.map((v) => {
       const amount = v.prices[0]?.amount ?? null
       return {

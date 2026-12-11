@@ -2,6 +2,7 @@
 import type { ProductModel } from "../../../lib/present"
 import { type Alternate, buildPath } from "../../../lib/routes"
 import { breadcrumbJsonLd, jsonLdScript, productJsonLd } from "../../../lib/structuredData"
+import PersonalizationFields from "../components/PersonalizationFields.astro"
 import Layout from "../Layout.astro"
 
 type Props = {
@@ -103,30 +104,38 @@ const breadcrumbLd = jsonLdScript(
                   </span>
                 </div>
                 {v.inStock && (
-                  <form method="post" action={cartPath} class="flex items-end gap-2">
+                  <form method="post" action={cartPath} class="flex flex-col gap-3">
                     <input type="hidden" name="action" value="add" />
                     <input type="hidden" name="variant" value={v.id} />
-                    <label
-                      for={`qty-${v.id}`}
-                      class="flex flex-col gap-1 text-xs text-muted-foreground"
-                    >
-                      Quantity
-                      <input
-                        id={`qty-${v.id}`}
-                        name="quantity"
-                        type="number"
-                        min="1"
-                        max="9999"
-                        value="1"
-                        class="w-20 rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+                    {product.personalization && (
+                      <PersonalizationFields
+                        fields={product.personalization.fields}
+                        suffix={v.id}
                       />
-                    </label>
-                    <button
-                      type="submit"
-                      class="rounded-md border border-border px-3 py-1.5 text-sm hover:border-foreground"
-                    >
-                      Add to cart
-                    </button>
+                    )}
+                    <div class="flex items-end gap-2">
+                      <label
+                        for={`qty-${v.id}`}
+                        class="flex flex-col gap-1 text-xs text-muted-foreground"
+                      >
+                        Quantity
+                        <input
+                          id={`qty-${v.id}`}
+                          name="quantity"
+                          type="number"
+                          min="1"
+                          max="9999"
+                          value="1"
+                          class="w-20 rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        class="rounded-md border border-border px-3 py-1.5 text-sm hover:border-foreground"
+                      >
+                        Add to cart
+                      </button>
+                    </div>
                   </form>
                 )}
               </li>

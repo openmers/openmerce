@@ -1,3 +1,4 @@
+import { RpcError } from "@openmers/contract/client"
 import { describe, expect, it, vi } from "vitest"
 import type { ShopClient } from "./api"
 import { runCartAction } from "./cartActions"
@@ -96,5 +97,37 @@ describe("runCartAction", () => {
       CART,
     )
     expect(target).toBe(`${CART}?error=add_failed`)
+  })
+
+  it("sends submitted personalization on add", async () => {
+    const { client, cart } = fakeClient()
+    await runCartAction(
+      form({
+        action: "add",
+        variant: "var_1",
+        quantity: "1",
+        "personalization[text][engraving]": "Ada",
+        "personalization[boolean][gift]": "on",
+      }),
+      client,
+      CART,
+    )
+    expect(cart.addLine).toHaveBeenCalledWith({
+      variant: "var_1",
+      quantity: 1,
+      personalization: { engraving: "Ada", gift: true },
+    })
+  })
+
+  it("reports a refused personalization with its own error code", async () => {
+    const { client } = fakeClient({
+      addLine: vi.fn().mockRejectedValue(new RpcError("PERSONALIZATION_INVALID")),
+    })
+    const target = await runCartAction(
+      form({ action: "add", variant: "var_1", quantity: "1" }),
+      client,
+      CART,
+    )
+    expect(target).toBe(`${CART}?error=personalization_failed`)
   })
 })

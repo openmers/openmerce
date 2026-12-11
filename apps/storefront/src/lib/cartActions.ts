@@ -1,5 +1,7 @@
+import { RpcError } from "@openmers/contract/client"
 import type { ShopClient } from "./api"
 import { createShopApi, getChannelInfo } from "./api"
+import { personalizationFromFormData } from "./personalization"
 import { buildPath, parsePath } from "./routes"
 import { copyResponseCookies, type VisitorContext, visitorFrom } from "./visitor"
 
@@ -11,8 +13,12 @@ export type CartErrorCode =
   | "update_failed"
   | "remove_failed"
   | "coupon_failed"
+  | "personalization_failed"
   | "invalid_quantity"
   | "unknown_action"
+
+// The API refuses a bad or disallowed personalization; surface it apart from a generic add failure.
+const PERSONALIZATION_CODES = new Set(["PERSONALIZATION_INVALID", "PERSONALIZATION_NOT_ALLOWED"])
 
 const FAILURES = {
   add: "add_failed",
@@ -52,11 +58,20 @@ export async function runCartAction(
       } else {
         const quantity = parseQuantity(formData.get("quantity"))
         if (quantity === null) return fail("invalid_quantity")
-        if (action === "add") await api.cart.addLine({ variant, quantity })
-        else await api.cart.updateLine({ variant, lineKey, quantity })
+        if (action === "add") {
+          const personalization = personalizationFromFormData(formData)
+          await api.cart.addLine({
+            variant,
+            quantity,
+            ...(personalization ? { personalization } : {}),
+          })
+        } else await api.cart.updateLine({ variant, lineKey, quantity })
       }
       return cartPath
-    } catch {
+    } catch (error) {
+      if (action === "add" && error instanceof RpcError && PERSONALIZATION_CODES.has(error.code)) {
+        return fail("personalization_failed")
+      }
       return fail(FAILURES[action])
     }
   }

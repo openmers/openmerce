@@ -86,7 +86,7 @@ if (parsed && !("redirect" in parsed)) {
       },
     )
     if (data) {
-      const model = toProduct(data)
+      const model = toProduct(data, lang)
       product = model
       title = model.seo.title?.trim() || model.title
       description = model.seo.description?.trim() || model.title

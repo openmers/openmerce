@@ -27,6 +27,7 @@ function product(overrides: Partial<ProductModel> = {}): ProductModel {
     ],
     price: { min: 1000, max: 1200, currency: "EUR" },
     stockBucket: "in_stock",
+    personalization: null,
     ...overrides,
   }
 }

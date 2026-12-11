@@ -85,4 +85,35 @@ describe("toProduct", () => {
     expect(toProduct(base).images).toEqual([])
     expect(toProduct({ ...base, images: "broken" }).images).toEqual([])
   })
+
+  it("exposes the personalization definition with the requested language", () => {
+    const model = toProduct(
+      {
+        name: "Mug",
+        price: { min: 1000, max: 1000, currency: "USD" },
+        personalization: {
+          enabled: true,
+          fields: [{ key: "engraving", type: "text", label: { en: "Engraving", tr: "Kazıma" } }],
+        },
+      },
+      "tr",
+    )
+    expect(model.personalization?.fields).toEqual([
+      {
+        key: "engraving",
+        type: "text",
+        label: "Kazıma",
+        required: false,
+        maxLength: 250,
+        pattern: null,
+        multiline: false,
+      },
+    ])
+  })
+
+  it("has no personalization when the definition is disabled or absent", () => {
+    const base = { name: "Mug", price: { min: 1000, max: 1000, currency: "USD" } }
+    expect(toProduct(base).personalization).toBeNull()
+    expect(toProduct({ ...base, personalization: { enabled: false } }).personalization).toBeNull()
+  })
 })

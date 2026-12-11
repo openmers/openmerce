@@ -61,6 +61,7 @@ const CART_ERROR_MESSAGES: Record<string, string> = {
   update_failed: "Could not update the cart.",
   remove_failed: "Could not remove the item.",
   coupon_failed: "That coupon code was not accepted.",
+  personalization_failed: "Check the personalization fields and try again.",
   invalid_quantity: "Enter a quantity between 1 and 9999.",
   unknown_action: "That cart action is not supported.",
 }

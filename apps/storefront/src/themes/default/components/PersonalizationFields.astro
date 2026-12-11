@@ -1,0 +1,82 @@
+---
+import type { PersonalizationFieldModel } from "../../../lib/personalization"
+
+// Personalization inputs of the add-to-cart form. Field names carry the value type
+// (`personalization[text][key]`, …) so the JS-free cart handler rebuilds the object without the
+// definition. `suffix` keeps ids unique across the per-variant forms; image fields are not rendered
+// here because they need the upload flow.
+type Props = { fields: PersonalizationFieldModel[]; suffix: string }
+const { fields, suffix } = Astro.props
+const inputClass = "rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+const renderable = fields.filter(
+  (field): field is Exclude<PersonalizationFieldModel, { type: "image" }> => field.type !== "image",
+)
+---
+
+{
+  renderable.length > 0 && (
+    <fieldset class="flex flex-col gap-3 rounded-md border border-border p-3">
+      <legend class="px-1 text-xs text-muted-foreground">Personalization</legend>
+      {renderable.map((field) => {
+        const id = `personalization-${field.key}-${suffix}`
+        const text = `${field.label}${field.required ? " *" : ""}`
+        if (field.type === "text") {
+          return (
+            <label for={id} class="flex flex-col gap-1 text-xs text-muted-foreground">
+              <span>{text}</span>
+              {field.multiline ? (
+                <textarea
+                  id={id}
+                  name={`personalization[text][${field.key}]`}
+                  required={field.required}
+                  maxlength={field.maxLength}
+                  rows="3"
+                  class={inputClass}
+                />
+              ) : (
+                <input
+                  id={id}
+                  name={`personalization[text][${field.key}]`}
+                  type="text"
+                  required={field.required}
+                  maxlength={field.maxLength}
+                  pattern={field.pattern ?? undefined}
+                  class={inputClass}
+                />
+              )}
+            </label>
+          )
+        }
+        if (field.type === "select") {
+          return (
+            <label for={id} class="flex flex-col gap-1 text-xs text-muted-foreground">
+              <span>{text}</span>
+              <select
+                id={id}
+                name={`personalization[select][${field.key}]`}
+                required={field.required}
+                class={inputClass}
+              >
+                <option value="">Choose…</option>
+                {field.options.map((option) => (
+                  <option value={option}>{option}</option>
+                ))}
+              </select>
+            </label>
+          )
+        }
+        return (
+          <label class="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name={`personalization[boolean][${field.key}]`}
+              required={field.required}
+              class="size-4 rounded border-border"
+            />
+            <span>{text}</span>
+          </label>
+        )
+      })}
+    </fieldset>
+  )
+}

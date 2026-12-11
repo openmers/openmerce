@@ -281,6 +281,13 @@
       "when": 1796994426275,
       "tag": "0039_wishlist",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1796998792017,
+      "tag": "0040_reviews",
+      "breakpoints": true
     }
   ]
 }

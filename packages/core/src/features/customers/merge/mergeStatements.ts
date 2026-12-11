@@ -16,6 +16,7 @@ import {
 } from "@openmers/db"
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm"
 import { type AtomicStatement, type Db, sqlStatement } from "../../../platform"
+import { reviewMergeStatements } from "../../reviews"
 import { wishlistMergeStatements } from "../../wishlist"
 import { ADDRESS_LIMIT } from "../addresses/statements"
 
@@ -121,6 +122,7 @@ export function dedupeStatements(db: Db, ids: MergeIds, ok: SQL): AtomicStatemen
       .where(and(eq(customerConsentState.customerId, mergeId), ok))
       .toSQL(),
     ...wishlistMergeStatements(db, ids, ok),
+    ...reviewMergeStatements(db, ids, ok),
   ]
 }
 

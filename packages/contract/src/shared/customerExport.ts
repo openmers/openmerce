@@ -92,4 +92,19 @@ export const customerDataExportSchema = z.object({
   favourites: z.array(
     z.object({ productId: z.string(), variantId: z.string().nullable(), createdAt: at }),
   ),
+  reviews: z.array(
+    z.object({
+      id: z.string(),
+      productId: z.string(),
+      rating: z.number().int(),
+      title: z.string().nullable(),
+      body: z.string(),
+      displayName: z.string(),
+      status: z.string(),
+      verifiedPurchase: z.boolean(),
+      locale: z.string(),
+      createdAt: at,
+      editedAt: at.nullable(),
+    }),
+  ),
 })

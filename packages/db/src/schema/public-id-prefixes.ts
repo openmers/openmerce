@@ -64,7 +64,7 @@ export const PUBLIC_ID_PREFIXES = {
   agent_sessions: "ags_",
   invoices: "inv_",
   customer_payment_methods: "cpm_",
-  reviews: "rev_",
+  bia_reviews_reviews: "rev_",
   subscription_plans: "spl_",
   subscriptions: "sub_",
   subscription_cycles: "cyc_",

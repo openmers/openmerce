@@ -1,8 +1,17 @@
 import { type ChannelInfo, createShopApi, getChannelInfo } from "./api"
+import {
+  type CatalogFilters,
+  type FacetGroup,
+  groupFacets,
+  hasCatalogFilters,
+  parseCatalogFilters,
+  withCatalogFilters,
+} from "./catalogFilters"
 import { type CardModel, toCard } from "./present"
 
 // Server-rendered product search (`/search?q=...`). No client JavaScript: a GET form submits the
-// query, the page reads the catalog search procedure and renders the shared product card grid.
+// query plus facet and sort filters, the page reads the catalog search procedure and renders the
+// shared product card grid.
 
 /** Longest query the contract accepts; longer input is cut so a pasted string cannot 400. */
 const MAX_QUERY = 200
@@ -69,6 +78,8 @@ export type SearchProps = {
   query: string
   cards: CardModel[]
   nextPagePath?: string
+  filters: CatalogFilters
+  facets: FacetGroup[]
 }
 
 export type SearchPageResult =
@@ -76,7 +87,7 @@ export type SearchPageResult =
   | { view: "missing"; lang: string; defaultLang: string }
   | { view: "search"; props: SearchProps }
 
-/** Language guard + catalog search for the shared search page. */
+/** Language guard + filtered and sorted catalog search for the shared search page. */
 export async function handleSearchPage(Astro: SearchPageContext): Promise<SearchPageResult> {
   const info = await getChannelInfo()
   const resolved = resolveSearchLang(Astro.params.lang, info)
@@ -93,20 +104,42 @@ export async function handleSearchPage(Astro: SearchPageContext): Promise<Search
   const defaultLang = info.defaultLang
   const query = searchQuery(Astro.url)
   const actionPath = searchPath(lang, defaultLang)
+  const filters = parseCatalogFilters(Astro.url.searchParams)
+  const api = createShopApi(lang)
   let cards: CardModel[] = []
   let nextPagePath: string | undefined
+  let facets: FacetGroup[] = []
+
+  // Counts follow the query and the selected facets, so the form shows the same offer as the result.
+  const countsInput = {
+    ...(query.length > 0 ? { q: query } : {}),
+    ...(filters.facets.length > 0 ? { facets: filters.facets } : {}),
+  }
 
   if (query.length > 0) {
     const page = Astro.url.searchParams.get("page") ?? undefined
-    const result = await createShopApi(lang).catalog.search({
-      q: query,
-      cursor: page,
-      limit: PAGE_SIZE,
-    })
+    const [result, counts] = await Promise.all([
+      api.catalog.search({
+        q: query,
+        ...(filters.facets.length > 0 ? { facets: filters.facets } : {}),
+        ...(filters.sort ? { sort: filters.sort } : {}),
+        cursor: page,
+        limit: PAGE_SIZE,
+      }),
+      api.catalog.facets(countsInput),
+    ])
     cards = result.items.map((card) => toCard(card, lang, defaultLang))
+    facets = groupFacets(counts.items, filters.facets)
     if (result.nextCursor) {
-      nextPagePath = searchResultsPath(lang, defaultLang, query, result.nextCursor)
+      nextPagePath = withCatalogFilters(
+        searchResultsPath(lang, defaultLang, query),
+        filters,
+        result.nextCursor,
+      )
     }
+  } else if (hasCatalogFilters(filters)) {
+    // Filter options are still useful before a term is typed, so the form can be filled in.
+    facets = groupFacets((await api.catalog.facets(countsInput)).items, filters.facets)
   }
 
   return {
@@ -114,13 +147,16 @@ export async function handleSearchPage(Astro: SearchPageContext): Promise<Search
     props: {
       lang,
       defaultLang,
-      canonicalPath: actionPath,
+      // The canonical target is the query-only page: filters and sorting never change it.
+      canonicalPath: searchResultsPath(lang, defaultLang, query),
       title: query.length > 0 ? `Search: ${query}` : "Search",
       description: "Search the store catalog.",
       actionPath,
       query,
       cards,
       nextPagePath,
+      filters,
+      facets,
     },
   }
 }

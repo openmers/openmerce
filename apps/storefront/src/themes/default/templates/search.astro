@@ -1,4 +1,5 @@
 ---
+import { emptyCatalogFilters, hasCatalogFilters, SORT_OPTIONS } from "../../../lib/catalogFilters"
 import type { SearchProps } from "../../../lib/searchPage"
 import ProductCard from "../components/ProductCard.astro"
 import Layout from "../Layout.astro"
@@ -14,6 +15,8 @@ const {
   query,
   cards,
   nextPagePath,
+  filters = emptyCatalogFilters(),
+  facets = [],
 } = Astro.props
 const inputClass = "w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
 ---
@@ -28,21 +31,75 @@ const inputClass = "w-full rounded-md border border-border bg-background px-3 py
 >
   <h1 class="h2-webs mb-6">Search</h1>
 
-  <form method="get" action={actionPath} role="search" class="mb-8 flex max-w-xl gap-2">
-    <input
-      type="search"
-      name="q"
-      value={query}
-      placeholder="Search products"
-      aria-label="Search products"
-      class={inputClass}
-    />
-    <button
-      type="submit"
-      class="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90"
-    >
-      Search
-    </button>
+  <form method="get" action={actionPath} role="search" class="mb-8 rounded-lg border border-border p-4">
+    <div class="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
+      <div class="flex flex-wrap gap-6">
+        <div class="min-w-48 flex-1">
+          <label class="mb-2 block text-sm font-medium" for="catalog-search-q">Search</label>
+          <input
+            id="catalog-search-q"
+            type="search"
+            name="q"
+            value={query}
+            placeholder="Search products"
+            class={inputClass}
+          />
+        </div>
+        {
+          facets.map((group) => (
+            <fieldset class="min-w-40">
+              <legend class="mb-2 text-sm font-medium">{group.label}</legend>
+              <div class="flex flex-col gap-1.5">
+                {group.options.map((option) => (
+                  <label class="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      name="facet"
+                      value={option.ref}
+                      checked={option.checked}
+                      class="rounded border-border"
+                    />
+                    <span>{option.label}</span>
+                    <span class="text-muted-foreground">({option.count})</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))
+        }
+        <div class="min-w-40">
+          <label class="mb-2 block text-sm font-medium" for="catalog-sort">Sort</label>
+          <select
+            id="catalog-sort"
+            name="sort"
+            class="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          >
+            {
+              SORT_OPTIONS.map((option) => (
+                <option value={option.value} selected={option.value === (filters.sort ?? "default")}>
+                  {option.label}
+                </option>
+              ))
+            }
+          </select>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          type="submit"
+          class="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90"
+        >
+          Apply
+        </button>
+        {
+          hasCatalogFilters(filters) && (
+            <a href={canonicalPath} class="text-sm text-muted-foreground hover:text-foreground">
+              Clear filters
+            </a>
+          )
+        }
+      </div>
+    </div>
   </form>
 
   {

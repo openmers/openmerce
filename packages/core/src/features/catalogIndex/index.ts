@@ -21,7 +21,12 @@ export {
   type ShopCollectionAlternate,
   type ShopCollectionLink,
 } from "./queries/collection"
-export { type FacetCount, facetCounts, facetCountsQuery } from "./queries/facetCounts"
+export {
+  type FacetCount,
+  type FacetCountsInput,
+  facetCounts,
+  facetCountsQuery,
+} from "./queries/facetCounts"
 export { type FilterInput, MAX_FILTERS, type MatchFilter } from "./queries/filters"
 export { getProductView, getProductViewQuery } from "./queries/getProductView"
 export {

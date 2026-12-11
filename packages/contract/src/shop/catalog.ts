@@ -80,6 +80,8 @@ export const shopMenu = z.object({
 
 const cursor = z.string().max(512).optional()
 const limit = z.number().int().min(1).max(100).optional()
+const sort = z.enum(["default", "name", "newest", "price"]).optional()
+const searchTerm = z.string().trim().min(1).max(200)
 const filters = {
   /** Collection public id. */
   collection: z.string().max(64).optional(),
@@ -97,23 +99,15 @@ export const shopCatalog = {
       langs: z.array(z.string()),
     }),
   ),
-  list: procedure
-    .input(
-      z.object({
-        ...filters,
-        sort: z.enum(["default", "name", "newest", "price"]).optional(),
-        cursor,
-        limit,
-      }),
-    )
-    .output(shopCatalogPage),
-  facets: procedure.input(z.object(filters)).output(
+  list: procedure.input(z.object({ ...filters, sort, cursor, limit })).output(shopCatalogPage),
+  /** Facet value counts; `q` narrows them to the product hits of a search query. */
+  facets: procedure.input(z.object({ ...filters, q: searchTerm.optional() })).output(
     z.object({
       items: z.array(z.object({ facet: z.string(), value: z.string(), count: z.number().int() })),
     }),
   ),
   search: procedure
-    .input(z.object({ q: z.string().trim().min(1).max(200), cursor, limit }))
+    .input(z.object({ ...filters, q: searchTerm, sort, cursor, limit }))
     .output(shopCatalogPage),
   /** The ready product page model (`product_view.data`); unknown slug 404. */
   product: procedure

@@ -11,7 +11,7 @@ export function storageFromEnv(env: Env): { storage: Storage; local?: LocalStora
   if (env.OPENMERS_STORAGE === "local") {
     const local = localStorage({
       dir: env.OPENMERS_STORAGE_DIR,
-      baseUrl: env.OPENMERS_MEDIA_URL ?? `http://localhost:${env.PORT}`,
+      baseUrl: env.OPENMERS_MEDIA_URL ?? env.OPENMERS_PUBLIC_URL ?? `http://localhost:${env.PORT}`,
       secret: env.OPENMERS_AUTH_SECRET,
     })
     return { storage: local, local }

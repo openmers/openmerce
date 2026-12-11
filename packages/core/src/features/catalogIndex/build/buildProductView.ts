@@ -6,6 +6,8 @@ import {
   translationFor,
   variantBucket,
 } from "./buildIndexRows"
+import type { BucketThresholds } from "../../stock"
+import { DEFAULT_BUCKET_THRESHOLDS } from "../../stock"
 import { productGallery, resolveVariantImages } from "./resolveVariantImages"
 import type { BuiltIndex, ProductSource, SourceChannel, ViewRow } from "./types"
 
@@ -20,6 +22,7 @@ export function buildProductView(
   source: ProductSource,
   channel: SourceChannel,
   lang: string,
+  thresholds: BucketThresholds = DEFAULT_BUCKET_THRESHOLDS,
 ): ViewRow | null {
   const t = translationFor(source, channel.id, lang)
   const variants = channelVariants(source, channel.id)
@@ -78,7 +81,7 @@ export function buildProductView(
         .filter((p) => p.channelId === channel.id && p.variantId === v.id)
         .sort((a, b) => a.minQty - b.minQty)
         .map((p) => ({ minQty: p.minQty, amount: p.amount })),
-      stock: variantBucket(source, v),
+      stock: variantBucket(source, v, thresholds),
       leadTimeDays: v.leadTimeDays,
       images: resolveVariantImages(source.assets, v),
     })),
@@ -87,15 +90,21 @@ export function buildProductView(
 }
 
 /** Every read-model row of the product across its channels and languages. */
-export function buildIndex(source: ProductSource): BuiltIndex {
+export function buildIndex(
+  source: ProductSource,
+  thresholdsByChannel: ReadonlyMap<number, number> = new Map(),
+): BuiltIndex {
   const out: BuiltIndex = { rows: [], facets: [], collections: [], views: [] }
   for (const channel of source.channels) {
-    const built = buildIndexRows(source, channel)
+    const thresholds = {
+      low: thresholdsByChannel.get(channel.id) ?? DEFAULT_BUCKET_THRESHOLDS.low,
+    }
+    const built = buildIndexRows(source, channel, thresholds)
     out.rows.push(...built.rows)
     out.facets.push(...built.facets)
     out.collections.push(...built.collections)
     for (const lang of channel.langs) {
-      const view = buildProductView(source, channel, lang)
+      const view = buildProductView(source, channel, lang, thresholds)
       if (view) out.views.push(view)
     }
   }

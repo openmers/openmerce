@@ -82,7 +82,23 @@ export const adminStockLevelsAdjust = adminProcedure("stock:write")
   )
   .output(z.object({ ok: z.literal(true) }))
 
+/** Per-channel stock settings; the low-stock threshold drives the storefront bucket. */
+export const stockSettingsSchema = z.object({
+  lowStockThreshold: z.number().int().min(0).max(10_000),
+})
+
+export const adminStockSettingsGet = adminProcedure("settings:read")
+  .meta(agentTool({ risk: "read", summary: "Read the current channel's stock settings." }))
+  .input(z.object({}))
+  .output(stockSettingsSchema)
+
+export const adminStockSettingsUpdate = adminProcedure("settings:write")
+  .meta(agentTool({ risk: "write", summary: "Update the current channel's low-stock threshold." }))
+  .input(stockSettingsSchema.partial())
+  .output(stockSettingsSchema)
+
 export const adminStock = {
+  settings: { get: adminStockSettingsGet, update: adminStockSettingsUpdate },
   locations: { list: adminStockLocationsList, create: adminStockLocationsCreate },
   levels: { get: adminStockLevelsGet, adjust: adminStockLevelsAdjust },
 }

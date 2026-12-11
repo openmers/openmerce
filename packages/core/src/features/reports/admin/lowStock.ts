@@ -210,5 +210,5 @@ export async function reportLowStock(
       available: Number(row.available),
     })
   }
-  return { items }
+  return { threshold: input.threshold, items }
 }

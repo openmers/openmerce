@@ -5,12 +5,16 @@ import {
   getStockLevels,
   linkLocationToChannel,
   listLocations,
+  resolveStockSettings,
+  updateStockSettings,
 } from "@openmers/core"
 import { Hono } from "hono"
-import { fromContract } from "../../rpc/adminRoute"
+import { fromContract, guardOf } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
 import { assertRecordAccess } from "../accessScope"
 
+const settingsGet = guardOf(contract.admin.stock.settings.get)
+const settingsUpdate = fromContract(contract.admin.stock.settings.update)
 const locationsList = fromContract(contract.admin.stock.locations.list)
 const locationsCreate = fromContract(contract.admin.stock.locations.create)
 const levelsGet = fromContract(contract.admin.stock.levels.get)
@@ -18,6 +22,12 @@ const levelsAdjust = fromContract(contract.admin.stock.levels.adjust)
 
 /** Admin stock (`/rpc/admin/stock/*`): warehouse list/create and variant stock reads/writes. */
 export const stockRoutes = new Hono<RpcEnv>()
+  .post("/settings/get", settingsGet, async (c) =>
+    c.json(await resolveStockSettings(c.var.rpc.platform.db, c.var.rpc.ctx.channel.id), 200),
+  )
+  .post("/settings/update", settingsUpdate.guard, settingsUpdate.input, async (c) =>
+    c.json(await updateStockSettings(c.var.rpc.ctx, c.req.valid("json")), 200),
+  )
   .post("/locations/list", locationsList.guard, locationsList.input, async (c) =>
     c.json(await listLocations(c.var.rpc.ctx), 200),
   )

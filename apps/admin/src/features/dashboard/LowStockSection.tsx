@@ -15,15 +15,13 @@ import { useQuery } from "@tanstack/react-query"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 
-/** Default threshold and cap match the report contract's low-stock defaults. */
-const LOW_STOCK_THRESHOLD = 5
 const LOW_STOCK_LIMIT = 50
 
-/** Channel variants whose available stock is at or below the low-stock threshold, lowest first. */
+/** Channel variants whose available stock is at or below the channel's low-stock threshold, lowest first. */
 export function LowStockSection() {
   const query = useQuery(
     rpc.admin.reports.lowStock.queryOptions({
-      input: { threshold: LOW_STOCK_THRESHOLD, limit: LOW_STOCK_LIMIT },
+      input: { limit: LOW_STOCK_LIMIT },
     }),
   )
 
@@ -32,7 +30,9 @@ export function LowStockSection() {
       <div className="flex flex-col gap-1">
         <Heading level="h2">Low stock</Heading>
         <Text size="small" className="text-muted-foreground">
-          Variants with {LOW_STOCK_THRESHOLD} or fewer available in this channel.
+          {query.data
+            ? `Variants with ${query.data.threshold} or fewer available in this channel.`
+            : "Variants at or below this channel's low-stock threshold."}
         </Text>
       </div>
       {query.error ? (

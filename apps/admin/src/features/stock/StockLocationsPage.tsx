@@ -20,6 +20,7 @@ import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { CreateLocationDialog } from "./CreateLocationDialog"
+import { LowStockThresholdForm } from "./LowStockThresholdForm"
 
 /** Settings → Stock: warehouse list plus a lookup into a variant's stock screen. */
 export function StockLocationsPage() {
@@ -60,6 +61,11 @@ export function StockLocationsPage() {
           </Button>
         </form>
       </div>
+      {can("settings:read") ? (
+        <div className="px-6">
+          <LowStockThresholdForm />
+        </div>
+      ) : null}
       {query.error ? (
         <Alert variant="error" className="mx-6">
           {toApiError(query.error).message}

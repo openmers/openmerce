@@ -12,6 +12,7 @@ describe("Dashboard report sections", () => {
     mockApi({
       "admin.me": me(["reports:read"]),
       "admin.reports.lowStock": () => ({
+        threshold: 5,
         items: [
           {
             variantPublicId: "var_1",
@@ -56,7 +57,7 @@ describe("Dashboard report sections", () => {
   it("shows empty states when there is nothing to report", async () => {
     mockApi({
       "admin.me": me(["reports:read"]),
-      "admin.reports.lowStock": () => ({ items: [] }),
+      "admin.reports.lowStock": () => ({ threshold: 5, items: [] }),
       "admin.reports.topCustomers": () => ({ ...range, currencies: [] }),
     })
     renderApp("/home?embedded=1")

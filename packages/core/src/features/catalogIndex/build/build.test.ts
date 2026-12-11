@@ -83,6 +83,15 @@ describe("buildIndexRows", () => {
     expect(rows.map((r) => r.stockBucket)).toEqual(["out", "in_stock", "low"])
   })
 
+  it("uses the channel low-stock threshold for the bucket", () => {
+    const rows = buildIndexRows(
+      source(),
+      { id: 1, langs: ["en"], currency: "TRY" },
+      { low: 2 },
+    ).rows
+    expect(rows.map((r) => r.stockBucket)).toEqual(["out", "in_stock"])
+  })
+
   it("private facets excluded; match rows point at the group_first variant", () => {
     const built = buildIndexRows(source(), { id: 1, langs: ["en"], currency: "TRY" })
     expect(built.rows[0]?.facetValueIds).toEqual([1, 2, 3])

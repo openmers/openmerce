@@ -1,4 +1,4 @@
-import { type StockBucket, stockBucket } from "../../stock"
+import { type BucketThresholds, DEFAULT_BUCKET_THRESHOLDS, type StockBucket, stockBucket } from "../../stock"
 import { foldText } from "../text/fold"
 import { resolveVariantImages } from "./resolveVariantImages"
 import type {
@@ -28,13 +28,17 @@ export function translationFor(
 }
 
 /** Untracked variants are always in stock; a bundle sells `floor(base / unit_factor)` (04-stok §8). */
-export function variantBucket(source: ProductSource, variant: SourceVariant): StockBucket {
+export function variantBucket(
+  source: ProductSource,
+  variant: SourceVariant,
+  thresholds: BucketThresholds = DEFAULT_BUCKET_THRESHOLDS,
+): StockBucket {
   if (!variant.trackInventory) return "in_stock"
   const available =
     variant.baseVariantId === null
       ? (source.available[variant.id] ?? 0)
       : Math.floor((source.available[variant.baseVariantId] ?? 0) / variant.unitFactor)
-  return stockBucket(available)
+  return stockBucket(available, thresholds)
 }
 
 /** Min/max over the default price list tiers of the given variants; `null` when none is priced. */
@@ -95,6 +99,7 @@ export function descriptionExcerpt(description: string | null): string {
 export function buildIndexRows(
   source: ProductSource,
   channel: SourceChannel,
+  thresholds: BucketThresholds = DEFAULT_BUCKET_THRESHOLDS,
 ): { rows: IndexRow[]; facets: MatchRow[]; collections: MatchRow[] } {
   const variants = channelVariants(source, channel.id)
   const first = variants[0]
@@ -137,7 +142,7 @@ export function buildIndexRows(
         priceMin: groupFirst ? range.min : own.min,
         priceMax: groupFirst ? range.max : own.max,
         currency: channel.currency,
-        stockBucket: variantBucket(source, v),
+        stockBucket: variantBucket(source, v, thresholds),
         leadTimeDays: v.leadTimeDays,
         sortName: fold(t.name),
         createdAt: source.createdAt,

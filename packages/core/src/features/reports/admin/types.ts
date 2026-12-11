@@ -79,7 +79,7 @@ export type LowStockItem = {
   available: number
 }
 
-export type LowStock = { items: LowStockItem[] }
+export type LowStock = { threshold: number; items: LowStockItem[] }
 
 export type TopCustomerItem = {
   customerPublicId: string

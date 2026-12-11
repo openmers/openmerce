@@ -1,5 +1,6 @@
 import { contract } from "@openmers/contract"
 import {
+  loadLowStockThreshold,
   rebuildReports,
   reportLowStock,
   reportOverview,
@@ -41,9 +42,13 @@ export const reportsRoutes = new Hono<RpcEnv>()
   })
   .post("/lowStock", lowStock.guard, lowStock.input, async (c) => {
     const context = c.var.rpc
+    const input = c.req.valid("json")
+    const threshold =
+      input.threshold ?? (await loadLowStockThreshold(context.platform.db, context.ctx.channel.id))
     return c.json(
       await reportLowStock(context.platform, context.ctx.channel.id, {
-        ...c.req.valid("json"),
+        ...input,
+        threshold,
         lang: context.ctx.lang,
       }),
       200,

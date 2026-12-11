@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm"
 import type { JobHandler } from "../../../jobs/types"
 import { type AtomicStatement, type Db, type Platform, sqlStatement } from "../../../platform"
 import { CATALOG_LISTINGS, productTag } from "../../cache"
+import { loadLowStockThresholds } from "../../stock"
 import { buildIndex } from "../build/buildProductView"
 import type { BuiltIndex } from "../build/types"
 import { loadProductSource } from "../load/loadProductSource"
@@ -81,8 +82,14 @@ export function writeStatements(db: Db, built: BuiltIndex): AtomicStatement[] {
 export async function reindexProduct(platform: Platform, productPublicId: string): Promise<void> {
   const loaded = await loadProductSource(platform.db, productPublicId)
   if (!loaded) return
+  const thresholds = loaded.source
+    ? await loadLowStockThresholds(
+        platform.db,
+        loaded.source.channels.map((channel) => channel.id),
+      )
+    : new Map<number, number>()
   const built: BuiltIndex = loaded.source
-    ? buildIndex(loaded.source)
+    ? buildIndex(loaded.source, thresholds)
     : { rows: [], facets: [], collections: [], views: [] }
   for (const view of built.views) {
     if (new TextEncoder().encode(JSON.stringify(view.data)).length > PRODUCT_VIEW_MAX_BYTES) {

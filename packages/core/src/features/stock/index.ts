@@ -36,6 +36,18 @@ export {
 } from "./reserve/reserveStatements"
 export { commitStock, releaseStock, reserveStock } from "./reserve/stockOps"
 export {
+  DEFAULT_LOW_STOCK_THRESHOLD,
+  loadLowStockThreshold,
+  loadLowStockThresholds,
+  MAX_LOW_STOCK_THRESHOLD,
+  resolveStockSettings,
+  STOCK_LOW_STOCK_THRESHOLD_KEY,
+  type StockSettings,
+  type StockSettingsPatch,
+  stockSettingsPatchSchema,
+  updateStockSettings,
+} from "./settings"
+export {
   type StockCtx,
   StockError,
   type StockErrorCode,

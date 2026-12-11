@@ -5,7 +5,8 @@ import { auditStatement } from "../../audit"
 import { reindexForVariantStatement } from "../../catalog/products/reindexForVariant"
 import { variantIdByPublicId } from "../../catalog/products/statements"
 import { auditActorOf } from "../../catalog/products/types"
-import { type BucketThresholds, DEFAULT_BUCKET_THRESHOLDS } from "../bucket/stockBucket"
+import type { BucketThresholds } from "../bucket/stockBucket"
+import { loadLowStockThreshold } from "../settings"
 import { type StockCtx, StockError } from "../types"
 import {
   bucketChangeGuard,
@@ -41,7 +42,7 @@ export async function adjustStock(
   const variantId = variantIdByPublicId(input.variantPublicId)
   const locationId = locationIdByPublicId(input.locationPublicId)
   const fits = levelGuard(variantId, locationId, sql`s."on_hand" + ${delta} >= 0`)
-  const thresholds = input.thresholds ?? DEFAULT_BUCKET_THRESHOLDS
+  const thresholds = input.thresholds ?? { low: await loadLowStockThreshold(p.db, ctx.channel.id) }
 
   const stmts: AtomicStatement[] = [
     ensureLevelStatement(input.variantPublicId, input.locationPublicId, ctx.now),

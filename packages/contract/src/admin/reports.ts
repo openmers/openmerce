@@ -61,6 +61,7 @@ const topProductsSchema = z.object({
 })
 
 const lowStockSchema = z.object({
+  threshold: z.number().int().min(0).max(10_000),
   items: z.array(
     z.object({
       variantPublicId: z.string(),
@@ -137,12 +138,12 @@ export const adminReportsLowStock = adminProcedure("reports:read")
     agentTool({
       risk: "read",
       summary:
-        "List tracked variants whose channel available stock is at or below the low-stock threshold, lowest first.",
+        "List tracked variants at or below the low-stock threshold (the channel setting unless threshold is given), lowest first.",
     }),
   )
   .input(
     z.object({
-      threshold: z.number().int().min(0).max(10000).default(5),
+      threshold: z.number().int().min(0).max(10_000).optional(),
       limit: z.number().int().min(1).max(100).default(50),
     }),
   )

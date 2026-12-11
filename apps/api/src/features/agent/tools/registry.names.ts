@@ -189,6 +189,8 @@ export const EXPECTED_TOOL_NAMES = [
   "stock_levels_get",
   "stock_locations_create",
   "stock_locations_list",
+  "stock_settings_get",
+  "stock_settings_update",
   "system_status",
   "tax_categories_list",
   "tax_external_get",

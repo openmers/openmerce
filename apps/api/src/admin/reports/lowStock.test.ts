@@ -53,6 +53,18 @@ describe("admin reports low stock", () => {
     expect(one.items.map((item) => item.sku)).toEqual(["SKU-A"])
   })
 
+  it("defaults the threshold to the channel setting", async () => {
+    const h = await harness()
+    seedStock(h)
+    const cookie = await setupAndLogin(h)
+    const stock = rpcTestClient(h.app, HOST, cookie).admin.stock
+    await stock.settings.update.$post({ json: { lowStockThreshold: 20 } })
+
+    const reports = rpcTestClient(h.app, HOST, cookie).admin.reports
+    const view = await body<LowStockBody>(await reports.lowStock.$post({ json: {} }))
+    expect(view.items.map((item) => item.sku)).toEqual(["SKU-A", "SKU-B", "SKU-C"])
+  })
+
   it("counts only the request channel's warehouses", async () => {
     const h = await harness()
     seedStock(h)

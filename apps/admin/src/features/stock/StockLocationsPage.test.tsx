@@ -68,6 +68,30 @@ describe("StockLocationsPage", () => {
     )
   })
 
+  it("saves the channel low-stock threshold from settings", async () => {
+    const api = mockApi({
+      "admin.me": me(["stock:read", "settings:read", "settings:write"]),
+      "admin.stock.locations.list": () => locations,
+      "admin.stock.settings.get": () => ({ lowStockThreshold: 5 }),
+      "admin.stock.settings.update": (input) => ({
+        lowStockThreshold: (input as { lowStockThreshold: number }).lowStockThreshold,
+      }),
+    })
+    const user = userEvent.setup()
+    renderApp("/settings/stock?embedded=1")
+
+    const field = await screen.findByLabelText("Low-stock threshold")
+    await user.clear(field)
+    await user.type(field, "8")
+    await user.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(() =>
+      expect(api.callsTo("admin.stock.settings.update")[0]?.input).toEqual({
+        lowStockThreshold: 8,
+      }),
+    )
+  })
+
   it("hides Create location without stock:write", async () => {
     mockApi({
       "admin.me": me(["stock:read"]),

@@ -55,7 +55,7 @@ describe("guest order page", () => {
 
 describe("guest return form", () => {
   type Order = Parameters<typeof submitGuestReturn>[3]
-  const order = { lines: [{ id: "itm_1", quantity: 2 }] } as unknown as Order
+  const order = { lines: [{ id: "itm_1", quantity: 2, returnableQuantity: 2 }] } as unknown as Order
   const form = (fields: Record<string, string>) => {
     const data = new FormData()
     for (const [name, value] of Object.entries(fields)) data.set(name, value)
@@ -91,5 +91,38 @@ describe("guest return form", () => {
       status: null,
       error: "window_closed",
     })
+  })
+
+  it("caps the form at the returnable quantity, not the ordered quantity", async () => {
+    const request = vi.fn().mockResolvedValue({ id: "ret_1" })
+    const client = returnsClient(request)
+    const partiallyReturned = {
+      lines: [{ id: "itm_1", quantity: 5, returnableQuantity: 2 }],
+    } as unknown as Order
+    const over = form({ kind: "other", "quantity-itm_1": "3" })
+    expect(await submitGuestReturn(client, {}, "otk_a", partiallyReturned, over)).toEqual({
+      status: null,
+      error: "quantity_too_large",
+    })
+    expect(request).not.toHaveBeenCalled()
+    const atCap = form({ kind: "other", "quantity-itm_1": "2" })
+    expect(await submitGuestReturn(client, {}, "otk_a", partiallyReturned, atCap)).toEqual({
+      status: "return_requested",
+      error: null,
+    })
+  })
+
+  it("ignores lines with no returnable units left", async () => {
+    const request = vi.fn()
+    const client = returnsClient(request)
+    const exhausted = {
+      lines: [{ id: "itm_1", quantity: 3, returnableQuantity: 0 }],
+    } as unknown as Order
+    const data = form({ kind: "other", "quantity-itm_1": "1" })
+    expect(await submitGuestReturn(client, {}, "otk_a", exhausted, data)).toEqual({
+      status: null,
+      error: "no_items",
+    })
+    expect(request).not.toHaveBeenCalled()
   })
 })

@@ -8,6 +8,15 @@ export function returnableLines(lines: OrderLineModel[]): OrderLineModel[] {
   return lines.filter((line) => line.returnableQuantity > 0)
 }
 
+/** Form lines for the quantity inputs: only lines with units left, capped at that quantity. */
+export function returnableFormLines(
+  lines: { id: string; returnableQuantity: number }[],
+): ReturnFormLine[] {
+  return lines
+    .filter((line) => line.returnableQuantity > 0)
+    .map((line) => ({ id: line.id, quantity: line.returnableQuantity }))
+}
+
 export type ReturnFormLine = { id: string; quantity: number }
 export type ReturnKind = "withdrawal" | "other"
 export type ReturnFormError =
@@ -57,7 +66,7 @@ export function parseReturnForm(formData: FormData, lines: ReturnFormLine[]): Re
 const RETURN_ERROR_MESSAGES: Record<string, string> = {
   no_items: "Select at least one item to return.",
   invalid_quantity: "Enter a whole number for each item.",
-  quantity_too_large: "You can return at most the ordered quantity.",
+  quantity_too_large: "You can return at most the remaining quantity.",
   invalid_kind: "Choose a return type.",
   reason_too_long: "Keep the reason under 500 characters.",
   window_closed: "The return window for this order has closed.",

@@ -18,6 +18,7 @@ import {
 } from "./orderDownloads"
 import {
   parseReturnForm,
+  returnableFormLines,
   returnErrorCode,
   returnErrorMessage,
   returnStatusMessage,
@@ -106,7 +107,8 @@ export async function submitGuestReturn(
   order: GuestOrder,
   formData: FormData,
 ): Promise<Outcome> {
-  const lines = order.lines.map((line) => ({ id: line.id, quantity: line.quantity }))
+  // Earlier non-rejected returns shrink the maximum; a line with nothing left is not offered.
+  const lines = returnableFormLines(order.lines)
   const parsed = parseReturnForm(formData, lines)
   if (!parsed.ok) return { status: null, error: parsed.error }
   const key = formData.get("idempotencyKey")

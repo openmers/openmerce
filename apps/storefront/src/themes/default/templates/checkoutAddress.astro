@@ -5,8 +5,10 @@ type Props = {
   checkoutPath: string
   email: string
   address: CheckoutAddressModel
+  billing: CheckoutAddressModel
+  hasBillingAddress: boolean
 }
-const { checkoutPath, email, address } = Astro.props
+const { checkoutPath, email, address, billing, hasBillingAddress } = Astro.props
 
 const inputClass = "rounded-md border border-border bg-background px-3 py-1.5 text-sm"
 const fields: {
@@ -34,7 +36,12 @@ const fields: {
     maxLength: 2,
   },
   { name: "phone", label: "Phone", autocomplete: "tel", maxLength: 16 },
+  { name: "taxId", label: "Tax number", autocomplete: "off", maxLength: 50 },
+  { name: "taxIdType", label: "Tax number type", autocomplete: "off", maxLength: 30 },
 ]
+
+const TAX_FIELDS: (keyof CheckoutAddressModel)[] = ["taxId", "taxIdType"]
+const shippingFields = fields.filter((field) => !TAX_FIELDS.includes(field.name))
 ---
 
 <section class="rounded-lg border border-border p-4">
@@ -54,7 +61,7 @@ const fields: {
       />
     </div>
     {
-      fields.map((field) => (
+      shippingFields.map((field) => (
         <div class="flex flex-col gap-1">
           <label for={`checkout-${field.name}`} class="txt-compact-small text-muted-foreground">
             {field.label}
@@ -73,6 +80,39 @@ const fields: {
         </div>
       ))
     }
+    <details
+      class="rounded-md border border-border p-3"
+      open={hasBillingAddress}
+    >
+      <summary class="cursor-pointer text-sm font-medium">Billing address is different</summary>
+      <p class="mt-2 text-sm text-muted-foreground">
+        Leave these fields empty to use the shipping address for billing.
+      </p>
+      <div class="mt-3 flex flex-col gap-3">
+        {
+          fields.map((field) => (
+            <div class="flex flex-col gap-1">
+              <label
+                for={`checkout-billing-${field.name}`}
+                class="txt-compact-small text-muted-foreground"
+              >
+                {field.label}
+              </label>
+              <input
+                id={`checkout-billing-${field.name}`}
+                name={`billing_${field.name}`}
+                type="text"
+                autocomplete={field.autocomplete}
+                maxlength={field.maxLength}
+                pattern={field.pattern}
+                value={billing[field.name]}
+                class={inputClass}
+              />
+            </div>
+          ))
+        }
+      </div>
+    </details>
     <button
       type="submit"
       class="mt-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90"

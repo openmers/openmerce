@@ -18,6 +18,8 @@ export type CheckoutAddressModel = {
   postalCode: string
   country: string
   phone: string
+  taxId: string
+  taxIdType: string
 }
 
 export type CheckoutShippingModel = {
@@ -32,6 +34,9 @@ export type CheckoutModel = {
   summary: CartModel
   email: string
   address: CheckoutAddressModel
+  /** Empty values when the billing address is the same as the shipping address. */
+  billing: CheckoutAddressModel
+  hasBillingAddress: boolean
   shippingOptions: CheckoutShippingModel[]
   paymentMethods: CheckoutPaymentModel[]
   version: number
@@ -90,6 +95,8 @@ const ADDRESS_KEYS = [
   "postalCode",
   "country",
   "phone",
+  "taxId",
+  "taxIdType",
 ] as const
 
 function text(record: Record<string, unknown> | null, key: string): string {
@@ -103,11 +110,17 @@ export function toCheckoutModel(data: CartData | null): CheckoutModel | null {
   const summary = toCartModel(data)
   if (!summary) return null
   const address = {} as CheckoutAddressModel
-  for (const key of ADDRESS_KEYS) address[key] = text(data.shippingAddress, key)
+  const billing = {} as CheckoutAddressModel
+  for (const key of ADDRESS_KEYS) {
+    address[key] = text(data.shippingAddress, key)
+    billing[key] = text(data.billingAddress, key)
+  }
   return {
     summary,
     email: data.email ?? "",
     address,
+    billing,
+    hasBillingAddress: data.billingAddress !== null,
     shippingOptions: data.shippingOptions.map((option) => ({
       id: option.id,
       name: option.name,
@@ -153,6 +166,7 @@ const CHECKOUT_ERROR_MESSAGES: Record<CheckoutErrorCode, string> = {
   cart_changed: "Your cart changed. Please review it and try again.",
   email_required: "Enter your email address.",
   address_invalid: "Check the address fields and try again.",
+  billing_invalid: "Check the billing address fields and try again.",
   shipping_failed: "Could not save the shipping method.",
   payment_failed: "That payment method is not available right now.",
   terms_required: "Accept the terms to place your order.",

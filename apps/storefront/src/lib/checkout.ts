@@ -9,6 +9,7 @@ export type CheckoutErrorCode =
   | "cart_changed"
   | "email_required"
   | "address_invalid"
+  | "billing_invalid"
   | "shipping_failed"
   | "payment_failed"
   | "terms_required"
@@ -39,6 +40,8 @@ type AddressInput = {
   postalCode?: string
   country: string
   phone?: string
+  taxId?: string
+  taxIdType?: string
 }
 
 /** Optional address fields are omitted when blank, never sent as `""`. */
@@ -51,7 +54,12 @@ const OPTIONAL_ADDRESS_FIELDS = [
   "district",
   "postalCode",
   "phone",
+  "taxId",
+  "taxIdType",
 ] as const
+
+/** Every billing field, used to tell an untouched section apart from a partially filled one. */
+const BILLING_FIELDS = ["addressLine1", "city", "country", ...OPTIONAL_ADDRESS_FIELDS] as const
 
 function field(formData: FormData, name: string): string {
   const value = formData.get(name)
@@ -63,17 +71,28 @@ function intField(formData: FormData, name: string): number | undefined {
   return /^\d+$/.test(raw) ? Number(raw) : undefined
 }
 
-function addressInput(formData: FormData): AddressInput | null {
-  const addressLine1 = field(formData, "addressLine1")
-  const city = field(formData, "city")
-  const country = field(formData, "country").toUpperCase()
+function addressInput(formData: FormData, prefix = ""): AddressInput | null {
+  const read = (name: string) => field(formData, `${prefix}${name}`)
+  const addressLine1 = read("addressLine1")
+  const city = read("city")
+  const country = read("country").toUpperCase()
   if (!addressLine1 || !city || !/^[A-Z]{2}$/.test(country)) return null
   const address: AddressInput = { addressLine1, city, country }
   for (const key of OPTIONAL_ADDRESS_FIELDS) {
-    const value = field(formData, key)
+    const value = read(key)
     if (value) address[key] = value
   }
   return address
+}
+
+/**
+ * `null`: the section is empty, so billing stays equal to shipping.
+ * `"invalid"`: some billing fields are filled but the required address is incomplete.
+ */
+function billingAddressInput(formData: FormData): AddressInput | null | "invalid" {
+  const touched = BILLING_FIELDS.some((key) => field(formData, `billing_${key}`) !== "")
+  if (!touched) return null
+  return addressInput(formData, "billing_") ?? "invalid"
 }
 
 /** Only `https:` or localhost `http:` provider URLs are followed (no open redirect to other schemes). */
@@ -112,8 +131,10 @@ async function setAddress(
   if (!email) return fail(context, "email_required")
   const shipping = addressInput(formData)
   if (!shipping) return fail(context, "address_invalid")
+  const billing = billingAddressInput(formData)
+  if (billing === "invalid") return fail(context, "billing_invalid")
   try {
-    await api.cart.setAddress({ shipping, email })
+    await api.cart.setAddress({ shipping, ...(billing ? { billing } : {}), email })
     return { kind: "redirect", location: context.checkoutPath }
   } catch (error) {
     return fail(context, mapError(error, "address_invalid"))

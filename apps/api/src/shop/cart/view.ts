@@ -15,6 +15,7 @@ export function cartView(loaded: LoadedCart | null, channelId: number) {
       email: data.cart.email,
       couponCodes: data.cart.couponCodes,
       shippingAddress: data.cart.shippingAddress,
+      billingAddress: data.cart.billingAddress,
       shippingMethod: methodPublicId(totals.shipping.methodId),
       lines: data.lines.map((l) => {
         const p = priced.get(l.id)

@@ -18,6 +18,8 @@ export const shopCartView = z.object({
       email: z.string().nullable(),
       couponCodes: z.array(z.string()),
       shippingAddress: z.record(z.string(), z.unknown()).nullable(),
+      /** `null` means the billing address is the same as the shipping address. */
+      billingAddress: z.record(z.string(), z.unknown()).nullable(),
       shippingMethod: z.string().nullable(),
       lines: z.array(
         z.object({

@@ -107,6 +107,8 @@ const termsLink = legalLinks.find((link) => link.role === "terms")
             checkoutPath={checkoutPath}
             email={checkout.email}
             address={checkout.address}
+            billing={checkout.billing}
+            hasBillingAddress={checkout.hasBillingAddress}
           />
 
           <section class="rounded-lg border border-border p-4">

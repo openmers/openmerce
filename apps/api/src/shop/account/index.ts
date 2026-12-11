@@ -1,5 +1,10 @@
 import { RpcError } from "@openmers/contract"
-import { cancelDeletion, getAccountProfile, requestDeletion } from "@openmers/core"
+import {
+  cancelDeletion,
+  exportCustomerData,
+  getAccountProfile,
+  requestDeletion,
+} from "@openmers/core"
 import { Hono } from "hono"
 import { type RpcEnv, shopContext } from "../../rpc/context"
 import { addressesRoutes } from "./addresses"
@@ -41,6 +46,17 @@ export const accountRoutes = new Hono<RpcEnv>()
     const customer = requireCustomer(context)
     await cancelDeletion(context.platform, { customerId: customer.id })
     return c.json({ ok: true as const }, 200)
+  })
+  .post("/exportData", async (c) => {
+    const context = c.var.rpc
+    const customer = requireCustomer(context)
+    const data = await exportCustomerData(context.platform, {
+      customerId: customer.id,
+      channelId: context.ctx.channel.id,
+      now: context.ctx.now,
+    })
+    if (!data) throw new RpcError("UNAUTHENTICATED")
+    return c.json(data, 200)
   })
   .route("/addresses", addressesRoutes)
   .route("/consent", consentRoutes)

@@ -31,6 +31,7 @@ export const EXPECTED_TOOL_NAMES = [
   "customers_clearBounce",
   "customers_disable",
   "customers_enable",
+  "customers_exportData",
   "customers_get",
   "customers_list",
   "customers_merge",

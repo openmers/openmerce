@@ -74,6 +74,10 @@ const linkClass = "text-sm text-fg-interactive hover:text-fg-interactive-hover"
         <a href={addressesPath} class={`${linkClass} mt-2 block`}>
           My addresses
         </a>
+        <form method="post" action={accountPath} class="mt-2">
+          <input type="hidden" name="action" value="exportData" />
+          <button type="submit" class={linkClass}>Download my data</button>
+        </form>
         <form method="post" action={accountPath} class="mt-6">
           <button type="submit" class={buttonClass}>
             Sign out

@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { customerDataExportSchema } from "../shared/customerExport"
 import { procedure } from "../shared/procedure"
 
 // Shop account endpoints (11-musteriler §9): RPC only (POST), every response `no-store`, the customer comes
@@ -98,6 +99,8 @@ export const shopAccount = {
   requestDeletion: procedure.output(okOutput),
   /** Withdraws a pending erasure request; `ok` also when none is pending. */
   cancelDeletion: procedure.output(okOutput),
+  /** The session customer's own personal data as JSON (right of access). */
+  exportData: procedure.output(customerDataExportSchema),
   addresses: {
     list: procedure.output(
       z.object({ version: z.number().int(), items: z.array(shopAddressOutput) }),

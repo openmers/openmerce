@@ -1,5 +1,6 @@
 import { contract, RpcError } from "@openmers/contract"
 import {
+  adminExportCustomerData,
   anonymizeCustomer,
   clearBounce,
   getAdminCustomer,
@@ -25,6 +26,7 @@ const enable = fromContract(contract.admin.customers.enable)
 const legalHold = fromContract(contract.admin.customers.setLegalHold)
 const mergePreview = fromContract(contract.admin.customers.mergePreview)
 const merge = fromContract(contract.admin.customers.merge)
+const exportData = fromContract(contract.admin.customers.exportData)
 
 /** Admin customers (`/rpc/admin/customers/*`): thin handlers over `core`, scoped to the current channel. */
 export const customersRoutes = new Hono<RpcEnv>()
@@ -120,6 +122,17 @@ export const customersRoutes = new Hono<RpcEnv>()
       actor: c.var.rpc.ctx.actor,
     })
     return c.json({ ok: true as const, changed }, 200)
+  })
+  .post("/exportData", exportData.guard, exportData.input, async (c) => {
+    const data = await adminExportCustomerData(c.var.rpc.ctx.platform, {
+      customerPublicId: c.req.valid("json").id,
+      channelId: c.var.rpc.ctx.channel.id,
+      now: c.var.rpc.ctx.now,
+      requestId: c.var.rpc.ctx.requestId,
+      actor: c.var.rpc.ctx.actor,
+    })
+    c.header("cache-control", "no-store")
+    return c.json(data, 200)
   })
   .route("/notes", notesRoutes)
   .route("/tags", tagsRoutes)

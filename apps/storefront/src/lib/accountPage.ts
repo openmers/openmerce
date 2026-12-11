@@ -1,5 +1,6 @@
 import { RpcError } from "@openmers/contract/client"
 import {
+  ACCOUNT_ERROR,
   runCancelDeletion,
   runForgot,
   runRequestDeletion,
@@ -57,6 +58,32 @@ function redirectWithCookies(
   // Any redirect away from a token page keeps the token out of the referer chain.
   if (TOKEN_PAGES.has(kind)) headers.set("referrer-policy", "same-origin")
   return new Response(null, { status, headers })
+}
+
+/** The signed-in customer's own data as a JSON download; a failure goes back to the overview. */
+export async function exportDataResponse(
+  api: ReturnType<typeof createShopApi>,
+  visitor: ReturnType<typeof visitorFrom>,
+  context: { lang: string; defaultLang: string },
+): Promise<Response> {
+  try {
+    const data = await api.account.exportData()
+    const headers = new Headers({
+      "content-type": "application/json; charset=utf-8",
+      "content-disposition": 'attachment; filename="my-data.json"',
+      "cache-control": "no-store",
+    })
+    copyResponseCookies(visitor, headers)
+    return new Response(JSON.stringify(data, null, 2), { status: 200, headers })
+  } catch {
+    const overview = accountPath(context.lang, context.defaultLang, "overview")
+    return redirectWithCookies(
+      visitor,
+      `${overview}?error=${ACCOUNT_ERROR.requestFailed}`,
+      303,
+      "overview",
+    )
+  }
 }
 
 function paths(lang: string, defaultLang: string) {
@@ -139,6 +166,9 @@ export async function handleAccountPage(
     const formData = await Astro.request.formData()
     // A reset/verify form may hide the token; fall back to the query string when it is missing.
     if (TOKEN_PAGES.has(kind) && !formData.get("token") && token) formData.set("token", token)
+    if (kind === "overview" && formData.get("action") === "exportData") {
+      return { response: await exportDataResponse(api, visitor, context) }
+    }
     const location = await dispatch(kind, formData, api, context)
     return { response: redirectWithCookies(visitor, location, 303, kind) }
   }

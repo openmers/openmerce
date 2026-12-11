@@ -31,6 +31,7 @@ import { formatDate, formatMoney } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
 import { CustomerBounceAction } from "./CustomerBounceAction"
 import { CustomerErasure } from "./CustomerErasure"
+import { CustomerExportAction } from "./CustomerExportAction"
 import { CustomerNotes } from "./CustomerNotes"
 import { CustomerStateAction } from "./CustomerStateAction"
 import { CustomerTags } from "./CustomerTags"
@@ -65,6 +66,7 @@ export function CustomerDetail({ id }: { id: string }) {
         {customer.state !== "anonymized" ? (
           <div className="ml-auto flex gap-2">
             <CustomerBounceAction id={customer.id} emailBouncedAt={customer.emailBouncedAt} />
+            <CustomerExportAction id={customer.id} />
             {customer.state === "active" ? <MergeCustomerAction id={customer.id} /> : null}
             <CustomerStateAction id={customer.id} state={customer.state} />
             <AnonymizeAction id={customer.id} />

@@ -2,6 +2,7 @@ import { z } from "zod"
 import { adminProcedure } from "../shared/adminProcedure"
 import { agentTool } from "../shared/agentTool"
 import { pageSchema } from "../shared/pagination"
+import { adminCustomersExportData } from "./customerExport"
 import { adminCustomersMerge, adminCustomersMergePreview } from "./customerMerge"
 
 // Admin customers (11-musteriler): channel-scoped reads, newest first, search over email,
@@ -242,6 +243,7 @@ export const adminCustomers = {
   disable: adminCustomersDisable,
   enable: adminCustomersEnable,
   setLegalHold: adminCustomersSetLegalHold,
+  exportData: adminCustomersExportData,
   notes: adminCustomersNotes,
   tags: adminCustomersTags,
 }

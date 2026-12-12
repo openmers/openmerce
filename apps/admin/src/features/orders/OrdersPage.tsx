@@ -21,6 +21,7 @@ import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
 import { printHtml } from "../../lib/printHtml"
+import { statusLabel } from "../../lib/statusLabel"
 import { useCursorPages } from "../../lib/useCursorPages"
 import { MethodMismatchesCard } from "./MethodMismatches"
 import { PendingTransfersCard } from "./PendingTransfersCard"
@@ -47,7 +48,10 @@ const columns = [
     header: "Placed",
     cell: ({ row }) => formatDate(row.original.placedAt),
   }),
-  column.accessor("state", { header: "Status" }),
+  column.accessor("state", {
+    header: "Status",
+    cell: ({ row }) => statusLabel(row.original.state),
+  }),
   column.accessor("stockException", {
     header: "Stock",
     cell: ({ row }) =>
@@ -57,7 +61,10 @@ const columns = [
         </Badge>
       ) : null,
   }),
-  column.accessor("paymentStatus", { header: "Payment" }),
+  column.accessor("paymentStatus", {
+    header: "Payment",
+    cell: ({ row }) => statusLabel(row.original.paymentStatus),
+  }),
   column.accessor("totalGross", {
     header: "Total",
     align: "right",

@@ -8,10 +8,14 @@ import {
   TableHeaderCell,
   TableRow,
 } from "@openmers/ui"
+import { usePermissions } from "../../lib/permissions"
+import { ChangeUnitFactorDialog } from "./ChangeUnitFactorDialog"
 import type { ProductDetail } from "./productForm"
 
-/** Read-only variant list; variant editing is a later slice. */
+/** Variant list; the only variant edit here is the unit factor change. */
 export function VariantsTable({ variants }: { variants: ProductDetail["variants"] }) {
+  const { can } = usePermissions()
+  const canWrite = can("products:write")
   return (
     <Container className="flex flex-col gap-3 px-0">
       <Heading level="h3" className="px-6">
@@ -24,6 +28,7 @@ export function VariantsTable({ variants }: { variants: ProductDetail["variants"
             <TableHeaderCell>Options</TableHeaderCell>
             <TableHeaderCell>Tax category</TableHeaderCell>
             <TableHeaderCell>Fulfillment</TableHeaderCell>
+            {canWrite ? <TableHeaderCell /> : null}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -35,6 +40,11 @@ export function VariantsTable({ variants }: { variants: ProductDetail["variants"
               </TableCell>
               <TableCell>{variant.taxCategoryCode}</TableCell>
               <TableCell>{variant.fulfillmentType}</TableCell>
+              {canWrite ? (
+                <TableCell className="text-right">
+                  <ChangeUnitFactorDialog variantId={variant.publicId} sku={variant.sku} />
+                </TableCell>
+              ) : null}
             </TableRow>
           ))}
         </TableBody>

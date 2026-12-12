@@ -1,5 +1,12 @@
 ---
 import type { OrderDetailModel } from "../../../lib/accountOrders"
+import {
+  fulfillmentStatusLabel,
+  orderStateLabel,
+  paymentStateLabel,
+  paymentStatusLabel,
+  shipmentStateLabel,
+} from "../../../lib/orderLabels"
 import PersonalizationLines from "./PersonalizationLines.astro"
 
 // Order status, lines, totals, payments and shipments; shared by the account and guest order pages.
@@ -12,9 +19,9 @@ const { state, paymentStatus, fulfillmentStatus, lines, totals, payments, fulfil
 ---
 
 <dl class="mb-8 grid grid-cols-2 gap-3 rounded-lg border border-border p-4 text-sm md:grid-cols-4">
-  <div><dt class="text-muted-foreground">State</dt><dd>{state}</dd></div>
-  <div><dt class="text-muted-foreground">Payment</dt><dd>{paymentStatus}</dd></div>
-  <div><dt class="text-muted-foreground">Fulfillment</dt><dd>{fulfillmentStatus}</dd></div>
+  <div><dt class="text-muted-foreground">State</dt><dd>{orderStateLabel(state)}</dd></div>
+  <div><dt class="text-muted-foreground">Payment</dt><dd>{paymentStatusLabel(paymentStatus)}</dd></div>
+  <div><dt class="text-muted-foreground">Fulfillment</dt><dd>{fulfillmentStatusLabel(fulfillmentStatus)}</dd></div>
   <div><dt class="text-muted-foreground">Total</dt><dd>{totals.totalText}</dd></div>
 </dl>
 
@@ -53,7 +60,7 @@ const { state, paymentStatus, fulfillmentStatus, lines, totals, payments, fulfil
         <ul class="flex flex-col gap-2 text-sm">
           {payments.map((payment) => (
             <li class="flex justify-between gap-4">
-              <span>{payment.state}</span>
+              <span>{paymentStateLabel(payment.state)}</span>
               <span>{payment.amountText} <span class="text-muted-foreground">(refunded {payment.refundedText})</span></span>
             </li>
           ))}
@@ -70,7 +77,7 @@ const { state, paymentStatus, fulfillmentStatus, lines, totals, payments, fulfil
       <ul class="flex flex-col gap-2 text-sm">
         {fulfillments.map((fulfillment) => (
           <li class="flex flex-wrap justify-between gap-2 rounded-lg border border-border px-4 py-3">
-            <span>{fulfillment.state}</span>
+            <span>{shipmentStateLabel(fulfillment.state)}</span>
             <span class="text-muted-foreground">
               {fulfillment.carrier ?? "—"} {fulfillment.trackingNumber ?? ""}
             </span>

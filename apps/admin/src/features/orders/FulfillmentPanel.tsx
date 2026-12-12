@@ -27,6 +27,7 @@ import { useState } from "react"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
+import { statusLabel } from "../../lib/statusLabel"
 import { CreateShipmentDialog } from "./CreateShipmentDialog"
 
 type Line = { id: string; name: string; quantity: number }
@@ -95,7 +96,7 @@ export function FulfillmentPanel({ orderId, lines }: { orderId: string; lines: L
             {query.data.items.map((item) => (
               <TableRow key={item.id}>
                 <TableCell>
-                  <Badge size="2xsmall">{item.state}</Badge>
+                  <Badge size="2xsmall">{statusLabel(item.state)}</Badge>
                 </TableCell>
                 <TableCell>{item.carrier ?? "-"}</TableCell>
                 <TableCell>{item.trackingNumber ?? "-"}</TableCell>

@@ -15,6 +15,7 @@ import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { printHtml } from "../../lib/printHtml"
+import { statusLabel } from "../../lib/statusLabel"
 import { ManualRefundNotice } from "./ManualRefundNotice"
 import { ReturnShipmentForm } from "./ReturnShipmentForm"
 
@@ -88,7 +89,7 @@ export function ReturnItem({
   return (
     <Container className="flex flex-col gap-2 rounded-lg border p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge size="2xsmall">{item.state}</Badge>
+        <Badge size="2xsmall">{statusLabel(item.state)}</Badge>
         <Text size="small">{item.kind}</Text>
         <Text size="small" className="text-muted-foreground">
           {formatDate(item.createdAt)}
@@ -142,7 +143,11 @@ export function ReturnItem({
             {(
               [
                 ["Return code", detail.data.return.returnCode],
-                ["Shipment", detail.data.return.shipmentStatus],
+                [
+                  "Shipment",
+                  detail.data.return.shipmentStatus &&
+                    statusLabel(detail.data.return.shipmentStatus),
+                ],
                 ["Carrier", detail.data.return.shipmentCarrier],
                 ["Tracking", detail.data.return.trackingNumber],
               ] as [string, string | null][]

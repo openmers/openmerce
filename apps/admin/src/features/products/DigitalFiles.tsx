@@ -26,7 +26,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
-import { formatDate } from "../../lib/format"
+import { formatBytes, formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
 
 /** Mirrors the server's private upload policy; the server checks both again. */
@@ -34,8 +34,7 @@ const ACCEPT =
   "application/pdf,application/zip,application/epub+zip,image/png,image/jpeg,image/webp"
 const MAX_BYTES = 100 * 1024 * 1024
 
-const sizeOf = (bytes: number | null) =>
-  bytes === null ? "-" : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+const sizeOf = (bytes: number | null) => (bytes === null ? "-" : formatBytes(bytes))
 
 /** Private upload (signed `PUT`, then confirm) and attach as the variant's next file version. */
 async function uploadAndAttach(variantId: string, file: File, label: string) {

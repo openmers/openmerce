@@ -1,5 +1,6 @@
 ---
 import type { AccountOrdersListProps } from "../../../lib/accountOrdersView"
+import { orderStateLabel } from "../../../lib/orderLabels"
 import Layout from "../Layout.astro"
 
 type Props = AccountOrdersListProps
@@ -38,7 +39,7 @@ const linkClass = "text-sm text-fg-interactive hover:text-fg-interactive-hover"
               </div>
               <div class="flex items-center gap-4 text-sm">
                 <span class="rounded-full border border-border px-3 py-1 txt-compact-small">
-                  {order.state}
+                  {orderStateLabel(order.state)}
                 </span>
                 <span class="font-medium">{order.totalText}</span>
               </div>

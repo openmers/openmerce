@@ -29,6 +29,7 @@ import { RpcError, rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
+import { statusLabel } from "../../lib/statusLabel"
 import { CustomerBounceAction } from "./CustomerBounceAction"
 import { CustomerErasure } from "./CustomerErasure"
 import { CustomerExportAction } from "./CustomerExportAction"
@@ -49,7 +50,7 @@ export function CustomerDetail({ id }: { id: string }) {
   const facts: [string, string][] = [
     ["Email", customer.email],
     ["Phone", customer.phone ?? "-"],
-    ["Status", customer.state],
+    ["Status", statusLabel(customer.state)],
     ["Created", formatDate(customer.createdAt)],
     ["Groups", customer.groups.length > 0 ? customer.groups.join(", ") : "-"],
     ["Addresses", String(customer.addressCount)],
@@ -62,7 +63,7 @@ export function CustomerDetail({ id }: { id: string }) {
     <div className="flex flex-col gap-4">
       <Container className="flex flex-wrap items-center gap-3">
         <Heading level="h1">{name}</Heading>
-        <Badge size="2xsmall">{customer.state}</Badge>
+        <Badge size="2xsmall">{statusLabel(customer.state)}</Badge>
         {customer.state !== "anonymized" ? (
           <div className="ml-auto flex gap-2">
             <CustomerBounceAction id={customer.id} emailBouncedAt={customer.emailBouncedAt} />
@@ -122,7 +123,7 @@ export function CustomerDetail({ id }: { id: string }) {
                   </Link>
                 </TableCell>
                 <TableCell>{formatDate(order.placedAt)}</TableCell>
-                <TableCell>{order.state}</TableCell>
+                <TableCell>{statusLabel(order.state)}</TableCell>
                 <TableCell className="text-right tabular-nums">{money(order.totalGross)}</TableCell>
               </TableRow>
             ))}

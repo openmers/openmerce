@@ -16,6 +16,7 @@ import { useQuery } from "@tanstack/react-query"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
+import { statusLabel } from "../../lib/statusLabel"
 import { DocumentsSection } from "./DocumentsSection"
 import { DownloadsSection } from "./DownloadsSection"
 import { EditItemsPanel } from "./EditItemsPanel"
@@ -46,9 +47,9 @@ export function OrderDetail({ id }: { id: string }) {
     <div className="flex flex-col gap-4">
       <Container className="flex flex-wrap items-center gap-3">
         <Heading level="h1">Order {order.number}</Heading>
-        <Badge size="2xsmall">{order.state}</Badge>
-        <Badge size="2xsmall">{order.paymentStatus}</Badge>
-        <Badge size="2xsmall">{order.fulfillmentStatus}</Badge>
+        <Badge size="2xsmall">{statusLabel(order.state)}</Badge>
+        <Badge size="2xsmall">{statusLabel(order.paymentStatus)}</Badge>
+        <Badge size="2xsmall">{statusLabel(order.fulfillmentStatus)}</Badge>
         <Text size="small" className="text-muted-foreground">
           {formatDate(order.placedAt)}
         </Text>

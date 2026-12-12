@@ -23,6 +23,10 @@ export const productsRpc = {
       create: procedure(["admin", "products", "variants", "create"], products.variants.create),
       update: procedure(["admin", "products", "variants", "update"], products.variants.update),
       remove: procedure(["admin", "products", "variants", "remove"], products.variants.remove),
+      changeUnitFactor: procedure(
+        ["admin", "products", "variants", "changeUnitFactor"],
+        products.variants.changeUnitFactor,
+      ),
     },
     digital: {
       list: procedure(["admin", "products", "digital", "list"], products.digital.list),

@@ -20,6 +20,7 @@ export { assertHasVariant } from "./products/assertHasVariant"
 export { assertOptionCombinations } from "./products/assertOptionCombinations"
 export { createProduct } from "./products/createProduct"
 export { deleteProduct } from "./products/deleteProduct"
+export { duplicateProduct } from "./products/duplicateProduct"
 export {
   getProduct,
   type ProductDetail,

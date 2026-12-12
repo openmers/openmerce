@@ -3,6 +3,7 @@ import { adminAgent } from "./agent"
 import { adminApps } from "./apps"
 import { adminAudit } from "./audit"
 import { adminAuth, adminMe, adminSetupCreate, adminSetupTaxCountries } from "./auth"
+import { adminCarts } from "./carts"
 import { adminChannels } from "./channels"
 import { adminCollections } from "./collections"
 import { adminCustomers } from "./customers"
@@ -38,6 +39,7 @@ export const admin = {
   auth: adminAuth,
   me: adminMe,
   audit: adminAudit,
+  carts: adminCarts,
   channels: adminChannels,
   invites: adminInvites,
   apiKeys: adminApiKeys,
@@ -237,13 +239,7 @@ export {
   shippingMethodSetChannelsInputSchema,
   shippingMethodUpdateInputSchema,
 } from "./shippingMethods"
-export {
-  adminStock,
-  adminStockLevelsAdjust,
-  adminStockLevelsGet,
-  adminStockLocationsCreate,
-  adminStockLocationsList,
-} from "./stock"
+export * from "./stock"
 export { adminSystem, adminSystemStatus } from "./system"
 export * from "./tax"
 export * from "./themes"

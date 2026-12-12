@@ -140,6 +140,7 @@ describe("record-channel checks for a channel-bound admin", () => {
     const update = { publicId, version: 0, patch: { robots: "noindex" } }
     expect((await asB("products/update", update)).status).toBe(404)
     expect((await asB("products/delete", { publicId, version: 0 })).status).toBe(404)
+    expect((await asB("products/duplicate", { publicId })).status).toBe(404)
     const added = {
       productPublicId: publicId,
       variant: { sku: "P-2", taxCategoryCode: "standard" },
@@ -161,6 +162,13 @@ describe("record-channel checks for a channel-bound admin", () => {
       version: 0,
       translations: [{ name: "Pen" }],
       variants: [{ sku: "P-1" }],
+    })
+    const copy = await asOwner("products/duplicate", { publicId })
+    expect(copy.status).toBe(200)
+    expect((await asOwner("products/get", { publicId: copy.body.publicId })).body).toMatchObject({
+      status: "draft",
+      translations: [{ name: "Pen (copy)", slug: "pen-copy" }],
+      variants: [{ sku: "P-1-copy" }],
     })
   })
 

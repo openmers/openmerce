@@ -131,6 +131,17 @@ export const adminProductsUpdate = adminProcedure("products:write")
   .input(productUpdateInputSchema)
   .output(writeResultSchema)
 
+/** `admin.products.duplicate`: draft copy with free slugs/SKUs; prices and links copied, stock not. */
+export const adminProductsDuplicate = adminProcedure("products:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Copy a product as a new draft with unique slugs and SKUs; stock is not copied.",
+    }),
+  )
+  .input(z.object({ publicId: z.string().min(1).max(64) }))
+  .output(writeResultSchema)
+
 /** `admin.products.delete`: soft delete; conditional on `version`. */
 export const adminProductsDelete = adminProcedure("products:delete")
   .meta(agentTool({ risk: "destructive", summary: "Delete a product and its variants." }))
@@ -198,6 +209,7 @@ export const adminProducts = {
   upsertMany: adminProductsUpsertMany,
   importCsv: adminProductsImportCsv,
   update: adminProductsUpdate,
+  duplicate: adminProductsDuplicate,
   delete: adminProductsDelete,
   deleteMany: adminProductsDeleteMany,
   variants: {

@@ -6,6 +6,7 @@ import { apiKeysRoutes } from "../admin/apiKeys"
 import { appsRoutes } from "../admin/apps"
 import { auditRoutes } from "../admin/audit"
 import { authRoutes } from "../admin/auth"
+import { cartsRoutes } from "../admin/carts"
 import { channelsRoutes } from "../admin/channels"
 import { collectionsRoutes } from "../admin/collections"
 import { customersRoutes } from "../admin/customers"
@@ -100,6 +101,7 @@ export const rpcApp = new Hono<RpcEnv>()
   .route("/admin/orders", ordersRoutes)
   .route("/admin/reports", reportsRoutes)
   .route("/admin/stock", stockRoutes)
+  .route("/admin/carts", cartsRoutes)
   .route("/admin/priceLists", priceListsRoutes)
   .route("/admin/prices", pricesRoutes)
   .route("/admin/fulfillments", fulfillmentsRoutes)

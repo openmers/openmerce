@@ -2,6 +2,7 @@ import { contract, RpcError } from "@openmers/contract"
 import {
   createProduct,
   deleteProduct,
+  duplicateProduct,
   getProduct,
   listProducts,
   updateProduct,
@@ -19,6 +20,7 @@ const list = fromContract(contract.admin.products.list)
 const get = fromContract(contract.admin.products.get)
 const create = fromContract(contract.admin.products.create)
 const update = fromContract(contract.admin.products.update)
+const duplicate = fromContract(contract.admin.products.duplicate)
 const remove = fromContract(contract.admin.products.delete)
 
 /**
@@ -55,6 +57,12 @@ export const productsRoutes = new Hono<RpcEnv>()
     await assertRecordAccess(c.var.rpc, contract.admin.products.update, "products", input.publicId)
     const updated = await updateProduct(c.var.rpc.ctx, input)
     return c.json({ ok: true as const, ...updated }, 200)
+  })
+  .post("/duplicate", duplicate.guard, duplicate.input, async (c) => {
+    const { publicId } = c.req.valid("json")
+    await assertRecordAccess(c.var.rpc, contract.admin.products.duplicate, "products", publicId)
+    const created = await duplicateProduct(c.var.rpc.ctx, { publicId })
+    return c.json({ ok: true as const, ...created }, 200)
   })
   .post("/delete", remove.guard, remove.input, async (c) => {
     const input = c.req.valid("json")

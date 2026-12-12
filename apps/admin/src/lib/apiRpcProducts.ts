@@ -16,6 +16,7 @@ export const productsRpc = {
     upsertMany: procedure(["admin", "products", "upsertMany"], products.upsertMany),
     importCsv: procedure(["admin", "products", "importCsv"], products.importCsv),
     update: procedure(["admin", "products", "update"], products.update),
+    duplicate: procedure(["admin", "products", "duplicate"], products.duplicate),
     delete: procedure(["admin", "products", "delete"], products.delete),
     deleteMany: procedure(["admin", "products", "deleteMany"], products.deleteMany),
     variants: {

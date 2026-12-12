@@ -7,6 +7,7 @@ import { usePermissions } from "../../lib/permissions"
 import type { FacetValueRef } from "../facets/facetsForm"
 import { ConflictPanel } from "./ConflictPanel"
 import { DigitalFiles } from "./DigitalFiles"
+import { DuplicateProductButton } from "./DuplicateProductButton"
 import { FacetValuesField } from "./FacetValuesField"
 import { useFacetValueOptions } from "./facetValueOptions"
 import { PersonalizationFields } from "./PersonalizationFields"
@@ -32,7 +33,8 @@ export function ProductEdit({ id }: { id: string }) {
   if (!query.data) return <Skeleton className="h-48 w-full" />
   return (
     <div className="flex flex-col gap-4">
-      <EditForm product={query.data} />
+      {/* Keyed so opening a copy (same route, new id) resets the form state. */}
+      <EditForm key={query.data.publicId} product={query.data} />
       <VariantsTable variants={query.data.variants} />
       {query.data.variants
         .filter((v) => v.fulfillmentType === "digital")
@@ -93,8 +95,9 @@ function EditForm({ product }: { product: ProductDetail }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Container>
+      <Container className="flex items-center justify-between gap-4">
         <Heading level="h1">{product.translations[0]?.name ?? product.publicId}</Heading>
+        {canSave ? <DuplicateProductButton publicId={product.publicId} /> : null}
       </Container>
       {conflict ? (
         <Container>

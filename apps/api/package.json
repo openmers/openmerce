@@ -29,6 +29,8 @@
     "build": "esbuild src/server.ts --bundle --platform=node --format=esm --target=node22 --sourcemap --outfile=dist/server.js --external:better-sqlite3 --external:@hono/node-server --external:undici && pnpm build:worker",
     "build:worker": "esbuild src/worker.ts --bundle --platform=neutral --main-fields=module,main --format=esm --target=es2022 --outfile=dist/worker.js --external:node:* --metafile=dist/worker.meta.json",
     "dev": "tsx --env-file-if-exists=../../.env --env-file-if-exists=../../.env.local src/server.ts",
-    "seed:dev": "tsx --env-file-if-exists=../../.env --env-file-if-exists=../../.env.local src/cli/seedDev.ts"
+    "seed:dev": "tsx --env-file-if-exists=../../.env --env-file-if-exists=../../.env.local src/cli/seedDev.ts",
+    "audit:verify": "tsx --env-file-if-exists=../../.env --env-file-if-exists=../../.env.local src/cli/auditVerify.ts",
+    "upgrade:check": "tsx --env-file-if-exists=../../.env --env-file-if-exists=../../.env.local src/cli/upgradeCheck.ts"
   }
 }

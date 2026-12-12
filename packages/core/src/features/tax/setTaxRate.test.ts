@@ -73,7 +73,7 @@ describeOnTargets("tax rates", (getDb) => {
       { zonePublicId: await zonePublicId(p), categoryCode: "standard", rateBp: 2000 },
       NOW,
     )
-    expect(result).toEqual({ statements: [], change: "unchanged" })
+    expect(result).toEqual({ statements: [], change: "unchanged", before: 2000 })
   })
 
   it("deletes the rate on null and reports unchanged when it is already missing", async () => {
@@ -81,10 +81,14 @@ describeOnTargets("tax rates", (getDb) => {
     await seed(p)
     const input = { zonePublicId: await zonePublicId(p), categoryCode: "standard", rateBp: null }
     const deleted = await setTaxRate(p, input, NOW)
-    expect(deleted.change).toBe("deleted")
+    expect(deleted).toMatchObject({ change: "deleted", before: 2000 })
     await p.atomic(deleted.statements)
     expect(await standardRate(p)).toBeUndefined()
-    expect(await setTaxRate(p, input, NOW)).toEqual({ statements: [], change: "unchanged" })
+    expect(await setTaxRate(p, input, NOW)).toEqual({
+      statements: [],
+      change: "unchanged",
+      before: null,
+    })
   })
 
   it("rejects an unknown zone", async () => {

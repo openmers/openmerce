@@ -1,6 +1,7 @@
 import { contract } from "@openmers/contract"
 import {
   applyTaxPreset,
+  auditStatement,
   externalTaxEnabled,
   loadTaxConfig,
   seedTaxPreset,
@@ -14,6 +15,7 @@ import {
 import { Hono } from "hono"
 import { fromContract, guardOf } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
+import { auditActorOf } from "../auditActor"
 
 const categoriesList = fromContract(contract.admin.tax.categories.list)
 const externalGet = guardOf(contract.admin.tax.external.get)
@@ -24,6 +26,12 @@ const ratesSet = fromContract(contract.admin.tax.rates.set)
 
 const codes: readonly string[] = TAX_PRESET_CODES
 const rank = (code: string) => (codes.includes(code) ? codes.indexOf(code) : codes.length)
+
+/** `{ code: rateBp }` of the preset changes, for the audit row. */
+const rateMap = (
+  changes: { code: string; before: number | null; after: number }[],
+  side: "before" | "after",
+) => Object.fromEntries(changes.map((change) => [change.code, change[side]]))
 
 /**
  * Admin tax (`/rpc/admin/tax/*`): categories with zone rates, built-in presets and one rate write.
@@ -43,17 +51,12 @@ export const taxRoutes = new Hono<RpcEnv>()
   })
   .post("/external/update", externalUpdate.guard, externalUpdate.input, async (c) => {
     const rpc = c.var.rpc
-    const actor = rpc.ctx.actor
-    const auditActor =
-      actor.type === "admin" || actor.type === "app" || actor.type === "apiKey"
-        ? { type: actor.type, id: actor.id }
-        : { type: "system" as const }
     const enabled = await setExternalTaxEnabled(
       {
         platform: rpc.platform,
         channelId: rpc.ctx.channel.id,
         now: rpc.now,
-        actor: auditActor,
+        actor: auditActorOf(rpc.ctx.actor),
       },
       c.req.valid("json").enabled,
     )
@@ -110,21 +113,49 @@ export const taxRoutes = new Hono<RpcEnv>()
     ),
   )
   .post("/presets/use", presetsUse.guard, presetsUse.input, async (c) => {
-    const { statements, ...summary } = await applyTaxPreset(
-      c.var.rpc.platform,
-      c.req.valid("json").country,
-      c.var.rpc.now,
+    const rpc = c.var.rpc
+    const country = c.req.valid("json").country
+    const { statements, changes, ...summary } = await applyTaxPreset(rpc.platform, country, rpc.now)
+    if (statements.length === 0) return c.json(summary, 200)
+    const audit = auditStatement(
+      rpc.platform.db,
+      {
+        actor: auditActorOf(rpc.ctx.actor),
+        action: "tax:preset_apply",
+        entityType: "tax_zone",
+        channelId: rpc.ctx.channel.id,
+        before: { country, zone: summary.zone, rates: rateMap(changes, "before") },
+        after: { country, zone: summary.zone, rates: rateMap(changes, "after") },
+        requestId: rpc.ctx.requestId,
+      },
+      rpc.now,
     )
-    await c.var.rpc.platform.atomic(statements)
+    await rpc.platform.atomic([...statements, audit])
     return c.json(summary, 200)
   })
   .post("/rates/set", ratesSet.guard, ratesSet.input, async (c) => {
+    const rpc = c.var.rpc
     const input = c.req.valid("json")
-    const { statements, change } = await setTaxRate(
-      c.var.rpc.platform,
+    const { statements, change, before } = await setTaxRate(
+      rpc.platform,
       { zonePublicId: input.zoneId, categoryCode: input.categoryCode, rateBp: input.rateBp },
-      c.var.rpc.now,
+      rpc.now,
     )
-    await c.var.rpc.platform.atomic(statements)
+    if (change === "unchanged") return c.json({ change }, 200)
+    const rate = { zoneId: input.zoneId, categoryCode: input.categoryCode }
+    const audit = auditStatement(
+      rpc.platform.db,
+      {
+        actor: auditActorOf(rpc.ctx.actor),
+        action: "tax:rate_set",
+        entityType: "tax_rate",
+        channelId: rpc.ctx.channel.id,
+        before: { ...rate, rateBp: before },
+        after: { ...rate, rateBp: input.rateBp },
+        requestId: rpc.ctx.requestId,
+      },
+      rpc.now,
+    )
+    await rpc.platform.atomic([...statements, audit])
     return c.json({ change }, 200)
   })

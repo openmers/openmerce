@@ -1,6 +1,7 @@
 import { Alert, Text } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
 import { rpc } from "../../lib/api"
+import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
 
 type MethodMismatch = {
@@ -50,5 +51,12 @@ export function MethodMismatchAlert({ items }: { items: readonly MethodMismatch[
 /** Mismatches whose checkout never became an order; an order shows its own on its page. */
 export function MethodMismatchesCard() {
   const query = useQuery(rpc.admin.payments.methodMismatches.queryOptions())
+  if (query.error) {
+    return (
+      <Alert variant="error">
+        Refused payment events could not be loaded: {toApiError(query.error).message}
+      </Alert>
+    )
+  }
   return <MethodMismatchAlert items={query.data?.items ?? []} />
 }

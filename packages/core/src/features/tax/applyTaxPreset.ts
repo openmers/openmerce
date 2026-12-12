@@ -13,6 +13,8 @@ export type ApplyTaxPresetResult = {
   created: number
   updated: number
   unchanged: number
+  /** Rates the call will write, by category code; `before` is `null` for a new rate. */
+  changes: { code: string; before: number | null; after: number }[]
 }
 
 /**
@@ -106,12 +108,14 @@ export async function applyTaxPreset(
   let created = 0
   let updated = 0
   let unchanged = 0
+  const changes: ApplyTaxPresetResult["changes"] = []
   for (const category of preset) {
     if (category.rateBp === null) continue
     const categoryId = categoryIdByCode.get(category.code)
     const current = categoryId === undefined ? undefined : currentRateByCategory.get(categoryId)
     if (!current) {
       created += 1
+      changes.push({ code: category.code, before: null, after: category.rateBp })
       statements.push(
         p.db
           .insert(taxRates)
@@ -130,6 +134,7 @@ export async function applyTaxPreset(
       unchanged += 1
     } else {
       updated += 1
+      changes.push({ code: category.code, before: current.rateBp, after: category.rateBp })
       statements.push(
         p.db
           .update(taxRates)
@@ -140,5 +145,5 @@ export async function applyTaxPreset(
     }
   }
 
-  return { statements, zone: zoneName, created, updated, unchanged }
+  return { statements, zone: zoneName, created, updated, unchanged, changes }
 }

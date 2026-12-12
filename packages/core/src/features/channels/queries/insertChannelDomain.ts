@@ -1,6 +1,7 @@
 import { channelDomains } from "@openmers/db"
 import type { SQL } from "drizzle-orm"
 import type { AtomicStatement, Db, Platform } from "../../../platform"
+import { type AuditEntry, auditStatement } from "../../audit"
 import { normalizeHost } from "../resolveChannel"
 
 export type NewChannelDomain = {
@@ -38,6 +39,10 @@ export async function insertChannelDomain(
   p: Pick<Platform, "db" | "atomic">,
   input: NewChannelDomain,
   now: number,
+  audit?: AuditEntry,
 ): Promise<void> {
-  await p.atomic([insertChannelDomainStatement(p.db, input, now)])
+  await p.atomic([
+    insertChannelDomainStatement(p.db, input, now),
+    ...(audit ? [auditStatement(p.db, audit, now)] : []),
+  ])
 }

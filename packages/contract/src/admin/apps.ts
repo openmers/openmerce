@@ -41,10 +41,12 @@ export const adminAppsInstallPrivate = adminProcedure("apps:write")
   )
   .input(
     z.object({
-      name: z.string().min(1),
-      permissions: z.array(z.string()),
+      name: z.string().min(1).max(100),
+      // The permission list lives in core; this is a size cap, core rejects unknown names.
+      permissions: z.array(z.string().max(100)).max(200),
       webhooks: z
         .array(z.object({ topic: z.string().min(1).max(100), url: z.string().min(1).max(2000) }))
+        .max(20)
         .optional(),
     }),
   )

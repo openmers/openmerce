@@ -1,8 +1,11 @@
 import { contract, RpcError } from "@openmers/contract"
-import { updateChannel } from "@openmers/core"
+import { auditStatement, updateChannel } from "@openmers/core"
+import { channels } from "@openmers/db"
+import { sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { fromContract, guardOf } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
+import { auditActorOf } from "../auditActor"
 import { domainsRoutes } from "./domains"
 import { channelOr404, rethrowChannel, targetChannelOr404 } from "./lookup"
 
@@ -50,9 +53,34 @@ export const channelsRoutes = new Hono<RpcEnv>()
     const input = c.req.valid("json")
     const channel = targetChannelOr404(c.var.rpc, contract.admin.channels.update, input.id)
     const { id, version, ...patch } = input
+    const rpc = c.var.rpc
+    // Before/after of the fields that differ from the snapshot; no audit row when none do.
+    const keys = (Object.keys(patch) as (keyof typeof patch)[]).filter(
+      (key) => JSON.stringify(patch[key]) !== JSON.stringify(channel[key]),
+    )
+    const audit = keys.length
+      ? [
+          auditStatement(
+            rpc.platform.db,
+            {
+              actor: auditActorOf(rpc.ctx.actor),
+              action: "channels:update",
+              entityType: "channel",
+              entityPublicId: channel.publicId,
+              channelId: channel.id,
+              before: Object.fromEntries(keys.map((key) => [key, channel[key]])),
+              after: Object.fromEntries(keys.map((key) => [key, patch[key]])),
+              requestId: rpc.ctx.requestId,
+            },
+            rpc.now,
+            // Same version condition as the update: a conflict writes no audit row.
+            sql`EXISTS (SELECT 1 FROM ${channels} WHERE ${channels.id} = ${channel.id} AND ${channels.settingsVersion} = ${version})`,
+          ),
+        ]
+      : []
     let n = 0
     try {
-      n = await updateChannel(c.var.rpc.platform, channel.id, patch, c.var.rpc.now, version)
+      n = await updateChannel(rpc.platform, channel.id, patch, rpc.now, version, audit)
     } catch (error) {
       rethrowChannel(error)
     }

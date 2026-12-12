@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { me, mockApi } from "../../test/http"
+import { ApiFail, me, mockApi } from "../../test/http"
 import { renderApp } from "../../test/renderApp"
 
 afterEach(() => vi.unstubAllGlobals())
@@ -76,5 +76,24 @@ describe("MethodMismatches", () => {
     expect(await screen.findByText(heading)).toBeInTheDocument()
     expect(screen.getByText(/rsv_1/)).toBeInTheDocument()
     expect(api.callsTo("admin.payments.methodMismatches")).toHaveLength(1)
+  })
+
+  it("warns when refused events cannot be loaded instead of showing nothing", async () => {
+    mockApi({
+      "admin.me": me(["orders:read"]),
+      "admin.orders.list": () => ({ items: [], nextCursor: null }),
+      "admin.payments.pendingTransfers": () => ({ items: [] }),
+      "admin.payments.methodMismatches": () => {
+        throw new ApiFail("FORBIDDEN", 403, "Forbidden")
+      },
+    })
+    renderApp("/orders?embedded=1")
+
+    expect(
+      await screen.findByText(
+        /Refused payment events could not be loaded: You do not have permission/,
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(heading)).not.toBeInTheDocument()
   })
 })

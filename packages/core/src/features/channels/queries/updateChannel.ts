@@ -37,7 +37,7 @@ export async function updateChannel(
       ),
     )
     .toSQL()
-  // Extra statements (e.g. the setup tax preset) share the same transaction.
-  const [n = 0] = await p.atomic([...extraStatements, stmt])
-  return n
+  // Extra statements (e.g. the setup tax preset, an audit row) share the same transaction.
+  const results = await p.atomic([...extraStatements, stmt])
+  return results.at(-1) ?? 0
 }

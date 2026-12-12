@@ -15,6 +15,8 @@ export type SetTaxRateResult = {
   /** Statements for one `atomic()` call. */
   statements: AtomicStatement[]
   change: "created" | "updated" | "deleted" | "unchanged"
+  /** Rate before the change; `null` when there was none. */
+  before: number | null
 }
 
 function invalidRate(rateBp: number): boolean {
@@ -62,10 +64,11 @@ export async function setTaxRate(
     )
 
   if (rateBp === null) {
-    if (!current) return { statements: [], change: "unchanged" }
+    if (!current) return { statements: [], change: "unchanged", before: null }
     return {
       statements: [p.db.delete(taxRates).where(eq(taxRates.id, current.id)).toSQL()],
       change: "deleted",
+      before: current.rateBp,
     }
   }
 
@@ -86,10 +89,11 @@ export async function setTaxRate(
           .toSQL(),
       ],
       change: "created",
+      before: null,
     }
   }
 
-  if (current.rateBp === rateBp) return { statements: [], change: "unchanged" }
+  if (current.rateBp === rateBp) return { statements: [], change: "unchanged", before: rateBp }
 
   return {
     statements: [
@@ -100,5 +104,6 @@ export async function setTaxRate(
         .toSQL(),
     ],
     change: "updated",
+    before: current.rateBp,
   }
 }

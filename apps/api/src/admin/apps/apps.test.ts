@@ -134,6 +134,27 @@ describe("admin.apps", () => {
     ).resolves.toMatchObject({ aud: installed.app.id, iss: "https://apps.example.com" })
   })
 
+  it("rejects oversize install input with 400", async () => {
+    const h = await harness()
+    const cookie = await h.login()
+    const oversize = [
+      { name: "x".repeat(101), permissions: [] },
+      { name: "Big", permissions: Array.from({ length: 201 }, () => "orders:read") },
+      { name: "Big", permissions: ["x".repeat(101)] },
+      {
+        name: "Big",
+        permissions: [],
+        webhooks: Array.from({ length: 21 }, () => ({
+          topic: "order.created",
+          url: "https://hooks.example.com/a",
+        })),
+      },
+    ]
+    for (const input of oversize) {
+      expect((await h.post("apps/installPrivate", input, cookie)).status).toBe(400)
+    }
+  })
+
   it("answers 403 without apps:write", async () => {
     const h = await harness()
     await h.login()

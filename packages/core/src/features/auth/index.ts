@@ -109,3 +109,9 @@ export {
   type SetupGateInput,
   setupGate,
 } from "./setupGate"
+export {
+  canResendVerification,
+  VERIFICATION_EMAIL_EVENT,
+  VERIFICATION_RESEND_DAILY_CAP,
+  VERIFICATION_RESEND_INTERVAL_MS,
+} from "./verificationResend"

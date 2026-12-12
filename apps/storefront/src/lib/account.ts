@@ -124,6 +124,22 @@ export async function runForgot(
   return withStatus(page, ACCOUNT_STATUS.checkEmail)
 }
 
+/** Same `check_email` answer whether or not an unverified account exists (the API never tells). */
+export async function runResendVerification(
+  formData: FormData,
+  api: ShopClient,
+  context: AccountActionContext,
+): Promise<string> {
+  const address = email(formData)
+  if (!address) return withError(path(context, "verify"), ACCOUNT_ERROR.invalidEmail)
+  try {
+    await api.account.auth.resendVerification({ email: address })
+  } catch {
+    return withError(path(context, "verify"), ACCOUNT_ERROR.requestFailed)
+  }
+  return withStatus(path(context, "signIn"), ACCOUNT_STATUS.checkEmail)
+}
+
 /** Sets the new password from the mail token; the token may stay in the URL for a retry. */
 export async function runReset(
   formData: FormData,

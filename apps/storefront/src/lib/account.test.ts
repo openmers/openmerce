@@ -5,6 +5,7 @@ import {
   runCancelDeletion,
   runForgot,
   runRequestDeletion,
+  runResendVerification,
   runReset,
   runSignIn,
   runSignOut,
@@ -32,6 +33,7 @@ function fakeClient() {
     requestPasswordReset: vi.fn().mockResolvedValue({ ok: true }),
     confirmPasswordReset: vi.fn().mockResolvedValue({ ok: true }),
     verifyEmail: vi.fn().mockResolvedValue({ ok: true }),
+    resendVerification: vi.fn().mockResolvedValue({ ok: true }),
   }
   const account = {
     auth,
@@ -127,6 +129,23 @@ describe("runSignOut", () => {
     const { client, auth } = fakeClient()
     expect(await runSignOut(client, EN)).toBe(`/account/sign-in?status=${ACCOUNT_STATUS.signedOut}`)
     expect(auth.signOut).toHaveBeenCalled()
+  })
+})
+
+describe("runResendVerification", () => {
+  it("answers check_email on sign-in, and reports bad input or a failed request", async () => {
+    const { client, auth } = fakeClient()
+    expect(await runResendVerification(form({ email: "A@Example.com" }), client, EN)).toBe(
+      `/account/sign-in?status=${ACCOUNT_STATUS.checkEmail}`,
+    )
+    expect(auth.resendVerification).toHaveBeenCalledWith({ email: "a@example.com" })
+    expect(await runResendVerification(form({}), client, EN)).toBe(
+      `/account/verify?error=${ACCOUNT_ERROR.invalidEmail}`,
+    )
+    auth.resendVerification.mockRejectedValue(new Error("boom"))
+    expect(await runResendVerification(form({ email: "a@example.com" }), client, EN)).toBe(
+      `/account/verify?error=${ACCOUNT_ERROR.requestFailed}`,
+    )
   })
 })
 

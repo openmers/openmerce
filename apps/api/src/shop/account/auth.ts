@@ -1,5 +1,9 @@
 import { contract, RpcError } from "@openmers/contract"
-import { consumePasswordResetToken, requestPasswordReset } from "@openmers/core"
+import {
+  canResendVerification,
+  consumePasswordResetToken,
+  requestPasswordReset,
+} from "@openmers/core"
 import { isAPIError } from "better-auth/api"
 import { hashPassword } from "better-auth/crypto"
 import { Hono } from "hono"
@@ -23,7 +27,8 @@ function resetUrl(publicUrl: string): string {
  * Shop account auth (`/rpc/shop/account/auth/*`).
  * - `signUp`: always `ok` (Better Auth answers an existing email generically); the mail is an outbox row.
  * - `signIn`: wrong password, unknown email and unverified account all get the same `UNAUTHENTICATED`.
- * - `requestPasswordReset`: always `ok`; a missing account writes nothing (no enumeration).
+ * - `resendVerification`: always `ok`; core caps real unverified accounts (1/min, 5/day).
+ * - `requestPasswordReset`: always `ok`;a missing account writes nothing (no enumeration).
  * - `confirmPasswordReset`: the core token is single use; the new password goes through Better Auth.
  */
 export const authRoutes = new Hono<RpcEnv>()
@@ -49,6 +54,20 @@ export const authRoutes = new Hono<RpcEnv>()
     } catch (error) {
       if (isAPIError(error)) throw new RpcError("INVALID_INPUT")
       throw error
+    }
+    return c.json(ok, 200)
+  })
+  .post("/resendVerification", shopInput(auth.resendVerification), async (c) => {
+    const context = c.var.rpc
+    const email = c.req.valid("json").email
+    // Over budget answers like a send: an error would tell an unverified account from a missing one.
+    if (await canResendVerification(context.ctx.platform, email, context.ctx.now)) {
+      try {
+        // No session headers: the email-only path answers unknown and verified addresses generically.
+        await context.customerAuth.api.sendVerificationEmail({ body: { email } })
+      } catch (error) {
+        if (!isAPIError(error)) throw error
+      }
     }
     return c.json(ok, 200)
   })

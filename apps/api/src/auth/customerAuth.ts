@@ -3,6 +3,7 @@ import {
   enqueueStatement,
   linkUserOnVerified,
   type Platform,
+  VERIFICATION_EMAIL_EVENT,
 } from "@openmers/core"
 import * as schema from "@openmers/db"
 import { type BetterAuthOptions, betterAuth } from "better-auth"
@@ -14,7 +15,7 @@ import { withHashedSessionTokens } from "./hashedSessions"
 export const CUSTOMER_SESSION_COOKIE = "om_s"
 
 /** Outbox event the mailer consumes; no mail is sent in the request. */
-export const VERIFICATION_EMAIL_EVENT = "customer.verification_email"
+export { VERIFICATION_EMAIL_EVENT }
 
 export type CustomerAuthOptions = {
   platform: Platform

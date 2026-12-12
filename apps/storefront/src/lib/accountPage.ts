@@ -5,6 +5,7 @@ import {
   runForgot,
   runRemoveFavourite,
   runRequestDeletion,
+  runResendVerification,
   runReset,
   runSignIn,
   runSignOut,
@@ -117,6 +118,9 @@ async function dispatch(
     case "reset":
       return runReset(formData, api, context)
     case "verify":
+      if (formData.get("action") === "resendVerification") {
+        return runResendVerification(formData, api, context)
+      }
       return runVerify(formData, api, context)
     case "overview": {
       const action = formData.get("action")

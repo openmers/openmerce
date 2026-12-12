@@ -2,6 +2,7 @@
 import { MIN_PASSWORD } from "../../../lib/account"
 import type { AccountProps } from "../../../lib/accountView"
 import AccountDeletion from "../components/AccountDeletion.astro"
+import AccountResendVerification from "../components/AccountResendVerification.astro"
 import WishlistList from "../components/WishlistList.astro"
 import Layout from "../Layout.astro"
 
@@ -244,4 +245,5 @@ const linkClass = "text-sm text-fg-interactive hover:text-fg-interactive-hover"
       </div>
     )
   }
+  {(kind === "signIn" || kind === "verify") && <AccountResendVerification path={verifyPath} />}
 </Layout>

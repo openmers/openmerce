@@ -68,6 +68,8 @@ export const shopAccount = {
       .output(okOutput),
     /** Token from the verification email; binds the customer record. */
     verifyEmail: procedure.input(z.object({ token: z.string().min(1).max(2048) })).output(okOutput),
+    /** Always `ok` (unknown, verified and over-budget addresses too); a new link is queued when allowed. */
+    resendVerification: procedure.input(z.object({ email: customerEmailSchema })).output(okOutput),
     /** Cookie `om_s`; wrong password, unknown and unverified accounts get the same 401. */
     signIn: procedure
       .input(z.object({ email: customerEmailSchema, password: customerPasswordSchema }))

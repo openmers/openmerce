@@ -81,6 +81,32 @@ describe("back-in-stock subscriptions", () => {
     ])
   })
 
+  it("names demand rows in the default language and falls back to the SKU", async () => {
+    const s = await bisSetup()
+    const [a, b] = s.variants
+    await s.subscribe(a.publicId, "x@example.com")
+    await s.subscribe(b.publicId, "x@example.com")
+    await s.subscribe(b.publicId, "y@example.com")
+    const productOf = (v: V) =>
+      s.conn.prepare("SELECT product_id FROM product_variants WHERE id = ?").pluck().get(v.id)
+    const defaultName = s.conn
+      .prepare("SELECT name FROM product_translations WHERE product_id = ?")
+      .pluck()
+      .get(productOf(a))
+    // Another language sorts after "en" but must still lose to the default language.
+    s.conn
+      .prepare(
+        "INSERT INTO product_translations (product_id, lang, name, slug, created_at, updated_at) VALUES (?, 'aa', 'Other', 'other', 0, 0)",
+      )
+      .run(productOf(a))
+    s.conn.prepare("DELETE FROM product_translations WHERE product_id = ?").run(productOf(b))
+    const sku = s.conn.prepare("SELECT sku FROM product_variants WHERE id = ?").pluck().get(b.id)
+    expect(await listBackInStockDemand(s.platform, { channelId: s.channelId, limit: 10 })).toEqual([
+      expect.objectContaining({ variantId: b.publicId, name: sku, waiting: 2 }),
+      expect.objectContaining({ variantId: a.publicId, name: defaultName, waiting: 1 }),
+    ])
+  })
+
   it("caps active subscriptions per e-mail", async () => {
     const s = await bisSetup({ count: BACK_IN_STOCK_LIMITS.perEmail + 1 })
     const [last, first, ...others] = s.variants

@@ -1,3 +1,4 @@
+import { deleteBackInStockByEmail } from "../../backInStock"
 import type { CustomersCtx } from "../types"
 import {
   currentConsent,
@@ -104,17 +105,20 @@ export async function marketingUnsubscribe(
 }
 
 /**
- * Applies an unsubscribe token: records `withdrawn` (source `unsubscribe`) unless the latest consent
- * is already withdrawn. Bad tokens and unknown addresses do nothing; the caller answers the same in
- * every case so the response never reveals whether an account exists.
+ * Applies an unsubscribe token: deletes the address's back-in-stock subscriptions in the channel (also
+ * guest ones) and records `withdrawn` (source `unsubscribe`) unless the latest consent is already
+ * withdrawn. Bad tokens and unknown addresses do nothing; the caller answers the same in every case so
+ * the response never reveals whether an account exists.
  */
 export async function unsubscribe(
   ctx: CustomersCtx,
   signer: UnsubscribeSigner,
   token: string,
+  channelId: number,
 ): Promise<void> {
   const email = await signer.verify(token)
   if (!email) return
+  await deleteBackInStockByEmail(ctx.platform, channelId, email)
   const customerId = await customerIdByEmail(ctx.platform, email)
   if (customerId === null) return
   const current = await currentConsent(ctx.platform, email)

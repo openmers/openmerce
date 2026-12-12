@@ -13,7 +13,7 @@ const base = {
     enabled: (input as { enabled: boolean }).enabled,
   }),
   "admin.backInStock.subscriptions.demand": () => ({
-    items: [{ variantId: "v1", productId: "p1", sku: "TEE-RED-M", waiting: 7 }],
+    items: [{ variantId: "v1", productId: "p1", sku: "TEE-RED-M", name: "Red tee", waiting: 7 }],
   }),
 }
 
@@ -24,6 +24,7 @@ describe("Back-in-stock settings", () => {
     renderApp("/settings/back-in-stock?embedded=1")
 
     expect(await screen.findByRole("cell", { name: "TEE-RED-M" })).toBeInTheDocument()
+    expect(screen.getByRole("cell", { name: "Red tee" })).toBeInTheDocument()
     expect(screen.getByRole("cell", { name: "7" })).toBeInTheDocument()
 
     const toggle = screen.getByRole("switch", { name: "Enable back-in-stock alerts" })

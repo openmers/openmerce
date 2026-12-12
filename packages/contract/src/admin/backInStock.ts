@@ -36,6 +36,7 @@ export const adminBackInStockDemand = adminProcedure("stock:read")
           variantId: z.string(),
           productId: z.string(),
           sku: z.string(),
+          name: z.string(),
           waiting: z.number().int(),
         }),
       ),

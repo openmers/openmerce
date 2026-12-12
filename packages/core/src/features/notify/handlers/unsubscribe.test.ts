@@ -85,10 +85,10 @@ describeOnTargets("marketing unsubscribe footer", (getDb) => {
 
     const ctx = { platform: t.platform, now: NOW, requestId: "req-1" }
     const [payload = "", sig = ""] = token.split(".")
-    await unsubscribe(ctx, signer, `${payload}A.${sig}`)
+    await unsubscribe(ctx, signer, `${payload}A.${sig}`, t.s.channel)
     expect(consentRows(t.db)).toEqual([])
-    await unsubscribe(ctx, signer, token)
-    await unsubscribe(ctx, signer, token)
+    await unsubscribe(ctx, signer, token, t.s.channel)
+    await unsubscribe(ctx, signer, token, t.s.channel)
     expect(consentRows(t.db)).toEqual([{ status: "withdrawn", source: "unsubscribe" }])
   })
 

@@ -2,6 +2,7 @@ export { type BackInStockDemand, listBackInStockDemand } from "./admin"
 export {
   backInStockErasureStatement,
   backInStockMergeStatements,
+  deleteBackInStockByEmail,
   exportCustomerBackInStock,
 } from "./customerData"
 export {

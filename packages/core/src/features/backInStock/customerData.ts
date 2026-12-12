@@ -1,6 +1,6 @@
 import { productVariants, backInStockSubscriptions as subs } from "@openmers/db"
 import { and, desc, eq, or, type SQL, sql } from "drizzle-orm"
-import type { AtomicStatement, Db } from "../../platform"
+import type { AtomicStatement, Db, Platform } from "../../platform"
 import { normalizeBackInStockEmail } from "./subscribe"
 
 /**
@@ -32,6 +32,17 @@ export function backInStockErasureStatement(
     .delete(subs)
     .where(or(eq(subs.customerId, customerId), byEmail))
     .toSQL()
+}
+
+/** Marketing unsubscribe: every subscription of the address in the channel goes, guest or not. */
+export async function deleteBackInStockByEmail(
+  platform: Pick<Platform, "db">,
+  channelId: number,
+  email: string,
+): Promise<void> {
+  await platform.db
+    .delete(subs)
+    .where(and(eq(subs.channelId, channelId), eq(subs.email, normalizeBackInStockEmail(email))))
 }
 
 /** The customer's linked subscriptions in one channel for the personal data export, newest first. */

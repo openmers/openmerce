@@ -103,6 +103,7 @@ function BackInStockDemand() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHeaderCell>Product</TableHeaderCell>
                 <TableHeaderCell>SKU</TableHeaderCell>
                 <TableHeaderCell className="text-right">Waiting</TableHeaderCell>
               </TableRow>
@@ -110,6 +111,7 @@ function BackInStockDemand() {
             <TableBody>
               {query.data.items.map((item) => (
                 <TableRow key={item.variantId}>
+                  <TableCell>{item.name}</TableCell>
                   <TableCell>{item.sku}</TableCell>
                   <TableCell className="text-right tabular-nums">{item.waiting}</TableCell>
                 </TableRow>

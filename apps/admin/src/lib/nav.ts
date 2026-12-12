@@ -152,6 +152,20 @@ export const navItems: NavItem[] = [
     icon: Heart,
   },
   {
+    to: "/settings/back-in-stock",
+    label: "Back in stock",
+    permission: "settings:read",
+    group: "Settings",
+    icon: Bell,
+  },
+  {
+    to: "/settings/cart-reminder",
+    label: "Abandoned cart reminder",
+    permission: "settings:read",
+    group: "Settings",
+    icon: Send,
+  },
+  {
     to: "/settings/notifications",
     label: "Notifications",
     permission: "settings:read",

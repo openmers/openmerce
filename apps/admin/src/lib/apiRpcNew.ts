@@ -13,6 +13,8 @@ const apiKeys = client.admin.apiKeys
 const notifications = client.admin.notifications
 const wishlist = client.admin.wishlist
 const reviews = client.admin.reviews
+const backInStock = client.admin.backInStock
+const carts = client.admin.carts
 
 export const newRpc = {
   customers: {
@@ -109,6 +111,29 @@ export const newRpc = {
     settings: {
       get: procedure(["admin", "wishlist", "settings", "get"], wishlist.settings.get),
       update: procedure(["admin", "wishlist", "settings", "update"], wishlist.settings.update),
+    },
+  },
+  backInStock: {
+    key: () => [["admin", "backInStock"]],
+    settings: {
+      get: procedure(["admin", "backInStock", "settings", "get"], backInStock.settings.get),
+      update: procedure(
+        ["admin", "backInStock", "settings", "update"],
+        backInStock.settings.update,
+      ),
+    },
+    subscriptions: {
+      demand: procedure(
+        ["admin", "backInStock", "subscriptions", "demand"],
+        backInStock.subscriptions.demand,
+      ),
+    },
+  },
+  carts: {
+    key: () => [["admin", "carts"]],
+    reminder: {
+      get: procedure(["admin", "carts", "reminder", "get"], carts.reminder.get),
+      update: procedure(["admin", "carts", "reminder", "update"], carts.reminder.update),
     },
   },
   reviews: {

@@ -6,6 +6,7 @@ import {
   sealAuditLog,
   writeAnchor,
 } from "../features/audit"
+import { notifyBackInStock } from "../features/backInStock"
 import { purgeExpiredCarts, remindAbandonedCarts } from "../features/cart"
 import { reconcileJob, sweepExpired } from "../features/checkout"
 import { retentionSweep } from "../features/customers/deletion/retentionSweep"
@@ -37,6 +38,7 @@ export const MAINTENANCE_TASKS = {
   sweepCartUploads: "media.sweep_cart_uploads",
   purgeExpiredCarts: "carts.purge_expired",
   remindAbandonedCarts: "carts.remind_abandoned",
+  notifyBackInStock: "back_in_stock.notify",
   expirePriceLists: "pricing.expire_lists",
   sealAudit: "audit.seal",
   archiveAudit: "audit.archive",
@@ -188,6 +190,9 @@ export async function runMaintenanceOnce(
     ),
     remindAbandonedCarts: await run(MAINTENANCE_TASKS.remindAbandonedCarts, () =>
       remindAbandonedCarts(platform, { now: input.now }),
+    ),
+    notifyBackInStock: await run(MAINTENANCE_TASKS.notifyBackInStock, () =>
+      notifyBackInStock(platform, { now: input.now }),
     ),
     expirePriceLists: await run(MAINTENANCE_TASKS.expirePriceLists, async () => {
       const result = await expirePriceLists({ platform, now: input.now })

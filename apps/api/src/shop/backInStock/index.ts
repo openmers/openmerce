@@ -2,6 +2,7 @@ import { contract, RpcError } from "@openmers/contract"
 import {
   assertBackInStockEnabled,
   BackInStockError,
+  getAccountProfile,
   normalizeBackInStockEmail,
   subscribeBackInStock,
 } from "@openmers/core"
@@ -20,6 +21,13 @@ export const backInStockRoutes = new Hono<RpcEnv>()
   .use(async (c, next) => {
     await assertBackInStockEnabled(c.var.rpc.platform.db)
     await next()
+  })
+  .post("/status", async (c) => {
+    const context = c.var.rpc
+    const profile = context.customer
+      ? await getAccountProfile(context.platform, context.customer.id)
+      : null
+    return c.json({ email: profile?.email ?? null }, 200)
   })
   .post("/subscribe", shopInput(shape.subscribe), async (c) => {
     const context = c.var.rpc

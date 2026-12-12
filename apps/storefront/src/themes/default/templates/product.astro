@@ -1,10 +1,12 @@
 ---
 import { accountPath } from "../../../lib/accountRoutes"
+import type { BackInStockModel } from "../../../lib/backInStock"
 import type { CardModel, ProductModel } from "../../../lib/present"
 import type { ReviewsModel } from "../../../lib/reviews"
 import { type Alternate, buildPath } from "../../../lib/routes"
 import { breadcrumbJsonLd, jsonLdScript, productJsonLd } from "../../../lib/structuredData"
 import type { WishlistToggleModel } from "../../../lib/wishlist"
+import BackInStockForm from "../components/BackInStockForm.astro"
 import PersonalizationFields from "../components/PersonalizationFields.astro"
 import ProductCard from "../components/ProductCard.astro"
 import ReviewsSection from "../components/ReviewsSection.astro"
@@ -15,6 +17,7 @@ type Props = {
   product: ProductModel
   wishlist: WishlistToggleModel | null
   reviews: ReviewsModel | null
+  backInStock: BackInStockModel | null
   related: CardModel[]
   origin: string
   lang: string
@@ -30,6 +33,7 @@ const {
   product,
   wishlist,
   reviews,
+  backInStock,
   related,
   origin,
   lang,
@@ -115,6 +119,13 @@ const breadcrumbLd = jsonLdScript(
         )
       }
       {
+        backInStock?.notice && (
+          <p role="status" class="rounded-md border border-border px-3 py-2 text-sm">
+            {backInStock.notice}
+          </p>
+        )
+      }
+      {
         product.variants.length > 0 && (
           <ul class="divide-y divide-border rounded-lg border border-border">
             {product.variants.map((v) => (
@@ -126,6 +137,9 @@ const breadcrumbLd = jsonLdScript(
                     <span>{v.priceText}</span>
                   </span>
                 </div>
+                {!v.inStock && backInStock && (
+                  <BackInStockForm actionPath={canonicalPath} variantId={v.id} email={backInStock.email} />
+                )}
                 {v.inStock && (
                   <form
                     method="post"

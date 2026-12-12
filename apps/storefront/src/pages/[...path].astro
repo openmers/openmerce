@@ -1,6 +1,7 @@
 ---
 import { RpcError } from "@openmers/contract/client"
 import { createShopApi, getChannelInfo } from "../lib/api"
+import type { BackInStockModel } from "../lib/backInStock"
 import { loadBlog } from "../lib/blogPage"
 import { handleCartPost } from "../lib/cartActions"
 import { type CartModel, cartErrorMessage, reorderNotice, toCartModel } from "../lib/cartView"
@@ -14,28 +15,20 @@ import {
   toPage,
 } from "../lib/present"
 import type { PostCardModel, PostModel } from "../lib/presentBlog"
-import { loadProductPage } from "../lib/productPage"
+import { handleProductPost, loadProductPage } from "../lib/productPage"
 import { loadRatedCards } from "../lib/ratings"
-import { handleReviewPost, type ReviewsModel } from "../lib/reviews"
+import type { ReviewsModel } from "../lib/reviews"
 import { type Alternate, buildPath, parsePath } from "../lib/routes"
 import type { StoreViewName } from "../lib/view"
 import { copyResponseCookies, visitorFrom } from "../lib/visitor"
-import { handleWishlistPost, type WishlistToggleModel } from "../lib/wishlist"
+import type { WishlistToggleModel } from "../lib/wishlist"
 import StoreView from "../themes/default/View.astro"
 
 // JS-free mutations: POST → 303 (the action layer copies any API `Set-Cookie` onto the redirect).
 const postResponse = await handleCartPost(Astro)
 if (postResponse) return postResponse
-// Product pages multiplex two forms on one POST; read the body once and share it.
-if (Astro.request.method === "POST") {
-  const productForm = await Astro.request.formData().catch(() => null)
-  if (productForm) {
-    const reviewResponse = await handleReviewPost(Astro, productForm)
-    if (reviewResponse) return reviewResponse
-    const wishlistResponse = await handleWishlistPost(Astro, productForm)
-    if (wishlistResponse) return wishlistResponse
-  }
-}
+const productResponse = await handleProductPost(Astro)
+if (productResponse) return productResponse
 
 const info = await getChannelInfo()
 const parsed = parsePath(Astro.url.pathname, {
@@ -49,6 +42,7 @@ let cards: CardModel[] = []
 let product: ProductModel | null = null
 let wishlist: WishlistToggleModel | null = null
 let reviews: ReviewsModel | null = null
+let backInStock: BackInStockModel | null = null
 let related: CardModel[] = []
 let collection: CollectionModel | null = null
 let content: PageModel | null = null
@@ -106,6 +100,7 @@ if (parsed && !("redirect" in parsed)) {
       product = loaded.product
       wishlist = loaded.wishlist
       reviews = loaded.reviews
+      backInStock = loaded.backInStock
       related = loaded.related
       title = loaded.title
       description = loaded.description
@@ -228,6 +223,7 @@ if (view === "missing") {
   product={product}
   wishlist={wishlist}
   reviews={reviews}
+  backInStock={backInStock}
   related={related}
   collection={collection}
   content={content}

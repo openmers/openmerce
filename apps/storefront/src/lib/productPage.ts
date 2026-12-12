@@ -1,14 +1,23 @@
 import { RpcError } from "@openmers/contract/client"
 import { createShopApi } from "./api"
+import { type BackInStockModel, handleBackInStockPost, loadBackInStock } from "./backInStock"
 import { type CardModel, type ProductModel, toProduct } from "./present"
 import { loadRelatedProducts } from "./relatedProducts"
-import { loadProductReviews, parseReviewCursor, type ReviewsModel, reviewNotice } from "./reviews"
+import {
+  handleReviewPost,
+  loadProductReviews,
+  type ProductPostContext,
+  parseReviewCursor,
+  type ReviewsModel,
+  reviewNotice,
+} from "./reviews"
 import { type Alternate, buildPath } from "./routes"
 import { copyResponseCookies, type VisitorContext, visitorFrom } from "./visitor"
-import { loadWishlistToggle, type WishlistToggleModel } from "./wishlist"
+import { handleWishlistPost, loadWishlistToggle, type WishlistToggleModel } from "./wishlist"
 
 // Product page loading, extracted from the catch-all route so the page stays under the file-size
-// limit. It also resolves the favourites toggle and reviews; `null` means the app is off.
+// limit. It also resolves the favourites toggle, reviews and the back-in-stock form; `null` means
+// the app is off.
 
 export type ProductPageModel = {
   product: ProductModel
@@ -17,6 +26,7 @@ export type ProductPageModel = {
   alternates: Alternate[]
   wishlist: WishlistToggleModel | null
   reviews: ReviewsModel | null
+  backInStock: BackInStockModel | null
   related: CardModel[]
 }
 
@@ -83,6 +93,10 @@ export async function loadProductPage(
   const reviews = reviewsBase
     ? { ...reviewsBase, notice: reviewNotice(context.url.searchParams) }
     : null
+  // Only an out-of-stock variant shows the form, so a fully stocked product skips the read.
+  const backInStock = product.variants.some((v) => !v.inStock)
+    ? await loadBackInStock(api, context.url.searchParams)
+    : null
   copyResponseCookies(visitor, context.response.headers)
   return {
     product,
@@ -91,6 +105,22 @@ export async function loadProductPage(
     alternates,
     wishlist,
     reviews,
+    backInStock,
     related,
   }
+}
+
+/**
+ * Product pages multiplex several forms on one POST: the body is read once and shared. The
+ * favourites handler goes last because it answers every remaining product-page POST.
+ */
+export async function handleProductPost(context: ProductPostContext): Promise<Response | null> {
+  if (context.request.method !== "POST") return null
+  const form = await context.request.formData().catch(() => null)
+  if (!form) return null
+  return (
+    (await handleReviewPost(context, form)) ??
+    (await handleBackInStockPost(context, form)) ??
+    (await handleWishlistPost(context, form))
+  )
 }

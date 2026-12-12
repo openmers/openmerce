@@ -1,4 +1,5 @@
 ---
+import type { BackInStockModel } from "../../lib/backInStock"
 import type { CartModel } from "../../lib/cartView"
 import type { CatalogFilters, FacetGroup } from "../../lib/catalogFilters"
 import type { CardModel, CollectionModel, PageModel, ProductModel } from "../../lib/present"
@@ -24,6 +25,7 @@ type Props = {
   product: ProductModel | null
   wishlist: WishlistToggleModel | null
   reviews: ReviewsModel | null
+  backInStock: BackInStockModel | null
   related: CardModel[]
   collection: CollectionModel | null
   content: PageModel | null
@@ -52,6 +54,7 @@ const {
   product,
   wishlist,
   reviews,
+  backInStock,
   related,
   collection,
   content,
@@ -92,6 +95,7 @@ const {
       product={product}
       wishlist={wishlist}
       reviews={reviews}
+      backInStock={backInStock}
       related={related}
       origin={origin}
       lang={lang}

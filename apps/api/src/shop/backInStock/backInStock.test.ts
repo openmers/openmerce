@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
+import { routeGroup } from "../../middleware/rateLimit"
 import { admin, commerceHarness, type Harness, signedIn } from "../checkout/testHarness"
 
 const closers: (() => void)[] = []
@@ -15,10 +16,16 @@ const rows = (h: Harness) =>
   h.one<number>("SELECT count(*) FROM bia_back_in_stock_subscriptions WHERE notified_at IS NULL")
 
 describe("shop back-in-stock", () => {
+  it("rate-limits sign-ups as a form, the page-render status read as plain API", () => {
+    expect(routeGroup("/rpc/shop/backInStock/subscribe")).toBe("form")
+    expect(routeGroup("/rpc/shop/backInStock/status")).toBe("api")
+  })
+
   it("answers 404 until enabled, then signs up without revealing a repeat", async () => {
     const h = await commerceHarness(closers)
     const input = { variantId: h.variant, email: "ada@example.com" }
     expect((await h.client().call("shop/backInStock/subscribe", input)).status).toBe(404)
+    expect((await h.client().call("shop/backInStock/status", {})).status).toBe(404)
 
     const adm = await admin(h)
     expect((await adm.call("admin/backInStock/subscriptions/demand", { limit: 10 })).status).toBe(
@@ -26,6 +33,7 @@ describe("shop back-in-stock", () => {
     )
     await adm.call("admin/backInStock/settings/update", { enabled: true })
     expect((await adm.call("admin/backInStock/settings/get", {})).json).toEqual({ enabled: true })
+    expect((await h.client().call("shop/backInStock/status", {})).json).toEqual({ email: null })
 
     // Still in stock: the shopper can simply buy it.
     expect((await h.client().call("shop/backInStock/subscribe", input)).status).toBe(409)
@@ -59,6 +67,7 @@ describe("shop back-in-stock", () => {
     await adm.call("admin/backInStock/settings/update", { enabled: true })
     soldOut(h)
     const a = await signedIn(h, "a@example.com")
+    expect((await a.call("shop/backInStock/status", {})).json).toEqual({ email: "a@example.com" })
     for (const email of ["A@example.com", "someone@example.com"]) {
       expect(
         (await a.call("shop/backInStock/subscribe", { variantId: h.variant, email })).status,

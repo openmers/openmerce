@@ -9,6 +9,7 @@ import {
 import { and, eq, isNull, sql } from "drizzle-orm"
 import { DomainError, registerDomainStatus } from "../../errors"
 import { type Db, type Platform, sqlStatement } from "../../platform"
+import { sellableUnitsSql } from "./sellable"
 import { getBackInStockSettings } from "./settings"
 
 /** Active (not yet notified) subscriptions allowed per e-mail and channel, and per variant and channel. */
@@ -68,11 +69,7 @@ async function loadVariant(db: Db, channelId: number, publicId: string) {
       trackInventory: productVariants.trackInventory,
       allowBackorder: productVariants.allowBackorder,
       unitFactor: productVariants.unitFactor,
-      // A bundle sells from its base variant's stock, `unit_factor` units at a time.
-      sellable: sql<number>`(SELECT coalesce(sum(s."on_hand" - s."reserved" - s."safety"), 0)
-        FROM "stock_levels" s JOIN "channel_stock_locations" c
-          ON c."location_id" = s."location_id" AND c."channel_id" = ${channelId}
-        WHERE s."variant_id" = coalesce(${productVariants.baseVariantId}, ${productVariants.id}))`,
+      sellable: sellableUnitsSql(channelId),
     })
     .from(productVariants)
     .innerJoin(

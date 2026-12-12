@@ -6,6 +6,8 @@ import { customerEmailSchema } from "./account"
 // not enabled the app answers 404.
 
 export const shopBackInStock = {
+  /** Answers only while the app is enabled; `email` pre-fills the form for a signed-in customer. */
+  status: procedure.output(z.object({ email: z.string().nullable() })),
   /**
    * Always `ok` on success, whether or not the address was already subscribed. A variant not sold in the
    * channel is 404; one that can be ordered right now is 409.

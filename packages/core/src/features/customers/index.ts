@@ -151,6 +151,12 @@ export {
 } from "./notes/types"
 export { COMMERCE_GROUP_LIMIT, commerceGroupIds } from "./session/commerceGroupIds"
 export {
+  BULK_TAG_MAX_CUSTOMERS,
+  type BulkTagCustomersInput,
+  type BulkTagCustomersResult,
+  bulkTagCustomers,
+} from "./tags/bulk"
+export {
   type AddCustomerTagInput,
   addCustomerTag,
   type CustomerTagCtx,

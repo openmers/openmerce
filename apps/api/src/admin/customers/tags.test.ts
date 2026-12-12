@@ -74,4 +74,42 @@ describe("admin customer tag rename/list", () => {
     const outsider = await login(h, ["orders:read"])
     expect((await outsider.call("admin/customers/tags/list", {})).status).toBe(403)
   })
+
+  it("bulk adds and removes a tag with counts, needs customers:write and caps at 500", async () => {
+    const h = await commerceHarness(closers)
+    const a = await admin(h)
+    seed(h, "cus_bulk_a", "vip")
+    seed(h, "cus_bulk_b", "other")
+    const customerIds = ["cus_bulk_a", "cus_bulk_b", "cus_unknown"]
+
+    const added = await a.call("admin/customers/tags/bulk", {
+      tag: "VIP",
+      action: "add",
+      customerIds,
+    })
+    expect(added.status).toBe(200)
+    expect(added.json).toEqual({ changed: 1, unchanged: 1, missing: 1, skipped: 0 })
+    const removed = await a.call("admin/customers/tags/bulk", {
+      tag: "vip",
+      action: "remove",
+      customerIds,
+    })
+    expect(removed.json).toEqual({ changed: 2, unchanged: 0, missing: 1, skipped: 0 })
+
+    const tooMany = Array.from({ length: 501 }, (_, i) => `cus_${i}`)
+    const rejected = await a.call("admin/customers/tags/bulk", {
+      tag: "vip",
+      action: "add",
+      customerIds: tooMany,
+    })
+    expect(rejected.status).toBe(400)
+
+    const reader = await login(h, ["customers:read"])
+    const denied = await reader.call("admin/customers/tags/bulk", {
+      tag: "vip",
+      action: "add",
+      customerIds,
+    })
+    expect(denied.status).toBe(403)
+  })
 })

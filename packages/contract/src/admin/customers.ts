@@ -4,9 +4,9 @@ import { agentTool } from "../shared/agentTool"
 import { pageSchema } from "../shared/pagination"
 import { adminCustomersExportData } from "./customerExport"
 import { adminCustomersMerge, adminCustomersMergePreview } from "./customerMerge"
+import { adminCustomersTagsBulk } from "./customerTagsBulk"
 
-// Admin customers (11-musteriler): channel-scoped reads, newest first, search over email,
-// first/last name and phone, plus GDPR anonymization.
+// Admin customers (11-musteriler): channel-scoped, newest first, email/name/phone search, GDPR erasure.
 
 const id = z.string().min(1).max(64)
 const ok = z.literal(true)
@@ -231,6 +231,7 @@ const adminCustomersTags = {
   remove: adminCustomersTagsRemove,
   list: adminCustomersTagsList,
   rename: adminCustomersTagsRename,
+  bulk: adminCustomersTagsBulk,
 }
 
 export const adminCustomers = {

@@ -1,8 +1,11 @@
 import {
   Alert,
   createDataTableColumnHelper,
+  createDataTableCommandHelper,
   DataTable,
+  DataTableCommandBar,
   DataTablePagination,
+  type DataTableRowSelectionState,
   DataTableTable,
   DataTableToolbar,
   Heading,
@@ -15,7 +18,9 @@ import { useState } from "react"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
+import { usePermissions } from "../../lib/permissions"
 import { useCursorPages } from "../../lib/useCursorPages"
+import { type BulkTagAction, CustomerBulkTagDialog } from "./CustomerBulkTagDialog"
 import { CustomerTagManager } from "./CustomerTagManager"
 
 const PAGE_SIZE = 20
@@ -31,7 +36,9 @@ type Row = {
 }
 
 const column = createDataTableColumnHelper<Row>()
+const command = createDataTableCommandHelper().command
 const columns = [
+  column.select(),
   column.accessor("email", { header: "Customer" }),
   column.accessor("firstName", {
     header: "Name",
@@ -53,6 +60,9 @@ export function CustomersPage() {
   const navigate = useNavigate()
   const pages = useCursorPages(PAGE_SIZE)
   const [q, setQ] = useState("")
+  const [selection, setSelection] = useState<DataTableRowSelectionState>({})
+  const [bulkAction, setBulkAction] = useState<BulkTagAction | null>(null)
+  const canWrite = usePermissions().can("customers:write")
   const query = useQuery({
     ...rpc.admin.customers.list.queryOptions({
       input: { cursor: pages.cursor, limit: PAGE_SIZE, q: q.trim() || undefined },
@@ -66,6 +76,15 @@ export function CustomersPage() {
     isLoading: query.isPending,
     pagination: pages.pagination(query.data?.nextCursor),
     hasNextPage: Boolean(query.data?.nextCursor),
+    rowSelection: canWrite
+      ? { state: selection, onRowSelectionChange: setSelection, enableRowSelection: true }
+      : undefined,
+    commands: canWrite
+      ? [
+          command({ label: "Add tag", shortcut: "t", action: () => setBulkAction("add") }),
+          command({ label: "Remove tag", shortcut: "u", action: () => setBulkAction("remove") }),
+        ]
+      : undefined,
     onRowClick: (_event, row) =>
       void navigate({ to: "/customers/$customerId", params: { customerId: row.id } }),
   })
@@ -100,6 +119,13 @@ export function CustomersPage() {
         />
       )}
       <DataTablePagination />
+      <DataTableCommandBar selectedLabel={(count) => `${count} selected`} />
+      <CustomerBulkTagDialog
+        action={bulkAction}
+        customerIds={Object.keys(selection)}
+        onClose={() => setBulkAction(null)}
+        onDone={() => setSelection({})}
+      />
     </DataTable>
   )
 }

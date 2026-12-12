@@ -1,6 +1,7 @@
 import { contract } from "@openmers/contract"
 import {
   addCustomerTag,
+  bulkTagCustomers,
   listAdminCustomerTags,
   removeCustomerTag,
   renameCustomerTag,
@@ -14,6 +15,7 @@ const add = fromContract(contract.admin.customers.tags.add)
 const remove = fromContract(contract.admin.customers.tags.remove)
 const list = fromContract(contract.admin.customers.tags.list)
 const rename = fromContract(contract.admin.customers.tags.rename)
+const bulk = fromContract(contract.admin.customers.tags.bulk)
 
 /** Admin customer tags (`/rpc/admin/customers/tags/*`): thin handlers over `core`. */
 export const tagsRoutes = new Hono<RpcEnv>()
@@ -43,4 +45,8 @@ export const tagsRoutes = new Hono<RpcEnv>()
     const input = c.req.valid("json")
     const { ctx } = await adminCtx(c.var.rpc)
     return c.json(await renameCustomerTag(ctx, { from: input.from, to: input.to }), 200)
+  })
+  .post("/bulk", bulk.guard, bulk.input, async (c) => {
+    const { ctx } = await adminCtx(c.var.rpc)
+    return c.json(await bulkTagCustomers(ctx, c.req.valid("json")), 200)
   })

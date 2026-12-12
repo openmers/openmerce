@@ -41,6 +41,7 @@ export const newRpc = {
       remove: procedure(["admin", "customers", "tags", "remove"], customers.tags.remove),
       list: procedure(["admin", "customers", "tags", "list"], customers.tags.list),
       rename: procedure(["admin", "customers", "tags", "rename"], customers.tags.rename),
+      bulk: procedure(["admin", "customers", "tags", "bulk"], customers.tags.bulk),
     },
   },
   media: {

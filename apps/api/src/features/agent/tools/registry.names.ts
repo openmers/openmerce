@@ -48,6 +48,7 @@ export const EXPECTED_TOOL_NAMES = [
   "customers_notes_update",
   "customers_setLegalHold",
   "customers_tags_add",
+  "customers_tags_bulk",
   "customers_tags_list",
   "customers_tags_remove",
   "customers_tags_rename",

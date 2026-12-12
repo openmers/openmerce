@@ -36,6 +36,7 @@ export {
 export { orderShippedHandler } from "./handlers/orderShipped"
 export { refundSettledHandler } from "./handlers/refundSettled"
 export { returnApprovedHandler } from "./handlers/returnApproved"
+export { returnRejectedHandler } from "./handlers/returnRejected"
 export { reviewPendingAdminHandler } from "./handlers/reviewPendingAdmin"
 export { buildNotifyStatements, type NotifyRowsInput } from "./handlers/shared"
 export { maskRecipient } from "./log/maskRecipient"

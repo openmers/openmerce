@@ -1,10 +1,9 @@
 // `return.approved` consumer (15-bildirimler §6, 10-kargo §3): the merchant accepted a return. Manual
 // and auto approval both reach this through `approveReturn`. A missing recipient or record succeeds
 // silently, and return shipping details appear only when the record already carries them.
-import { orderLines, returns } from "@openmers/db"
-import { and, eq, inArray } from "drizzle-orm"
 import type { JobHandler } from "../../../jobs/types"
 import { buildReturnApprovedData, toNotificationLang } from "../types"
+import { loadReturnLines } from "./returnLines"
 import { buildNotifyStatements, customerName, loadOrderRecipient } from "./shared"
 
 export const returnApprovedHandler: JobHandler = async (job, ctx) => {
@@ -18,43 +17,14 @@ export const returnApprovedHandler: JobHandler = async (job, ctx) => {
   if (!loaded) return
   const { order, customer, email } = loaded
 
-  const [ret] = await p.db
-    .select({
-      lines: returns.lines,
-      returnCode: returns.returnCode,
-      carrier: returns.shipmentCarrier,
-    })
-    .from(returns)
-    .where(and(eq(returns.publicId, returnPublicId), eq(returns.orderId, order.id)))
-    .limit(1)
+  const ret = await loadReturnLines(p, order.id, returnPublicId)
   if (!ret) return
-
-  const stored = Array.isArray(ret.lines) ? ret.lines : []
-  if (stored.length === 0) return
-  const ids = stored.map((line) => line.order_line_id)
-  const rows = await p.db
-    .select({
-      id: orderLines.id,
-      name: orderLines.name,
-      personalization: orderLines.personalization,
-    })
-    .from(orderLines)
-    .where(inArray(orderLines.id, ids))
-  const byId = new Map(rows.map((row) => [row.id, row]))
-  const lines = stored.map((line) => {
-    const row = byId.get(line.order_line_id)
-    return {
-      name: row?.name ?? "",
-      quantity: line.quantity,
-      personalization: row?.personalization ?? null,
-    }
-  })
 
   const lang = toNotificationLang(order.lang)
   const data = buildReturnApprovedData({
     number: order.number,
     customerName: customerName(customer),
-    lines,
+    lines: ret.lines,
     returnCode: ret.returnCode,
     carrier: ret.carrier,
   })

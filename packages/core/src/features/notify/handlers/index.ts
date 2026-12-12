@@ -16,6 +16,7 @@ import { NOTIFY_SEND_TOPIC, orderPlacedHandler } from "./orderPlaced"
 import { orderShippedHandler } from "./orderShipped"
 import { refundSettledHandler } from "./refundSettled"
 import { returnApprovedHandler } from "./returnApproved"
+import { returnRejectedHandler } from "./returnRejected"
 import { reviewPendingAdminHandler } from "./reviewPendingAdmin"
 
 /** Customer e-mail first, then the admin fan-out; both are idempotent on their deterministic ids. */
@@ -26,7 +27,7 @@ const orderPlacedFanout: JobHandler = async (job, ctx) => {
 
 /**
  * `order.placed`, `order.cancelled`, `fulfillment.shipped`, `fulfillment.delivered`,
- * `return.approved` and `refund.settled` fan out to delivery rows; `notify.send`,
+ * `return.approved`, `return.rejected` and `refund.settled` fan out to delivery rows; `notify.send`,
  * `customer.password_reset` and `admin.invite`/`admin.password_reset` all go through the same
  * delivery handler. With no provider configured a notify row is logged `skipped_no_provider` and
  * succeeds (15-bildirimler §6).
@@ -39,6 +40,7 @@ export function createNotifyHandlers(options: DeliveryOptions = {}): JobHandlers
     "fulfillment.shipped": orderShippedHandler,
     "fulfillment.delivered": orderDeliveredHandler,
     "return.approved": returnApprovedHandler,
+    "return.rejected": returnRejectedHandler,
     "refund.settled": refundSettledHandler,
     "review.pending": reviewPendingAdminHandler,
     "stock.low": lowStockAdminHandler,

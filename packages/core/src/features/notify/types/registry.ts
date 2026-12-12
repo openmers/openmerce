@@ -15,6 +15,7 @@ import { passwordResetType } from "./password_reset"
 import { paymentPendingType } from "./payment_pending"
 import { refundSettledType } from "./refund_settled"
 import { returnApprovedType } from "./return_approved"
+import { returnRejectedType } from "./return_rejected"
 import { reviewPendingAdminType } from "./review_pending_admin"
 
 export type NotificationLang = "en" | "tr"
@@ -43,6 +44,7 @@ export const NOTIFICATION_TYPES = {
   order_shipped: orderShippedType,
   order_delivered: orderDeliveredType,
   return_approved: returnApprovedType,
+  return_rejected: returnRejectedType,
   payment_pending: paymentPendingType,
   new_order_admin: newOrderAdminType,
   password_reset: passwordResetType,

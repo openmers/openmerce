@@ -12,7 +12,7 @@ import { auditActorOf } from "../../customers/account/auditActor"
 import { newPublicId } from "../../ids"
 import { refreshFulfillmentState } from "../../orders"
 import { enqueueStatement } from "../../outbox"
-import type { StockLine } from "../../stock"
+import { lowStockConfig, type StockLine } from "../../stock"
 import { getFulfillmentHandler } from "../handlers/registry"
 import { type FulfillmentCtx, FulfillmentError } from "../types"
 import { commitStockStatements } from "./commitStock"
@@ -122,7 +122,9 @@ export async function createFulfillment(
         lineGuard(won, line.id, line.quantity),
       ),
     ),
-    ...commitStockStatements(allocation, publicId, ctx.now, won),
+    ...commitStockStatements(allocation, publicId, ctx.now, won, {
+      ...lowStockConfig(ctx.platform.db, ctx.channelId, ctx.now),
+    }),
     refreshFulfillmentState(orderId, ctx.now, won),
     enqueueStatement(
       ctx.platform.db,

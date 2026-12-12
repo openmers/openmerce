@@ -1,6 +1,6 @@
 import { type SQL, sql } from "drizzle-orm"
 import { type AtomicStatement, sqlStatement } from "../../../platform"
-import type { StockLine } from "../../stock"
+import { lowStockStatements, type StockLine, type StockLowStock } from "../../stock"
 
 type Row = { variantId: number; locationId: number; units: number }
 
@@ -28,6 +28,7 @@ export function commitStockStatements(
   fulfillmentPublicId: string,
   now: number,
   won: SQL,
+  lowStock?: StockLowStock,
 ): AtomicStatement[] {
   const rows = aggregate(lines)
   if (rows.length === 0) return []
@@ -39,7 +40,18 @@ export function commitStockStatements(
   const guard = sql`${won} AND ${holds}`
   const n = `(SELECT req.n FROM ${req} AS req
     WHERE req.variant_id = "stock_levels"."variant_id" AND req.location_id = "stock_levels"."location_id")`
+  // The shipment lowers on_hand and reserved together, so sellable does not change and the
+  // crossing helper emits nothing (zero delta). Wired here so the commit path stays covered.
+  const lowStockRows = lowStock
+    ? lowStockStatements(
+        { db: lowStock.db },
+        lowStock,
+        rows.map((row) => ({ variantId: row.variantId, delta: 0 })),
+        guard,
+      )
+    : []
   return [
+    ...lowStockRows,
     sqlStatement(sql`INSERT INTO "stock_movements"
         ("variant_id", "location_id", "kind", "quantity", "units", "ref_type", "ref_id", "created_at")
       SELECT req.variant_id, req.location_id, 'sale', -req.n, -req.n, 'fulfillment',

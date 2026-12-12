@@ -1,6 +1,6 @@
 import { type SQL, sql } from "drizzle-orm"
 import { type AtomicStatement, sqlStatement } from "../../../platform"
-import { reserveStatements, type StockLine, stockOpGuard } from "../../stock"
+import { reserveStatements, type StockLine, type StockLowStock, stockOpGuard } from "../../stock"
 import { OrderError } from "../types"
 import type { AmendmentFacts } from "./amendmentFacts"
 import type { AmendmentBlocker, AmendmentPreview } from "./types"
@@ -215,6 +215,7 @@ export function stockStatements(
   facts: AmendmentFacts,
   now: number,
   applied: SQL,
+  lowStock?: StockLowStock,
 ): AtomicStatement[] {
   if (plan.reserve.length === 0 && plan.release.length === 0) return []
   const out: AtomicStatement[] =
@@ -224,6 +225,7 @@ export function stockStatements(
           { type: "reservation", id: facts.reservationId },
           now,
           applied,
+          lowStock,
         )
       : []
   for (const line of plan.release) {

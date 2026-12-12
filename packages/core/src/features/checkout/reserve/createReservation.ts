@@ -11,7 +11,7 @@ import type { CartData, CartTotals } from "../../cart"
 import { minOrderTotal, qtyRules } from "../../cart/rules"
 import { newPublicId } from "../../ids"
 import { buildUsageStatements } from "../../promotions"
-import { reserveStatements, type StockRef, stockOpGuard } from "../../stock"
+import { lowStockThresholdSql, reserveStatements, type StockRef, stockOpGuard } from "../../stock"
 import { CheckoutError } from "../types"
 import { allocateStock, buildSnapshot, type SnapshotInput } from "./buildSnapshot"
 
@@ -62,7 +62,7 @@ function assertReservable(data: CartData, totals: CartTotals): void {
  * the cart version, unchanged means stock.
  */
 export async function createReservation(
-  ctx: { platform: Pick<Platform, "atomic" | "batch">; now: number },
+  ctx: { platform: Pick<Platform, "atomic" | "batch" | "db">; now: number },
   input: CreateReservationInput,
 ): Promise<{ publicId: string }> {
   const { data, totals, now } = { ...input, now: ctx.now }
@@ -107,7 +107,17 @@ export async function createReservation(
         ]
   const active = sql`EXISTS (SELECT 1 FROM "checkout_reservations"
     WHERE "public_id" = ${publicId} AND "status" = 'active')`
-  const stock = allocation.length > 0 ? reserveStatements(allocation, ref, now, active) : []
+  const lowStock =
+    allocation.length > 0
+      ? {
+          db: ctx.platform.db,
+          channelId: data.cart.channelId,
+          threshold: lowStockThresholdSql(data.cart.channelId),
+          now,
+        }
+      : undefined
+  const stock =
+    allocation.length > 0 ? reserveStatements(allocation, ref, now, active, lowStock) : []
 
   const stmts = [insert, ...usage.statements, ...undo, ...stock]
   const result = await ctx.platform.atomic(stmts)

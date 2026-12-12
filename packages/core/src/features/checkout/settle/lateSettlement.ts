@@ -1,6 +1,12 @@
 import { type SQL, sql } from "drizzle-orm"
 import type { AtomicStatement } from "../../../platform"
-import { reserveStatements, type StockLine, type StockRef, stockOpGuard } from "../../stock"
+import {
+  reserveStatements,
+  type StockLine,
+  type StockLowStock,
+  type StockRef,
+  stockOpGuard,
+} from "../../stock"
 
 export const LATE_RESERVATION_STATUSES = ["released", "expired", "failed"] as const
 
@@ -22,6 +28,7 @@ export function lateStock(
   orderId: SQL,
   won: SQL,
   now: number,
+  lowStock?: StockLowStock,
 ): LateStock {
   if (allocation.length === 0) return { stockException: false, statements: [] }
   const ref: StockRef = { type: "order", id: orderId }
@@ -30,6 +37,6 @@ export function lateStock(
     AND "stock_exception" = 0)`
   return {
     stockException: sql`NOT (${fits})`,
-    statements: reserveStatements(allocation, ref, now, noException),
+    statements: reserveStatements(allocation, ref, now, noException, lowStock),
   }
 }

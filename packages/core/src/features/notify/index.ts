@@ -24,6 +24,7 @@ export {
 } from "./admin"
 export { createNotifyHandlers } from "./handlers"
 export { createDeliveryHandler, type DeliveryOptions } from "./handlers/delivery"
+export { lowStockAdminHandler } from "./handlers/lowStockAdmin"
 export { newOrderAdminHandler } from "./handlers/newOrderAdmin"
 export { orderCancelledHandler } from "./handlers/orderCancelled"
 export { orderDeliveredHandler } from "./handlers/orderDelivered"
@@ -43,6 +44,7 @@ export type { SmsMessage, SmsProvider, SmsSendResult } from "./ports/sms"
 export type { TemplateErrorCode, TemplateMode } from "./template/engine"
 export { renderTemplate, TemplateError } from "./template/engine"
 export {
+  buildLowStockAdminData,
   buildNewOrderAdminData,
   buildOrderCancelledData,
   buildOrderDeliveredData,
@@ -60,6 +62,11 @@ export {
   exportReadyDataSchema,
   exportReadySample,
   exportReadyType,
+  type LowStockAdminData,
+  type LowStockAdminSource,
+  lowStockAdminDataSchema,
+  lowStockAdminSample,
+  lowStockAdminType,
   type NewOrderAdminData,
   type NewOrderAdminSource,
   NOTIFICATION_TYPES,

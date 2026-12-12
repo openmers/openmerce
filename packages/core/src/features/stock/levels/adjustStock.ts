@@ -1,11 +1,12 @@
-import { stockLevels, stockMovements } from "@openmers/db"
-import { type SQL, sql } from "drizzle-orm"
+import { productVariants, stockLevels, stockMovements } from "@openmers/db"
+import { eq, type SQL, sql } from "drizzle-orm"
 import { type AtomicStatement, affected, guardedInsertStatement } from "../../../platform"
 import { auditStatement } from "../../audit"
 import { reindexForVariantStatement } from "../../catalog/products/reindexForVariant"
 import { variantIdByPublicId } from "../../catalog/products/statements"
 import { auditActorOf } from "../../catalog/products/types"
 import type { BucketThresholds } from "../bucket/stockBucket"
+import { lowStockStatements } from "../notify/lowStock"
 import { loadLowStockThreshold } from "../settings"
 import { type StockCtx, StockError } from "../types"
 import {
@@ -43,6 +44,20 @@ export async function adjustStock(
   const locationId = locationIdByPublicId(input.locationPublicId)
   const fits = levelGuard(variantId, locationId, sql`s."on_hand" + ${delta} >= 0`)
   const thresholds = input.thresholds ?? { low: await loadLowStockThreshold(p.db, ctx.channel.id) }
+  const [variant] = await p.db
+    .select({ id: productVariants.id })
+    .from(productVariants)
+    .where(eq(productVariants.publicId, input.variantPublicId))
+    .limit(1)
+  const lowStock =
+    variant === undefined
+      ? []
+      : lowStockStatements(
+          { db: p.db },
+          { channelId: ctx.channel.id, threshold: thresholds.low, now: ctx.now },
+          [{ variantId: variant.id, delta }],
+          fits,
+        )
 
   const stmts: AtomicStatement[] = [
     ensureLevelStatement(input.variantPublicId, input.locationPublicId, ctx.now),
@@ -79,6 +94,7 @@ export async function adjustStock(
       sql`${fits} AND ${bucketChangeGuard(variantId, sql`${delta}`, thresholds)}` as SQL,
       ctx.requestId,
     ),
+    ...lowStock,
     p.db
       .update(stockLevels)
       .set({

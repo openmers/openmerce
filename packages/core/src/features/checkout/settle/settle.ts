@@ -17,6 +17,7 @@ import {
 } from "../../orders"
 import { enqueueStatement } from "../../outbox"
 import { derivePaymentState } from "../../payments/state/derivePaymentState"
+import { lowStockConfig } from "../../stock"
 import { CheckoutError, OPEN_RESERVATION_STATUSES } from "../types"
 import { checkPayment } from "./checkPayment"
 import { recordSecondPayment } from "./duplicatePayment"
@@ -152,8 +153,9 @@ async function buildSettlement(
     when: fresh,
     format: input.numberFormat,
   })
+  const lowStock = late ? lowStockConfig(ctx.platform.db, res.channelId, now) : undefined
   const stock = late
-    ? lateStock(snap.allocation, orderId, won, now)
+    ? lateStock(snap.allocation, orderId, won, now, lowStock)
     : { stockException: false as const, statements: [] }
   const lang =
     input.lang ?? sql`(SELECT "default_lang" FROM "channels" WHERE "id" = ${res.channelId})`

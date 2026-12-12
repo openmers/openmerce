@@ -27,6 +27,17 @@ export {
   listLocations,
 } from "./locations/locations"
 export {
+  type LowStockConfig,
+  type LowStockTarget,
+  lowStockConfig,
+  lowStockCrossingGuard,
+  lowStockStatements,
+  lowStockThresholdSql,
+  STOCK_LOW_EVENT,
+  type StockLowStock,
+  variantDeltas,
+} from "./notify/lowStock"
+export {
   commitStatements,
   releaseStatements,
   reserveStatements,

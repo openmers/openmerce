@@ -8,6 +8,7 @@ import {
   PASSWORD_RESET_EMAIL_EVENT,
 } from "../../auth"
 import { createDeliveryHandler, type DeliveryOptions } from "./delivery"
+import { lowStockAdminHandler } from "./lowStockAdmin"
 import { newOrderAdminHandler } from "./newOrderAdmin"
 import { orderCancelledHandler } from "./orderCancelled"
 import { orderDeliveredHandler } from "./orderDelivered"
@@ -40,6 +41,7 @@ export function createNotifyHandlers(options: DeliveryOptions = {}): JobHandlers
     "return.approved": returnApprovedHandler,
     "refund.settled": refundSettledHandler,
     "review.pending": reviewPendingAdminHandler,
+    "stock.low": lowStockAdminHandler,
     [NOTIFY_SEND_TOPIC]: deliver,
     [PASSWORD_RESET_EMAIL_EVENT]: deliver,
     [ADMIN_INVITE_EMAIL_EVENT]: deliver,

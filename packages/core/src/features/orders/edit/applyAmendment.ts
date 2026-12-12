@@ -12,6 +12,7 @@ import { auditActorOf } from "../../customers/account/auditActor"
 import { newPublicId } from "../../ids"
 // direct file import: the payments index re-exports the webhook (index-to-index cycle)
 import { paymentStatusSql } from "../../payments/state/derivePaymentState"
+import { lowStockConfig } from "../../stock"
 import { fulfillmentStatusSql } from "../derived/refreshDerivedState"
 import type { OrderAdminCtx } from "../transitions/transitionOrder"
 import { OrderError } from "../types"
@@ -113,7 +114,9 @@ export async function applyAmendment(
       ctx.now,
       won,
     ),
-    ...stockStatements(plan, facts, ctx.now, applied),
+    ...stockStatements(plan, facts, ctx.now, applied, {
+      ...lowStockConfig(ctx.platform.db, ctx.channelId, ctx.now),
+    }),
   ]
   const unitFactors = new Map(loaded.lines.map((line) => [line.lineId, line.unitFactor]))
   const addedLocations = [...plan.addedLocations]

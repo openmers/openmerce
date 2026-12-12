@@ -24,6 +24,10 @@ export type ListOrdersInput = {
   customerId?: number
   state?: OrderState
   personalized?: boolean
+  /** Order number prefix; also a customer e-mail substring when `searchEmail` is set. */
+  q?: string
+  /** Admin holds `customers:read_pii`; without it `q` never touches customer e-mails. */
+  searchEmail?: boolean
   cursor?: string
   limit?: number
   /** Admin record-level policy; absent means an unrestricted shop/owner query. */
@@ -31,6 +35,11 @@ export type ListOrdersInput = {
 }
 
 export const ORDER_PAGE_MAX = 100
+
+/** `%` and `_` in user input are literals; the query always binds them as parameters. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`)
+}
 
 type Cursor = [placedAt: number, id: number]
 
@@ -68,6 +77,18 @@ export function listOrdersQuery(input: ListOrdersInput): AtomicStatement {
   if (input.state) where.push(sql`"state" = ${input.state}`)
   if (input.personalized !== undefined) {
     where.push(sql`"has_personalization" = ${input.personalized ? 1 : 0}`)
+  }
+  const term = input.q?.trim().slice(0, 100)
+  if (term) {
+    const escaped = escapeLike(term)
+    const number = sql`"number" LIKE ${`${escaped}%`} ESCAPE '\\'`
+    // Correlated per order row on the customers PK, so the channel index walk stays the driver.
+    where.push(
+      input.searchEmail
+        ? sql`(${number} OR EXISTS (SELECT 1 FROM "customers" WHERE "customers"."id" = "orders"."customer_id"
+            AND "customers"."email_normalized" LIKE ${`%${escaped.toLowerCase()}%`} ESCAPE '\\'))`
+        : number,
+    )
   }
   if (input.cursor) {
     const [at, id] = decode(input.cursor)

@@ -16,11 +16,19 @@ const id = z.string().min(1).max(64)
 const ok = z.literal(true)
 
 export const adminOrdersList = adminProcedure("orders:read")
-  .meta(agentTool({ risk: "read", summary: "List orders, newest first; filter by state." }))
+  .meta(
+    agentTool({
+      risk: "read",
+      summary:
+        "List orders, newest first; filter by state or search by order number or customer e-mail.",
+    }),
+  )
   .input(
     orderCursorInput.extend({
       state: z.enum(["placed", "completed", "cancelled"]).optional(),
       personalized: z.boolean().optional(),
+      /** Order number prefix, or customer e-mail substring when the admin may read PII. */
+      q: z.string().trim().max(100).optional(),
     }),
   )
   .output(pageSchema(orderSummarySchema))

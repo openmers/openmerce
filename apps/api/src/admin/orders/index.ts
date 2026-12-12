@@ -60,6 +60,7 @@ export const ordersRoutes = new Hono<RpcEnv>()
     const page = await listOrders(context.platform, {
       channelId: context.ctx.channel.id,
       ...c.req.valid("json"),
+      searchEmail: context.ctx.actor.permissions.has("customers:read_pii"),
       scope: await adminScope(context, "orders"),
     })
     return c.json({ items: page.items.map(orderSummary), nextCursor: page.nextCursor }, 200)

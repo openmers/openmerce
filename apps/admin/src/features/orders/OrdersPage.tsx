@@ -6,6 +6,7 @@ import {
   DataTable,
   DataTablePagination,
   type DataTableRowSelectionState,
+  DataTableSearch,
   DataTableTable,
   DataTableToolbar,
   Heading,
@@ -18,6 +19,7 @@ import { useState } from "react"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate, formatMoney } from "../../lib/format"
+import { usePermissions } from "../../lib/permissions"
 import { printHtml } from "../../lib/printHtml"
 import { useCursorPages } from "../../lib/useCursorPages"
 import { MethodMismatchesCard } from "./MethodMismatches"
@@ -69,8 +71,12 @@ export function OrdersPage() {
   const pages = useCursorPages(PAGE_SIZE)
   const [selection, setSelection] = useState<DataTableRowSelectionState>({})
   const selectedIds = Object.keys(selection)
+  const [q, setQ] = useState("")
+  const { can } = usePermissions()
   const query = useQuery({
-    ...rpc.admin.orders.list.queryOptions({ input: { cursor: pages.cursor, limit: PAGE_SIZE } }),
+    ...rpc.admin.orders.list.queryOptions({
+      input: { cursor: pages.cursor, limit: PAGE_SIZE, q: q.trim() || undefined },
+    }),
     placeholderData: keepPreviousData,
   })
   const printSlips = useMutation({
@@ -85,6 +91,13 @@ export function OrdersPage() {
     isLoading: query.isPending,
     pagination: pages.pagination(query.data?.nextCursor),
     hasNextPage: Boolean(query.data?.nextCursor),
+    search: {
+      state: q,
+      onSearchChange: (next) => {
+        setQ(next)
+        pages.reset()
+      },
+    },
     rowSelection: {
       state: selection,
       onRowSelectionChange: setSelection,
@@ -99,12 +112,17 @@ export function OrdersPage() {
       <MethodMismatchesCard />
       <PendingTransfersCard />
       <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
-        <DataTableToolbar>
+        <DataTableToolbar className="gap-2">
           <Heading level="h2">Orders</Heading>
+          <DataTableSearch
+            className="ml-auto w-64"
+            placeholder={
+              can("customers:read_pii") ? "Search order number or email" : "Search order number"
+            }
+          />
           <Button
             type="button"
             size="small"
-            className="ml-auto"
             disabled={!canPrint || printSlips.isPending}
             onClick={() => printSlips.mutate(selectedIds)}
           >

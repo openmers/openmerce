@@ -34,7 +34,12 @@ export const adminMediaItem = z.object({
 
 export const adminMediaList = adminProcedure("media:read")
   .meta(agentTool({ risk: "read", summary: "List media library items, newest first." }))
-  .input(cursorInputSchema)
+  .input(
+    cursorInputSchema.extend({
+      /** Ends with "/" for a type prefix ("image/"), otherwise an exact type ("application/pdf"). */
+      mime: z.string().trim().min(1).max(100).optional(),
+    }),
+  )
   .output(pageSchema(adminMediaItem))
 
 export const adminMediaDelete = adminProcedure("media:write")

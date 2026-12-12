@@ -82,8 +82,15 @@ const pageWriteResultSchema = z.object({
 
 /** `admin.pages.list`: keyset page of the current channel's pages. */
 export const adminPagesList = adminProcedure("pages:read")
-  .meta(agentTool({ risk: "read", summary: "List content pages of the current channel." }))
-  .input(cursorInputSchema)
+  .meta(
+    agentTool({ risk: "read", summary: "List or search content pages of the current channel." }),
+  )
+  .input(
+    cursorInputSchema.extend({
+      q: z.string().trim().max(100).optional(),
+      status: statusSchema.optional(),
+    }),
+  )
   .output(pageSchema(pageListItemSchema))
 
 /** `admin.pages.legalTemplates`: starter drafts (privacy, returns, distance sales); not legal text. */

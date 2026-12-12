@@ -6,6 +6,9 @@ import { PageError } from "./types"
 export type ListPagesInput = {
   cursor?: string
   limit?: number
+  /** Title search over every language. */
+  q?: string
+  status?: PageStatus
 }
 
 export const PAGE_PAGE_DEFAULT = 100
@@ -22,6 +25,11 @@ function decodeCursor(value: string): Cursor {
   const match = CURSOR_SHAPE.exec(value)
   if (!match) throw new PageError("INVALID_INPUT", "invalid cursor")
   return { createdAt: Number(match[1]), publicId: match[2] as string }
+}
+
+/** `%` and `_` in user input are literals; the query always binds them as parameters. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`)
 }
 
 /** Keyset page over `(created_at, public_id)` descending. */
@@ -41,6 +49,14 @@ export async function listPages(
       sql`NOT EXISTS (SELECT 1 FROM ${pageChannels} WHERE ${pageChannels.pageId} = ${pages.id})`,
     ) as SQL,
   ]
+  if (input.status) filters.push(eq(pages.status, input.status))
+  const term = input.q?.trim().slice(0, 100)
+  if (term) {
+    const pattern = `%${escapeLike(term)}%`
+    filters.push(sql`EXISTS (SELECT 1 FROM ${pageTranslations}
+      WHERE ${pageTranslations.pageId} = ${pages.id}
+        AND ${pageTranslations.title} LIKE ${pattern} ESCAPE '\\')`)
+  }
   if (input.cursor) {
     const cursor = decodeCursor(input.cursor)
     const older = or(

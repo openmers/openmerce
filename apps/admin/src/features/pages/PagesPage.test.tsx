@@ -60,7 +60,8 @@ describe("PagesPage", () => {
     renderApp("/pages?embedded=1")
 
     expect(await screen.findByText("Publish a page first.")).toBeInTheDocument()
-    expect(screen.queryAllByRole("combobox")).toHaveLength(0)
+    // Only the status filter; no legal role selects.
+    expect(screen.queryAllByRole("combobox")).toHaveLength(1)
   })
 
   it("hides the create button without pages:write and shows the mapped error", async () => {
@@ -76,5 +77,34 @@ describe("PagesPage", () => {
       expect(screen.getByText("You do not have permission for this action.")).toBeInTheDocument(),
     )
     expect(screen.queryByRole("button", { name: "New page" })).not.toBeInTheDocument()
+  })
+
+  it("searches titles and filters by status, back to the first page", async () => {
+    const api = mockApi({ "admin.me": me(["pages:read"]), "admin.pages.list": list })
+    const user = userEvent.setup()
+    renderApp("/pages?embedded=1")
+    expect(await screen.findByRole("cell", { name: "Page 1" })).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Next" }))
+    expect(await screen.findByRole("cell", { name: "Page 3" })).toBeInTheDocument()
+
+    const input = screen.getByPlaceholderText("Search title")
+    await user.click(input)
+    await user.paste("ship")
+    await waitFor(() =>
+      expect(api.callsTo("admin.pages.list").map((call) => call.input)).toContainEqual({
+        limit: PAGES_PAGE_SIZE,
+        q: "ship",
+      }),
+    )
+
+    await user.click(screen.getByRole("combobox", { name: "Status filter" }))
+    await user.click(await screen.findByRole("option", { name: "Published" }))
+    await waitFor(() =>
+      expect(api.callsTo("admin.pages.list").map((call) => call.input)).toContainEqual({
+        limit: PAGES_PAGE_SIZE,
+        q: "ship",
+        status: "published",
+      }),
+    )
   })
 })

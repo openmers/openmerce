@@ -1,4 +1,4 @@
-import { facetChannels, facets } from "@openmers/db"
+import { facetChannels, facets, facetTranslations } from "@openmers/db"
 import { and, desc, eq, lt, or, type SQL, sql } from "drizzle-orm"
 import { decodeFacetCursor, encodeFacetCursor } from "./cursor"
 import type { FacetAdminCtx, FacetListItem } from "./types"
@@ -7,6 +7,8 @@ export type ListFacetsInput = {
   cursor?: string
   limit?: number
   private?: boolean
+  /** Code or any-language name search. */
+  q?: string
 }
 
 export const FACET_PAGE_DEFAULT = 50
@@ -14,6 +16,11 @@ export const FACET_PAGE_MAX = 100
 
 export function facetPageSize(limit: number | undefined): number {
   return Math.min(Math.max(1, limit ?? FACET_PAGE_DEFAULT), FACET_PAGE_MAX)
+}
+
+/** `%` and `_` in user input are literals; the query always binds them as parameters. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`)
 }
 
 /**
@@ -37,6 +44,13 @@ export async function listFacets(
     ) as SQL,
   ]
   if (input.private !== undefined) filters.push(eq(facets.private, input.private))
+  const term = input.q?.trim().slice(0, 100)
+  if (term) {
+    const pattern = `%${escapeLike(term)}%`
+    filters.push(sql`(${facets.code} LIKE ${pattern} ESCAPE '\\' OR EXISTS (SELECT 1 FROM ${facetTranslations}
+      WHERE ${facetTranslations.facetId} = ${facets.id}
+        AND ${facetTranslations.name} LIKE ${pattern} ESCAPE '\\'))`)
+  }
   if (input.cursor) {
     const cursor = decodeFacetCursor(input.cursor)
     const older = lt(facets.updatedAt, cursor.updatedAt)

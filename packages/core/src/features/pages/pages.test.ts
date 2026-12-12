@@ -4,6 +4,7 @@ import { getShopPage, resolvePageSlug } from "../catalogIndex"
 import { count, pageHarness } from "./__testing__/harness"
 import { createPage } from "./createPage"
 import { getPage } from "./getPage"
+import { listPages } from "./listPages"
 import { setPageChannels } from "./setPageChannels"
 import { updatePage } from "./updatePage"
 
@@ -107,5 +108,26 @@ describeOnTargets("page admin", (getDb) => {
     expect(
       await resolvePageSlug({ platform: s.p, channel: s.channelA, lang: "en" }, "help"),
     ).toEqual({ slug: "support" })
+  })
+
+  it("filters the admin list by any-language title and status", async () => {
+    const s = await pageHarness(getDb())
+    await createPage(s.ctx, {
+      translations: [
+        { lang: "en", title: "Shipping 100%", slug: "shipping" },
+        { lang: "tr", title: "Kargo", slug: "kargo" },
+      ],
+    })
+    await createPage(s.ctx, {
+      status: "published",
+      translations: [{ lang: "en", title: "About", slug: "about" }],
+    })
+    const titles = async (input: Parameters<typeof listPages>[1]) =>
+      (await listPages(s.ctx, input)).items.map((i) => i.title).sort()
+    expect(await titles({ q: "kar" })).toEqual(["Shipping 100%"])
+    expect(await titles({ q: "0%" })).toEqual(["Shipping 100%"])
+    expect(await titles({ q: "_" })).toEqual([])
+    expect(await titles({ status: "published" })).toEqual(["About"])
+    expect(await titles({ status: "draft", q: "about" })).toEqual([])
   })
 })

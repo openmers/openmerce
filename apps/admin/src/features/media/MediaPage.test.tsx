@@ -75,4 +75,51 @@ describe("MediaPage", () => {
     await user.click(await screen.findByRole("button", { name: "Delete" }))
     expect(await screen.findByText(/still used by a product/)).toBeInTheDocument()
   })
+
+  it("filters by type and uploads an image to the public bucket", async () => {
+    const api = mockApi({
+      "admin.me": me(["media:read", "media:write"]),
+      "admin.media.list": () => ({ items, nextCursor: null }),
+      "admin.media.create": () => ({
+        id: "med_new",
+        uploadUrl: "http://storage.test/public/media/new.png",
+        headers: { "content-type": "image/png" },
+        expiresAt: 1,
+      }),
+      ".public.media.new.png": () => null,
+      "admin.media.confirm": () => ({
+        id: "med_new",
+        status: "ready",
+        width: 1,
+        height: 1,
+        reason: null,
+      }),
+    })
+    const user = userEvent.setup()
+    renderApp("/media?embedded=1")
+    await user.click(await screen.findByRole("combobox", { name: "Type filter" }))
+    await user.click(await screen.findByRole("option", { name: "Images" }))
+    await waitFor(() =>
+      expect(api.callsTo("admin.media.list").at(-1)?.input).toMatchObject({ mime: "image/" }),
+    )
+
+    const image = new File(["x"], "a.png", { type: "image/png" })
+    await user.upload(screen.getByLabelText("Upload file"), image)
+    await waitFor(() => expect(api.callsTo("admin.media.confirm")).toHaveLength(1))
+    expect(api.callsTo("admin.media.create")[0]?.input).toEqual({
+      mime: "image/png",
+      bytes: 1,
+      bucket: "public",
+    })
+  })
+
+  it("hides upload without media:write", async () => {
+    mockApi({
+      "admin.me": me(["media:read"]),
+      "admin.media.list": () => ({ items, nextCursor: null }),
+    })
+    renderApp("/media?embedded=1")
+    expect(await screen.findByRole("cell", { name: "med_img" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Upload" })).not.toBeInTheDocument()
+  })
 })

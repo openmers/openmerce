@@ -50,6 +50,11 @@ export type {
 } from "./queries/cartData"
 export { loadCartData } from "./queries/loadCartData"
 export {
+  type AbandonedCartRow,
+  abandonedCartSql,
+  listAbandonedCarts,
+} from "./reminder/abandoned"
+export {
   CART_REMINDER_EVENT,
   CART_REMINDER_LIMIT,
   remindAbandonedCarts,

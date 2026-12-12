@@ -98,7 +98,12 @@ export const adminFacetsList = adminProcedure("products:read")
       summary: "List facets of the current channel and facets with no channel.",
     }),
   )
-  .input(cursorInputSchema.extend({ private: z.boolean().optional() }))
+  .input(
+    cursorInputSchema.extend({
+      private: z.boolean().optional(),
+      q: z.string().trim().max(100).optional(),
+    }),
+  )
   .output(pageSchema(facetBaseSchema))
 
 /** `admin.facets.get`: one facet with its translations, channels and values. */

@@ -6,6 +6,7 @@ import {
   importStockCsv,
   linkLocationToChannel,
   listLocations,
+  listStockLevels,
   resolveStockSettings,
   updateStockSettings,
 } from "@openmers/core"
@@ -18,6 +19,7 @@ const settingsGet = guardOf(contract.admin.stock.settings.get)
 const settingsUpdate = fromContract(contract.admin.stock.settings.update)
 const locationsList = fromContract(contract.admin.stock.locations.list)
 const locationsCreate = fromContract(contract.admin.stock.locations.create)
+const levelsList = fromContract(contract.admin.stock.levels.list)
 const levelsGet = fromContract(contract.admin.stock.levels.get)
 const levelsAdjust = fromContract(contract.admin.stock.levels.adjust)
 const levelsImportCsv = fromContract(contract.admin.stock.levels.importCsv)
@@ -44,6 +46,9 @@ export const stockRoutes = new Hono<RpcEnv>()
     }
     return c.json({ ok: true as const, ...created }, 200)
   })
+  .post("/levels/list", levelsList.guard, levelsList.input, async (c) =>
+    c.json(await listStockLevels(c.var.rpc.ctx, c.req.valid("json")), 200),
+  )
   .post("/levels/get", levelsGet.guard, levelsGet.input, async (c) =>
     c.json(await getStockLevels(c.var.rpc.ctx, c.req.valid("json").variantPublicId), 200),
   )

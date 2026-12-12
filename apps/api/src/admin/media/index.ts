@@ -50,7 +50,7 @@ export const mediaRoutes = new Hono<RpcEnv>()
     if (cursor !== undefined && !Number.isSafeInteger(cursor)) {
       throw new RpcError("INVALID_INPUT", { message: "invalid cursor" })
     }
-    const page = await listMedia(c.var.rpc.ctx, { cursor, limit: input.limit })
+    const page = await listMedia(c.var.rpc.ctx, { cursor, limit: input.limit, mime: input.mime })
     return c.json(
       {
         items: page.items,

@@ -5,8 +5,6 @@ import {
   DataTable,
   DataTablePagination,
   DataTableTable,
-  DataTableToolbar,
-  Heading,
   Prompt,
   PromptAction,
   PromptCancel,
@@ -25,6 +23,7 @@ import { toApiError } from "../../lib/apiError"
 import { formatBytes, formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
 import { useCursorPages } from "../../lib/useCursorPages"
+import { MediaToolbar } from "./MediaToolbar"
 
 const PAGE_SIZE = 20
 // The API answers IN_USE as CONFLICT; on delete that always means something still references it.
@@ -49,8 +48,11 @@ export function MediaPage() {
   const pages = useCursorPages(PAGE_SIZE)
   const [removeId, setRemoveId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [mime, setMime] = useState<string | undefined>(undefined)
   const query = useQuery({
-    ...rpc.admin.media.list.queryOptions({ input: { cursor: pages.cursor, limit: PAGE_SIZE } }),
+    ...rpc.admin.media.list.queryOptions({
+      input: { cursor: pages.cursor, limit: PAGE_SIZE, mime },
+    }),
     placeholderData: keepPreviousData,
   })
   const remove = useMutation({
@@ -125,9 +127,13 @@ export function MediaPage() {
 
   return (
     <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
-      <DataTableToolbar className="gap-2">
-        <Heading level="h2">Media</Heading>
-      </DataTableToolbar>
+      <MediaToolbar
+        mime={mime}
+        onMimeChange={(next) => {
+          setMime(next)
+          pages.reset()
+        }}
+      />
       {error ? (
         <Alert variant="error" className="mx-6 mb-4">
           {error}

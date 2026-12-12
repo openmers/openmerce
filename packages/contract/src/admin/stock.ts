@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { adminProcedure } from "../shared/adminProcedure"
 import { agentTool } from "../shared/agentTool"
+import { cursorInputSchema, pageSchema } from "../shared/pagination"
 
 // Admin stock surface (roadmap 17): warehouse list/create, reading/adjusting variant stock.
 // Reservation lives in checkout's `atomic()`; there is no endpoint here.
@@ -58,6 +59,37 @@ export const adminStockLevelsGet = adminProcedure("stock:read")
         safety: z.number().int(),
         available: z.number().int(),
         version: z.number().int(),
+      }),
+    ),
+  )
+
+/**
+ * Channel stock per tracked variant, summed over the channel's warehouses. `q` matches SKU or
+ * product name; `lowOnly` keeps variants at or below the channel's low-stock threshold.
+ */
+export const adminStockLevelsList = adminProcedure("stock:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary:
+        "List channel stock per variant (search by SKU or product name; lowOnly = at or below the low-stock threshold).",
+    }),
+  )
+  .input(
+    cursorInputSchema.extend({
+      q: z.string().trim().max(100).optional(),
+      lowOnly: z.boolean().optional(),
+    }),
+  )
+  .output(
+    pageSchema(
+      z.object({
+        variantId: z.string(),
+        sku: z.string(),
+        productName: z.string(),
+        onHand: z.number().int(),
+        reserved: z.number().int(),
+        available: z.number().int(),
       }),
     ),
   )
@@ -122,6 +154,7 @@ export const adminStock = {
   settings: { get: adminStockSettingsGet, update: adminStockSettingsUpdate },
   locations: { list: adminStockLocationsList, create: adminStockLocationsCreate },
   levels: {
+    list: adminStockLevelsList,
     get: adminStockLevelsGet,
     adjust: adminStockLevelsAdjust,
     importCsv: adminStockLevelsImportCsv,

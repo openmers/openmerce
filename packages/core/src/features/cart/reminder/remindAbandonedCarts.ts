@@ -2,27 +2,21 @@ import { sql } from "drizzle-orm"
 import { type AtomicStatement, type Platform, sqlStatement } from "../../../platform"
 import { enqueueStatement } from "../../outbox"
 import { getSettings, type ScopeRef } from "../../settings"
+import { abandonedCartSql, HOUR_MS } from "./abandoned"
 import { readCartReminderSettings } from "./settings"
 
 /** At most this many reminders per run; keeps the atomic batch small. */
 export const CART_REMINDER_LIMIT = 100
 export const CART_REMINDER_EVENT = "cart.reminder"
 
-const HOUR_MS = 3_600_000
-
 /**
- * Carts worth one reminder: `active`, never reminded, not expired, idle for `delay` (every line
- * write bumps `updated_at`), at least one line, and no checkout reservation (in checkout or already
- * an order). The owner is a signed-in, active customer with a deliverable e-mail who granted
- * marketing e-mail consent.
+ * Carts worth one reminder: abandoned (`abandonedCartSql`) and never reminded. The owner is a
+ * signed-in, active customer with a deliverable e-mail who granted marketing e-mail consent.
  */
 function eligibleSql(channelId: number, now: number, delayMs: number, limit: number) {
   return sql`SELECT c."id", c."public_id" FROM "carts" c
     JOIN "customers" cu ON cu."id" = c."customer_id"
-    WHERE c."channel_id" = ${channelId} AND c."status" = 'active' AND c."reminded_at" IS NULL
-      AND c."expires_at" > ${now} AND c."updated_at" <= ${now - delayMs}
-      AND EXISTS (SELECT 1 FROM "cart_lines" l WHERE l."cart_id" = c."id")
-      AND NOT EXISTS (SELECT 1 FROM "checkout_reservations" r WHERE r."cart_id" = c."id")
+    WHERE ${abandonedCartSql(channelId, now, delayMs)} AND c."reminded_at" IS NULL
       AND cu."user_id" IS NOT NULL AND cu."state" = 'active' AND trim(cu."email") <> ''
       AND cu."email_bounced_at" IS NULL AND cu."deletion_requested_at" IS NULL
       AND EXISTS (SELECT 1 FROM "customer_consent_state" s WHERE s."customer_id" = cu."id"

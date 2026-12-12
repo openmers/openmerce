@@ -87,6 +87,7 @@ export const commerceRpc = {
     },
     levels: {
       key: () => [["admin", "stock", "levels"]],
+      list: procedure(["admin", "stock", "levels", "list"], stock.levels.list),
       get: procedure(["admin", "stock", "levels", "get"], stock.levels.get),
       adjust: procedure(["admin", "stock", "levels", "adjust"], stock.levels.adjust),
       importCsv: procedure(["admin", "stock", "levels", "importCsv"], stock.levels.importCsv),

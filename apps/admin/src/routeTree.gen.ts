@@ -22,6 +22,7 @@ import { Route as HostIndexRouteImport } from './routes/_host/index'
 import { Route as AppBlogIndexRouteImport } from './routes/_app/blog/index'
 import { Route as AppBlogPostIdRouteImport } from './routes/_app/blog/$postId'
 import { Route as AppBlogNewRouteImport } from './routes/_app/blog/new'
+import { Route as AppCartsAbandonedRouteImport } from './routes/_app/carts/abandoned'
 import { Route as AppCollectionsIndexRouteImport } from './routes/_app/collections/index'
 import { Route as AppCollectionsCollectionIdRouteImport } from './routes/_app/collections/$collectionId'
 import { Route as AppCollectionsNewRouteImport } from './routes/_app/collections/new'
@@ -49,6 +50,7 @@ import { Route as AppSettingsReturnsRouteImport } from './routes/_app/settings/r
 import { Route as AppSettingsSystemRouteImport } from './routes/_app/settings/system'
 import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as AppSettingsWishlistRouteImport } from './routes/_app/settings/wishlist'
+import { Route as AppStockIndexRouteImport } from './routes/_app/stock/index'
 import { Route as HostSSessionIdRouteImport } from './routes/_host/s/$sessionId'
 import { Route as AppBlogTagsIndexRouteImport } from './routes/_app/blog/tags/index'
 import { Route as AppBlogTagsTagIdRouteImport } from './routes/_app/blog/tags/$tagId'
@@ -139,6 +141,11 @@ const AppBlogPostIdRoute = AppBlogPostIdRouteImport.update({
 const AppBlogNewRoute = AppBlogNewRouteImport.update({
   id: '/blog/new',
   path: '/blog/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCartsAbandonedRoute = AppCartsAbandonedRouteImport.update({
+  id: '/carts/abandoned',
+  path: '/carts/abandoned',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCollectionsIndexRoute = AppCollectionsIndexRouteImport.update({
@@ -277,6 +284,11 @@ const AppSettingsTaxRoute = AppSettingsTaxRouteImport.update({
 const AppSettingsWishlistRoute = AppSettingsWishlistRouteImport.update({
   id: '/settings/wishlist',
   path: '/settings/wishlist',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStockIndexRoute = AppStockIndexRouteImport.update({
+  id: '/stock/',
+  path: '/stock/',
   getParentRoute: () => AppRoute,
 } as any)
 const HostSSessionIdRoute = HostSSessionIdRouteImport.update({
@@ -442,6 +454,7 @@ export interface FileRoutesByFullPath {
   '/reviews': typeof AppReviewsRoute
   '/blog/$postId': typeof AppBlogPostIdRoute
   '/blog/new': typeof AppBlogNewRoute
+  '/carts/abandoned': typeof AppCartsAbandonedRoute
   '/collections/$collectionId': typeof AppCollectionsCollectionIdRoute
   '/collections/new': typeof AppCollectionsNewRoute
   '/customers/$customerId': typeof AppCustomersCustomerIdRoute
@@ -471,6 +484,7 @@ export interface FileRoutesByFullPath {
   '/products/': typeof AppProductsIndexRoute
   '/promotions/': typeof AppPromotionsIndexRoute
   '/returns/': typeof AppReturnsIndexRoute
+  '/stock/': typeof AppStockIndexRoute
   '/blog/tags/$tagId': typeof AppBlogTagsTagIdRoute
   '/blog/tags/new': typeof AppBlogTagsNewRoute
   '/settings/admins/$adminId': typeof AppSettingsAdminsAdminIdRoute
@@ -510,6 +524,7 @@ export interface FileRoutesByTo {
   '/reviews': typeof AppReviewsRoute
   '/blog/$postId': typeof AppBlogPostIdRoute
   '/blog/new': typeof AppBlogNewRoute
+  '/carts/abandoned': typeof AppCartsAbandonedRoute
   '/collections/$collectionId': typeof AppCollectionsCollectionIdRoute
   '/collections/new': typeof AppCollectionsNewRoute
   '/customers/$customerId': typeof AppCustomersCustomerIdRoute
@@ -539,6 +554,7 @@ export interface FileRoutesByTo {
   '/products': typeof AppProductsIndexRoute
   '/promotions': typeof AppPromotionsIndexRoute
   '/returns': typeof AppReturnsIndexRoute
+  '/stock': typeof AppStockIndexRoute
   '/blog/tags/$tagId': typeof AppBlogTagsTagIdRoute
   '/blog/tags/new': typeof AppBlogTagsNewRoute
   '/settings/admins/$adminId': typeof AppSettingsAdminsAdminIdRoute
@@ -581,6 +597,7 @@ export interface FileRoutesById {
   '/_host/': typeof HostIndexRoute
   '/_app/blog/$postId': typeof AppBlogPostIdRoute
   '/_app/blog/new': typeof AppBlogNewRoute
+  '/_app/carts/abandoned': typeof AppCartsAbandonedRoute
   '/_app/collections/$collectionId': typeof AppCollectionsCollectionIdRoute
   '/_app/collections/new': typeof AppCollectionsNewRoute
   '/_app/customers/$customerId': typeof AppCustomersCustomerIdRoute
@@ -610,6 +627,7 @@ export interface FileRoutesById {
   '/_app/products/': typeof AppProductsIndexRoute
   '/_app/promotions/': typeof AppPromotionsIndexRoute
   '/_app/returns/': typeof AppReturnsIndexRoute
+  '/_app/stock/': typeof AppStockIndexRoute
   '/_app/blog/tags/$tagId': typeof AppBlogTagsTagIdRoute
   '/_app/blog/tags/new': typeof AppBlogTagsNewRoute
   '/_app/settings/admins/$adminId': typeof AppSettingsAdminsAdminIdRoute
@@ -651,6 +669,7 @@ export interface FileRouteTypes {
     | '/reviews'
     | '/blog/$postId'
     | '/blog/new'
+    | '/carts/abandoned'
     | '/collections/$collectionId'
     | '/collections/new'
     | '/customers/$customerId'
@@ -680,6 +699,7 @@ export interface FileRouteTypes {
     | '/products/'
     | '/promotions/'
     | '/returns/'
+    | '/stock/'
     | '/blog/tags/$tagId'
     | '/blog/tags/new'
     | '/settings/admins/$adminId'
@@ -719,6 +739,7 @@ export interface FileRouteTypes {
     | '/reviews'
     | '/blog/$postId'
     | '/blog/new'
+    | '/carts/abandoned'
     | '/collections/$collectionId'
     | '/collections/new'
     | '/customers/$customerId'
@@ -748,6 +769,7 @@ export interface FileRouteTypes {
     | '/products'
     | '/promotions'
     | '/returns'
+    | '/stock'
     | '/blog/tags/$tagId'
     | '/blog/tags/new'
     | '/settings/admins/$adminId'
@@ -789,6 +811,7 @@ export interface FileRouteTypes {
     | '/_host/'
     | '/_app/blog/$postId'
     | '/_app/blog/new'
+    | '/_app/carts/abandoned'
     | '/_app/collections/$collectionId'
     | '/_app/collections/new'
     | '/_app/customers/$customerId'
@@ -818,6 +841,7 @@ export interface FileRouteTypes {
     | '/_app/products/'
     | '/_app/promotions/'
     | '/_app/returns/'
+    | '/_app/stock/'
     | '/_app/blog/tags/$tagId'
     | '/_app/blog/tags/new'
     | '/_app/settings/admins/$adminId'
@@ -948,6 +972,13 @@ declare module '@tanstack/react-router' {
       path: '/blog/new'
       fullPath: '/blog/new'
       preLoaderRoute: typeof AppBlogNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/carts/abandoned': {
+      id: '/_app/carts/abandoned'
+      path: '/carts/abandoned'
+      fullPath: '/carts/abandoned'
+      preLoaderRoute: typeof AppCartsAbandonedRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/collections/': {
@@ -1137,6 +1168,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/wishlist'
       fullPath: '/settings/wishlist'
       preLoaderRoute: typeof AppSettingsWishlistRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/stock/': {
+      id: '/_app/stock/'
+      path: '/stock'
+      fullPath: '/stock/'
+      preLoaderRoute: typeof AppStockIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_host/s/$sessionId': {
@@ -1343,6 +1381,7 @@ interface AppRouteChildren {
   AppReviewsRoute: typeof AppReviewsRoute
   AppBlogPostIdRoute: typeof AppBlogPostIdRoute
   AppBlogNewRoute: typeof AppBlogNewRoute
+  AppCartsAbandonedRoute: typeof AppCartsAbandonedRoute
   AppCollectionsCollectionIdRoute: typeof AppCollectionsCollectionIdRoute
   AppCollectionsNewRoute: typeof AppCollectionsNewRoute
   AppCustomersCustomerIdRoute: typeof AppCustomersCustomerIdRoute
@@ -1371,6 +1410,7 @@ interface AppRouteChildren {
   AppProductsIndexRoute: typeof AppProductsIndexRoute
   AppPromotionsIndexRoute: typeof AppPromotionsIndexRoute
   AppReturnsIndexRoute: typeof AppReturnsIndexRoute
+  AppStockIndexRoute: typeof AppStockIndexRoute
   AppBlogTagsTagIdRoute: typeof AppBlogTagsTagIdRoute
   AppBlogTagsNewRoute: typeof AppBlogTagsNewRoute
   AppSettingsAdminsAdminIdRoute: typeof AppSettingsAdminsAdminIdRoute
@@ -1405,6 +1445,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppReviewsRoute: AppReviewsRoute,
   AppBlogPostIdRoute: AppBlogPostIdRoute,
   AppBlogNewRoute: AppBlogNewRoute,
+  AppCartsAbandonedRoute: AppCartsAbandonedRoute,
   AppCollectionsCollectionIdRoute: AppCollectionsCollectionIdRoute,
   AppCollectionsNewRoute: AppCollectionsNewRoute,
   AppCustomersCustomerIdRoute: AppCustomersCustomerIdRoute,
@@ -1433,6 +1474,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppProductsIndexRoute: AppProductsIndexRoute,
   AppPromotionsIndexRoute: AppPromotionsIndexRoute,
   AppReturnsIndexRoute: AppReturnsIndexRoute,
+  AppStockIndexRoute: AppStockIndexRoute,
   AppBlogTagsTagIdRoute: AppBlogTagsTagIdRoute,
   AppBlogTagsNewRoute: AppBlogTagsNewRoute,
   AppSettingsAdminsAdminIdRoute: AppSettingsAdminsAdminIdRoute,

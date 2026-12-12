@@ -22,14 +22,21 @@ export const MEDIA_PAGE_MAX = 100
  */
 export async function listMedia(
   ctx: { platform: Pick<Platform, "batch" | "storage">; channel: { id: number } },
-  input: { cursor?: number; limit?: number },
+  input: { cursor?: number; limit?: number; mime?: string },
 ): Promise<{ items: MediaListItem[]; nextCursor: number | null }> {
   const limit = Math.min(Math.max(1, input.limit ?? 50), MEDIA_PAGE_MAX)
   const after = input.cursor === undefined ? sql`` : sql`AND "id" < ${input.cursor}`
+  // A trailing "/" means a type prefix ("image/"); anything else is an exact type.
+  const mime = input.mime
+  const byMime = !mime
+    ? sql``
+    : mime.endsWith("/")
+      ? sql`AND substr("mime", 1, ${mime.length}) = ${mime}`
+      : sql`AND "mime" = ${mime}`
   const [rows = []] = await ctx.platform.batch([
     sqlStatement(sql`SELECT "id", "public_id", "bucket", "key", "mime", "bytes", "width", "height",
         "sizes", "created_at" FROM "media"
-      WHERE "status" = 'ready' AND "owner_kind" IS NULL AND ${inChannel(ctx.channel.id)} ${after}
+      WHERE "status" = 'ready' AND "owner_kind" IS NULL AND ${inChannel(ctx.channel.id)} ${after} ${byMime}
       ORDER BY "id" DESC LIMIT ${limit + 1}`),
   ])
   const page = rows.slice(0, limit)

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react"
+import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { me, mockApi } from "../../test/http"
@@ -59,5 +59,23 @@ describe("FacetsPage", () => {
     renderApp("/settings/facets?embedded=1")
 
     expect(await screen.findByRole("button", { name: "New facet" })).toBeInTheDocument()
+  })
+
+  it("searches name or code from the first page", async () => {
+    const api = mockApi(handlers(["products:read"]))
+    const user = userEvent.setup()
+    renderApp("/settings/facets?embedded=1")
+    expect(await screen.findByRole("cell", { name: "facet_1" })).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Next" }))
+    expect(await screen.findByRole("cell", { name: "facet_99" })).toBeInTheDocument()
+
+    await user.click(screen.getByPlaceholderText("Search name or code"))
+    await user.paste("col")
+    await waitFor(() =>
+      expect(api.callsTo("admin.facets.list").at(-1)?.input).toEqual({
+        limit: FACETS_PAGE_SIZE,
+        q: "col",
+      }),
+    )
   })
 })

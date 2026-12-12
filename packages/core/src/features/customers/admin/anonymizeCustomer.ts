@@ -25,6 +25,7 @@ import { and, eq, inArray, sql } from "drizzle-orm"
 import { ANONYMOUS_ACTOR, type CtxActor } from "../../../ctx"
 import type { Platform } from "../../../platform"
 import { auditStatement } from "../../audit"
+import { backInStockErasureStatement } from "../../backInStock"
 import { reviewAnonymizeStatement } from "../../reviews"
 import { auditActorOf } from "../account/auditActor"
 import { CustomerError } from "../types"
@@ -46,7 +47,8 @@ export type AnonymizeCustomerInput = {
  * - the customer row is kept (orders reference it) only as `state = anonymized`, `anon+<id>@invalid`,
  *   no profile fields and no `user_id`;
  * - the linked account's identity rows and login credentials are removed, so it can never sign in again;
- * - addresses, payment methods, notes, tags, group links, consent state, favourites and active carts
+ * - addresses, payment methods, notes, tags, group links, consent state, favourites, back-in-stock
+ *   subscriptions (also guest ones of the same address) and active carts
  *   are hard-deleted;
  * - reviews stay published but lose the customer link and show an anonymous name;
  * - `consents` (append-only marketing evidence) is untouched;
@@ -203,6 +205,7 @@ export async function anonymizeCustomer(
     db.delete(addresses).where(eq(addresses.customerId, row.id)).toSQL(),
     db.delete(wishlistItems).where(eq(wishlistItems.customerId, row.id)).toSQL(),
     reviewAnonymizeStatement(db, row.id),
+    backInStockErasureStatement(db, row.id, row.email),
     ...(userId === null ? [] : [db.delete(users).where(eq(users.id, userId)).toSQL()]),
     auditStatement(
       db,

@@ -10,6 +10,7 @@ const GROUPS: readonly [RegExp, string][] = [
   [/\/checkout(\/|$)/i, "checkout"],
   [/\/search(\/|$)/i, "search"],
   [/\/uploads(\/|$)/i, "upload"],
+  [/\/backInStock(\/|$)/i, "form"],
 ]
 
 export function routeGroup(path: string): string {

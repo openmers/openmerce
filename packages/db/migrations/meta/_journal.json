@@ -302,6 +302,13 @@
       "when": 1797047568222,
       "tag": "0042_abandoned-cart-reminder",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1797048406851,
+      "tag": "0043_back-in-stock",
+      "breakpoints": true
     }
   ]
 }

@@ -16,6 +16,7 @@ export {
   verifyChain,
 } from "./features/audit"
 export * from "./features/auth"
+export * from "./features/backInStock"
 export * from "./features/blog"
 export * from "./features/cache"
 export * from "./features/cart"

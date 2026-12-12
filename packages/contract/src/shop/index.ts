@@ -1,4 +1,5 @@
 import { shopAccount } from "./account"
+import { shopBackInStock } from "./backInStock"
 import { shopCart } from "./cart"
 import { shopCatalog } from "./catalog"
 import { shopCheckout } from "./checkout"
@@ -25,6 +26,7 @@ export const shop = {
   uploads: shopUploads,
   reviews: shopReviews,
   wishlist: shopWishlist,
+  backInStock: shopBackInStock,
 }
 
 export {
@@ -34,6 +36,7 @@ export {
   shopAddressInput,
   shopAddressOutput,
 } from "./account"
+export { shopBackInStock } from "./backInStock"
 export {
   shopBlog,
   shopPost,

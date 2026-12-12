@@ -107,4 +107,13 @@ export const customerDataExportSchema = z.object({
       editedAt: at.nullable(),
     }),
   ),
+  backInStock: z.array(
+    z.object({
+      variantId: z.string(),
+      email: z.string(),
+      locale: z.string(),
+      createdAt: at,
+      notifiedAt: at.nullable(),
+    }),
+  ),
 })

@@ -58,6 +58,7 @@ describe("migrations", () => {
       "0040_reviews.sql",
       "0041_review-reply.sql",
       "0042_abandoned-cart-reminder.sql",
+      "0043_back-in-stock.sql",
     ])
   })
 
@@ -94,6 +95,7 @@ describe("migrations", () => {
         "0040_reviews.sql",
         "0041_review-reply.sql",
         "0042_abandoned-cart-reminder.sql",
+        "0043_back-in-stock.sql",
       ])
       const pairs = (table: string) =>
         old.prepare(`SELECT channel_id FROM ${table} ORDER BY channel_id`).pluck().all()

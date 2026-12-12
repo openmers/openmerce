@@ -11,6 +11,7 @@ import {
 } from "@openmers/db"
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm"
 import type { Platform } from "../../../platform"
+import { exportCustomerBackInStock } from "../../backInStock"
 import { exportCustomerReviews } from "../../reviews"
 import { listAccountAddresses } from "../account/getAccount"
 
@@ -22,6 +23,7 @@ export const CUSTOMER_EXPORT_LIMITS = {
   consents: 1000,
   favourites: 500,
   reviews: 500,
+  backInStock: 500,
 } as const
 
 export type ExportCustomerDataInput = { customerId: number; channelId: number; now: number }
@@ -72,6 +74,7 @@ export async function exportCustomerData(
     consentRows,
     favouriteRows,
     reviewRows,
+    backInStockRows,
   ] = await Promise.all([
     listAccountAddresses(platform, customerId),
     db
@@ -172,6 +175,7 @@ export async function exportCustomerData(
       .orderBy(desc(wishlistItems.createdAt), desc(wishlistItems.id))
       .limit(CUSTOMER_EXPORT_LIMITS.favourites + 1),
     exportCustomerReviews(db, customerId, CUSTOMER_EXPORT_LIMITS.reviews + 1),
+    exportCustomerBackInStock(db, customerId, channelId, CUSTOMER_EXPORT_LIMITS.backInStock + 1),
   ])
 
   const truncated: string[] = []
@@ -207,6 +211,7 @@ export async function exportCustomerData(
     consents: cap("consents", consentRows),
     favourites: cap("favourites", favouriteRows),
     reviews: cap("reviews", reviewRows),
+    backInStock: cap("backInStock", backInStockRows),
   }
 }
 

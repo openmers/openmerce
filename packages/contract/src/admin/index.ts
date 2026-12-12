@@ -3,6 +3,7 @@ import { adminAgent } from "./agent"
 import { adminApps } from "./apps"
 import { adminAudit } from "./audit"
 import { adminAuth, adminMe, adminSetupCreate, adminSetupTaxCountries } from "./auth"
+import { adminBackInStock } from "./backInStock"
 import { adminCarts } from "./carts"
 import { adminChannels } from "./channels"
 import { adminCollections } from "./collections"
@@ -77,6 +78,7 @@ export const admin = {
   apps: adminApps,
   reviews: adminReviews,
   wishlist: adminWishlist,
+  backInStock: adminBackInStock,
 }
 export {
   adminAdmins,
@@ -108,6 +110,7 @@ export {
   adminSetupCreate,
   adminSetupTaxCountries,
 } from "./auth"
+export * from "./backInStock"
 export {
   adminChannelDomainsAdd,
   adminChannelDomainsRemove,

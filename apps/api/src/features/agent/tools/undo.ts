@@ -66,7 +66,7 @@ export function captureUndo(
   const out = (result ?? {}) as Json
   const publicId = typeof out.publicId === "string" ? out.publicId : null
   if (!publicId) return null
-  if (name === "products_create") {
+  if (name === "products_create" || name === "products_duplicate") {
     return { kind: "product.create", publicId, versionAfter: Number(out.version) }
   }
   if (name === "products_update") {

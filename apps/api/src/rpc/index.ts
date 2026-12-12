@@ -6,6 +6,7 @@ import { apiKeysRoutes } from "../admin/apiKeys"
 import { appsRoutes } from "../admin/apps"
 import { auditRoutes } from "../admin/audit"
 import { authRoutes } from "../admin/auth"
+import { backInStockRoutes as adminBackInStockRoutes } from "../admin/backInStock"
 import { cartsRoutes } from "../admin/carts"
 import { channelsRoutes } from "../admin/channels"
 import { collectionsRoutes } from "../admin/collections"
@@ -44,6 +45,7 @@ import { themesRoutes } from "../admin/themes"
 import { wishlistRoutes as adminWishlistRoutes } from "../admin/wishlist"
 import type { Invoke } from "../features/agent/tools/invoke"
 import { accountRoutes } from "../shop/account"
+import { backInStockRoutes } from "../shop/backInStock"
 import { cartRoutes } from "../shop/cart"
 import { catalogRoutes } from "../shop/catalog"
 import { checkoutRoutes } from "../shop/checkout"
@@ -75,6 +77,7 @@ export const rpcApp = new Hono<RpcEnv>()
   .route("/shop/uploads", uploadsRoutes)
   .route("/shop/reviews", reviewsRoutes)
   .route("/shop/wishlist", wishlistRoutes)
+  .route("/shop/backInStock", backInStockRoutes)
   .route("/admin/admins", adminsRoutes)
   .route("/admin/audit", auditRoutes)
   .route("/admin/channels", channelsRoutes)
@@ -112,6 +115,7 @@ export const rpcApp = new Hono<RpcEnv>()
   .route("/admin/apps", appsRoutes)
   .route("/admin/reviews", adminReviewsRoutes)
   .route("/admin/wishlist", adminWishlistRoutes)
+  .route("/admin/backInStock", adminBackInStockRoutes)
   .route("/admin/onboarding", onboardingRoutes)
   .route("/admin/setup", setupRoutes)
   .route("/admin/auth", authRoutes)

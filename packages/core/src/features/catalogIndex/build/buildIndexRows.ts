@@ -70,7 +70,8 @@ export function publicFacetValueIds(
   return [...ids].filter((id) => shown.has(id)).sort((a, b) => a - b)
 }
 
-function channelCollectionIds(
+/** Collections the variants belong to that are visible in the channel, lowest id first. */
+export function channelCollectionIds(
   source: ProductSource,
   channelId: number,
   variants: readonly SourceVariant[],

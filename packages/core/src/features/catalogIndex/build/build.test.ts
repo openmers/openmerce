@@ -53,6 +53,7 @@ function source(over: Partial<ProductSource> = {}): ProductSource {
     ],
     available: { 10: 0, 11: 3 },
     collectionChannels: { 50: [1], 51: [2] },
+    collectionPublicIds: { 50: "col_50", 51: "col_51" },
     ...over,
   }
 }
@@ -141,6 +142,8 @@ describe("buildProductView", () => {
         { lang: "tr", slug: "isik" },
         { lang: "en", slug: "lamp" },
       ],
+      // collection 51 is not visible in channel 1, so only the first channel-visible one remains
+      collections: ["col_50"],
       price: { min: 400, max: 900, currency: "TRY" },
     })
     const json = JSON.stringify(view?.data)

@@ -177,6 +177,7 @@ export async function loadProductSource(
     prices: priceRows,
     available,
     collectionChannels: collections.channels,
+    collectionPublicIds: collections.publicIds,
   }
   return { id: product.id, source }
 }

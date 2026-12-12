@@ -1,6 +1,7 @@
 import { RpcError } from "@openmers/contract/client"
 import { createShopApi } from "./api"
-import { type ProductModel, toProduct } from "./present"
+import { type CardModel, type ProductModel, toProduct } from "./present"
+import { loadRelatedProducts } from "./relatedProducts"
 import { loadProductReviews, parseReviewCursor, type ReviewsModel, reviewNotice } from "./reviews"
 import { type Alternate, buildPath } from "./routes"
 import { copyResponseCookies, type VisitorContext, visitorFrom } from "./visitor"
@@ -16,6 +17,7 @@ export type ProductPageModel = {
   alternates: Alternate[]
   wishlist: WishlistToggleModel | null
   reviews: ReviewsModel | null
+  related: CardModel[]
 }
 
 export type ProductPageResult = ProductPageModel | { redirect: string } | null
@@ -65,6 +67,13 @@ export async function loadProductPage(
     alternates.push({ lang: input.lang, path: canonicalPath })
   }
   const wishlist = await loadWishlistToggle(api, product.id)
+  // First channel-visible collection; one list read, the product itself is dropped inside.
+  const related = await loadRelatedProducts(
+    api,
+    { productId: product.id, collection: product.collections[0] ?? null },
+    input.lang,
+    input.defaultLang,
+  )
   const reviewsBase = await loadProductReviews(
     api,
     product.id,
@@ -82,5 +91,6 @@ export async function loadProductPage(
     alternates,
     wishlist,
     reviews,
+    related,
   }
 }

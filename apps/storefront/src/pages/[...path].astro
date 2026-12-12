@@ -42,7 +42,6 @@ const parsed = parsePath(Astro.url.pathname, {
   defaultLang: info.defaultLang,
   langs: info.langs,
 })
-
 if (parsed && "redirect" in parsed) return Astro.redirect(parsed.redirect, 301)
 
 let view: StoreViewName = "missing"
@@ -50,6 +49,7 @@ let cards: CardModel[] = []
 let product: ProductModel | null = null
 let wishlist: WishlistToggleModel | null = null
 let reviews: ReviewsModel | null = null
+let related: CardModel[] = []
 let collection: CollectionModel | null = null
 let content: PageModel | null = null
 let post: PostModel | null = null
@@ -66,7 +66,6 @@ let noticeMessage: string | null = null
 let collectionFilters: CatalogFilters = emptyCatalogFilters()
 let collectionFacets: FacetGroup[] = []
 let cartPath = buildPath({ lang: info.defaultLang, section: "cart" }, info.defaultLang)
-
 if (parsed && !("redirect" in parsed)) {
   const lang = parsed.lang
   cartPath = buildPath({ lang, section: "cart" }, info.defaultLang)
@@ -107,6 +106,7 @@ if (parsed && !("redirect" in parsed)) {
       product = loaded.product
       wishlist = loaded.wishlist
       reviews = loaded.reviews
+      related = loaded.related
       title = loaded.title
       description = loaded.description
       alternates = loaded.alternates
@@ -228,6 +228,7 @@ if (view === "missing") {
   product={product}
   wishlist={wishlist}
   reviews={reviews}
+  related={related}
   collection={collection}
   content={content}
   post={post}

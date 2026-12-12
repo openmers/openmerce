@@ -163,11 +163,15 @@ export async function loadAssets(db: Db, productId: number): Promise<SourceAsset
   }))
 }
 
-/** Variant → collections (not deleted) and collection → visible channels. */
+/** Variant → collections (not deleted), collection → visible channels and public id. */
 export async function loadCollections(db: Db, variantIds: number[]) {
   const raw = await inChunks(variantIds, (chunk) =>
     db
-      .select({ variantId: collectionVariants.variantId, collectionId: collections.id })
+      .select({
+        variantId: collectionVariants.variantId,
+        collectionId: collections.id,
+        publicId: collections.publicId,
+      })
       .from(collectionVariants)
       .innerJoin(collections, eq(collections.id, collectionVariants.collectionId))
       .where(and(inArray(collectionVariants.variantId, chunk), isNull(collections.deletedAt))),
@@ -175,6 +179,8 @@ export async function loadCollections(db: Db, variantIds: number[]) {
   // Filters inherited from an ancestor narrow the collection to variants the ancestor also holds.
   const nodes = await loadFilterNodes(db, [...new Set(raw.map((row) => row.collectionId))])
   const memberships = filterInheritedMemberships(raw, nodes)
+  const publicIds: Record<number, string> = {}
+  for (const row of raw) publicIds[row.collectionId] = row.publicId
   const ids = [...new Set(memberships.map((m) => m.collectionId))]
   const links = await inChunks(ids, (chunk) =>
     db.select().from(collectionChannels).where(inArray(collectionChannels.collectionId, chunk)),
@@ -182,5 +188,5 @@ export async function loadCollections(db: Db, variantIds: number[]) {
   const channels: Record<number, number[]> = {}
   for (const l of links)
     channels[l.collectionId] = [...(channels[l.collectionId] ?? []), l.channelId]
-  return { memberships, channels }
+  return { memberships, channels, publicIds }
 }

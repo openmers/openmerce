@@ -1,5 +1,6 @@
 import {
   buildIndexRows,
+  channelCollectionIds,
   channelVariants,
   priceRange,
   publicFacetValueIds,
@@ -34,6 +35,10 @@ export function buildProductView(
     for (const v of o.values) valueCodes.set(v.id, { option: o.code, value: v.code })
   }
   const facetIds = new Set(publicFacetValueIds(source, channel.id, variants))
+  // Collection public ids in the channel; the first one drives the related products block.
+  const collections = channelCollectionIds(source, channel.id, variants)
+    .map((id) => source.collectionPublicIds[id])
+    .filter((id): id is string => id !== undefined)
   const range = priceRange(
     source,
     channel.id,
@@ -67,6 +72,7 @@ export function buildProductView(
         name: name(f.names, f.code),
       })),
     images: productGallery(source.assets),
+    collections,
     price: { min: range.min, max: range.max, currency: channel.currency },
     variants: variants.map((v) => ({
       id: v.publicId,

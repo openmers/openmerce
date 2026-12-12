@@ -24,6 +24,7 @@ type Props = {
   product: ProductModel | null
   wishlist: WishlistToggleModel | null
   reviews: ReviewsModel | null
+  related: CardModel[]
   collection: CollectionModel | null
   content: PageModel | null
   post: PostModel | null
@@ -51,6 +52,7 @@ const {
   product,
   wishlist,
   reviews,
+  related,
   collection,
   content,
   post,
@@ -90,6 +92,7 @@ const {
       product={product}
       wishlist={wishlist}
       reviews={reviews}
+      related={related}
       origin={origin}
       lang={lang}
       defaultLang={defaultLang}

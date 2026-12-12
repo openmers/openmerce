@@ -91,6 +91,8 @@ export type ProductSource = {
   available: Readonly<Record<number, number>>
   /** Collection id → channels it is visible in (`collection_channels`). */
   collectionChannels: Readonly<Record<number, number[]>>
+  /** Collection id → public id; the storefront reads the first one for related products. */
+  collectionPublicIds: Readonly<Record<number, string>>
 }
 
 export type FtsText = { name: string; sku: string; facetText: string; descriptionExcerpt: string }

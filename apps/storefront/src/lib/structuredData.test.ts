@@ -17,6 +17,7 @@ function product(overrides: Partial<ProductModel> = {}): ProductModel {
     description: "A lamp",
     seo: { title: null, description: null },
     hreflang: [],
+    collections: [],
     images: [
       { src: "/media/lamp.jpg", srcset: null, alt: "Desk Lamp" },
       { src: "https://cdn.test/lamp-2.jpg", srcset: null, alt: "Desk Lamp" },

@@ -122,6 +122,8 @@ const noteBody = z.string().trim().min(1).max(5000)
 export const orderNoteSchema = z.object({
   id: noteId,
   body: z.string(),
+  /** `customer` notes are written by the buyer at checkout; `internal` by an admin. */
+  visibility: z.enum(["internal", "customer"]),
   pinned: z.boolean(),
   authorId: z.number().int(),
   authorName: z.string(),

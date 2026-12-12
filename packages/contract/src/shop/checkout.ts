@@ -24,6 +24,8 @@ export const shopCheckout = {
         lastName: name,
         /** Consent checkbox codes (e.g. personalized-goods return notice). */
         consents: z.array(z.string().min(1).max(64)).max(20).optional(),
+        /** Optional plain-text note from the customer, copied to a customer-visible order note. */
+        note: z.string().trim().max(5000).optional(),
         version: z.number().int().min(0).optional(),
       }),
     )

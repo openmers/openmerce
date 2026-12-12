@@ -50,6 +50,7 @@ export {
   OrderNoteError,
   type OrderNoteErrorCode,
   type OrderNoteView,
+  type OrderNoteVisibility,
 } from "./notes/types"
 export { buildCounterStatement, type CounterStatement } from "./number/buildCounterStatement"
 export {

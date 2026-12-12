@@ -50,11 +50,12 @@ function snapshot(rateBp?: number): SettleSnapshot {
     consents: {},
     legalPolicyVersion: null,
     legalPages: {},
+    customerNote: null,
   }
 }
 
 function taxLineStatement(rateBp?: number) {
-  const statements = orderChildStatements(snapshot(rateBp), sql`1`, sql`1 = 1`, "en")
+  const statements = orderChildStatements(snapshot(rateBp), sql`1`, sql`1 = 1`, "en", 0)
   const found = statements.find((s) => s.sql.includes('insert into "order_tax_lines"'))
   if (!found) throw new Error("missing tax line statement")
   return found
@@ -70,5 +71,18 @@ describe("orderChildStatements", () => {
   it("still sums internal tax rate ids when the line carries no rate", () => {
     const statement = taxLineStatement()
     expect(statement.sql).toContain("tax_rates")
+  })
+
+  it("writes a customer-visibility note only when a note was left", () => {
+    expect(orderChildStatements(snapshot(), sql`1`, sql`1 = 1`, "en", 0)).toHaveLength(2)
+    const statements = orderChildStatements(
+      { ...snapshot(), customerNote: "Leave at the door" },
+      sql`1`,
+      sql`1 = 1`,
+      "en",
+      0,
+    )
+    const note = statements.find((s) => s.sql.includes('insert into "order_notes"'))
+    expect(note?.params).toEqual(expect.arrayContaining(["Leave at the door", "customer", 0]))
   })
 })

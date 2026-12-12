@@ -49,6 +49,19 @@ export type SnapshotInput = {
   /** Role → page version approved at reservation time (`legalSnapshot`); absent on old callers. */
   legalPages?: LegalPageVersions
   attribution?: Readonly<Record<string, unknown>>
+  /** Optional plain-text order note typed by the customer at checkout. */
+  customerNote?: string | null
+}
+
+/** Trimmed 0..5000 character customer note; blank becomes `null`, over the limit is rejected. */
+export function normalizeCustomerNote(raw: string | null | undefined): string | null {
+  if (raw == null) return null
+  const trimmed = raw.trim()
+  if (trimmed.length === 0) return null
+  if (trimmed.length > 5000) {
+    throw new CheckoutError("INVALID_INPUT", "customer note must be at most 5000 characters")
+  }
+  return trimmed
 }
 
 /**
@@ -93,5 +106,6 @@ export function buildSnapshot(input: SnapshotInput): Record<string, unknown> {
     legalPolicyVersion: input.legalPolicyVersion ?? legalPolicyVersionFrom(input.legalPages ?? {}),
     legalPages: input.legalPages ?? {},
     attribution: input.attribution ?? {},
+    customerNote: normalizeCustomerNote(input.customerNote),
   }
 }

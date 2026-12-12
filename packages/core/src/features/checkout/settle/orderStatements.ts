@@ -1,4 +1,10 @@
-import { orderAdjustments, orderLines, orderShippingLines, orderTaxLines } from "@openmers/db"
+import {
+  orderAdjustments,
+  orderLines,
+  orderNotes,
+  orderShippingLines,
+  orderTaxLines,
+} from "@openmers/db"
 import { type SQL, sql } from "drizzle-orm"
 import { roundLine } from "../../../lib/money"
 import { type AtomicStatement, guardedInsertStatement } from "../../../platform"
@@ -18,8 +24,27 @@ export function orderChildStatements(
   orderId: SQL,
   won: SQL,
   lang: string | SQL,
+  now: number,
 ): AtomicStatement[] {
   const out: AtomicStatement[] = []
+  if (snap.customerNote) {
+    // Customer-authored note: `visibility = 'customer'` marks it as written by the buyer.
+    out.push(
+      guardedInsertStatement(
+        orderNotes,
+        {
+          orderId,
+          body: snap.customerNote,
+          visibility: "customer",
+          pinned: false,
+          authorId: 0,
+          authorName: "Customer",
+          createdAt: now,
+        },
+        won,
+      ),
+    )
+  }
   const lineIds = new Map<string, SQL>()
   for (const l of snap.lines) {
     const publicId = newPublicId("itm_")

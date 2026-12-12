@@ -1,0 +1,18 @@
+---
+// Optional plain-text order note. No JS: it submits with the same "place" form post.
+const inputClass = "rounded-md border border-border bg-background px-3 py-1.5 text-sm"
+---
+
+<div class="flex flex-col gap-1">
+  <label for="checkout-note" class="txt-compact-small text-muted-foreground">
+    Order note (optional)
+  </label>
+  <textarea
+    id="checkout-note"
+    name="note"
+    rows="3"
+    maxlength="5000"
+    placeholder="Delivery instructions, gift message, or anything we should know"
+    class={inputClass}></textarea>
+  <p class="txt-compact-small text-muted-foreground">Up to 5000 characters.</p>
+</div>

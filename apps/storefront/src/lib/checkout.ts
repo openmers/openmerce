@@ -167,6 +167,7 @@ async function placeOrder(
   const idempotencyKey = field(formData, "idempotencyKey") || crypto.randomUUID()
   context.headers["Idempotency-Key"] = idempotencyKey
   const version = intField(formData, "version")
+  const note = field(formData, "note")
   // Consents arrive as repeated checkbox values; the server decides which ones are required.
   const consents = formData
     .getAll("consents")
@@ -174,11 +175,12 @@ async function placeOrder(
     .map((value) => value.trim())
     .filter(Boolean)
   try {
-    const result = await api.checkout.reserve(
-      version === undefined
-        ? { paymentMethod, ...(consents.length > 0 ? { consents } : {}) }
-        : { paymentMethod, ...(consents.length > 0 ? { consents } : {}), version },
-    )
+    const result = await api.checkout.reserve({
+      paymentMethod,
+      ...(note ? { note } : {}),
+      ...(consents.length > 0 ? { consents } : {}),
+      ...(version === undefined ? {} : { version }),
+    })
     if (result.next.kind === "redirect") {
       const location = safeRedirectUrl(result.next.url)
       return location ? { kind: "redirect", location } : fail(context, "payment_failed")

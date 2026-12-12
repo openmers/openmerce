@@ -196,7 +196,7 @@ async function buildSettlement(
   return [
     counter.statement,
     { ...insert, sql: `${insert.sql} on conflict ("reservation_id") do nothing` },
-    ...orderChildStatements(snap, orderId, won, lang),
+    ...orderChildStatements(snap, orderId, won, lang, now),
     ...(pay
       ? [
           guardedInsertStatement(

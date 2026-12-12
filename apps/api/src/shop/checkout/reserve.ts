@@ -26,6 +26,7 @@ type Input = {
   firstName?: string
   lastName?: string
   consents?: string[]
+  note?: string
   version?: number
 }
 
@@ -104,6 +105,7 @@ async function place(context: Context, input: Input) {
     legalPages,
     legalPolicyVersion,
     consents: Object.fromEntries((input.consents ?? []).map((c) => [c, now])),
+    customerNote: input.note ?? null,
   })
   // the marketing box only grants; leaving it unticked never withdraws an earlier consent
   const customerId = context.customer?.id ?? data.cart.customerId

@@ -61,6 +61,29 @@ describe("shop checkout", () => {
     logs.expectNoPersonalData()
   })
 
+  it("copies the customer note to one customer-visible order note, even on replay", async () => {
+    const h = await commerceHarness(closers)
+    const c = h.client()
+    await c.call("shop/cart/addLine", { variant: h.variant, quantity: 1 })
+    const body = { paymentMethod: "card", email: "note@example.com", note: "  Leave at the door  " }
+    const headers = { "idempotency-key": "note-key-0001" }
+    const first = await c.call("shop/checkout/reserve", body, headers)
+    const replay = await c.call("shop/checkout/reserve", body, headers)
+    expect(replay.json.reservation).toBe(first.json.reservation)
+
+    const event = paidEvent(first.json.reservation, 1000)
+    await h.webhook("card", await h.fake.request(event, WEBHOOK_SECRET))
+    await h.webhook("card", await h.fake.request(event, WEBHOOK_SECRET))
+
+    const notes = h.sqlite.write
+      .prepare("SELECT body, visibility, author_name FROM order_notes")
+      .all()
+    expect(notes).toEqual([
+      { body: "Leave at the door", visibility: "customer", author_name: "Customer" },
+    ])
+    expect(orders(h)).toBe(1)
+  })
+
   it("signed-in purchase with a confirm-to-place method lists only own orders", async () => {
     const h = await commerceHarness(closers)
     const jane = await signedIn(h, "jane@example.com")

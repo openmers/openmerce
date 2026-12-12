@@ -2,12 +2,13 @@ import { sql } from "drizzle-orm"
 import { type Platform, sqlStatement } from "../../../platform"
 import type { CompiledScope } from "../../auth"
 import { orderScope } from "./scope"
-import { OrderNoteError, type OrderNoteView } from "./types"
+import { OrderNoteError, type OrderNoteView, type OrderNoteVisibility } from "./types"
 
 /** Row shape used internally; `deletedAt` lets write paths tell "missing" from "soft-deleted". */
 export type NoteRow = {
   id: number
   body: string
+  visibility: OrderNoteVisibility
   pinned: boolean
   authorId: number
   authorName: string
@@ -16,13 +17,14 @@ export type NoteRow = {
   deletedAt: number | null
 }
 
-const COLUMNS = sql`n."id", n."body", n."pinned", n."author_id", n."author_name",
+const COLUMNS = sql`n."id", n."body", n."visibility", n."pinned", n."author_id", n."author_name",
   n."created_at", n."edited_at", n."deleted_at"`
 
 function toRow(row: Record<string, unknown>): NoteRow {
   return {
     id: Number(row.id),
     body: String(row.body),
+    visibility: String(row.visibility) === "customer" ? "customer" : "internal",
     pinned: Number(row.pinned) === 1,
     authorId: Number(row.author_id),
     authorName: String(row.author_name),
@@ -36,6 +38,7 @@ export function toNoteView(row: NoteRow): OrderNoteView {
   return {
     id: row.id,
     body: row.body,
+    visibility: row.visibility,
     pinned: row.pinned,
     authorId: row.authorId,
     authorName: row.authorName,

@@ -4,6 +4,7 @@ import { loadLegalPages } from "../../../lib/legalPages"
 import PersonalizationLines from "../components/PersonalizationLines.astro"
 import Layout from "../Layout.astro"
 import CheckoutAddress from "./checkoutAddress.astro"
+import CheckoutNote from "./checkoutNote.astro"
 
 type Props = CheckoutProps
 const {
@@ -158,6 +159,7 @@ const termsLink = legalLinks.find((link) => link.role === "terms")
                       <span>{method.name}</span>
                     </label>
                   ))}
+                  <CheckoutNote />
                   {
                     termsLink && (
                       <label class="flex items-start gap-2 text-sm">

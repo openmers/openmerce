@@ -19,6 +19,7 @@ import { usePermissions } from "../../lib/permissions"
 type Note = {
   id: number
   body: string
+  visibility: "internal" | "customer"
   pinned: boolean
   authorName: string
   createdAt: number
@@ -84,6 +85,11 @@ export function NotesSection({ orderId }: { orderId: string }) {
       {notes.map((note) => (
         <Container key={note.id} className="flex flex-col gap-2 px-0">
           <div className="flex flex-wrap items-center gap-2">
+            {note.visibility === "customer" ? (
+              <Badge size="2xsmall" color="blue">
+                Customer
+              </Badge>
+            ) : null}
             {note.pinned ? <Badge size="2xsmall">Pinned</Badge> : null}
             <Text size="small">{note.authorName}</Text>
             <Text size="small" className="text-muted-foreground">

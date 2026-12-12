@@ -29,6 +29,7 @@ const order = {
 type Note = {
   id: number
   body: string
+  visibility: "internal" | "customer"
   pinned: boolean
   authorId: number
   authorName: string
@@ -43,6 +44,7 @@ describe("NotesSection", () => {
       {
         id: 1,
         body: "First note",
+        visibility: "internal",
         pinned: false,
         authorId: 7,
         authorName: "Ada",
@@ -60,6 +62,7 @@ describe("NotesSection", () => {
         const note: Note = {
           id: 2,
           body,
+          visibility: "internal",
           pinned: false,
           authorId: 7,
           authorName: "Ada",
@@ -82,5 +85,32 @@ describe("NotesSection", () => {
       orderId: "ord_1",
       body: "Call customer",
     })
+  })
+
+  it("marks a customer checkout note and does not offer to edit it", async () => {
+    mockApi({
+      "admin.me": me(["orders:read", "orders:write"]),
+      "admin.orders.get": () => ({ order }),
+      "admin.orders.notes.list": () => ({
+        items: [
+          {
+            id: 3,
+            body: "Please leave at the door",
+            visibility: "customer",
+            pinned: false,
+            authorId: 0,
+            authorName: "Customer",
+            createdAt: 1_700_000_200_000,
+            editedAt: null,
+            editable: false,
+          },
+        ],
+      }),
+    })
+    renderApp("/orders/ord_1?embedded=1")
+
+    expect(await screen.findByText("Please leave at the door")).toBeInTheDocument()
+    expect(screen.getAllByText("Customer")).toHaveLength(2)
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument()
   })
 })

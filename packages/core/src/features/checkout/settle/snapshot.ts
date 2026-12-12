@@ -25,6 +25,8 @@ export type SettleSnapshot = {
   legalPolicyVersion: string | null
   /** Absent in reservations written before legal page roles; parsed as an empty mapping. */
   legalPages: LegalPageVersions
+  /** Customer's optional checkout note; absent in older reservations. */
+  customerNote: string | null
 }
 
 export function parseSnapshot(raw: unknown): SettleSnapshot {
@@ -51,6 +53,8 @@ export function parseSnapshot(raw: unknown): SettleSnapshot {
     consents: s.consents ?? {},
     legalPolicyVersion: s.legalPolicyVersion ?? null,
     legalPages: s.legalPages ?? {},
+    customerNote:
+      typeof s.customerNote === "string" && s.customerNote.length > 0 ? s.customerNote : null,
   }
 }
 

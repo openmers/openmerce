@@ -96,6 +96,32 @@ describe("ReviewsPage", () => {
     )
   })
 
+  it("bulk approves the selected reviews", async () => {
+    const api = mockApi({
+      ...base(["reviews:moderate"]),
+      "admin.reviews.list": () => ({
+        items: [row, { ...row, id: "rev_2", title: "Okay" }],
+        nextCursor: null,
+      }),
+      "admin.reviews.moderateMany": () => ({ changed: 2, unchanged: 0, missing: 0, skipped: 0 }),
+    })
+    const user = userEvent.setup()
+    renderApp("/reviews?embedded=1")
+
+    await screen.findByRole("cell", { name: "Okay" })
+    const boxes = screen.getAllByRole("checkbox")
+    await user.click(boxes[1] as HTMLElement)
+    await user.click(boxes[2] as HTMLElement)
+    await user.click(screen.getByRole("button", { name: /Approve selected/ }))
+
+    await waitFor(() =>
+      expect(api.callsTo("admin.reviews.moderateMany")[0]?.input).toEqual({
+        ids: ["rev_1", "rev_2"],
+        status: "approved",
+      }),
+    )
+  })
+
   it("filters by status and hides moderation without reviews:moderate", async () => {
     const api = mockApi(base(["settings:read"]))
     const user = userEvent.setup()

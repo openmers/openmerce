@@ -119,6 +119,27 @@ describe("listProducts unpriced variant flag", () => {
     )
   })
 
+  it("searches by name or SKU, case-insensitively, with literal wildcards", async () => {
+    const { channel, ctxFor } = await prepare()
+    const ctx = ctxFor(await channel("chn_main"))
+    const create = (name: string, sku: string) =>
+      createProduct(ctx, {
+        translations: [{ lang: "en", name, slug: sku.toLowerCase() }],
+        variants: [{ sku, taxCategoryCode: "standard" }],
+      })
+    const shirt = await create("Blue Shirt", "TSH-001")
+    const mug = await create("Coffee Mug", "MUG_100")
+    await create("Plain Cap", "CAP-1")
+
+    const ids = async (q: string) =>
+      (await listProducts(ctx, { q, limit: 100 })).items.map((item) => item.publicId)
+    expect(await ids("shirt")).toEqual([shirt.publicId])
+    expect(await ids("mug_")).toEqual([mug.publicId])
+    expect(await ids("tsh-0")).toEqual([shirt.publicId])
+    expect(await ids("%")).toEqual([])
+    expect(await ids("  ")).toHaveLength(3)
+  })
+
   it("returns false for every product when the channel has no default list", async () => {
     const { conn, channel, ctxFor } = await prepare()
     const main = await channel("chn_main")

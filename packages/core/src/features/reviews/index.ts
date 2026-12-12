@@ -1,4 +1,10 @@
 export {
+  BULK_MODERATE_MAX_REVIEWS,
+  type ModerateReviewsInput,
+  type ModerateReviewsResult,
+  moderateReviews,
+} from "./bulk"
+export {
   ANONYMOUS_REVIEWER,
   exportCustomerReviews,
   reviewAnonymizeStatement,

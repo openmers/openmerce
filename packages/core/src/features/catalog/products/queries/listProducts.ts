@@ -1,5 +1,5 @@
 import { prices, products, productTranslations, productVariants } from "@openmers/db"
-import { and, desc, eq, inArray, isNull, lt, notExists, or, type SQL } from "drizzle-orm"
+import { and, desc, eq, inArray, isNull, lt, notExists, or, type SQL, sql } from "drizzle-orm"
 import { type Db, inChunks } from "../../../../platform"
 import { allowAllScope, type CompiledScope, withScope } from "../../../auth"
 import type { CatalogCtx, ProductStatus } from "../types"
@@ -9,6 +9,8 @@ export type ListProductsInput = {
   cursor?: string
   limit?: number
   status?: ProductStatus
+  /** Case-insensitive substring match on any base translation name or active variant SKU. */
+  q?: string
   /** Admin record-level policy; absent means a worker/system query without a policy. */
   scope?: CompiledScope
 }
@@ -32,6 +34,11 @@ export function productPageSize(limit: number | undefined): number {
   return Math.min(Math.max(1, limit ?? PRODUCT_PAGE_DEFAULT), PRODUCT_PAGE_MAX)
 }
 
+/** `%` and `_` in user input are literals; the query always binds them as parameters. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`)
+}
+
 /**
  * Keyset page: `(updated_at, public_id)` descending; walks the `(deleted_at, updated_at)`
  * index (`assertNoFullScan` test). The cursor is the last row's `updated_at`+`public_id`.
@@ -39,6 +46,18 @@ export function productPageSize(limit: number | undefined): number {
 export function listProductsQuery(db: Db, input: ListProductsInput = {}) {
   const filters: SQL[] = [isNull(products.deletedAt)]
   if (input.status) filters.push(eq(products.status, input.status))
+  const term = input.q?.trim().slice(0, 100)
+  if (term) {
+    const pattern = `%${escapeLike(term)}%`
+    filters.push(sql`(EXISTS (SELECT 1 FROM ${productTranslations}
+        WHERE ${productTranslations.productId} = ${products.id}
+          AND ${productTranslations.channelId} IS NULL
+          AND ${productTranslations.name} LIKE ${pattern} ESCAPE '\\')
+      OR EXISTS (SELECT 1 FROM ${productVariants}
+        WHERE ${productVariants.productId} = ${products.id}
+          AND ${productVariants.deletedAt} IS NULL
+          AND ${productVariants.sku} LIKE ${pattern} ESCAPE '\\'))`)
+  }
   if (input.cursor) {
     const cursor = decodeProductCursor(input.cursor)
     const older = lt(products.updatedAt, cursor.updatedAt)

@@ -60,6 +60,24 @@ export const adminReviewsModerate = adminProcedure("reviews:moderate")
   .input(z.object({ id, status: reviewStatusSchema }))
   .output(z.object({ id: z.string(), status: reviewStatusSchema, changed: z.boolean() }))
 
+export const adminReviewsModerateMany = adminProcedure("reviews:moderate")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary:
+        "Set one status on up to 100 reviews at once; already-matching and unknown reviews are skipped.",
+    }),
+  )
+  .input(z.object({ ids: z.array(id).min(1).max(100), status: reviewStatusSchema }))
+  .output(
+    z.object({
+      changed: z.number().int(),
+      unchanged: z.number().int(),
+      missing: z.number().int(),
+      skipped: z.number().int(),
+    }),
+  )
+
 export const adminReviewsReply = adminProcedure("reviews:moderate")
   .meta(
     agentTool({
@@ -75,5 +93,6 @@ export const adminReviews = {
   settings: { get: adminReviewsSettingsGet, update: adminReviewsSettingsUpdate },
   list: adminReviewsList,
   moderate: adminReviewsModerate,
+  moderateMany: adminReviewsModerateMany,
   reply: adminReviewsReply,
 }

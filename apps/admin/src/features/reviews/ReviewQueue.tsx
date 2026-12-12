@@ -1,9 +1,11 @@
 import {
   Alert,
-  Button,
   createDataTableColumnHelper,
+  createDataTableCommandHelper,
   DataTable,
+  DataTableCommandBar,
   DataTablePagination,
+  type DataTableRowSelectionState,
   DataTableTable,
   DataTableToolbar,
   Heading,
@@ -24,7 +26,8 @@ import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
 import { useCursorPages } from "../../lib/useCursorPages"
-import { type ReviewReply, ReviewReplyControl } from "./ReviewReplyControl"
+import { ReviewActions } from "./ReviewActions"
+import type { ReviewReply } from "./ReviewReplyControl"
 
 export const REVIEWS_PAGE_SIZE = 20
 
@@ -60,9 +63,10 @@ const statusColor: Record<ReviewStatus, "green" | "red" | "orange" | "blue"> = {
   rejected: "red",
 }
 
-const FILTERS: ReviewStatus[] = ["pending", "approved", "rejected"]
+const FILTERS: ReviewStatus[] = ["pending", "approved", "flagged", "rejected"]
 
 const column = createDataTableColumnHelper<Row>()
+const command = createDataTableCommandHelper().command
 
 const columns = [
   column.accessor("rating", {
@@ -107,58 +111,25 @@ const columns = [
     cell: ({ row }) => <ReviewActions review={row.original} />,
   }),
 ]
-
-function ReviewActions({ review }: { review: Row }) {
-  const queryClient = useQueryClient()
-  const { can } = usePermissions()
-  const moderate = useMutation({
-    mutationFn: (status: "approved" | "rejected") =>
-      rpc.admin.reviews.moderate({ id: review.id, status }),
-    onSuccess: () => {
-      toast.success("Review updated")
-      void queryClient.invalidateQueries({ queryKey: rpc.admin.reviews.list.key() })
-    },
-    onError: (error) => toast.error(toApiError(error).message),
-  })
-
-  if (!can("reviews:moderate")) return null
-
-  const busy = moderate.isPending ? moderate.variables : null
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex gap-2">
-        {review.status !== "approved" ? (
-          <Button
-            type="button"
-            size="small"
-            variant="secondary"
-            isLoading={busy === "approved"}
-            onClick={() => moderate.mutate("approved")}
-          >
-            Approve
-          </Button>
-        ) : null}
-        {review.status !== "rejected" ? (
-          <Button
-            type="button"
-            size="small"
-            variant="danger"
-            isLoading={busy === "rejected"}
-            onClick={() => moderate.mutate("rejected")}
-          >
-            Reject
-          </Button>
-        ) : null}
-      </div>
-      <ReviewReplyControl reviewId={review.id} reply={review.reply} />
-    </div>
-  )
-}
+const selectableColumns = [column.select(), ...columns]
 
 /** Cursor-paged moderation queue of the reviews built-in app, newest first. */
 export function ReviewQueue() {
   const pages = useCursorPages(REVIEWS_PAGE_SIZE)
   const [status, setStatus] = useState<ReviewStatus>("pending")
+  const [selection, setSelection] = useState<DataTableRowSelectionState>({})
+  const canModerate = usePermissions().can("reviews:moderate")
+  const queryClient = useQueryClient()
+  const moderateMany = useMutation({
+    mutationFn: (next: "approved" | "rejected") =>
+      rpc.admin.reviews.moderateMany({ ids: Object.keys(selection), status: next }),
+    onSuccess: (result) => {
+      toast.success(`${result.changed} review${result.changed === 1 ? "" : "s"} updated`)
+      setSelection({})
+      void queryClient.invalidateQueries({ queryKey: rpc.admin.reviews.list.key() })
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
   const query = useQuery({
     ...rpc.admin.reviews.list.queryOptions({
       input: { cursor: pages.cursor, limit: REVIEWS_PAGE_SIZE, status },
@@ -167,11 +138,28 @@ export function ReviewQueue() {
   })
   const instance = useDataTable({
     data: query.data?.items ?? [],
-    columns,
+    columns: canModerate ? selectableColumns : columns,
     getRowId: (row) => row.id,
     isLoading: query.isPending,
     pagination: pages.pagination(query.data?.nextCursor),
     hasNextPage: Boolean(query.data?.nextCursor),
+    rowSelection: canModerate
+      ? { state: selection, onRowSelectionChange: setSelection, enableRowSelection: true }
+      : undefined,
+    commands: canModerate
+      ? [
+          command({
+            label: "Approve selected",
+            shortcut: "a",
+            action: () => moderateMany.mutate("approved"),
+          }),
+          command({
+            label: "Reject selected",
+            shortcut: "r",
+            action: () => moderateMany.mutate("rejected"),
+          }),
+        ]
+      : undefined,
   })
 
   return (
@@ -183,6 +171,7 @@ export function ReviewQueue() {
           value={status}
           onValueChange={(value) => {
             setStatus(value as ReviewStatus)
+            setSelection({})
             pages.reset()
           }}
         >
@@ -213,6 +202,7 @@ export function ReviewQueue() {
         />
       )}
       <DataTablePagination />
+      <DataTableCommandBar selectedLabel={(count) => `${count} selected`} />
     </DataTable>
   )
 }

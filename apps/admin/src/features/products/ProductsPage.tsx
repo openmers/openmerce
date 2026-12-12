@@ -5,6 +5,8 @@ import {
   createDataTableColumnHelper,
   DataTable,
   DataTablePagination,
+  type DataTableRowSelectionState,
+  DataTableSearch,
   DataTableTable,
   DataTableToolbar,
   Heading,
@@ -24,6 +26,7 @@ import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
 import { useCursorPages } from "../../lib/useCursorPages"
+import { ProductBulkDelete } from "./ProductBulkDelete"
 import { ProductExportButton } from "./ProductExportButton"
 import { ProductImportButton } from "./ProductImportButton"
 import { type ProductStatus, statusColor, statusLabel } from "./productForm"
@@ -32,6 +35,7 @@ export const PRODUCTS_PAGE_SIZE = 20
 
 type Row = {
   publicId: string
+  version: number
   name: string
   slug: string
   status: ProductStatus
@@ -68,25 +72,44 @@ const columns = [
       ) : null,
   }),
 ]
+const selectableColumns = [column.select(), ...columns]
 
 export function ProductsPage() {
   const pages = useCursorPages(PRODUCTS_PAGE_SIZE)
   const navigate = useNavigate()
   const { can } = usePermissions()
   const [status, setStatus] = useState<ProductStatus | undefined>()
+  const [q, setQ] = useState("")
+  const [selection, setSelection] = useState<DataTableRowSelectionState>({})
+  const [bulkError, setBulkError] = useState<string | null>(null)
+  const canDelete = can("products:delete")
   const query = useQuery({
     ...rpc.admin.products.list.queryOptions({
-      input: { cursor: pages.cursor, limit: PRODUCTS_PAGE_SIZE, status },
+      input: { cursor: pages.cursor, limit: PRODUCTS_PAGE_SIZE, status, q: q.trim() || undefined },
     }),
     placeholderData: keepPreviousData,
   })
+  const rows = query.data?.items ?? []
+  const selected = rows
+    .filter((row) => selection[row.publicId])
+    .map(({ publicId, version }) => ({ publicId, version }))
   const instance = useDataTable({
-    data: query.data?.items ?? [],
-    columns,
+    data: rows,
+    columns: canDelete ? selectableColumns : columns,
     getRowId: (row) => row.publicId,
     isLoading: query.isPending,
     pagination: pages.pagination(query.data?.nextCursor),
     hasNextPage: Boolean(query.data?.nextCursor),
+    search: {
+      state: q,
+      onSearchChange: (next) => {
+        setQ(next)
+        pages.reset()
+      },
+    },
+    rowSelection: canDelete
+      ? { state: selection, onRowSelectionChange: setSelection, enableRowSelection: true }
+      : undefined,
     onRowClick: (_event, row) =>
       void navigate({ to: "/products/$productId", params: { productId: row.publicId } }),
   })
@@ -95,6 +118,7 @@ export function ProductsPage() {
     <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
       <DataTableToolbar className="gap-2">
         <Heading level="h2">Products</Heading>
+        <DataTableSearch className="ml-auto w-64" placeholder="Search name or SKU" />
         <Select
           size="small"
           value={status ?? ALL}
@@ -103,7 +127,7 @@ export function ProductsPage() {
             pages.reset()
           }}
         >
-          <SelectTrigger aria-label="Status filter" className="ml-auto w-36">
+          <SelectTrigger aria-label="Status filter" className="w-36">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -116,6 +140,13 @@ export function ProductsPage() {
           </SelectContent>
         </Select>
         <ProductExportButton />
+        {canDelete ? (
+          <ProductBulkDelete
+            items={selected}
+            onDone={() => setSelection({})}
+            onError={setBulkError}
+          />
+        ) : null}
         {can("products:write") ? (
           <>
             <ProductImportButton />
@@ -129,6 +160,11 @@ export function ProductsPage() {
           </>
         ) : null}
       </DataTableToolbar>
+      {bulkError ? (
+        <Alert variant="error" className="mx-6 mb-4">
+          {bulkError}
+        </Alert>
+      ) : null}
       {query.error ? (
         <Alert variant="error" className="m-6">
           {toApiError(query.error).message}

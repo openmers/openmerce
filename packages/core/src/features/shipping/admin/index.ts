@@ -1,5 +1,6 @@
 export { createShippingMethod } from "./createShippingMethod"
 export { deleteShippingMethod } from "./deleteShippingMethod"
+export { duplicateShippingMethod } from "./duplicateShippingMethod"
 export { getShippingMethod } from "./getShippingMethod"
 export {
   type ListShippingMethodsInput,

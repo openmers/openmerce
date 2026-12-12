@@ -99,6 +99,7 @@ export const catalogRpc = {
     get: procedure(["admin", "shippingMethods", "get"], shippingMethods.get),
     create: procedure(["admin", "shippingMethods", "create"], shippingMethods.create),
     update: procedure(["admin", "shippingMethods", "update"], shippingMethods.update),
+    duplicate: procedure(["admin", "shippingMethods", "duplicate"], shippingMethods.duplicate),
     delete: procedure(["admin", "shippingMethods", "delete"], shippingMethods.delete),
     setChannels: procedure(
       ["admin", "shippingMethods", "setChannels"],

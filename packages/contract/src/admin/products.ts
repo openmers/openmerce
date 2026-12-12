@@ -104,8 +104,18 @@ const productDetailSchema = z.object({
 
 /** `admin.products.list`: cursor-paginated, `updated_at` descending; only `public_id` is exposed. */
 export const adminProductsList = adminProcedure("products:read")
-  .meta(agentTool({ risk: "read", summary: "List products, most recently updated first." }))
-  .input(cursorInputSchema.extend({ status: productStatusSchema.optional() }))
+  .meta(
+    agentTool({
+      risk: "read",
+      summary: "List products, most recently updated first; optional name/SKU search.",
+    }),
+  )
+  .input(
+    cursorInputSchema.extend({
+      status: productStatusSchema.optional(),
+      q: z.string().trim().max(100).optional(),
+    }),
+  )
   .output(pageSchema(productListItemSchema))
 
 /** `admin.products.get`: normalized read (write tables), 404 if missing. */

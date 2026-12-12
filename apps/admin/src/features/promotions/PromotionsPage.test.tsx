@@ -16,9 +16,9 @@ const promotion = (n: number) => ({
   enabled: n !== 99,
   priority: 0,
   couponCode: `CODE${n}`,
-  usageLimit: null,
+  usageLimit: n === 2 ? 10 : null,
   perCustomerLimit: null,
-  used: 0,
+  used: n === 2 ? 3 : 0,
   stackable: false,
   applyToContract: false,
   createdAt: 0,
@@ -66,6 +66,14 @@ describe("PromotionsPage", () => {
       cursor: "c2",
       limit: PROMOTIONS_PAGE_SIZE,
     })
+  })
+
+  it("shows usage against the limit, or infinity without one", async () => {
+    mockApi(handlers(["promotions:read"]))
+    renderApp("/promotions?embedded=1")
+
+    expect(await screen.findByRole("cell", { name: "3 / 10" })).toBeInTheDocument()
+    expect(screen.getAllByRole("cell", { name: "0 / ∞" }).length).toBeGreaterThan(0)
   })
 
   it("filters by enabled from the first page", async () => {

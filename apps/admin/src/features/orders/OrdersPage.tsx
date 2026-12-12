@@ -10,6 +10,11 @@ import {
   DataTableTable,
   DataTableToolbar,
   Heading,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   toast,
   useDataTable,
 } from "@openmers/ui"
@@ -28,6 +33,9 @@ import { PendingTransfersCard } from "./PendingTransfersCard"
 
 const PAGE_SIZE = 20
 const MAX_BATCH = 50
+const ALL = "all"
+const STATES = ["placed", "completed", "cancelled"] as const
+type OrderState = (typeof STATES)[number]
 
 type Row = {
   id: string
@@ -79,10 +87,11 @@ export function OrdersPage() {
   const [selection, setSelection] = useState<DataTableRowSelectionState>({})
   const selectedIds = Object.keys(selection)
   const [q, setQ] = useState("")
+  const [state, setState] = useState<OrderState | undefined>()
   const { can } = usePermissions()
   const query = useQuery({
     ...rpc.admin.orders.list.queryOptions({
-      input: { cursor: pages.cursor, limit: PAGE_SIZE, q: q.trim() || undefined },
+      input: { cursor: pages.cursor, limit: PAGE_SIZE, q: q.trim() || undefined, state },
     }),
     placeholderData: keepPreviousData,
   })
@@ -121,8 +130,28 @@ export function OrdersPage() {
       <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
         <DataTableToolbar className="gap-2">
           <Heading level="h2">Orders</Heading>
+          <Select
+            size="small"
+            value={state ?? ALL}
+            onValueChange={(value) => {
+              setState(value === ALL ? undefined : (value as OrderState))
+              pages.reset()
+            }}
+          >
+            <SelectTrigger aria-label="Status filter" className="ml-auto w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All statuses</SelectItem>
+              {STATES.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {statusLabel(value)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <DataTableSearch
-            className="ml-auto w-64"
+            className="w-64"
             placeholder={
               can("customers:read_pii") ? "Search order number or email" : "Search order number"
             }

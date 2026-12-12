@@ -4,6 +4,7 @@ import {
   getReviewsSettings,
   listReviews,
   moderateReview,
+  moderateReviews,
   REVIEWS_APP_ID,
   registerAppPermissions,
   replyToReview,
@@ -23,6 +24,7 @@ const settingsGet = guardOf(contract.admin.reviews.settings.get)
 const settingsUpdate = fromContract(contract.admin.reviews.settings.update)
 const list = fromContract(contract.admin.reviews.list)
 const moderate = fromContract(contract.admin.reviews.moderate)
+const moderateMany = fromContract(contract.admin.reviews.moderateMany)
 const reply = fromContract(contract.admin.reviews.reply)
 
 function auditActorOf(actor: CtxActor) {
@@ -86,6 +88,23 @@ export const reviewsRoutes = new Hono<RpcEnv>()
     return c.json(
       await moderateReview(rpc.platform, {
         reviewId: input.id,
+        status: input.status,
+        actor: auditActorOf(rpc.ctx.actor),
+        now: rpc.now,
+        requestId: rpc.requestId,
+      }),
+      200,
+    )
+  })
+  .post("/moderateMany", moderateMany.guard, moderateMany.input, async (c) => {
+    const rpc = c.var.rpc
+    const input = c.req.valid("json")
+    for (const id of new Set(input.ids)) {
+      await assertReviewAccess(rpc, contract.admin.reviews.moderateMany, id)
+    }
+    return c.json(
+      await moderateReviews(rpc.platform, {
+        reviewIds: input.ids,
         status: input.status,
         actor: auditActorOf(rpc.ctx.actor),
         now: rpc.now,

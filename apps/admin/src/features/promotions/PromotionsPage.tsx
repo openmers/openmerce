@@ -53,6 +53,10 @@ const columns = [
     header: "Ends",
     cell: ({ row }) => (row.original.endsAt ? formatDate(row.original.endsAt) : "—"),
   }),
+  column.accessor("used", {
+    header: "Usage",
+    cell: ({ row }) => `${row.original.used} / ${row.original.usageLimit ?? "∞"}`,
+  }),
   column.display({
     id: "channels",
     header: "Channels",

@@ -2,6 +2,7 @@ import { contract, RpcError } from "@openmers/contract"
 import {
   createShippingMethod,
   deleteShippingMethod,
+  duplicateShippingMethod,
   getShippingMethod,
   listShippingMethods,
   setShippingMethodChannels,
@@ -16,6 +17,7 @@ const list = fromContract(contract.admin.shippingMethods.list)
 const get = fromContract(contract.admin.shippingMethods.get)
 const create = fromContract(contract.admin.shippingMethods.create)
 const update = fromContract(contract.admin.shippingMethods.update)
+const duplicate = fromContract(contract.admin.shippingMethods.duplicate)
 const remove = fromContract(contract.admin.shippingMethods.delete)
 const setChannels = fromContract(contract.admin.shippingMethods.setChannels)
 
@@ -56,6 +58,18 @@ export const shippingMethodsRoutes = new Hono<RpcEnv>()
     const updated = await updateShippingMethod(c.var.rpc.ctx, input)
     c.var.rpc.invalidateCommerce?.()
     return c.json({ ok: true as const, ...updated }, 200)
+  })
+  .post("/duplicate", duplicate.guard, duplicate.input, async (c) => {
+    const { publicId } = c.req.valid("json")
+    await assertRecordAccess(
+      c.var.rpc,
+      contract.admin.shippingMethods.duplicate,
+      "shippingMethods",
+      publicId,
+    )
+    const created = await duplicateShippingMethod(c.var.rpc.ctx, { publicId })
+    c.var.rpc.invalidateCommerce?.()
+    return c.json({ ok: true as const, ...created }, 200)
   })
   .post("/delete", remove.guard, remove.input, async (c) => {
     const input = c.req.valid("json")

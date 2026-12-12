@@ -111,6 +111,19 @@ export const adminShippingMethodsUpdate = adminProcedure("settings:write")
   .input(shippingMethodUpdateInputSchema)
   .output(writeResultSchema)
 
+/** `admin.shippingMethods.duplicate`: inactive copy (no channels) with a " (copy)" name. */
+export const adminShippingMethodsDuplicate = adminProcedure("settings:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      name: "shipping_methods_duplicate",
+      summary:
+        "Copy a shipping method with its rates and rules as a new inactive one (no channels).",
+    }),
+  )
+  .input(z.object({ publicId: publicIdSchema }))
+  .output(writeResultSchema)
+
 /** `admin.shippingMethods.delete`: refuses a method referenced by a cart or an order shipping line. */
 export const adminShippingMethodsDelete = adminProcedure("settings:write")
   .meta(
@@ -141,6 +154,7 @@ export const adminShippingMethods = {
   get: adminShippingMethodsGet,
   create: adminShippingMethodsCreate,
   update: adminShippingMethodsUpdate,
+  duplicate: adminShippingMethodsDuplicate,
   delete: adminShippingMethodsDelete,
   setChannels: adminShippingMethodsSetChannels,
 }

@@ -5,6 +5,7 @@ import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { sameChannels } from "../channels/channelIds"
+import { DuplicateShippingMethodButton } from "./DuplicateShippingMethodButton"
 import { ShippingMethodDelete } from "./ShippingMethodDelete"
 import { ShippingMethodForm } from "./ShippingMethodForm"
 import {
@@ -75,7 +76,12 @@ function EditForm({ method }: { method: ShippingMethodDetail }) {
     <div className="flex flex-col gap-4">
       <Container className="flex flex-wrap items-center justify-between gap-3">
         <Heading level="h1">{method.name}</Heading>
-        {canSave ? <ShippingMethodDelete publicId={method.publicId} /> : null}
+        {canSave ? (
+          <div className="flex items-center gap-2">
+            <DuplicateShippingMethodButton publicId={method.publicId} />
+            <ShippingMethodDelete publicId={method.publicId} />
+          </div>
+        ) : null}
       </Container>
       <ShippingMethodForm
         mode="edit"

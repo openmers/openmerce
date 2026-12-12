@@ -23,6 +23,7 @@ export type ReturnView = {
   shipmentStatus: ReturnShipmentStatus | null
   shipmentCarrier: string | null
   trackingNumber: string | null
+  rejectionReason: string | null
   createdAt: number
   lines: ReturnLineView[]
 }
@@ -35,7 +36,7 @@ export async function getReturn(
   const [rows = [], lineRows = []] = await ctx.platform.batch([
     sqlStatement(sql`SELECT r."public_id", r."state", r."kind", r."reason", r."notice_channel",
         r."notice_at", r."return_code", r."shipment_status", r."shipment_carrier",
-        r."tracking_number", r."created_at", r."lines",
+        r."tracking_number", r."rejection_reason", r."created_at", r."lines",
         o."public_id" AS "order_public_id"
       FROM "returns" r JOIN "orders" o ON o."id" = r."order_id"
       WHERE r."public_id" = ${returnPublicId} AND o."channel_id" = ${ctx.channelId}`),
@@ -60,6 +61,7 @@ export async function getReturn(
       row.shipment_status == null ? null : (String(row.shipment_status) as ReturnShipmentStatus),
     shipmentCarrier: row.shipment_carrier == null ? null : String(row.shipment_carrier),
     trackingNumber: row.tracking_number == null ? null : String(row.tracking_number),
+    rejectionReason: row.rejection_reason == null ? null : String(row.rejection_reason),
     createdAt: Number(row.created_at),
     lines: parseStoredLines(row.lines).map((line) => ({
       orderLinePublicId: publicById.get(line.orderLineId) ?? "",

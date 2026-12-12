@@ -94,6 +94,7 @@ export type ReturnSummaryModel = {
   state: string
   kind: string
   dateText: string
+  rejectionReason: string | null
 }
 export type ReturnSettingsModel = {
   canRequest: boolean
@@ -182,5 +183,6 @@ export function toReturnListModel(items: ReturnItemData[], lang: string): Return
     state: item.state,
     kind: item.kind,
     dateText: formatOrderDate(item.createdAt, lang),
+    rejectionReason: item.state === "rejected" ? item.rejectionReason : null,
   }))
 }

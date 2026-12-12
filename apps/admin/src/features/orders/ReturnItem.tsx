@@ -1,4 +1,14 @@
-import { Alert, Badge, Button, Checkbox, Container, Skeleton, Text, toast } from "@openmers/ui"
+import {
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  Container,
+  Skeleton,
+  Text,
+  Textarea,
+  toast,
+} from "@openmers/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { rpc } from "../../lib/api"
@@ -33,6 +43,7 @@ export function ReturnItem({
   const queryClient = useQueryClient()
   const detail = useQuery(rpc.admin.returns.get.queryOptions({ input: { id: item.id } }))
   const [restock, setRestock] = useState<Record<string, boolean>>({})
+  const [rejectionReason, setRejectionReason] = useState("")
   const names = new Map(lines.map((line) => [line.id, line.name]))
 
   const invalidate = () => {
@@ -47,7 +58,10 @@ export function ReturnItem({
   const action = useMutation({
     mutationFn: async (kind: "approve" | "reject" | "receive") => {
       if (kind === "approve") return rpc.admin.returns.approve({ id: item.id })
-      if (kind === "reject") return rpc.admin.returns.reject({ id: item.id })
+      if (kind === "reject") {
+        const reason = rejectionReason.trim()
+        return rpc.admin.returns.reject({ id: item.id, ...(reason ? { reason } : {}) })
+      }
       const restockLines = detail.data?.return.lines ?? []
       return rpc.admin.returns.receive({
         id: item.id,
@@ -79,6 +93,11 @@ export function ReturnItem({
       {detail.data ? (
         <div className="flex flex-col gap-2">
           <Text size="small">Reason: {detail.data.return.reason ?? "-"}</Text>
+          {item.state === "rejected" && detail.data.return.rejectionReason ? (
+            <Text size="small" className="whitespace-pre-line">
+              Rejection reason: {detail.data.return.rejectionReason}
+            </Text>
+          ) : null}
           <ul className="flex flex-col gap-1">
             {detail.data.return.lines.map((line) => (
               <li key={line.orderLineId} className="flex items-center gap-2">
@@ -127,6 +146,17 @@ export function ReturnItem({
             <ReturnShipmentForm data={detail.data.return} onSaved={invalidate} />
           ) : null}
         </div>
+      ) : null}
+
+      {canWrite && (item.state === "requested" || item.state === "approved") ? (
+        <Textarea
+          aria-label="Rejection reason"
+          rows={2}
+          maxLength={1000}
+          placeholder="Rejection reason (optional, sent to the customer)"
+          value={rejectionReason}
+          onChange={(event) => setRejectionReason(event.target.value)}
+        />
       ) : null}
 
       {canWrite && (item.state === "requested" || item.state === "approved") ? (

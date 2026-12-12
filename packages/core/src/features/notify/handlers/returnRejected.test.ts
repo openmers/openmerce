@@ -43,6 +43,36 @@ describeOnTargets("return_rejected", (getDb) => {
     expect(notifyCount(db, "return_rejected")).toBe(1)
   })
 
+  it("stores the cleaned reason and puts it in the notification data", async () => {
+    const { s, db, platform, ctx } = base(getDb)
+    deliveredFulfillment(s, db)
+    requestedReturn(db, s.order, s.line)
+    await rejectReturn(ctx, { returnPublicId: "ret_1", reason: "  <b>Item</b> was used " })
+    expect(one(db, "SELECT rejection_reason FROM returns WHERE public_id = 'ret_1'")).toBe(
+      "Item was used",
+    )
+    const job = eventJob(db, "return.rejected")
+    await handlerFor(createNotifyHandlers(), "return.rejected")(job, { platform, now: NOW })
+    expect(
+      one(
+        db,
+        "SELECT json_extract(payload, '$.data.rejectionReason') FROM outbox WHERE kind = 'notify'",
+      ),
+    ).toBe("Item was used")
+  })
+
+  it("stores a blank reason as null and refuses one over 1000 characters", async () => {
+    const { s, db, ctx } = base(getDb)
+    deliveredFulfillment(s, db)
+    requestedReturn(db, s.order, s.line)
+    await expect(
+      rejectReturn(ctx, { returnPublicId: "ret_1", reason: "x".repeat(1001) }),
+    ).rejects.toMatchObject({ code: "INVALID_INPUT" })
+    expect(one(db, "SELECT state FROM returns WHERE public_id = 'ret_1'")).toBe("requested")
+    await rejectReturn(ctx, { returnPublicId: "ret_1", reason: "  <i></i> " })
+    expect(one(db, "SELECT rejection_reason FROM returns WHERE public_id = 'ret_1'")).toBeNull()
+  })
+
   it("sends nothing when the order has no customer e-mail", async () => {
     const { s, db, platform, ctx } = base(getDb)
     deliveredFulfillment(s, db)

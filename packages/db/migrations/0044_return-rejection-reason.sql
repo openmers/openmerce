@@ -1,0 +1,1 @@
+ALTER TABLE `returns` ADD `rejection_reason` text;

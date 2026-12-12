@@ -101,8 +101,14 @@ export const adminReturnsCreate = adminProcedure("orders:write")
   .output(z.object({ id: z.string() }))
 
 export const adminReturnsReject = adminProcedure("orders:write")
-  .meta(agentTool({ risk: "write", summary: "Reject a requested or approved return." }))
-  .input(z.object({ id }))
+  .meta(
+    agentTool({
+      risk: "write",
+      summary:
+        "Reject a requested or approved return; the optional reason is e-mailed to the customer.",
+    }),
+  )
+  .input(z.object({ id, reason: z.string().trim().max(1000).optional() }))
   .output(z.object({ ok }))
 
 /** Received restocks eligible lines by default; `restock` overrides the per-line decision. */

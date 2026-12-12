@@ -93,6 +93,8 @@ export const returns = sqliteTable(
       .$type<{ order_line_id: number; quantity: number; restockable: boolean }[]>()
       .notNull(),
     reason: text("reason"),
+    // the merchant's note when rejecting; plain text, at most 1000 chars (enforced in core)
+    rejectionReason: text("rejection_reason"),
     state: text("state", { enum: returnStates }).notNull().default("requested"),
     kind: text("kind", { enum: ["withdrawal", "other"] }).notNull(),
     noticeChannel: text("notice_channel", { enum: ["form", "email", "written"] }),

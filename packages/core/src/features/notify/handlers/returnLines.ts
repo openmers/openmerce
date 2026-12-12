@@ -14,6 +14,7 @@ export async function loadReturnLines(
       lines: returns.lines,
       returnCode: returns.returnCode,
       carrier: returns.shipmentCarrier,
+      rejectionReason: returns.rejectionReason,
     })
     .from(returns)
     .where(and(eq(returns.publicId, returnPublicId), eq(returns.orderId, orderId)))
@@ -40,5 +41,10 @@ export async function loadReturnLines(
       personalization: row?.personalization ?? null,
     }
   })
-  return { lines, returnCode: ret.returnCode, carrier: ret.carrier }
+  return {
+    lines,
+    returnCode: ret.returnCode,
+    carrier: ret.carrier,
+    rejectionReason: ret.rejectionReason,
+  }
 }

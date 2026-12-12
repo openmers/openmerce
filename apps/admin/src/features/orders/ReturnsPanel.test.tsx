@@ -43,6 +43,7 @@ const summary = {
   kind: "withdrawal",
   createdAt: 1_700_000_000_000,
   noticeAt: null,
+  rejectionReason: null,
 }
 
 const view = {
@@ -103,10 +104,30 @@ describe("ReturnsPanel", () => {
       ...handlers("approved"),
       "admin.returns.reject": () => ({ ok: true }),
     })
+    const user = userEvent.setup()
     renderApp("/orders/ord_1?embedded=1")
 
-    await userEvent.click(await screen.findByRole("button", { name: "Reject" }))
+    await user.type(await screen.findByLabelText("Rejection reason"), "  Item was used  ")
+    await user.click(screen.getByRole("button", { name: "Reject" }))
     await waitFor(() => expect(api.callsTo("admin.returns.reject")).toHaveLength(1))
+    expect(api.callsTo("admin.returns.reject")[0]?.input).toEqual({
+      id: "ret_1",
+      reason: "Item was used",
+    })
+  })
+
+  it("shows the rejection reason on a rejected return", async () => {
+    mockApi({
+      ...handlers("rejected"),
+      "admin.returns.get": () => ({
+        return: { ...view, state: "rejected", rejectionReason: "Item was used" },
+        manualRefund: null,
+      }),
+    })
+    renderApp("/orders/ord_1?embedded=1")
+
+    expect(await screen.findByText("Rejection reason: Item was used")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument()
   })
 
   it("starts a return with the picked line and options", async () => {

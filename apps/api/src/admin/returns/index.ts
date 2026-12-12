@@ -140,9 +140,10 @@ export const returnsRoutes = new Hono<RpcEnv>()
   })
   .post("/reject", reject.guard, reject.input, async (c) => {
     const context = c.var.rpc
-    await visibleReturn(context, c.req.valid("json").id)
+    const input = c.req.valid("json")
+    await visibleReturn(context, input.id)
     const { ctx } = await adminCtx(context)
-    await rejectReturn(ctx, { returnPublicId: c.req.valid("json").id })
+    await rejectReturn(ctx, { returnPublicId: input.id, reason: input.reason })
     return c.json({ ok: true as const }, 200)
   })
   .post("/receive", receive.guard, receive.input, async (c) => {

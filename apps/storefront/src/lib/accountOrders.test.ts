@@ -210,20 +210,22 @@ describe("return presentation and error mapping", () => {
     expect(
       toReturnSettingsModel({ maxDays: 14, description: "Send it back", customerCanRequest: true }),
     ).toEqual({ canRequest: true, description: "Send it back", maxDays: 14 })
+    const row = {
+      id: "ret_1",
+      orderId: "ord_1",
+      state: "requested",
+      kind: "other",
+      createdAt: PLACED_AT,
+      noticeAt: null,
+      rejectionReason: "stale",
+    } as const
     const rows = toReturnListModel(
-      [
-        {
-          id: "ret_1",
-          orderId: "ord_1",
-          state: "requested",
-          kind: "other",
-          createdAt: PLACED_AT,
-          noticeAt: null,
-        },
-      ],
+      [row, { ...row, id: "ret_2", state: "rejected", rejectionReason: "Item was used" }],
       "en",
     )
     expect(rows[0]?.state).toBe("requested")
+    expect(rows[0]?.rejectionReason).toBeNull()
+    expect(rows[1]?.rejectionReason).toBe("Item was used")
   })
 
   it("maps known API codes and falls back for unknown ones", () => {

@@ -1,6 +1,6 @@
 // `return.rejected` consumer (15-bildirimler §6, 10-kargo §3): the merchant declined a return through
-// `rejectReturn`. A missing recipient or record succeeds silently. Returns store no rejection reason
-// today (`returns.reason` is the customer's), so the optional reason field stays empty.
+// `rejectReturn`. A missing recipient or record succeeds silently. The merchant's optional
+// `returns.rejection_reason` (not `returns.reason`, which is the customer's) fills the reason block.
 import type { JobHandler } from "../../../jobs/types"
 import { buildReturnRejectedData, toNotificationLang } from "../types"
 import { loadReturnLines } from "./returnLines"
@@ -24,6 +24,7 @@ export const returnRejectedHandler: JobHandler = async (job, ctx) => {
     number: order.number,
     customerName: customerName(customer),
     lines: ret.lines,
+    rejectionReason: ret.rejectionReason,
   })
 
   const statements = await buildNotifyStatements(p, {

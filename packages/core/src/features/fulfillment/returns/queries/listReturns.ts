@@ -11,6 +11,7 @@ export type ReturnSummary = {
   kind: ReturnKind
   createdAt: number
   noticeAt: number | null
+  rejectionReason: string | null
 }
 
 export type ListReturnsInput = {
@@ -65,7 +66,7 @@ export function listReturnsQuery(
     where.push(sql`(r."created_at" < ${at} OR (r."created_at" = ${at} AND r."id" < ${id}))`)
   }
   return sqlStatement(sql`SELECT r."id", r."public_id", r."state", r."kind", r."created_at",
-      r."notice_at", o."public_id" AS "order_public_id"
+      r."notice_at", r."rejection_reason", o."public_id" AS "order_public_id"
     FROM "returns" r JOIN "orders" o ON o."id" = r."order_id"
     WHERE ${sql.join(where, sql` AND `)}
     ORDER BY r."created_at" DESC, r."id" DESC LIMIT ${limit + 1}`)
@@ -87,6 +88,7 @@ export async function listReturns(
       kind: String(row.kind) as ReturnKind,
       createdAt: Number(row.created_at),
       noticeAt: row.notice_at == null ? null : Number(row.notice_at),
+      rejectionReason: row.rejection_reason == null ? null : String(row.rejection_reason),
     })),
     nextCursor:
       rows.length > limit && last ? encode([Number(last.created_at), Number(last.id)]) : null,

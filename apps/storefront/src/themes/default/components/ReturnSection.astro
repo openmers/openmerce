@@ -33,6 +33,11 @@ const buttonClass =
         <li class="flex flex-wrap justify-between gap-2">
           <span>{item.kind} · {item.state}</span>
           <span class="text-muted-foreground">{item.dateText}</span>
+          {item.rejectionReason && (
+            <p class="w-full whitespace-pre-line text-muted-foreground">
+              Reason: {item.rejectionReason}
+            </p>
+          )}
         </li>
       ))}
     </ul>

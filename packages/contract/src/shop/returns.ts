@@ -21,6 +21,8 @@ export const returnSummarySchema = z.object({
   kind: returnKindSchema,
   createdAt: z.number().int(),
   noticeAt: z.number().int().nullable(),
+  /** The merchant's note on a rejected return; shown to the customer too. */
+  rejectionReason: z.string().nullable(),
 })
 
 export const returnViewSchema = returnSummarySchema.extend({

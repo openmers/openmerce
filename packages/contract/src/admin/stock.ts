@@ -82,6 +82,27 @@ export const adminStockLevelsAdjust = adminProcedure("stock:write")
   )
   .output(z.object({ ok: z.literal(true) }))
 
+/**
+ * Stock CSV import (`sku,location,on_hand`, at most 5000 rows): absolute on-hand per row; bad rows
+ * come back with their line and reason while the valid rows are still written.
+ */
+export const adminStockLevelsImportCsv = adminProcedure("stock:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary:
+        "Set absolute on-hand stock from CSV text with columns sku,location,on_hand; per-line errors.",
+    }),
+  )
+  .input(z.object({ csv: z.string().min(1).max(1_000_000) }))
+  .output(
+    z.object({
+      total: z.number().int().nonnegative(),
+      applied: z.number().int().nonnegative(),
+      errors: z.array(z.object({ line: z.number().int().positive(), message: z.string() })),
+    }),
+  )
+
 /** Per-channel stock settings; the low-stock threshold drives the storefront bucket. */
 export const stockSettingsSchema = z.object({
   lowStockThreshold: z.number().int().min(0).max(10_000),
@@ -100,5 +121,9 @@ export const adminStockSettingsUpdate = adminProcedure("settings:write")
 export const adminStock = {
   settings: { get: adminStockSettingsGet, update: adminStockSettingsUpdate },
   locations: { list: adminStockLocationsList, create: adminStockLocationsCreate },
-  levels: { get: adminStockLevelsGet, adjust: adminStockLevelsAdjust },
+  levels: {
+    get: adminStockLevelsGet,
+    adjust: adminStockLevelsAdjust,
+    importCsv: adminStockLevelsImportCsv,
+  },
 }

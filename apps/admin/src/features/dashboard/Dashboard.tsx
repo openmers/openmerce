@@ -7,6 +7,7 @@ import { usePermissions } from "../../lib/permissions"
 import { meQuery } from "../../lib/session"
 import { ExportSection } from "./ExportSection"
 import { LowStockSection } from "./LowStockSection"
+import { PaymentMethodsSection } from "./PaymentMethodsSection"
 import { RangeSelector } from "./RangeSelector"
 import { RebuildButton } from "./RebuildButton"
 import { RecentOrders } from "./RecentOrders"
@@ -118,6 +119,8 @@ export function Dashboard() {
           </Container>
 
           <TopCustomersSection range={range} />
+
+          <PaymentMethodsSection range={range} />
 
           <LowStockSection />
 

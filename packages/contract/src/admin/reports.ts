@@ -91,6 +91,24 @@ const topCustomersSchema = z.object({
   ),
 })
 
+const paymentMethodsSchema = z.object({
+  from: daySchema,
+  to: daySchema,
+  currencies: z.array(
+    z.object({
+      currency: z.string(),
+      items: z.array(
+        z.object({
+          methodCode: z.string(),
+          methodName: z.string(),
+          orderCount: z.number().int(),
+          total: z.number().int(),
+        }),
+      ),
+    }),
+  ),
+})
+
 const taxSummarySchema = z.object({
   from: daySchema,
   to: daySchema,
@@ -159,6 +177,17 @@ export const adminReportsTopCustomers = adminProcedure("reports:read")
   .input(rangeInput.extend({ limit: z.number().int().min(1).max(50).default(10) }))
   .output(topCustomersSchema)
 
+export const adminReportsPaymentMethods = adminProcedure("reports:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary:
+        "Summarize paid revenue and order count by payment method in the range, per currency.",
+    }),
+  )
+  .input(rangeInput)
+  .output(paymentMethodsSchema)
+
 export const adminReportsTaxSummary = adminProcedure("reports:read")
   .meta(
     agentTool({
@@ -191,6 +220,7 @@ export const adminReports = {
   topProducts: adminReportsTopProducts,
   lowStock: adminReportsLowStock,
   topCustomers: adminReportsTopCustomers,
+  paymentMethods: adminReportsPaymentMethods,
   taxSummary: adminReportsTaxSummary,
   rebuild: adminReportsRebuild,
   export: adminReportsExport,

@@ -21,6 +21,7 @@ import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { CreateLocationDialog } from "./CreateLocationDialog"
 import { LowStockThresholdForm } from "./LowStockThresholdForm"
+import { StockImportButton } from "./StockImportButton"
 
 /** Settings → Stock: warehouse list plus a lookup into a variant's stock screen. */
 export function StockLocationsPage() {
@@ -49,6 +50,7 @@ export function StockLocationsPage() {
             Create location
           </Button>
         ) : null}
+        <StockImportButton />
         <form className="ml-auto flex items-end gap-2" onSubmit={openVariant}>
           <Input
             aria-label="Variant ID"

@@ -1,5 +1,6 @@
 export { reportLowStock } from "./lowStock"
 export { reportOverview } from "./overview"
+export { reportPaymentMethods } from "./paymentMethods"
 export { MAX_REPORT_DAYS, validateRange } from "./range"
 export { type RebuildReportsCtx, rebuildReports } from "./rebuild"
 export { reportTaxSummary } from "./taxSummary"
@@ -9,6 +10,9 @@ export {
   emptyTotals,
   type LowStock,
   type LowStockItem,
+  type PaymentMethodSales,
+  type PaymentMethodSalesCurrency,
+  type PaymentMethodSalesItem,
   ReportAdminError,
   type ReportCurrencyOverview,
   type ReportDay,

@@ -4,6 +4,7 @@ import {
   rebuildReports,
   reportLowStock,
   reportOverview,
+  reportPaymentMethods,
   reportTaxSummary,
   reportTopCustomers,
   reportTopProducts,
@@ -17,6 +18,7 @@ const overview = fromContract(contract.admin.reports.overview)
 const topProducts = fromContract(contract.admin.reports.topProducts)
 const lowStock = fromContract(contract.admin.reports.lowStock)
 const topCustomers = fromContract(contract.admin.reports.topCustomers)
+const paymentMethods = fromContract(contract.admin.reports.paymentMethods)
 const taxSummary = fromContract(contract.admin.reports.taxSummary)
 const rebuild = fromContract(contract.admin.reports.rebuild)
 const exportReport = fromContract(contract.admin.reports.export)
@@ -58,6 +60,13 @@ export const reportsRoutes = new Hono<RpcEnv>()
     const context = c.var.rpc
     return c.json(
       await reportTopCustomers(context.platform, context.ctx.channel.id, c.req.valid("json")),
+      200,
+    )
+  })
+  .post("/paymentMethods", paymentMethods.guard, paymentMethods.input, async (c) => {
+    const context = c.var.rpc
+    return c.json(
+      await reportPaymentMethods(context.platform, context.ctx.channel.id, c.req.valid("json")),
       200,
     )
   })

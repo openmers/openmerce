@@ -14,6 +14,7 @@ import { useState } from "react"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
+import { printHtml } from "../../lib/printHtml"
 import { ManualRefundNotice } from "./ManualRefundNotice"
 import { ReturnShipmentForm } from "./ReturnShipmentForm"
 
@@ -78,6 +79,12 @@ export function ReturnItem({
     onError: (error) => toast.error(toApiError(error).message),
   })
 
+  const print = useMutation({
+    mutationFn: () => rpc.admin.documents.returnLabel({ returnId: item.id }),
+    onSuccess: (document) => printHtml(document.html),
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
   return (
     <Container className="flex flex-col gap-2 rounded-lg border p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -86,6 +93,16 @@ export function ReturnItem({
         <Text size="small" className="text-muted-foreground">
           {formatDate(item.createdAt)}
         </Text>
+        <Button
+          type="button"
+          size="small"
+          variant="secondary"
+          className="ml-auto"
+          isLoading={print.isPending}
+          onClick={() => print.mutate()}
+        >
+          Print label
+        </Button>
       </div>
 
       {detail.error ? <Alert variant="error">{toApiError(detail.error).message}</Alert> : null}

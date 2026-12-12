@@ -96,6 +96,21 @@ export type TopCustomers = {
   currencies: TopCustomersCurrency[]
 }
 
+export type PaymentMethodSalesItem = {
+  methodCode: string
+  methodName: string
+  orderCount: number
+  total: number
+}
+
+export type PaymentMethodSalesCurrency = { currency: string; items: PaymentMethodSalesItem[] }
+
+export type PaymentMethodSales = {
+  from: string
+  to: string
+  currencies: PaymentMethodSalesCurrency[]
+}
+
 export type ReportRangeInput = { from: string; to: string }
 
 const STATUS = { BAD_REQUEST: 400 } as const

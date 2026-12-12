@@ -19,6 +19,11 @@ export type Labels = {
   total: string
   signature: string
   deliveryDate: string
+  returnLabel: string
+  returnNumber: string
+  customer: string
+  reason: string
+  status: string
 }
 
 const EN: Labels = {
@@ -40,6 +45,11 @@ const EN: Labels = {
   total: "Total",
   signature: "Signature",
   deliveryDate: "Delivery date",
+  returnLabel: "Return label",
+  returnNumber: "Return",
+  customer: "Customer",
+  reason: "Reason",
+  status: "Status",
 }
 
 const TR: Labels = {
@@ -61,6 +71,11 @@ const TR: Labels = {
   total: "Toplam",
   signature: "İmza",
   deliveryDate: "Teslim tarihi",
+  returnLabel: "İade etiketi",
+  returnNumber: "İade",
+  customer: "Müşteri",
+  reason: "Neden",
+  status: "Durum",
 }
 
 const CATALOG: Record<DocumentLang, Labels> = { en: EN, tr: TR }

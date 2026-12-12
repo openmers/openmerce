@@ -28,4 +28,18 @@ export const adminDocumentsBatch = adminProcedure("orders:read")
   .input(z.object({ orderIds: z.array(z.string().min(1).max(64)).min(1).max(50) }))
   .output(z.object({ html: z.string() }))
 
-export const adminDocuments = { get: adminDocumentsGet, batch: adminDocumentsBatch }
+export const adminDocumentsReturnLabel = adminProcedure("orders:read")
+  .meta(
+    agentTool({
+      risk: "read",
+      summary: "Render a printable return label (items, quantities, reason, status) as HTML.",
+    }),
+  )
+  .input(z.object({ returnId: z.string().min(1).max(64) }))
+  .output(z.object({ html: z.string(), filename: z.string() }))
+
+export const adminDocuments = {
+  get: adminDocumentsGet,
+  batch: adminDocumentsBatch,
+  returnLabel: adminDocumentsReturnLabel,
+}

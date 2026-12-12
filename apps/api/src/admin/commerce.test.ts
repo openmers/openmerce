@@ -165,4 +165,48 @@ describe("admin price and stock endpoints", () => {
     const missing = { ...adjust, variantPublicId: "var_yok" }
     expect((await h.call("stock/levels/adjust", missing, cookie)).status).toBe(404)
   })
+
+  it("stock CSV import writes valid rows, reports bad ones and needs a session", async () => {
+    const h = await harness()
+    const cookie = await owner(h)
+    expect((await h.call("stock/levels/importCsv", { csv: "x" })).status).toBe(401)
+    h.sqlite.write
+      .prepare(
+        "INSERT OR IGNORE INTO tax_categories (code, name, created_at, updated_at) VALUES ('standard','S',?,?)",
+      )
+      .run(NOW, NOW)
+    const product = (await json(
+      await h.call(
+        "products/create",
+        {
+          translations: [{ lang: "en", name: "Kalem", slug: "kalem" }],
+          variants: [{ sku: "K-1", taxCategoryCode: "standard" }],
+        },
+        cookie,
+      ),
+    )) as { publicId: string }
+    const detail = (await json(await h.call("products/get", product, cookie))) as {
+      variants: { publicId: string }[]
+    }
+    const variant = detail.variants[0]?.publicId as string
+    const loc = (await json(await h.call("stock/locations/create", { name: "Depo" }, cookie))) as {
+      publicId: string
+    }
+
+    const csv = "sku,location,on_hand\nK-1,depo,7\nK-2,Depo,1\nK-1,Depo,-3"
+    const res = await h.call("stock/levels/importCsv", { csv }, cookie)
+    expect(res.status).toBe(200)
+    expect(await json(res)).toEqual({
+      total: 3,
+      applied: 1,
+      errors: [
+        { line: 3, message: 'unknown sku "K-2"' },
+        { line: 4, message: `on_hand must be a whole number of at least 0, got "'-3"` },
+      ],
+    })
+    const levels = await json(
+      await h.call("stock/levels/get", { variantPublicId: variant }, cookie),
+    )
+    expect(levels).toMatchObject([{ location: loc.publicId, onHand: 7 }])
+  })
 })

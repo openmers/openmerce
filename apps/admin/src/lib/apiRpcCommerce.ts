@@ -69,6 +69,7 @@ export const commerceRpc = {
     lowStock: procedure(["admin", "reports", "lowStock"], reports.lowStock),
     topCustomers: procedure(["admin", "reports", "topCustomers"], reports.topCustomers),
     taxSummary: procedure(["admin", "reports", "taxSummary"], reports.taxSummary),
+    paymentMethods: procedure(["admin", "reports", "paymentMethods"], reports.paymentMethods),
     rebuild: procedure(["admin", "reports", "rebuild"], reports.rebuild),
     export: procedure(["admin", "reports", "export"], reports.export),
   },
@@ -87,6 +88,7 @@ export const commerceRpc = {
       key: () => [["admin", "stock", "levels"]],
       get: procedure(["admin", "stock", "levels", "get"], stock.levels.get),
       adjust: procedure(["admin", "stock", "levels", "adjust"], stock.levels.adjust),
+      importCsv: procedure(["admin", "stock", "levels", "importCsv"], stock.levels.importCsv),
     },
   },
   priceLists: {
@@ -117,6 +119,7 @@ export const commerceRpc = {
     key: () => [["admin", "documents"]],
     get: procedure(["admin", "documents", "get"], documents.get),
     batch: procedure(["admin", "documents", "batch"], documents.batch),
+    returnLabel: procedure(["admin", "documents", "returnLabel"], documents.returnLabel),
   },
   payments: {
     key: () => [["admin", "payments"]],

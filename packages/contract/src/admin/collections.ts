@@ -119,10 +119,18 @@ const collectionMembershipResultSchema = z.object({
   productPublicIds: z.array(z.string()),
 })
 
-/** `admin.collections.list`: keyset page, optionally scoped to one parent or to roots. */
+/**
+ * `admin.collections.list`: keyset page, optionally scoped to one parent or to roots. With `q`
+ * (name or slug contains, any language) it searches every level and `parentId` is ignored.
+ */
 export const adminCollectionsList = adminProcedure("products:read")
-  .meta(agentTool({ risk: "read", summary: "List collections of the current channel as a tree." }))
-  .input(cursorInputSchema.extend({ parentId: z.string().min(1).max(64).nullable().optional() }))
+  .meta(agentTool({ risk: "read", summary: "List or search collections of the current channel." }))
+  .input(
+    cursorInputSchema.extend({
+      parentId: z.string().min(1).max(64).nullable().optional(),
+      q: z.string().trim().max(100).optional(),
+    }),
+  )
   .output(pageSchema(collectionListItemSchema))
 
 /** `admin.collections.get`: one collection with translations, channels and member products. */

@@ -187,6 +187,7 @@ export {
   adminPriceLists,
   adminPriceListsCreate,
   adminPriceListsDelete,
+  adminPriceListsDuplicate,
   adminPriceListsList,
   adminPriceListsUpdate,
   adminPrices,

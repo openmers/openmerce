@@ -51,6 +51,24 @@ describe("CollectionsPage", () => {
     })
   })
 
+  it("sends the typed search term from the first page", async () => {
+    const api = mockApi({ "admin.me": me(["products:read"]), "admin.collections.list": list })
+    const user = userEvent.setup()
+    renderApp("/collections?embedded=1")
+    await screen.findByRole("cell", { name: "Collection 1" })
+
+    await user.click(screen.getByPlaceholderText("Search name or slug"))
+    // Paste in one event: typing key by key races the search debounce on a loaded machine.
+    await user.paste("summer")
+
+    await waitFor(() =>
+      expect(api.callsTo("admin.collections.list").at(-1)?.input).toEqual({
+        limit: COLLECTIONS_PAGE_SIZE,
+        q: "summer",
+      }),
+    )
+  })
+
   it("hides the create button without products:write and shows the mapped error", async () => {
     mockApi({
       "admin.me": me(["products:read"]),

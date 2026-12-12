@@ -10,6 +10,7 @@ export {
 } from "./jobs/expirePriceLists"
 export { type CreatePriceListInput, createPriceList } from "./priceLists/createPriceList"
 export { deletePriceList } from "./priceLists/deletePriceList"
+export { duplicatePriceList } from "./priceLists/duplicatePriceList"
 export { type PriceListPatch, updatePriceList } from "./priceLists/updatePriceList"
 export {
   SET_PRICES_MAX,

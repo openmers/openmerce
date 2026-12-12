@@ -100,6 +100,8 @@ const postDetailSchema = z.object({
 export const postListInputSchema = cursorInputSchema.extend({
   status: statusSchema.optional(),
   tag: z.string().max(64).optional(),
+  /** Title contains this text (any language). */
+  q: z.string().trim().max(100).optional(),
 })
 
 const writeResultSchema = z.object({

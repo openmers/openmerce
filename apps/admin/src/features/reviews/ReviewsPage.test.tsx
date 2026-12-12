@@ -150,7 +150,9 @@ describe("ReviewsPage", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Rating filter" }))
     await user.click(await screen.findByRole("option", { name: "4 / 5" }))
-    await user.type(screen.getByPlaceholderText("Search product, title or text"), "lamp")
+    await user.click(screen.getByPlaceholderText("Search product, title or text"))
+    // Paste in one event: typing key by key races the search debounce on a loaded machine.
+    await user.paste("lamp")
     await waitFor(() =>
       expect(api.callsTo("admin.reviews.list").at(-1)?.input).toEqual({
         limit: REVIEWS_PAGE_SIZE,

@@ -5,6 +5,7 @@ import {
   createDataTableColumnHelper,
   DataTable,
   DataTablePagination,
+  DataTableSearch,
   DataTableTable,
   DataTableToolbar,
   Heading,
@@ -13,6 +14,7 @@ import {
 } from "@openmers/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
+import { useState } from "react"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
@@ -71,9 +73,10 @@ export function CollectionsPage() {
   const pages = useCursorPages(COLLECTIONS_PAGE_SIZE)
   const navigate = useNavigate()
   const { can } = usePermissions()
+  const [q, setQ] = useState("")
   const query = useQuery({
     ...rpc.admin.collections.list.queryOptions({
-      input: { cursor: pages.cursor, limit: COLLECTIONS_PAGE_SIZE },
+      input: { cursor: pages.cursor, limit: COLLECTIONS_PAGE_SIZE, q: q.trim() || undefined },
     }),
     placeholderData: keepPreviousData,
   })
@@ -84,6 +87,13 @@ export function CollectionsPage() {
     isLoading: query.isPending,
     pagination: pages.pagination(query.data?.nextCursor),
     hasNextPage: Boolean(query.data?.nextCursor),
+    search: {
+      state: q,
+      onSearchChange: (next) => {
+        setQ(next)
+        pages.reset()
+      },
+    },
     onRowClick: (_event, row) =>
       void navigate({
         to: "/collections/$collectionId",
@@ -94,12 +104,14 @@ export function CollectionsPage() {
   return (
     <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
       <DataTableToolbar className="flex-wrap gap-2">
-        <Heading level="h2">Collections</Heading>
+        <Heading level="h2" className="mr-auto">
+          Collections
+        </Heading>
+        <DataTableSearch className="w-64 min-w-0 max-w-full" placeholder="Search name or slug" />
         {can("products:write") ? (
           <Button
             size="small"
             variant="secondary"
-            className="ml-auto"
             onClick={() => navigate({ to: "/collections/new" })}
           >
             New collection

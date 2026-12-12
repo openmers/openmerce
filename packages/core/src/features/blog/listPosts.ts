@@ -16,6 +16,8 @@ export type ListPostsInput = {
   status?: PostStatus
   /** Tag `public_id`. */
   tag?: string
+  /** Title contains this text (any language). */
+  q?: string
 }
 
 export const POST_PAGE_DEFAULT = 100
@@ -48,6 +50,11 @@ function olderThan(cursor: Cursor): SQL {
   return or(isNull(posts.publishedAt), newer) as SQL
 }
 
+/** `%` and `_` in user input are literals; the query always binds them as parameters. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`)
+}
+
 /** Keyset list ordered by `published_at DESC, id DESC` (drafts with no date last). */
 export async function listPosts(
   ctx: Pick<PostAdminCtx, "platform" | "channel" | "lang">,
@@ -74,6 +81,12 @@ export async function listPosts(
           AND ${postTags.publicId} = ${input.tag}
           AND ${postTags.deletedAt} IS NULL)`,
     )
+  }
+  const term = input.q?.trim().slice(0, 100)
+  if (term) {
+    filters.push(sql`EXISTS (SELECT 1 FROM ${postTranslations}
+      WHERE ${postTranslations.postId} = ${posts.id}
+        AND ${postTranslations.title} LIKE ${`%${escapeLike(term)}%`} ESCAPE '\\')`)
   }
   if (input.cursor) filters.push(olderThan(decodeCursor(input.cursor)))
 

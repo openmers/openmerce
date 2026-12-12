@@ -45,6 +45,24 @@ describe("PostsPage", () => {
     expect(await screen.findByRole("cell", { name: "Post 3" })).toBeInTheDocument()
   })
 
+  it("sends the typed search term from the first page", async () => {
+    const api = mockApi({ "admin.me": me(["pages:read"]), "admin.posts.list": list })
+    const user = userEvent.setup()
+    renderApp("/blog?embedded=1")
+    await screen.findByRole("cell", { name: "Post 1" })
+
+    await user.click(screen.getByPlaceholderText("Search title"))
+    // Paste in one event: typing key by key races the search debounce on a loaded machine.
+    await user.paste("hello")
+
+    await waitFor(() =>
+      expect(api.callsTo("admin.posts.list").at(-1)?.input).toEqual({
+        limit: POSTS_PAGE_SIZE,
+        q: "hello",
+      }),
+    )
+  })
+
   it("hides the create button without pages:write and shows the mapped error", async () => {
     mockApi({
       "admin.me": me(["pages:read"]),

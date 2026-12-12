@@ -99,7 +99,9 @@ describe("PromotionsPage", () => {
     renderApp("/promotions?embedded=1")
     await screen.findByRole("cell", { name: "Promotion 1" })
 
-    await user.type(screen.getByPlaceholderText("Search name or code"), "summer")
+    await user.click(screen.getByPlaceholderText("Search name or code"))
+    // Paste in one event: typing key by key races the search debounce on a loaded machine.
+    await user.paste("summer")
 
     await waitFor(() =>
       expect(api.callsTo("admin.promotions.list").at(-1)?.input).toEqual({

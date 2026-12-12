@@ -62,6 +62,17 @@ export const adminPriceListsUpdate = adminProcedure("prices:write")
   .input(z.object({ publicId: publicIdSchema, patch: patchSchema }))
   .output(okResult)
 
+/** `admin.priceLists.duplicate`: copies settings, targets and prices; a `base` list is refused (409). */
+export const adminPriceListsDuplicate = adminProcedure("prices:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Copy a sale or contract price list with all its prices as a new list.",
+    }),
+  )
+  .input(z.object({ publicId: publicIdSchema }))
+  .output(okResult)
+
 /** A `base` list cannot be deleted (409). */
 export const adminPriceListsDelete = adminProcedure("prices:write")
   .meta(
@@ -122,6 +133,7 @@ export const adminPriceLists = {
   list: adminPriceListsList,
   create: adminPriceListsCreate,
   update: adminPriceListsUpdate,
+  duplicate: adminPriceListsDuplicate,
   delete: adminPriceListsDelete,
 }
 

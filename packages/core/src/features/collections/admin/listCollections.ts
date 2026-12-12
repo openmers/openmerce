@@ -9,6 +9,8 @@ export type ListCollectionsInput = {
   limit?: number
   /** Root only (`null`), children of one parent, or everything (omitted). */
   parentId?: string | null
+  /** Name or slug contains this text (any language); searches every level, ignoring `parentId`. */
+  q?: string
 }
 
 export const COLLECTION_PAGE_DEFAULT = 100
@@ -16,6 +18,11 @@ export const COLLECTION_PAGE_MAX = 250
 
 export function collectionPageSize(limit: number | undefined): number {
   return Math.min(Math.max(1, limit ?? COLLECTION_PAGE_DEFAULT), COLLECTION_PAGE_MAX)
+}
+
+/** `%` and `_` in user input are literals; the query always binds them as parameters. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`)
 }
 
 /** Keyset page over `(position, public_id)` ascending; a parent filter keeps the tree readable. */
@@ -36,7 +43,14 @@ export async function listCollections(
     ) as SQL,
   ]
 
-  if (input.parentId === null) {
+  const term = input.q?.trim().slice(0, 100)
+  if (term) {
+    const pattern = `%${escapeLike(term)}%`
+    filters.push(sql`EXISTS (SELECT 1 FROM ${collectionTranslations}
+      WHERE ${collectionTranslations.collectionId} = ${collections.id}
+        AND (${collectionTranslations.name} LIKE ${pattern} ESCAPE '\\'
+          OR ${collectionTranslations.slug} LIKE ${pattern} ESCAPE '\\'))`)
+  } else if (input.parentId === null) {
     filters.push(isNull(collections.parentId))
   } else if (input.parentId !== undefined) {
     const parent = (

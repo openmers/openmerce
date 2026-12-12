@@ -42,6 +42,32 @@ describe("RedirectsPage", () => {
     })
   })
 
+  it("searches once, debounced, from the first page", async () => {
+    const api = mockApi({
+      "admin.me": me(["settings:read"]),
+      "admin.redirects.list": () => ({ items: [redirect(1)], nextCursor: "next" }),
+    })
+    const user = userEvent.setup()
+    renderApp("/settings/redirects?embedded=1")
+
+    await screen.findByRole("cell", { name: "/old-1" })
+    await user.click(screen.getByRole("button", { name: "Next" }))
+    await waitFor(() =>
+      expect(api.callsTo("admin.redirects.list").at(-1)?.input).toMatchObject({ cursor: "next" }),
+    )
+    await user.click(screen.getByPlaceholderText("Search paths"))
+    // Paste in one event: typing key by key races the search debounce on a loaded machine.
+    await user.paste("old")
+    await waitFor(() =>
+      expect(api.callsTo("admin.redirects.list").at(-1)?.input).toEqual({
+        limit: REDIRECTS_PAGE_SIZE,
+        q: "old",
+      }),
+    )
+    const qs = api.callsTo("admin.redirects.list").map((c) => (c.input as { q?: string }).q)
+    expect(qs.filter((q) => q !== undefined)).toEqual(["old"])
+  })
+
   it("hides the write actions without settings:write", async () => {
     mockApi({
       "admin.me": me(["settings:read"]),

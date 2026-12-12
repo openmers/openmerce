@@ -97,6 +97,7 @@ export const commerceRpc = {
     list: procedure(["admin", "priceLists", "list"], priceLists.list),
     create: procedure(["admin", "priceLists", "create"], priceLists.create),
     update: procedure(["admin", "priceLists", "update"], priceLists.update),
+    duplicate: procedure(["admin", "priceLists", "duplicate"], priceLists.duplicate),
     delete: procedure(["admin", "priceLists", "delete"], priceLists.delete),
   },
   prices: {

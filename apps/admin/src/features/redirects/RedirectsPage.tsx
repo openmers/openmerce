@@ -4,6 +4,7 @@ import {
   createDataTableColumnHelper,
   DataTable,
   DataTablePagination,
+  DataTableSearch,
   DataTableTable,
   DataTableToolbar,
   Heading,
@@ -63,10 +64,11 @@ export function RedirectsPage() {
   const [values, setValues] = useState<RedirectFormValues>(emptyRedirect)
   const [error, setError] = useState<string | null>(null)
   const [importText, setImportText] = useState("")
+  const [q, setQ] = useState("")
 
   const query = useQuery({
     ...rpc.admin.redirects.list.queryOptions({
-      input: { cursor: pages.cursor, limit: REDIRECTS_PAGE_SIZE },
+      input: { cursor: pages.cursor, limit: REDIRECTS_PAGE_SIZE, q: q.trim() || undefined },
     }),
     placeholderData: keepPreviousData,
   })
@@ -102,13 +104,23 @@ export function RedirectsPage() {
     isLoading: query.isPending,
     pagination: pages.pagination(query.data?.nextCursor),
     hasNextPage: Boolean(query.data?.nextCursor),
+    search: {
+      state: q,
+      onSearchChange: (next) => {
+        setQ(next)
+        pages.reset()
+      },
+    },
   })
 
   return (
     <div className="flex flex-col gap-4">
       <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
-        <DataTableToolbar>
-          <Heading level="h2">Redirects</Heading>
+        <DataTableToolbar className="flex-wrap gap-2">
+          <Heading level="h2" className="mr-auto">
+            Redirects
+          </Heading>
+          <DataTableSearch className="w-64 min-w-0 max-w-full" placeholder="Search paths" />
         </DataTableToolbar>
         {query.error ? (
           <Alert variant="error" className="m-6">

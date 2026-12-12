@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
+import { DuplicatePriceListButton } from "./DuplicatePriceListButton"
 import { PriceEntriesTable } from "./PriceEntriesTable"
 
 /** Price list detail: enter variant ids, then edit their amount and compare-at in major units. */
@@ -36,7 +37,12 @@ export function PriceListDetailPage({ priceListId }: { priceListId: string }) {
         <Link to="/settings/prices" className="txt-compact-small-plus hover:underline">
           ← Price lists
         </Link>
-        <Heading level="h2">{list ? list.name : "Price list"}</Heading>
+        <div className="flex items-center justify-between gap-2">
+          <Heading level="h2">{list ? list.name : "Price list"}</Heading>
+          {list && canWrite && list.type !== "base" ? (
+            <DuplicatePriceListButton publicId={list.publicId} />
+          ) : null}
+        </div>
         {list ? (
           <Text size="small" className="text-fg-muted">
             {list.type} · {list.currency} · {list.status}

@@ -4,6 +4,7 @@ import {
   createDataTableColumnHelper,
   DataTable,
   DataTablePagination,
+  DataTableSearch,
   DataTableTable,
   DataTableToolbar,
   Heading,
@@ -60,9 +61,10 @@ export function PostsPage() {
   const navigate = useNavigate()
   const { can } = usePermissions()
   const [status, setStatus] = useState<PostStatus | undefined>()
+  const [q, setQ] = useState("")
   const query = useQuery({
     ...rpc.admin.posts.list.queryOptions({
-      input: { cursor: posts.cursor, limit: POSTS_PAGE_SIZE, status },
+      input: { cursor: posts.cursor, limit: POSTS_PAGE_SIZE, status, q: q.trim() || undefined },
     }),
     placeholderData: keepPreviousData,
   })
@@ -73,6 +75,13 @@ export function PostsPage() {
     isLoading: query.isPending,
     pagination: posts.pagination(query.data?.nextCursor),
     hasNextPage: Boolean(query.data?.nextCursor),
+    search: {
+      state: q,
+      onSearchChange: (next) => {
+        setQ(next)
+        posts.reset()
+      },
+    },
     onRowClick: (_event, row) =>
       void navigate({ to: "/blog/$postId", params: { postId: row.publicId } }),
   })
@@ -80,7 +89,10 @@ export function PostsPage() {
   return (
     <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
       <DataTableToolbar className="flex-wrap gap-2">
-        <Heading level="h2">Blog</Heading>
+        <Heading level="h2" className="mr-auto">
+          Blog
+        </Heading>
+        <DataTableSearch className="w-64 min-w-0 max-w-full" placeholder="Search title" />
         <Select
           size="small"
           value={status ?? ALL}
@@ -89,7 +101,7 @@ export function PostsPage() {
             posts.reset()
           }}
         >
-          <SelectTrigger aria-label="Status filter" className="ml-auto w-36">
+          <SelectTrigger aria-label="Status filter" className="w-36">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

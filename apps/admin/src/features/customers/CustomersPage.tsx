@@ -19,8 +19,10 @@ import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
+import { statusLabel } from "../../lib/statusLabel"
 import { useCursorPages } from "../../lib/useCursorPages"
 import { type BulkTagAction, CustomerBulkTagDialog } from "./CustomerBulkTagDialog"
+import { CustomerFilters, type CustomerState } from "./CustomerFilters"
 import { CustomerTagManager } from "./CustomerTagManager"
 
 const PAGE_SIZE = 20
@@ -49,7 +51,10 @@ const columns = [
     header: "Phone",
     cell: ({ row }) => row.original.phone ?? "-",
   }),
-  column.accessor("state", { header: "Status" }),
+  column.accessor("state", {
+    header: "Status",
+    cell: ({ row }) => statusLabel(row.original.state),
+  }),
   column.accessor("createdAt", {
     header: "Created",
     cell: ({ row }) => formatDate(row.original.createdAt),
@@ -60,12 +65,14 @@ export function CustomersPage() {
   const navigate = useNavigate()
   const pages = useCursorPages(PAGE_SIZE)
   const [q, setQ] = useState("")
+  const [state, setState] = useState<CustomerState | undefined>()
+  const [tag, setTag] = useState<string | undefined>()
   const [selection, setSelection] = useState<DataTableRowSelectionState>({})
   const [bulkAction, setBulkAction] = useState<BulkTagAction | null>(null)
   const canWrite = usePermissions().can("customers:write")
   const query = useQuery({
     ...rpc.admin.customers.list.queryOptions({
-      input: { cursor: pages.cursor, limit: PAGE_SIZE, q: q.trim() || undefined },
+      input: { cursor: pages.cursor, limit: PAGE_SIZE, q: q.trim() || undefined, state, tag },
     }),
     placeholderData: keepPreviousData,
   })
@@ -91,9 +98,21 @@ export function CustomersPage() {
 
   return (
     <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
-      <DataTableToolbar className="gap-2">
+      <DataTableToolbar className="flex-wrap gap-2">
         <Heading level="h2">Customers</Heading>
         <CustomerTagManager />
+        <CustomerFilters
+          state={state}
+          tag={tag}
+          onStateChange={(next) => {
+            setState(next)
+            pages.reset()
+          }}
+          onTagChange={(next) => {
+            setTag(next)
+            pages.reset()
+          }}
+        />
         <Input
           type="search"
           size="small"

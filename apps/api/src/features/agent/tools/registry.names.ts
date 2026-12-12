@@ -140,6 +140,7 @@ export const EXPECTED_TOOL_NAMES = [
   "postTags_update",
   "priceLists_create",
   "priceLists_delete",
+  "priceLists_duplicate",
   "priceLists_list",
   "priceLists_update",
   "prices_get",

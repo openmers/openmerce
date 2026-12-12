@@ -27,6 +27,7 @@ import { Route as AppCollectionsCollectionIdRouteImport } from './routes/_app/co
 import { Route as AppCollectionsNewRouteImport } from './routes/_app/collections/new'
 import { Route as AppCustomersIndexRouteImport } from './routes/_app/customers/index'
 import { Route as AppCustomersCustomerIdRouteImport } from './routes/_app/customers/$customerId'
+import { Route as AppMediaIndexRouteImport } from './routes/_app/media/index'
 import { Route as AppOrdersIndexRouteImport } from './routes/_app/orders/index'
 import { Route as AppOrdersOrderIdRouteImport } from './routes/_app/orders/$orderId'
 import { Route as AppPagesIndexRouteImport } from './routes/_app/pages/index'
@@ -164,6 +165,11 @@ const AppCustomersIndexRoute = AppCustomersIndexRouteImport.update({
 const AppCustomersCustomerIdRoute = AppCustomersCustomerIdRouteImport.update({
   id: '/customers/$customerId',
   path: '/customers/$customerId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMediaIndexRoute = AppMediaIndexRouteImport.update({
+  id: '/media/',
+  path: '/media/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOrdersIndexRoute = AppOrdersIndexRouteImport.update({
@@ -459,6 +465,7 @@ export interface FileRoutesByFullPath {
   '/blog/': typeof AppBlogIndexRoute
   '/collections/': typeof AppCollectionsIndexRoute
   '/customers/': typeof AppCustomersIndexRoute
+  '/media/': typeof AppMediaIndexRoute
   '/orders/': typeof AppOrdersIndexRoute
   '/pages/': typeof AppPagesIndexRoute
   '/products/': typeof AppProductsIndexRoute
@@ -526,6 +533,7 @@ export interface FileRoutesByTo {
   '/blog': typeof AppBlogIndexRoute
   '/collections': typeof AppCollectionsIndexRoute
   '/customers': typeof AppCustomersIndexRoute
+  '/media': typeof AppMediaIndexRoute
   '/orders': typeof AppOrdersIndexRoute
   '/pages': typeof AppPagesIndexRoute
   '/products': typeof AppProductsIndexRoute
@@ -596,6 +604,7 @@ export interface FileRoutesById {
   '/_app/blog/': typeof AppBlogIndexRoute
   '/_app/collections/': typeof AppCollectionsIndexRoute
   '/_app/customers/': typeof AppCustomersIndexRoute
+  '/_app/media/': typeof AppMediaIndexRoute
   '/_app/orders/': typeof AppOrdersIndexRoute
   '/_app/pages/': typeof AppPagesIndexRoute
   '/_app/products/': typeof AppProductsIndexRoute
@@ -665,6 +674,7 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/collections/'
     | '/customers/'
+    | '/media/'
     | '/orders/'
     | '/pages/'
     | '/products/'
@@ -732,6 +742,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/collections'
     | '/customers'
+    | '/media'
     | '/orders'
     | '/pages'
     | '/products'
@@ -801,6 +812,7 @@ export interface FileRouteTypes {
     | '/_app/blog/'
     | '/_app/collections/'
     | '/_app/customers/'
+    | '/_app/media/'
     | '/_app/orders/'
     | '/_app/pages/'
     | '/_app/products/'
@@ -971,6 +983,13 @@ declare module '@tanstack/react-router' {
       path: '/customers/$customerId'
       fullPath: '/customers/$customerId'
       preLoaderRoute: typeof AppCustomersCustomerIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/media/': {
+      id: '/_app/media/'
+      path: '/media'
+      fullPath: '/media/'
+      preLoaderRoute: typeof AppMediaIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/orders/': {
@@ -1346,6 +1365,7 @@ interface AppRouteChildren {
   AppBlogIndexRoute: typeof AppBlogIndexRoute
   AppCollectionsIndexRoute: typeof AppCollectionsIndexRoute
   AppCustomersIndexRoute: typeof AppCustomersIndexRoute
+  AppMediaIndexRoute: typeof AppMediaIndexRoute
   AppOrdersIndexRoute: typeof AppOrdersIndexRoute
   AppPagesIndexRoute: typeof AppPagesIndexRoute
   AppProductsIndexRoute: typeof AppProductsIndexRoute
@@ -1407,6 +1427,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBlogIndexRoute: AppBlogIndexRoute,
   AppCollectionsIndexRoute: AppCollectionsIndexRoute,
   AppCustomersIndexRoute: AppCustomersIndexRoute,
+  AppMediaIndexRoute: AppMediaIndexRoute,
   AppOrdersIndexRoute: AppOrdersIndexRoute,
   AppPagesIndexRoute: AppPagesIndexRoute,
   AppProductsIndexRoute: AppProductsIndexRoute,

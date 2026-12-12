@@ -92,8 +92,47 @@ export function productJsonLd(input: ProductJsonLdInput): Record<string, unknown
   }
 }
 
-export function websiteJsonLd(input: { name: string; url: string }): Record<string, unknown> {
-  return { "@context": SCHEMA, "@type": "WebSite", name: input.name, url: input.url }
+/** WebSite; `searchUrl` (absolute search page) adds a sitelinks SearchAction. */
+export function websiteJsonLd(input: {
+  name: string
+  url: string
+  searchUrl?: string
+}): Record<string, unknown> {
+  return {
+    "@context": SCHEMA,
+    "@type": "WebSite",
+    name: input.name,
+    url: input.url,
+    potentialAction: input.searchUrl
+      ? {
+          "@type": "SearchAction",
+          target: `${input.searchUrl}?q={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        }
+      : undefined,
+  }
+}
+
+/** ItemList of the products shown on a collection page, in display order. */
+export function collectionItemListJsonLd(input: {
+  name: string
+  url: string
+  origin: string
+  items: readonly { name: string; href: string }[]
+}): Record<string, unknown> {
+  return {
+    "@context": SCHEMA,
+    "@type": "ItemList",
+    name: input.name,
+    url: input.url,
+    numberOfItems: input.items.length,
+    itemListElement: input.items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      url: absoluteUrl(input.origin, item.href),
+    })),
+  }
 }
 
 export function organizationJsonLd(input: { name: string; url: string }): Record<string, unknown> {

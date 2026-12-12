@@ -4,6 +4,7 @@ import type { ProductModel } from "./present"
 import {
   absoluteUrl,
   breadcrumbJsonLd,
+  collectionItemListJsonLd,
   organizationJsonLd,
   priceValue,
   productJsonLd,
@@ -138,6 +139,57 @@ describe("structured data", () => {
     expect(organizationJsonLd({ name: "Store", url: "https://shop.test/" })).toMatchObject({
       "@type": "Organization",
       name: "Store",
+    })
+  })
+
+  it("adds a SearchAction to WebSite only when a search URL is given", () => {
+    expect(
+      websiteJsonLd({
+        name: "Store",
+        url: "https://shop.test/",
+        searchUrl: "https://shop.test/search",
+      }).potentialAction,
+    ).toEqual({
+      "@type": "SearchAction",
+      target: "https://shop.test/search?q={search_term_string}",
+      "query-input": "required name=search_term_string",
+    })
+    expect(websiteJsonLd({ name: "Store", url: "https://shop.test/" }).potentialAction).toBe(
+      undefined,
+    )
+  })
+
+  it("builds a collection ItemList with absolute URLs in display order", () => {
+    expect(
+      collectionItemListJsonLd({
+        name: "Lamps",
+        url: "https://shop.test/collections/lamps",
+        origin: "https://shop.test",
+        items: [
+          { name: "Desk Lamp", href: "/products/desk-lamp" },
+          { name: "Floor Lamp", href: "https://shop.test/products/floor-lamp" },
+        ],
+      }),
+    ).toEqual({
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      name: "Lamps",
+      url: "https://shop.test/collections/lamps",
+      numberOfItems: 2,
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "Desk Lamp",
+          url: "https://shop.test/products/desk-lamp",
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "Floor Lamp",
+          url: "https://shop.test/products/floor-lamp",
+        },
+      ],
     })
   })
 

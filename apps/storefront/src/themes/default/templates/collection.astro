@@ -9,7 +9,11 @@ import {
 } from "../../../lib/catalogFilters"
 import type { CardModel, CollectionModel } from "../../../lib/present"
 import { type Alternate, buildPath } from "../../../lib/routes"
-import { breadcrumbJsonLd, jsonLdScript } from "../../../lib/structuredData"
+import {
+  breadcrumbJsonLd,
+  collectionItemListJsonLd,
+  jsonLdScript,
+} from "../../../lib/structuredData"
 import ProductCard from "../components/ProductCard.astro"
 import Layout from "../Layout.astro"
 
@@ -51,7 +55,10 @@ const crumbs = [
     : []),
   { name: collection.title, url: canonicalUrl },
 ]
-const breadcrumbLd = jsonLdScript(breadcrumbJsonLd(crumbs))
+const breadcrumbLd = jsonLdScript([
+  breadcrumbJsonLd(crumbs),
+  collectionItemListJsonLd({ name: collection.title, url: canonicalUrl, origin, items: cards }),
+])
 ---
 
 <Layout

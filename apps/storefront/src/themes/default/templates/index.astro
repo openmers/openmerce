@@ -1,6 +1,7 @@
 ---
 import type { CardModel } from "../../../lib/present"
 import type { Alternate } from "../../../lib/routes"
+import { searchPath } from "../../../lib/searchPage"
 import { jsonLdScript, organizationJsonLd, websiteJsonLd } from "../../../lib/structuredData"
 import ProductCard from "../components/ProductCard.astro"
 import Layout from "../Layout.astro"
@@ -29,7 +30,11 @@ const {
 } = Astro.props
 const canonicalUrl = `${origin}${canonicalPath}`
 const homeJsonLd = jsonLdScript([
-  websiteJsonLd({ name: title, url: canonicalUrl }),
+  websiteJsonLd({
+    name: title,
+    url: canonicalUrl,
+    searchUrl: `${origin}${searchPath(lang, defaultLang)}`,
+  }),
   organizationJsonLd({ name: title, url: canonicalUrl }),
 ])
 ---

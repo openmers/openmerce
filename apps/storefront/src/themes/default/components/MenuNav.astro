@@ -7,6 +7,19 @@ type Props = {
   class?: string
 }
 const { items, label, class: className } = Astro.props
+const trim = (path: string) => path.replace(/\/+$/, "") || "/"
+const currentPath = trim(Astro.url.pathname)
+/** `aria-current="page"` for a same-origin link pointing at the current path. */
+const ariaCurrent = (href: string) => {
+  try {
+    const url = new URL(href, Astro.url)
+    return url.origin === Astro.url.origin && trim(url.pathname) === currentPath
+      ? "page"
+      : undefined
+  } catch {
+    return undefined
+  }
+}
 ---
 
 {
@@ -17,6 +30,7 @@ const { items, label, class: className } = Astro.props
           <li>
             <a
               href={item.href}
+              aria-current={ariaCurrent(item.href)}
               class="txt-compact-small uppercase text-muted-foreground hover:text-foreground"
             >
               {item.label}
@@ -27,6 +41,7 @@ const { items, label, class: className } = Astro.props
                   <li>
                     <a
                       href={child.href}
+                      aria-current={ariaCurrent(child.href)}
                       class="txt-compact-small text-muted-foreground hover:text-foreground"
                     >
                       {child.label}

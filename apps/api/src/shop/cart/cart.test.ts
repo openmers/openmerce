@@ -1,6 +1,6 @@
 import { png } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
-import { commerceHarness, type Harness } from "../checkout/testHarness"
+import { commerceHarness, type Harness, signedIn } from "../checkout/testHarness"
 
 const closers: (() => void)[] = []
 afterEach(() => {
@@ -36,6 +36,33 @@ describe("shop cart line title", () => {
 
     const de = await c.call("shop/cart/get", {}, { "x-openmers-lang": "de" })
     expect(de.json.cart.lines[0]).toMatchObject({ name: "Pen", sku: "PEN-1" })
+  })
+})
+
+describe("shop cart sign-in adoption", () => {
+  it("adopts a guest cart with lines over the customer's empty cart", async () => {
+    const h = await commerceHarness(closers)
+    const customer = await signedIn(h, "buyer@example.com")
+    const customerId = h.one<number>("SELECT id FROM customers WHERE email = 'buyer@example.com'")
+    h.run(
+      `INSERT INTO carts (public_id, channel_id, customer_id, currency, coupon_codes, expires_at,
+        created_at, updated_at) VALUES ('cart_empty', (SELECT id FROM channels LIMIT 1), ?, 'USD',
+        '[]', ?, 1, 1)`,
+      customerId,
+      Date.now() + 86_400_000,
+    )
+    const guest = h.client()
+    expect(
+      (await guest.call("shop/cart/addLine", { variant: h.variant, quantity: 2 })).status,
+    ).toBe(200)
+    const both = h.client({
+      om_s: customer.jar.get("om_s") as string,
+      om_c: guest.jar.get("om_c") as string,
+    })
+    const got = await both.call("shop/cart/get")
+    expect(got.json.cart.lines).toHaveLength(1)
+    expect(got.json.cart.lines[0].quantity).toBe(2)
+    expect(h.one<string>("SELECT status FROM carts WHERE public_id = 'cart_empty'")).toBe("closed")
   })
 })
 

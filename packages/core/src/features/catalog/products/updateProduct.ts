@@ -106,10 +106,12 @@ export async function updateProduct(
   const stmts: AtomicStatement[] = []
   let resolvedTranslations: ProductTranslationInput[] | undefined
   let storedSlugs: Map<string, string> | undefined
+  // the input has no `social`; a rewritten general row keeps the stored value
+  let storedSocial: Map<string, (typeof productTranslations.$inferSelect)["social"]> | undefined
   let productId: number | undefined
   if (input.translations) {
     // The stored rows (and their order) decide "keep the URL" vs. normalize/generate; the batch below
-    // deletes all of the product's translations before reinserting them.
+    // deletes the product's general translations (channel overrides stay) before reinserting them.
     const found = (
       await p.db
         .select({ id: products.id })
@@ -122,7 +124,11 @@ export async function updateProduct(
       productId === undefined
         ? []
         : await p.db
-            .select({ lang: productTranslations.lang, slug: productTranslations.slug })
+            .select({
+              lang: productTranslations.lang,
+              slug: productTranslations.slug,
+              social: productTranslations.social,
+            })
             .from(productTranslations)
             .where(
               and(
@@ -131,6 +137,7 @@ export async function updateProduct(
               ),
             )
     storedSlugs = new Map(stored.map((row) => [row.lang, row.slug]))
+    storedSocial = new Map(stored.map((row) => [row.lang, row.social]))
     resolvedTranslations = await Promise.all(
       input.translations.map(async (translation) => ({
         ...translation,
@@ -155,7 +162,12 @@ export async function updateProduct(
     stmts.push(
       p.db
         .delete(productTranslations)
-        .where(inArray(productTranslations.productId, productIds))
+        .where(
+          and(
+            inArray(productTranslations.productId, productIds),
+            isNull(productTranslations.channelId),
+          ),
+        )
         .toSQL(),
     )
     for (const translation of resolvedTranslations) {
@@ -170,6 +182,7 @@ export async function updateProduct(
             description: translation.description ?? null,
             seoTitle: translation.seoTitle ?? null,
             seoDescription: translation.seoDescription ?? null,
+            social: storedSocial?.get(translation.lang) ?? null,
             createdAt: ctx.now,
             updatedAt: ctx.now,
           },

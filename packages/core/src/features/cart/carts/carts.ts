@@ -46,6 +46,20 @@ export async function adoptCart(
   return affected(result, 0)
 }
 
+/** Closes an `active` cart only if it has no lines (a guest cart replaces it on sign-in). */
+export async function retireEmptyCart(
+  ctx: CartCtx,
+  input: { cartPublicId: string },
+): Promise<boolean> {
+  const result = await ctx.platform.atomic([
+    sqlStatement(sql`UPDATE "carts" SET "status" = 'closed', "version" = "version" + 1,
+        "updated_at" = ${ctx.now}
+      WHERE "public_id" = ${input.cartPublicId} AND "status" = 'active'
+        AND NOT EXISTS (SELECT 1 FROM "cart_lines" WHERE "cart_lines"."cart_id" = "carts"."id")`),
+  ])
+  return affected(result, 0)
+}
+
 export type CartPatch = {
   couponCodes?: string[]
   shippingMethodId?: number | null

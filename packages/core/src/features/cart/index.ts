@@ -14,6 +14,7 @@ export {
   type CreateCartInput,
   createCart,
   findCustomerCart,
+  retireEmptyCart,
   updateCart,
 } from "./carts/carts"
 export {

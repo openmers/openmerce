@@ -8,9 +8,11 @@ import {
 } from "../../../platform"
 import { auditStatement } from "../../audit"
 import { newPublicId } from "../../ids"
+import { refreshDerivedState } from "../../orders/derived/refreshDerivedState"
 import { enqueueStatement } from "../../outbox"
 import { derivePaymentState, type PaymentState } from "../../payments/state/derivePaymentState"
-import type { SettleCtx, SettleInput } from "./settle"
+import { CheckoutError } from "../types"
+import type { SettleCtx, SettleInput, SettlePayment } from "./settle"
 
 export type SecondPaymentReservation = { methodId: number; channelId: number }
 
@@ -34,7 +36,11 @@ export async function recordSecondPayment(
   const reference = pay.reference
   const methodId = pay.methodId ?? res.methodId
   const facts = await loadOrderFacts(ctx.platform, methodId, reference, orderPublicId)
-  if (!facts || facts.duplicate) return
+  if (!facts) return
+  if (facts.duplicate) {
+    if (pay.state === "settled") await upgradeAuthorized(ctx, facts.id, methodId, reference, pay)
+    return
+  }
   const factsRows = await loadPayments(ctx.platform, orderPublicId)
   const derived = derivePaymentState(facts.totalGross, [
     ...factsRows,
@@ -96,6 +102,35 @@ export async function recordSecondPayment(
     ),
   ]
   await ctx.platform.atomic(stmts)
+}
+
+/**
+ * A capture event for a payment recorded as authorized: `authorized → settled` plus the cached order
+ * payment status. Never downgrades; a repeat (already settled) is a no-op. The amount and currency
+ * must match the recorded authorization.
+ */
+async function upgradeAuthorized(
+  ctx: SettleCtx,
+  orderId: number,
+  methodId: number,
+  reference: string,
+  pay: SettlePayment,
+): Promise<void> {
+  const [rows = []] = await ctx.platform.batch([
+    sqlStatement(sql`SELECT "id", "state", "amount", "currency" FROM "payments"
+      WHERE "order_id" = ${orderId} AND "payment_method_id" = ${methodId}
+        AND "provider_reference" = ${reference}`),
+  ])
+  const row = rows[0]
+  if (!row || String(row.state) !== "authorized") return
+  if (Number(row.amount) !== pay.amount || String(row.currency) !== pay.currency) {
+    throw new CheckoutError("PAYMENT_MISMATCH", "captured payment does not match the authorization")
+  }
+  await ctx.platform.atomic([
+    sqlStatement(sql`UPDATE "payments" SET "state" = 'settled', "updated_at" = ${ctx.now}
+      WHERE "id" = ${Number(row.id)} AND "state" = 'authorized'`),
+    refreshDerivedState(orderId, ctx.now),
+  ])
 }
 
 async function loadOrderFacts(

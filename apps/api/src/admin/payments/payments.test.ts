@@ -107,4 +107,34 @@ describe("admin payments", () => {
       1,
     )
   })
+
+  it("upgrades an authorized payment when a captured event with the same reference arrives", async () => {
+    const h = await commerceHarness(closers)
+    const c = h.client()
+    await c.call("shop/cart/addLine", { variant: h.variant, quantity: 1 })
+    const r = await c.call(
+      "shop/checkout/reserve",
+      { paymentMethod: "card", email: "late-capture@example.com" },
+      { "idempotency-key": "auth-key-0002" },
+    )
+    const rsv = r.json.reservation as string
+    const send = async (event: ReturnType<typeof paidEvent>) =>
+      h.webhook("card", await h.fake.request(event, WEBHOOK_SECRET))
+    await send({ ...paidEvent(rsv, 1000), captured: false })
+    expect(h.one<string>("SELECT payment_status FROM orders")).toBe("authorized")
+
+    // a different amount never settles the authorization
+    await send(paidEvent(rsv, 999))
+    expect(h.one<string>("SELECT state FROM payments")).toBe("authorized")
+
+    await send(paidEvent(rsv, 1000))
+    await send(paidEvent(rsv, 1000))
+    expect(h.one<number>("SELECT count(*) FROM payments")).toBe(1)
+    expect(h.one<string>("SELECT state FROM payments")).toBe("settled")
+    expect(h.one<string>("SELECT payment_status FROM orders")).toBe("paid")
+
+    // a late authorized event never downgrades
+    await send({ ...paidEvent(rsv, 1000), captured: false })
+    expect(h.one<string>("SELECT state FROM payments")).toBe("settled")
+  })
 })

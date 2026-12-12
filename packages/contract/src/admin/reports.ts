@@ -109,6 +109,22 @@ const paymentMethodsSchema = z.object({
   ),
 })
 
+const newReturningSchema = z.object({
+  from: daySchema,
+  to: daySchema,
+  currencies: z.array(
+    z.object({
+      currency: z.string(),
+      newCustomers: z.number().int(),
+      newOrders: z.number().int(),
+      newTotal: z.number().int(),
+      returningCustomers: z.number().int(),
+      returningOrders: z.number().int(),
+      returningTotal: z.number().int(),
+    }),
+  ),
+})
+
 const taxSummarySchema = z.object({
   from: daySchema,
   to: daySchema,
@@ -188,6 +204,11 @@ export const adminReportsPaymentMethods = adminProcedure("reports:read")
   .input(rangeInput)
   .output(paymentMethodsSchema)
 
+export const adminReportsNewReturning = adminProcedure("reports:read")
+  .meta(agentTool({ risk: "read", summary: "New vs returning customers, orders and revenue." }))
+  .input(rangeInput)
+  .output(newReturningSchema)
+
 export const adminReportsTaxSummary = adminProcedure("reports:read")
   .meta(
     agentTool({
@@ -221,6 +242,7 @@ export const adminReports = {
   lowStock: adminReportsLowStock,
   topCustomers: adminReportsTopCustomers,
   paymentMethods: adminReportsPaymentMethods,
+  newReturning: adminReportsNewReturning,
   taxSummary: adminReportsTaxSummary,
   rebuild: adminReportsRebuild,
   export: adminReportsExport,

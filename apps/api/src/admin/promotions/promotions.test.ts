@@ -102,4 +102,30 @@ describe("admin promotion endpoints", () => {
     expect(await badRule.json()).toMatchObject({ code: "INVALID_INPUT" })
     expect((await promotions.list.$post({ json: { cursor: "bad" } })).status).toBe(400)
   })
+
+  it("duplicate creates a disabled copy with a free coupon code; unknown is 404", async () => {
+    const h = await harness()
+    const promotions = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.promotions
+    const created = await promotions.create.$post({
+      json: { name: "Summer", couponCode: "SUMMER", actions: [ACTION] },
+    })
+    const { publicId } = (await created.json()) as { publicId: string }
+
+    const copied = await promotions.duplicate.$post({ json: { publicId } })
+    expect(copied.status).toBe(200)
+    const copy = (await copied.json()) as { publicId: string }
+    expect(copy.publicId).not.toBe(publicId)
+    expect(
+      await (await promotions.get.$post({ json: { publicId: copy.publicId } })).json(),
+    ).toMatchObject({
+      name: "Summer (copy)",
+      enabled: false,
+      couponCode: "SUMMER-COPY",
+      used: 0,
+      channelIds: ["chn_main"],
+    })
+    expect((await promotions.duplicate.$post({ json: { publicId: "prm_missing" } })).status).toBe(
+      404,
+    )
+  })
 })

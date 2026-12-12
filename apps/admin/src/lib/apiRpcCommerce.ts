@@ -70,6 +70,7 @@ export const commerceRpc = {
     topCustomers: procedure(["admin", "reports", "topCustomers"], reports.topCustomers),
     taxSummary: procedure(["admin", "reports", "taxSummary"], reports.taxSummary),
     paymentMethods: procedure(["admin", "reports", "paymentMethods"], reports.paymentMethods),
+    newReturning: procedure(["admin", "reports", "newReturning"], reports.newReturning),
     rebuild: procedure(["admin", "reports", "rebuild"], reports.rebuild),
     export: procedure(["admin", "reports", "export"], reports.export),
   },

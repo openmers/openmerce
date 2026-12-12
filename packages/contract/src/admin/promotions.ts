@@ -110,6 +110,17 @@ export const adminPromotionsUpdate = adminProcedure("promotions:write")
   .input(promotionUpdateInputSchema)
   .output(writeResultSchema)
 
+/** `admin.promotions.duplicate`: disabled copy with a free coupon code; usage is not copied. */
+export const adminPromotionsDuplicate = adminProcedure("promotions:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Copy a promotion as a new disabled one with a unique coupon code; usage is reset.",
+    }),
+  )
+  .input(z.object({ publicId: publicIdSchema }))
+  .output(writeResultSchema)
+
 /** `admin.promotions.delete`: refuses a promotion that has usage or order-adjustment references. */
 export const adminPromotionsDelete = adminProcedure("promotions:write")
   .meta(
@@ -138,6 +149,7 @@ export const adminPromotions = {
   get: adminPromotionsGet,
   create: adminPromotionsCreate,
   update: adminPromotionsUpdate,
+  duplicate: adminPromotionsDuplicate,
   delete: adminPromotionsDelete,
   setChannels: adminPromotionsSetChannels,
 }

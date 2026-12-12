@@ -29,6 +29,9 @@ async function body<T>(res: Response): Promise<T> {
 }
 
 const target = { type: "order_placed", lang: "en" } as const
+type TypeCode = Parameters<
+  ReturnType<typeof client>["templates"]["get"]["$post"]
+>[0]["json"]["type"]
 
 /** A second, non-default channel with one stored template for channel isolation checks. */
 function seedOtherChannel(h: H) {
@@ -182,6 +185,25 @@ describe("admin notifications", () => {
     expect(preview.html).toContain("<p>$45.00</p>")
     const list = await body<ListBody>(await notifications.list.$post({ json: {} }))
     expect(list.items.some((row) => row.templateStored)).toBe(false)
+  })
+
+  it("edits, previews and resets every registered type's template", async () => {
+    const h = await harness()
+    const cookie = await setupAndLogin(h)
+    const notifications = client(h, cookie)
+    const list = await body<ListBody>(await notifications.list.$post({ json: {} }))
+    const types = [...new Set(list.items.map((row) => row.type))] as TypeCode[]
+    for (const type of types) {
+      const json = { type, lang: "tr" } as const
+      const view = await body<TemplateBody>(await notifications.templates.get.$post({ json }))
+      const preview = await notifications.preview.$post({ json: { ...json, ...view.default } })
+      expect(preview.status, type).toBe(200)
+      const saved = await notifications.templates.save.$post({
+        json: { ...json, subject: `${type} custom`, html: view.default.html },
+      })
+      expect(saved.status, type).toBe(200)
+      expect((await notifications.templates.reset.$post({ json })).status, type).toBe(200)
+    }
   })
 
   it("keeps another channel's template out of this channel", async () => {

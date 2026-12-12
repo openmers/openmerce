@@ -1,5 +1,6 @@
 export { createPromotion } from "./createPromotion"
 export { deletePromotion } from "./deletePromotion"
+export { duplicatePromotion } from "./duplicatePromotion"
 export { getPromotion } from "./getPromotion"
 export {
   type ListPromotionsInput,

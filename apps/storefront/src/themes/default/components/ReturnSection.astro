@@ -5,6 +5,7 @@ import type {
   ReturnSummaryModel,
 } from "../../../lib/accountOrders"
 import { returnableLines } from "../../../lib/returnForm"
+import { returnKindLabel, returnStateLabel } from "../../../lib/returnLabels"
 
 // Returns block of an order page: policy, earlier returns and the JS-free request form. Without
 // `actionPath` the form posts back to the current URL.
@@ -31,7 +32,7 @@ const buttonClass =
     <ul class="mt-4 flex flex-col gap-2 text-sm">
       {returns.map((item) => (
         <li class="flex flex-wrap justify-between gap-2">
-          <span>{item.kind} · {item.state}</span>
+          <span>{returnKindLabel(item.kind)} · {returnStateLabel(item.state)}</span>
           <span class="text-muted-foreground">{item.dateText}</span>
           {item.rejectionReason && (
             <p class="w-full whitespace-pre-line text-muted-foreground">

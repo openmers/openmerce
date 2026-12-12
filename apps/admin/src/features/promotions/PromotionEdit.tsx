@@ -4,6 +4,7 @@ import { useState } from "react"
 import { rpc } from "../../lib/api"
 import { apiErrorCode, toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
+import { DuplicatePromotionButton } from "./DuplicatePromotionButton"
 import { PromotionDelete } from "./PromotionDelete"
 import { PromotionForm } from "./PromotionForm"
 import {
@@ -92,7 +93,12 @@ function EditForm({ promotion }: { promotion: PromotionDetail }) {
     <div className="flex flex-col gap-4">
       <Container className="flex flex-wrap items-center justify-between gap-3">
         <Heading level="h1">{promotion.name}</Heading>
-        {canSave ? <PromotionDelete publicId={promotion.publicId} /> : null}
+        {canSave ? (
+          <div className="flex items-center gap-2">
+            <DuplicatePromotionButton publicId={promotion.publicId} />
+            <PromotionDelete publicId={promotion.publicId} />
+          </div>
+        ) : null}
       </Container>
       {conflict ? (
         <Container className="flex flex-wrap items-center gap-3">

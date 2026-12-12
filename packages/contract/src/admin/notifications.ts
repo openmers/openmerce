@@ -7,9 +7,11 @@ import { agentTool } from "../shared/agentTool"
 
 const notificationTypeSchema = z.enum([
   "order_placed",
+  "order_cancelled",
   "order_shipped",
   "order_delivered",
   "return_approved",
+  "return_rejected",
   "payment_pending",
   "new_order_admin",
   "password_reset",
@@ -17,6 +19,10 @@ const notificationTypeSchema = z.enum([
   "export_ready",
   "admin_invite",
   "admin_password_reset",
+  "review_pending_admin",
+  "low_stock_admin",
+  "cart_reminder",
+  "back_in_stock",
 ])
 const langSchema = z.enum(["en", "tr"])
 

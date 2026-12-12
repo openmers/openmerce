@@ -111,6 +111,22 @@ export type PaymentMethodSales = {
   currencies: PaymentMethodSalesCurrency[]
 }
 
+export type NewReturningCurrency = {
+  currency: string
+  newCustomers: number
+  newOrders: number
+  newTotal: number
+  returningCustomers: number
+  returningOrders: number
+  returningTotal: number
+}
+
+export type NewReturning = {
+  from: string
+  to: string
+  currencies: NewReturningCurrency[]
+}
+
 export type ReportRangeInput = { from: string; to: string }
 
 const STATUS = { BAD_REQUEST: 400 } as const

@@ -101,7 +101,7 @@ export async function writeLines(
   return { version: cart.version + 1 }
 }
 
-/** `ON CONFLICT(cart_id, variant_id, line_key) DO UPDATE`: the same line adds quantity. */
+/** `ON CONFLICT(cart_id, variant_id, line_key) DO UPDATE`: the same line adds quantity, capped. */
 export function upsertLine(
   cart: CartState,
   row: {
@@ -122,7 +122,7 @@ export function upsertLine(
       ${row.lineKey}, ${row.now}, ${row.now}
     WHERE ${cartGuard(cart)} AND ${extra}
     ON CONFLICT ("cart_id", "variant_id", "line_key") DO UPDATE SET
-      "quantity" = "quantity" + excluded."quantity",
+      "quantity" = min("quantity" + excluded."quantity", ${MAX_LINE_QUANTITY}),
       "custom_fields" = coalesce(excluded."custom_fields", "custom_fields"),
       "updated_at" = excluded."updated_at"`)
 }

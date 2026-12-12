@@ -27,6 +27,7 @@ import type { AppEnv } from "./http/env"
 import { apiError } from "./http/errors"
 import { isHttps, type SecureOptions, secureResponse } from "./http/secure"
 import { mountLocalStorage } from "./http/storageRoute"
+import { requestBodyLimit } from "./middleware/bodyLimit"
 import { cacheHeaders } from "./middleware/cacheHeaders"
 import { csrfOrigin } from "./middleware/csrfOrigin"
 import { type EdgeCacheOptions, edgeCache } from "./middleware/edgeCache"
@@ -157,6 +158,8 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
   app.get("/healthz", healthRoute({ platform: opts.platform }))
   // Readiness probe: same channel-independent placement; DB + outbox + migrations, no detail in the body.
   app.get("/readyz", readyRoute({ platform: opts.platform, migrationFiles: opts.migrationFiles }))
+  // Body size cap: after the storage route (it has its own upload limit), before any DB work.
+  app.use("*", requestBodyLimit())
 
   // 3) Channel: `x-openmers-channel` takes precedence over Host; unknown domain/key 404.
   app.use("*", async (c, next) => {

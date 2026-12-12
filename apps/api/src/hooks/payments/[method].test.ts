@@ -1,7 +1,10 @@
-import { setSecret } from "@openmers/core"
+import { PaymentError, type Platform, setSecret } from "@openmers/core"
+import { Hono } from "hono"
 import { hc } from "hono/client"
 import { afterEach, describe, expect, it } from "vitest"
+import type { CommerceConfigSource } from "../../commerce/config"
 import { IYZICO_API_KEY, IYZICO_SECRET_KEY } from "../../commerce/iyzico"
+import type { AppEnv } from "../../http/env"
 import type { RpcApp } from "../../rpc"
 import {
   admin,
@@ -11,6 +14,7 @@ import {
   paidEvent,
   WEBHOOK_SECRET,
 } from "../../shop/checkout/testHarness"
+import { paymentWebhook } from "./[method]"
 
 const closers: (() => void)[] = []
 afterEach(() => {
@@ -176,4 +180,70 @@ describe("signed payment webhook", () => {
     const audited = "SELECT count(*) FROM audit_log WHERE action = 'payment:method_mismatch'"
     expect(h.one<number>(audited)).toBe(1)
   })
+})
+
+/** Route alone over a fake config: `verify` stands in for the handler's `verifyWebhook`. */
+function bareRoute(verify: () => Promise<unknown>) {
+  const method = { id: 1, code: "fake", args: {}, handler: { verifyWebhook: verify } }
+  const commerce = {
+    get: async () => ({
+      payments: { byCode: (code: string) => (code === "fake" ? method : null) },
+    }),
+  } as unknown as CommerceConfigSource
+  const app = new Hono<AppEnv>()
+  app.use("*", async (c, next) => {
+    c.set("requestId", "req_test")
+    await next()
+  })
+  app.post(
+    "/hooks/payments/:method",
+    paymentWebhook({ platform: {} as Platform, commerce, log: () => {} }),
+  )
+  return (code: string) =>
+    app.request(`http://${HOST}/hooks/payments/${code}`, { method: "POST", body: "{}" })
+}
+
+describe("webhook error mapping", () => {
+  const body = (code: string) => ({ ok: false, code, requestId: "req_test" })
+
+  it("answers 404 for an unknown method without calling a handler", async () => {
+    let called = false
+    const res = await bareRoute(async () => {
+      called = true
+      return null
+    })("missing")
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual(body("NOT_FOUND"))
+    expect(called).toBe(false)
+  })
+
+  // `null` = verifyWebhook rejects the signature; an error = verifyWebhook throws it.
+  it.each([
+    ["a rejected signature", null, 400, "INVALID_INPUT"],
+    [
+      "a retryable payment error",
+      new PaymentError("PAYMENT_NOT_FOUND", "refund before"),
+      503,
+      "INTERNAL",
+    ],
+    [
+      "a final payment error",
+      new PaymentError("AMOUNT_MISMATCH", "amount differs"),
+      409,
+      "CONFLICT",
+    ],
+    ["an unexpected error", new Error("db password=hunter2 at /srv/secret"), 500, "INTERNAL"],
+  ] satisfies [string, Error | null, number, string][])(
+    "maps %s to %i with only the generic code",
+    async (_name, outcome, status, code) => {
+      const res = await bareRoute(async () => {
+        if (outcome) throw outcome
+        return null
+      })("fake")
+      expect(res.status).toBe(status)
+      const text = await res.text()
+      expect(JSON.parse(text)).toEqual(body(code))
+      expect(text).not.toMatch(/hunter2|secret|refund before|amount differs/)
+    },
+  )
 })

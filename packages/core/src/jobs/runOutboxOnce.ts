@@ -1,5 +1,6 @@
 import { outbox } from "@openmers/db"
 import { and, eq, inArray } from "drizzle-orm"
+import { logError } from "../features/observability/log/logError"
 import { claimBatch, isDead, markFailed, markSent } from "../features/outbox"
 import { OUTBOX_LIMITS, type OutboxLimits } from "../features/outbox/types"
 import { type Db, inChunks, type Platform } from "../platform"
@@ -88,14 +89,19 @@ export async function runOutboxOnce(
       }
     }
 
-    if (error === undefined) {
-      if (await markSent(platform, job.id, input.now)) counters.sent += 1
-      continue
-    }
+    // A mark write failing must not abort the tick; the row stays `sending` until `requeueStuck`.
+    try {
+      if (error === undefined) {
+        if (await markSent(platform, job.id, input.now)) counters.sent += 1
+        continue
+      }
 
-    await markFailed(platform, { id: job.id, error, now: input.now, topic: job.topic, limits })
-    if (isDead(job.attempts + 1, limits)) counters.dead += 1
-    else counters.failed += 1
+      await markFailed(platform, { id: job.id, error, now: input.now, topic: job.topic, limits })
+      if (isDead(job.attempts + 1, limits)) counters.dead += 1
+      else counters.failed += 1
+    } catch (caught) {
+      logError("outbox mark failed", caught, { outboxId: job.id, topic: job.topic })
+    }
   }
 
   return counters

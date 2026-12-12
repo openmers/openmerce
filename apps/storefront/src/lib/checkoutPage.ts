@@ -30,6 +30,8 @@ export type CheckoutPageResult =
   | { view: "return"; props: CheckoutReturnProps }
 
 const MISSING_STATUS = 404
+/** Same cap as `shop.checkout.return` input `reservation`. */
+const RESERVATION_MAX_LENGTH = 64
 
 function missing(
   Astro: CheckoutPageContext,
@@ -132,6 +134,14 @@ async function handleReturn(
   }
   if (!reservation) {
     return { view: "return", props: { ...base, status: "not_found", orderNumber: null } }
+  }
+  // The contract rejects longer ids with INVALID_INPUT; such an id cannot exist, so answer 404 here.
+  if (reservation.length > RESERVATION_MAX_LENGTH) {
+    Astro.response.status = MISSING_STATUS
+    return {
+      view: "return",
+      props: { ...base, reservation: "", status: "not_found", orderNumber: null },
+    }
   }
 
   const visitor = visitorFrom(Astro)

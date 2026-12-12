@@ -1,11 +1,26 @@
 import { outbox } from "@openmers/db"
 import { describeOnTargets, openTestDb } from "@openmers/test-utils"
 import { eq } from "drizzle-orm"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { sqlitePlatform } from "../features/__testing__/sqlitePlatform"
-import { enqueueStatement, type OutboxJobInput } from "../features/outbox"
+import { enqueueStatement, type markSent, type OutboxJobInput } from "../features/outbox"
 import { defineHandlers } from "./registry"
 import { runOutboxOnce } from "./runOutboxOnce"
+
+// Lets a test replace `markSent` for one run; every other test uses the real one.
+const override = vi.hoisted(() => ({ markSent: undefined as typeof markSent | undefined }))
+vi.mock("../features/outbox", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../features/outbox")>()
+  return {
+    ...real,
+    markSent: (...args: Parameters<typeof real.markSent>) =>
+      (override.markSent ?? real.markSent)(...args),
+  }
+})
+afterEach(() => {
+  override.markSent = undefined
+  vi.restoreAllMocks()
+})
 
 const NOW = 1_700_000_000_000
 
@@ -138,6 +153,37 @@ describeOnTargets("runOutboxOnce", (getDb) => {
       topic: "order.placed",
       attempts: 10,
     })
+  })
+
+  it("a markSent DB error is logged and the remaining jobs still run", async () => {
+    const p = platform()
+    await enqueue(p, "evt_1", { kind: "event", event: "order.placed" })
+    await enqueue(p, "evt_2", { kind: "event", event: "order.placed" })
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    let calls = 0
+    override.markSent = async () => {
+      calls += 1
+      if (calls === 1) throw new Error("db down")
+      return true
+    }
+    const handled: string[] = []
+    const handlers = defineHandlers({ "order.placed": (job) => void handled.push(job.publicId) })
+
+    const counters = await runOutboxOnce(p, handlers, { now: NOW, limit: 10 })
+    expect(handled).toHaveLength(2)
+    expect(counters).toEqual({ claimed: 2, sent: 1, failed: 0, dead: 0 })
+    expect(log).toHaveBeenCalled()
+  })
+
+  it("markSent returning false is not counted as sent and does not fail the job", async () => {
+    const p = platform()
+    await enqueue(p, "evt_1", { kind: "event", event: "order.placed" })
+    override.markSent = async () => false
+    const counters = await runOutboxOnce(p, defineHandlers({ "order.placed": () => {} }), {
+      now: NOW,
+    })
+    expect(counters).toEqual({ claimed: 1, sent: 0, failed: 0, dead: 0 })
+    expect(await rowBy(p, "evt_1")).toMatchObject({ status: "sending", attempts: 0 })
   })
 
   it("counters are zero when there is no row to claim", async () => {

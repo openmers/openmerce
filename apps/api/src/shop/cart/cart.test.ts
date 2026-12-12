@@ -83,6 +83,19 @@ describe("shop cart personalization images", () => {
   })
 })
 
+describe("shop cart line quantity cap", () => {
+  it("caps the merged quantity of the same line at 9999", async () => {
+    const h = await commerceHarness(closers)
+    const c = h.client()
+    expect((await c.call("shop/cart/addLine", { variant: h.variant, quantity: 9999 })).status).toBe(
+      200,
+    )
+    const again = await c.call("shop/cart/addLine", { variant: h.variant, quantity: 1 })
+    expect(again.status).toBe(200)
+    expect(again.json.cart.lines[0].quantity).toBe(9999)
+  })
+})
+
 describe("shop cart personalization input bounds", () => {
   it("rejects oversized personalization at the boundary and accepts a normal one", async () => {
     const h = await commerceHarness(closers)

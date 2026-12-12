@@ -1,4 +1,4 @@
-import type { Platform } from "@openmers/core"
+import { migrationCheck, type Platform, readAppliedMigrations } from "@openmers/core"
 import { sql } from "drizzle-orm"
 import type { Context } from "hono"
 import type { AppEnv } from "../http/env"
@@ -30,23 +30,42 @@ async function check(probe: () => unknown): Promise<boolean> {
   }
 }
 
+type ReadinessOptions = {
+  platform: Pick<Platform, "db">
+  /** Migration names shipped with the build; absent = this runtime cannot list them. */
+  migrationFiles?: readonly string[]
+}
+
+/**
+ * Known build migrations vs applied records. Without a file list (Workers) the check is `unknown`
+ * and passes; a known and readable list with an unapplied name fails. A read error fails too, but
+ * the database probe above already reports an unreachable database.
+ */
+async function migrationsReady(opts: ReadinessOptions): Promise<boolean> {
+  if (!opts.migrationFiles) return true
+  try {
+    const applied = await readAppliedMigrations(opts.platform)
+    return migrationCheck(opts.migrationFiles, applied).status !== "pending"
+  } catch {
+    return false
+  }
+}
+
 /**
  * `GET /readyz` (and `HEAD`): readiness, not liveness. 200 `{ ok: true }` only when the primary
- * database answers `select 1` and the outbox table is readable; otherwise 503 `{ ok: false }`.
- * No version, migration names or error text in the body; registered before channel resolution.
- *
- * The unapplied-migrations check is skipped: applied records are in `d1_migrations`
- * (`packages/core/src/features/system/queries/status.ts`), but the bundled migration file list is
- * only read from `OPENMERS_MIGRATIONS_DIR` on the filesystem at startup
- * (`apps/api/src/platform/node/migrate.ts`), so it is not cheaply available per request here.
+ * database answers `select 1`, the outbox table is readable, and every migration file known to the
+ * build is applied; otherwise 503 `{ ok: false }`. A runtime that cannot list migrations (Workers)
+ * reports that check as unknown and readiness ignores it. No version, migration names or error text
+ * in the body; registered before channel resolution.
  */
-export function readyRoute(opts: { platform: Pick<Platform, "db"> }) {
+export function readyRoute(opts: ReadinessOptions) {
   return async (c: Context<AppEnv>) => {
     c.header("cache-control", "no-store")
-    const [db, outbox] = await Promise.all([
+    const [db, outbox, migrations] = await Promise.all([
       check(() => opts.platform.db.get(sql`select 1`)),
       check(() => opts.platform.db.get(sql`select 1 from outbox limit 1`)),
+      migrationsReady(opts),
     ])
-    return db && outbox ? c.json({ ok: true }) : c.json({ ok: false }, 503)
+    return db && outbox && migrations ? c.json({ ok: true }) : c.json({ ok: false }, 503)
   }
 }

@@ -24,7 +24,7 @@ import { agentRuntimeFromEnv } from "./features/agent/runtime"
 import { emailConfigFromEnv } from "./platform/email"
 import { readEnv } from "./platform/env"
 import { createNodePlatform } from "./platform/node"
-import { applyPendingMigrations } from "./platform/node/migrate"
+import { applyPendingMigrations, listMigrationFiles } from "./platform/node/migrate"
 import { createPinnedWebhookFetch } from "./platform/node/pinnedFetch"
 import { openNodeSqlite } from "./platform/node/sqlite"
 import { createStaticSites } from "./platform/node/staticSites"
@@ -45,6 +45,10 @@ const workerOnly = process.argv.includes("--worker")
 // Advisory pre-flight: log every incompatibility but never stop startup (SIRA 229).
 runBootCompatibilityCheck()
 const sqlite = openNodeSqlite(env.OPENMERS_DB)
+// `undefined` means this runtime cannot list migrations (unknown readiness, never "not ready").
+const migrationFiles = env.OPENMERS_MIGRATIONS_DIR
+  ? listMigrationFiles(env.OPENMERS_MIGRATIONS_DIR)
+  : undefined
 if (env.OPENMERS_MIGRATIONS_DIR) {
   const applied = applyPendingMigrations(sqlite, env.OPENMERS_MIGRATIONS_DIR)
   console.log(
@@ -109,6 +113,7 @@ const app = createApp({
   webhookAllowPrivate: env.OPENMERS_WEBHOOK_ALLOW_PRIVATE,
   behindCloudflare: env.OPENMERS_BEHIND_CLOUDFLARE,
   isProxy: env.OPENMERS_TRUSTED_PROXIES ? trustedProxies(env.OPENMERS_TRUSTED_PROXIES) : undefined,
+  migrationFiles,
 })
 const sites = createStaticSites({
   adminDir: env.OPENMERS_ADMIN_DIR,

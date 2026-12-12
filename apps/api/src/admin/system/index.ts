@@ -13,7 +13,7 @@ export const systemRoutes = new Hono<RpcEnv>().post(
   "/status",
   guardOf(contract.admin.system.status),
   async (c) => {
-    const result = await readSystemStatus(c.var.rpc.ctx.platform)
+    const result = await readSystemStatus(c.var.rpc.ctx.platform, c.var.rpc.migrationFiles)
     return c.json(
       {
         version: apiPackage.version,

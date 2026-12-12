@@ -68,6 +68,8 @@ export type AppOptions = SecureOptions & {
   isProxy?: (address: string) => boolean
   /** Edge HTTP cache + `ctx.waitUntil`; omitted on Node/self-host, where the reverse proxy caches. */
   edge?: EdgeCacheOptions
+  /** Migration file names shipped with the build; omitted when the runtime cannot list them (Workers). */
+  migrationFiles?: readonly string[]
 }
 
 /** `Host`: a header on a real server, taken from the URL in `app.request` tests. */
@@ -153,8 +155,8 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
 
   // Liveness probe: channel-independent like the key set; one `select 1`, no detail in the body.
   app.get("/healthz", healthRoute({ platform: opts.platform }))
-  // Readiness probe: same channel-independent placement; DB + outbox, no detail in the body.
-  app.get("/readyz", readyRoute({ platform: opts.platform }))
+  // Readiness probe: same channel-independent placement; DB + outbox + migrations, no detail in the body.
+  app.get("/readyz", readyRoute({ platform: opts.platform, migrationFiles: opts.migrationFiles }))
 
   // 3) Channel: `x-openmers-channel` takes precedence over Host; unknown domain/key 404.
   app.use("*", async (c, next) => {
@@ -187,6 +189,7 @@ export function createApp(opts: AppOptions): Hono<AppEnv> {
       publicUrl: opts.publicUrl,
       now,
       requestId: c.get("requestId"),
+      migrationFiles: opts.migrationFiles,
       adminAuth,
       customerAuth,
       reqHeaders: c.req.raw.headers,

@@ -45,6 +45,8 @@ export type ApiInitialContext = {
   publicUrl?: string
   now: number
   requestId: string
+  /** Migration file names shipped with the build; absent when the runtime cannot list them. */
+  migrationFiles?: readonly string[]
   /** Better Auth admin instance (built once per app). */
   adminAuth: AdminAuth
   /** Better Auth customer instance (`om_s`), built once per app. */

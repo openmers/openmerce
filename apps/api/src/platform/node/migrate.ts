@@ -12,13 +12,20 @@ const D1_MIGRATIONS = `CREATE TABLE IF NOT EXISTS d1_migrations (
   applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 )`
 
+/** Migration file names shipped with the build, sorted; used by the runner and the readiness check. */
+export function listMigrationFiles(dir: string): string[] {
+  return readdirSync(dir)
+    .filter((file) => file.endsWith(".sql"))
+    .sort()
+}
+
 /** Applies pending migrations from `dir` in order; each file and its record share one transaction. */
 export function applyPendingMigrations(sqlite: NodeSqlite, dir: string): string[] {
   const db = sqlite.write
   db.exec(D1_MIGRATIONS)
 
   const applied = db.prepare("SELECT name FROM d1_migrations ORDER BY id").pluck().all() as string[]
-  const files = readdirSync(dir).filter((file) => file.endsWith(".sql"))
+  const files = listMigrationFiles(dir)
   const pending = planMigrations(files, applied)
   const record = db.prepare("INSERT INTO d1_migrations (name) VALUES (?)")
 

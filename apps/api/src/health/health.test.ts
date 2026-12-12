@@ -1,4 +1,5 @@
 import { createChannelRegistry, createDefaultChannel, loadChannels } from "@openmers/core"
+import { MIGRATIONS_DIR, migrationFiles } from "@openmers/db/testing"
 import { openTestDb } from "@openmers/test-utils"
 import { afterEach, describe, expect, it } from "vitest"
 import { createApp } from "../app"
@@ -14,7 +15,9 @@ afterEach(() => {
   for (const close of closers.splice(0)) close()
 })
 
-async function harness(over: { brokenDb?: boolean; dropOutbox?: boolean } = {}) {
+async function harness(
+  over: { brokenDb?: boolean; dropOutbox?: boolean; migrationFiles?: readonly string[] } = {},
+) {
   const file = openTestDb({ file: true })
   const sqlite = openNodeSqlite(file.path)
   const platform = createNodePlatform({ sqlite, now: () => NOW, kek: "test-kek" })
@@ -36,6 +39,7 @@ async function harness(over: { brokenDb?: boolean; dropOutbox?: boolean } = {}) 
     channels,
     now: () => NOW,
     authSecret: SECRET,
+    migrationFiles: over.migrationFiles,
   })
   return { app }
 }
@@ -103,6 +107,30 @@ describe("GET /readyz", () => {
     expect(res.status).toBe(503)
     expect(res.headers.get("cache-control")).toBe("no-store")
     expect(await res.json()).toEqual({ ok: false })
+  })
+
+  it("returns 200 when every migration file known to the build is applied", async () => {
+    const h = await harness({ migrationFiles: migrationFiles(MIGRATIONS_DIR) })
+    const res = await h.app.request(`http://${HOST}/readyz`)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true })
+  })
+
+  it("returns 503 when a migration file known to the build is not applied", async () => {
+    const h = await harness({
+      migrationFiles: [...migrationFiles(MIGRATIONS_DIR), "9999_pending.sql"],
+    })
+    const res = await h.app.request(`http://${HOST}/readyz`)
+    expect(res.status).toBe(503)
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(await res.text()).toBe('{"ok":false}')
+  })
+
+  it("does not fail when the runtime cannot list migration files", async () => {
+    const h = await harness({ migrationFiles: undefined })
+    const res = await h.app.request(`http://${HOST}/readyz`)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true })
   })
 
   it("leaks no detail in the body when a check fails", async () => {

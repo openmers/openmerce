@@ -19,6 +19,16 @@ function Card({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+/** Human label of the build-migration readiness check. */
+function migrationCheckLabel(check: {
+  status: "ok" | "pending" | "unknown"
+  pending: number
+}): string {
+  if (check.status === "pending") return `Pending (${check.pending})`
+  if (check.status === "unknown") return "Unknown"
+  return "Up to date"
+}
+
 /** Settings → System: version, migration bookkeeping and outbox queue counts (read-only). */
 export function SystemPage() {
   const query = useQuery(rpc.admin.system.status.queryOptions())
@@ -36,10 +46,11 @@ export function SystemPage() {
         <Skeleton className="h-40" />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Card label="Version">{data.version}</Card>
             <Card label="Migrations applied">{data.migrations.applied}</Card>
             <Card label="Latest migration">{data.migrations.latest ?? "none"}</Card>
+            <Card label="Migration status">{migrationCheckLabel(data.migrations.check)}</Card>
             <Card label="Backups">{data.backup}</Card>
             <Card label="Server time">{formatDate(data.time)}</Card>
           </div>

@@ -22,7 +22,7 @@ afterEach(() => {
   for (const close of closers.splice(0)) close()
 })
 
-async function harness() {
+async function harness(over: { migrationFiles?: readonly string[] } = {}) {
   const file = openTestDb({ file: true })
   const sqlite = openNodeSqlite(file.path)
   const platform = createNodePlatform({ sqlite, now: () => NOW, kek: "test-kek" })
@@ -36,7 +36,17 @@ async function harness() {
     load: () => loadChannels(platform),
     version: async () => 1,
   })
-  const app = createApp({ platform, channels, now: () => NOW, authSecret: SECRET })
+  const appliedFiles = sqlite.read
+    .prepare("SELECT name FROM d1_migrations ORDER BY id")
+    .pluck()
+    .all() as string[]
+  const app = createApp({
+    platform,
+    channels,
+    now: () => NOW,
+    authSecret: SECRET,
+    migrationFiles: over.migrationFiles ?? appliedFiles,
+  })
   const post = (
     path: string,
     input?: unknown,
@@ -72,7 +82,11 @@ async function harness() {
 
 type StatusBody = {
   version: string
-  migrations: { applied: number; latest: string | null }
+  migrations: {
+    applied: number
+    latest: string | null
+    check: { status: "ok" | "pending" | "unknown"; pending: number }
+  }
   outbox: { pending: number; failed: number; dead: number }
   time: number
 }
@@ -97,6 +111,7 @@ describe("admin.system.status", () => {
     expect(main.migrations).toEqual({
       applied: names.length,
       latest: names.at(-1) ?? null,
+      check: { status: "ok", pending: 0 },
     })
     expect(main.outbox).toEqual({ pending: 2, failed: 1, dead: 1 })
 
@@ -108,6 +123,15 @@ describe("admin.system.status", () => {
     const raw = JSON.stringify(main)
     expect(raw).not.toContain(HOST)
     expect(raw).not.toContain("http")
+  })
+
+  it("flags a known migration file that is not applied", async () => {
+    const h = await harness({ migrationFiles: ["9999_pending.sql"] })
+    expect((await h.post("setup/create", OWNER)).status).toBe(200)
+    const cookie = await h.login()
+
+    const body = await json(await h.client(cookie).status.$post({ json: {} }))
+    expect(body.migrations.check).toEqual({ status: "pending", pending: 1 })
   })
 
   it("answers 403 without audit:read", async () => {

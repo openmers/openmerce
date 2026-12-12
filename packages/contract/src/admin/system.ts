@@ -25,6 +25,10 @@ export const adminSystemStatus = adminProcedure("audit:read")
       migrations: z.object({
         applied: z.number().int(),
         latest: z.string().nullable(),
+        check: z.object({
+          status: z.enum(["ok", "pending", "unknown"]),
+          pending: z.number().int(),
+        }),
       }),
       outbox: outboxCountsSchema,
       backup: z.enum(["configured", "missing", "disabled"]),

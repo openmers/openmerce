@@ -22,6 +22,7 @@ const {
   totals,
   payments,
   fulfillments,
+  cancellable,
   ordersPath,
   accountPath,
   returnSettings,
@@ -58,6 +59,19 @@ const linkClass = "text-sm text-fg-interactive hover:text-fg-interactive-hover"
           Buy again
         </button>
       </form>
+      {
+        cancellable && (
+          <form method="post" action={returnActionPath}>
+            <input type="hidden" name="action" value="cancel" />
+            <button
+              type="submit"
+              class="rounded-md border border-border px-3 py-1.5 text-sm text-fg-error hover:bg-muted"
+            >
+              Cancel order
+            </button>
+          </form>
+        )
+      }
       <a href={documentPath} target="_blank" rel="noopener" class={linkClass}>
         Print / download order summary
       </a>

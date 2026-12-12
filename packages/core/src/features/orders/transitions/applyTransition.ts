@@ -22,6 +22,8 @@ export type TransitionInput = {
   guard?: (t: { orderPublicId: string; from: OrderState; to: OrderState }) => void | Promise<void>
   /** Caller statements bound to the same transition (e.g. stock release on cancel). */
   extra?: (won: SQL) => AtomicStatement[]
+  /** Extra write-time condition on the `"orders"` row (ANDed into the guard and the `UPDATE`). */
+  when?: SQL
 }
 
 /**
@@ -40,7 +42,8 @@ export async function applyTransition(
   await input.guard?.({ orderPublicId: input.orderPublicId, from: input.from, to: input.to })
   const id = sql`(SELECT "id" FROM "orders" WHERE "public_id" = ${input.orderPublicId})`
   // Completion also needs the order paid and shipped at write time, not only at read time.
-  const ready = input.to === "completed" ? sql` AND ${completableSql}` : sql``
+  const completable = input.to === "completed" ? sql` AND ${completableSql}` : sql``
+  const ready = input.when ? sql`${completable} AND (${input.when})` : completable
   const won = sql`EXISTS (SELECT 1 FROM "orders" WHERE "public_id" = ${input.orderPublicId}
     AND "state" = ${input.from}${ready})`
   const stmts = [

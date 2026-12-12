@@ -112,6 +112,8 @@ export type OrderDetailModel = {
   totals: OrderTotalsModel
   payments: OrderPaymentModel[]
   fulfillments: OrderFulfillmentModel[]
+  /** Unpaid and unshipped; the API makes the final call when the form is sent. */
+  cancellable: boolean
 }
 
 export function toOrderDetailModel(
@@ -128,6 +130,11 @@ export function toOrderDetailModel(
     paymentStatus: order.paymentStatus,
     fulfillmentStatus: order.fulfillmentStatus,
     documentPath: accountOrderDocumentPath(lang, defaultLang, order.id),
+    cancellable:
+      order.state === "placed" &&
+      order.paymentStatus === "awaiting" &&
+      order.fulfillmentStatus === "unfulfilled" &&
+      !order.payments.some((p) => p.state === "authorized" || p.state === "settled"),
     lines: order.lines.map((line) => ({
       id: line.id,
       name: line.name,

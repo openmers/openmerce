@@ -1,5 +1,5 @@
 import { RpcError } from "@openmers/contract/client"
-import { submitReorder, submitReturn } from "./accountOrderActions"
+import { submitCancel, submitReorder, submitReturn } from "./accountOrderActions"
 import {
   toOrderDetailModel,
   toOrderListModel,
@@ -161,6 +161,10 @@ export async function handleAccountOrder(
             signInFor(lang, defaultLang),
           ),
         }
+      }
+      if (formData.get("action") === "cancel") {
+        const signIn = signInFor(lang, defaultLang)
+        return { response: await submitCancel(api, visitor, id, actionPath, signIn) }
       }
       const downloadId = downloads.postedDownloadId(formData)
       if (downloadId !== null) {

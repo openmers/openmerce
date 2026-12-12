@@ -3,7 +3,7 @@ import type { ShopClient, ShopVisitor } from "./api"
 import { parseReturnForm, returnErrorCode } from "./returnForm"
 import { copyResponseCookies } from "./visitor"
 
-// JS-free POST actions of the signed-in order page (return request, "Buy again"). Kept apart so the
+// JS-free POST actions of the signed-in order page (return request, "Buy again", cancel). Kept apart so the
 // request handler stays small; both return the redirect response with the API's cookies copied.
 
 function redirect(visitor: ShopVisitor, location: string, status: number): Response {
@@ -62,5 +62,22 @@ export async function submitReorder(
   } catch (error) {
     if (isCode(error, "UNAUTHENTICATED")) return redirect(visitor, signInPath, 302)
     return redirect(visitor, `${actionPath}?error=reorder_failed`, 303)
+  }
+}
+
+/** Cancels the customer's own unpaid order; the API re-checks payment and shipping at write time. */
+export async function submitCancel(
+  api: ShopClient,
+  visitor: ShopVisitor,
+  orderId: string,
+  actionPath: string,
+  signInPath: string,
+): Promise<Response> {
+  try {
+    await api.orders.cancel({ id: orderId })
+    return redirect(visitor, `${actionPath}?status=order_cancelled`, 303)
+  } catch (error) {
+    if (isCode(error, "UNAUTHENTICATED")) return redirect(visitor, signInPath, 302)
+    return redirect(visitor, `${actionPath}?error=cancel_failed`, 303)
   }
 }

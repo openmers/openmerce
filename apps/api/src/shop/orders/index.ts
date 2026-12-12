@@ -1,5 +1,5 @@
 import { contract, RpcError } from "@openmers/contract"
-import { generateDocument, getGuestOrder, getOrder, listOrders } from "@openmers/core"
+import { cancelOrder, generateDocument, getGuestOrder, getOrder, listOrders } from "@openmers/core"
 import { Hono } from "hono"
 import { type RpcEnv, shopContext } from "../../rpc/context"
 import { shopInput, shopOutput } from "../../rpc/shopRoute"
@@ -41,6 +41,24 @@ export const ordersRoutes = new Hono<RpcEnv>()
     })
     if (!order) throw new RpcError("NOT_FOUND")
     return c.json(orderOut({ order: await orderView(context, order) }), 200)
+  })
+  .post("/cancel", shopInput(shape.cancel), async (c) => {
+    const context = c.var.rpc
+    const customer = requireCustomer(context)
+    const { ctx } = context
+    const r = await cancelOrder(
+      {
+        platform: ctx.platform,
+        now: ctx.now,
+        actor: ctx.actor,
+        requestId: ctx.requestId,
+        channelId: ctx.channel.id,
+      },
+      // nothing settled may be cancelled here, so no refund ever needs a payment method
+      { orderPublicId: c.req.valid("json").id, customerId: customer.id, methodOf: () => undefined },
+    )
+    if (!r.cancelled) throw new RpcError("CONFLICT", { message: "order state changed" })
+    return c.json({ ok: true as const }, 200)
   })
   .post("/guest", shopInput(shape.guest), async (c) => {
     const context = c.var.rpc

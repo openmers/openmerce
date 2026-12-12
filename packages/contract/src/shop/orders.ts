@@ -75,6 +75,10 @@ export const shopOrders = {
   guest: procedure
     .input(z.object({ token: z.string().min(5).max(200) }))
     .output(z.object({ order: orderViewSchema })),
+  /** Own unpaid, unshipped order only; another customer's is 404, a paid or shipped one 409. */
+  cancel: procedure
+    .input(z.object({ id: z.string().min(1).max(64) }))
+    .output(z.object({ ok: z.literal(true) })),
   /** Printable order summary; shipping documents stay admin-only. */
   document: procedure
     .input(

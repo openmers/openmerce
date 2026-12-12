@@ -74,6 +74,7 @@ const RETURN_ERROR_MESSAGES: Record<string, string> = {
   invalid_return: "This return does not match the order.",
   request_failed: "Something went wrong. Please try again in a moment.",
   reorder_failed: "Could not add the items to your cart. Please try again.",
+  cancel_failed: "This order can no longer be cancelled. It may already be paid or on its way.",
 }
 
 export function returnErrorMessage(code: string | null): string | null {
@@ -82,6 +83,7 @@ export function returnErrorMessage(code: string | null): string | null {
 }
 
 export function returnStatusMessage(code: string | null): string | null {
+  if (code === "order_cancelled") return "Your order has been cancelled."
   return code === "return_requested" ? "Your return request has been received." : null
 }
 

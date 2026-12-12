@@ -119,6 +119,7 @@ export const newRpc = {
     },
     list: procedure(["admin", "reviews", "list"], reviews.list),
     moderate: procedure(["admin", "reviews", "moderate"], reviews.moderate),
+    reply: procedure(["admin", "reviews", "reply"], reviews.reply),
   },
   notifications: {
     key: () => [["admin", "notifications"]],

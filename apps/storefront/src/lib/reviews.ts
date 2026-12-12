@@ -1,7 +1,12 @@
 import { RpcError } from "@openmers/contract/client"
 import { accountPath } from "./accountRoutes"
 import { createShopApi, getChannelInfo, type ShopClient } from "./api"
+import { type ReviewsModel, toItem } from "./reviewsModel"
 import { buildPath, parsePath } from "./routes"
+
+export type { ReviewsModel } from "./reviewsModel"
+export { formatReviewDate } from "./reviewsModel"
+
 import { copyResponseCookies, type VisitorContext, visitorFrom } from "./visitor"
 
 // JS-free product reviews (09-built-in-apps/04-urun-yorumlari): approved reviews are public and the
@@ -31,49 +36,6 @@ function isCode(error: unknown, code: string): boolean {
 export function parseReviewCursor(raw: string | null | undefined): string | undefined {
   const cursor = raw?.trim() ?? ""
   return cursor.length > 0 && cursor.length <= MAX_CURSOR_LENGTH ? cursor : undefined
-}
-
-/** Dates render in the page language, always in UTC (server-side rendering has no visitor zone). */
-export function formatReviewDate(ms: number, lang: string): string {
-  try {
-    return new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeZone: "UTC" }).format(ms)
-  } catch {
-    return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).format(ms)
-  }
-}
-
-export type ReviewItemModel = {
-  id: string
-  rating: number
-  title: string | null
-  body: string
-  displayName: string
-  verifiedPurchase: boolean
-  dateText: string
-}
-
-export type ReviewsModel = {
-  count: number
-  average: number | null
-  items: ReviewItemModel[]
-  nextCursor: string | null
-  signedIn: boolean
-  notice: string | null
-}
-
-type ApiReview = {
-  id: string
-  rating: number
-  title: string | null
-  body: string
-  displayName: string
-  verifiedPurchase: boolean
-  createdAt: number
-}
-
-function toItem(review: ApiReview, lang: string): ReviewItemModel {
-  const { createdAt, ...rest } = review
-  return { ...rest, dateText: formatReviewDate(createdAt, lang) }
 }
 
 async function isSignedIn(api: ShopClient): Promise<boolean> {

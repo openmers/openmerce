@@ -20,6 +20,7 @@ const row = {
   source: "storefront",
   createdAt: 1_700_000_000_000,
   updatedAt: 1_700_000_000_000,
+  reply: null,
 }
 
 function base(permissions: string[]) {
@@ -32,6 +33,13 @@ function base(permissions: string[]) {
     "admin.reviews.list": () => ({ items: [row], nextCursor: null }),
     "admin.reviews.moderate": (input: unknown) => ({
       ...(input as { id: string; status: string }),
+      changed: true,
+    }),
+    "admin.reviews.reply": (input: unknown) => ({
+      id: (input as { id: string }).id,
+      reply: (input as { body: string }).body
+        ? { body: (input as { body: string }).body, repliedAt: 1_700_000_000_000 }
+        : null,
       changed: true,
     }),
   }
@@ -102,6 +110,41 @@ describe("ReviewsPage", () => {
         limit: REVIEWS_PAGE_SIZE,
         status: "approved",
       }),
+    )
+  })
+
+  it("writes a store reply and clears it with an empty body", async () => {
+    const api = mockApi(base(["reviews:moderate"]))
+    const user = userEvent.setup()
+    renderApp("/reviews?embedded=1")
+
+    await screen.findByRole("cell", { name: "Lovely" })
+    await user.click(screen.getByRole("button", { name: "Reply" }))
+    await user.type(screen.getByRole("textbox", { name: "Store reply" }), "Thanks!")
+    await user.click(screen.getByRole("button", { name: "Save reply" }))
+
+    await waitFor(() =>
+      expect(api.callsTo("admin.reviews.reply")[0]?.input).toEqual({
+        id: "rev_1",
+        body: "Thanks!",
+      }),
+    )
+  })
+
+  it("shows an existing reply and removes it", async () => {
+    const replied = { ...row, reply: { body: "Thanks!", repliedAt: 1_700_000_000_000 } }
+    const api = mockApi({
+      ...base(["reviews:moderate"]),
+      "admin.reviews.list": () => ({ items: [replied], nextCursor: null }),
+    })
+    const user = userEvent.setup()
+    renderApp("/reviews?embedded=1")
+
+    expect(await screen.findByText(/Store reply: Thanks!/)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Remove reply" }))
+
+    await waitFor(() =>
+      expect(api.callsTo("admin.reviews.reply")[0]?.input).toEqual({ id: "rev_1", body: "" }),
     )
   })
 })

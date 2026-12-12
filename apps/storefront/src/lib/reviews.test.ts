@@ -198,4 +198,25 @@ describe("loadProductReviews", () => {
     const model = await loadProductReviews(client, "prd_1", undefined, "en")
     expect(model?.signedIn).toBe(false)
   })
+
+  it("maps the store reply body and its date, and leaves a missing reply null", async () => {
+    const { client, list } = fakeClient()
+    list.mockResolvedValueOnce({
+      items: [
+        {
+          ...review("rev_1"),
+          reply: { body: "Thanks for the kind words!", repliedAt: Date.UTC(2026, 0, 3) },
+        },
+        review("rev_2"),
+      ],
+      nextCursor: null,
+      summary: SUMMARY,
+    })
+    const model = await loadProductReviews(client, "prd_1", undefined, "en")
+    expect(model?.items[0]?.reply).toEqual({
+      body: "Thanks for the kind words!",
+      dateText: "Jan 3, 2026",
+    })
+    expect(model?.items[1]?.reply).toBeNull()
+  })
 })

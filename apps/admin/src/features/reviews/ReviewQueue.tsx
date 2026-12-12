@@ -23,6 +23,7 @@ import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
 import { useCursorPages } from "../../lib/useCursorPages"
+import { type ReviewReply, ReviewReplyControl } from "./ReviewReplyControl"
 
 export const REVIEWS_PAGE_SIZE = 20
 
@@ -41,6 +42,7 @@ type Row = {
   source: "storefront" | "import" | "invite"
   createdAt: number
   updatedAt: number
+  reply: ReviewReply
 }
 
 const statusLabel: Record<ReviewStatus, string> = {
@@ -111,29 +113,32 @@ function ReviewActions({ review }: { review: Row }) {
 
   const busy = moderate.isPending ? moderate.variables : null
   return (
-    <div className="flex gap-2">
-      {review.status !== "approved" ? (
-        <Button
-          type="button"
-          size="small"
-          variant="secondary"
-          isLoading={busy === "approved"}
-          onClick={() => moderate.mutate("approved")}
-        >
-          Approve
-        </Button>
-      ) : null}
-      {review.status !== "rejected" ? (
-        <Button
-          type="button"
-          size="small"
-          variant="danger"
-          isLoading={busy === "rejected"}
-          onClick={() => moderate.mutate("rejected")}
-        >
-          Reject
-        </Button>
-      ) : null}
+    <div className="flex flex-col gap-2">
+      <div className="flex gap-2">
+        {review.status !== "approved" ? (
+          <Button
+            type="button"
+            size="small"
+            variant="secondary"
+            isLoading={busy === "approved"}
+            onClick={() => moderate.mutate("approved")}
+          >
+            Approve
+          </Button>
+        ) : null}
+        {review.status !== "rejected" ? (
+          <Button
+            type="button"
+            size="small"
+            variant="danger"
+            isLoading={busy === "rejected"}
+            onClick={() => moderate.mutate("rejected")}
+          >
+            Reject
+          </Button>
+        ) : null}
+      </div>
+      <ReviewReplyControl reviewId={review.id} reply={review.reply} />
     </div>
   )
 }

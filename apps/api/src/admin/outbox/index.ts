@@ -1,8 +1,11 @@
 import { contract, RpcError } from "@openmers/contract"
-import { listDeadOutbox, listOutbox, requeueDead } from "@openmers/core"
+import { auditStatement, listDeadOutbox, listOutbox, requeueDead } from "@openmers/core"
+import { outbox } from "@openmers/db"
+import { and, eq, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
+import { auditActorOf } from "../auditActor"
 
 const list = fromContract(contract.admin.outbox.list)
 const listDead = fromContract(contract.admin.outbox.listDead)
@@ -49,7 +52,22 @@ export const outboxRoutes = new Hono<RpcEnv>()
     )
   })
   .post("/requeue", requeue.guard, requeue.input, async (c) => {
-    const ok = await requeueDead(c.var.rpc.ctx.platform, c.req.valid("json").id, c.var.rpc.ctx.now)
+    const { id } = c.req.valid("json")
+    const rpc = c.var.rpc
+    // Same condition as the requeue: a row that is not dead writes no audit row. Ids only, no payload.
+    const audit = auditStatement(
+      rpc.platform.db,
+      {
+        actor: auditActorOf(rpc.ctx.actor),
+        action: "outbox:requeue",
+        entityType: "outbox",
+        entityPublicId: id,
+        requestId: rpc.ctx.requestId,
+      },
+      rpc.now,
+      sql`EXISTS (SELECT 1 FROM ${outbox} WHERE ${and(eq(outbox.publicId, id), eq(outbox.status, "dead"))})`,
+    )
+    const ok = await requeueDead(rpc.platform, id, rpc.now, [audit])
     if (!ok) throw new RpcError("NOT_FOUND", { message: "dead outbox row not found" })
     return c.json({ ok: true as const }, 200)
   })

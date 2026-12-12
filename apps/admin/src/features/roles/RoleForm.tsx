@@ -22,6 +22,7 @@ export function RoleForm({
   isSystem,
   pending,
   permissions,
+  permissionsError,
   onChange,
   onSubmit,
   children,
@@ -33,6 +34,8 @@ export function RoleForm({
   isSystem: boolean
   pending: boolean
   permissions: string[]
+  /** Load failure of the permission list; saving stays blocked so a role is not written without it. */
+  permissionsError?: string | null
   onChange: (values: RoleFormValues) => void
   onSubmit: () => void
   children?: ReactNode
@@ -96,6 +99,9 @@ export function RoleForm({
             <Text size="small" weight="plus">
               Permissions
             </Text>
+            {permissionsError ? (
+              <Alert variant="error">Permissions unavailable: {permissionsError}</Alert>
+            ) : null}
             <PermissionsField
               permissions={permissions}
               value={values.permissions}
@@ -108,7 +114,7 @@ export function RoleForm({
         <div className="flex items-center justify-end gap-2">
           {children}
           {canSave ? (
-            <Button type="submit" isLoading={pending}>
+            <Button type="submit" isLoading={pending} disabled={Boolean(permissionsError)}>
               {mode === "create" ? "Create" : "Save"}
             </Button>
           ) : null}

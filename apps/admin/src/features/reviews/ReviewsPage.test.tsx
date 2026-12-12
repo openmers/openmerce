@@ -52,7 +52,10 @@ describe("ReviewsPage", () => {
     renderApp("/reviews?embedded=1")
 
     expect(await screen.findByRole("cell", { name: "Lovely" })).toBeInTheDocument()
-    expect(screen.getByRole("cell", { name: "prod_1" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "prod_1" })).toHaveAttribute(
+      "href",
+      "/products/prod_1?embedded=1",
+    )
     expect(screen.getByRole("cell", { name: "5 / 5" })).toBeInTheDocument()
     expect(api.callsTo("admin.reviews.list")[0]?.input).toEqual({
       cursor: undefined,

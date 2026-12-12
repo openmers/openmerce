@@ -2,7 +2,7 @@ import { toast } from "@openmers/ui"
 import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { me, mockApi } from "../../test/http"
+import { ApiFail, me, mockApi } from "../../test/http"
 import { renderApp } from "../../test/renderApp"
 
 afterEach(() => {
@@ -48,6 +48,17 @@ function openEdit(permissions: string[], handlers: Record<string, (input: unknow
 }
 
 describe("RoleCreate", () => {
+  it("shows an inline error and blocks saving when the permission list fails", async () => {
+    openCreate({
+      "admin.roles.permissions": () => {
+        throw new ApiFail("INTERNAL", 500)
+      },
+    })
+
+    expect(await screen.findByText(/Permissions unavailable/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Create" })).toBeDisabled()
+  })
+
   it("creates a role with the checked permissions and an optional description", async () => {
     const { api, user } = openCreate({
       "admin.roles.create": () => ({ ok: true, publicId: "rol_new" }),

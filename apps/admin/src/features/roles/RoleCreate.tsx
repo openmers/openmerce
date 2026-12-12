@@ -53,6 +53,7 @@ export function RoleCreate() {
         isSystem={false}
         pending={create.isPending}
         permissions={permissions.data ?? []}
+        permissionsError={permissions.error ? toApiError(permissions.error).message : null}
         onChange={setValues}
         onSubmit={submit}
       />

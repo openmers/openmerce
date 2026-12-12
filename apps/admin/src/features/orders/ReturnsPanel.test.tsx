@@ -77,6 +77,7 @@ describe("ReturnsPanel", () => {
 
     expect(await screen.findByRole("heading", { name: "Returns" })).toBeInTheDocument()
     expect(await screen.findByText("Sneaker × 1")).toBeInTheDocument()
+    expect(screen.getByText("Withdrawal")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Approve" }))
     await waitFor(() => expect(api.callsTo("admin.returns.approve")).toHaveLength(1))
     expect(api.callsTo("admin.returns.approve")[0]?.input).toMatchObject({ id: "ret_1" })

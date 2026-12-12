@@ -17,6 +17,7 @@ import {
   useDataTable,
 } from "@openmers/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
@@ -76,7 +77,18 @@ const columns = [
     header: "Body",
     cell: ({ row }) => <span className="line-clamp-2">{row.original.body}</span>,
   }),
-  column.accessor("productId", { header: "Product" }),
+  column.accessor("productId", {
+    header: "Product",
+    cell: ({ row }) => (
+      <Link
+        to="/products/$productId"
+        params={{ productId: row.original.productId }}
+        className="txt-compact-small-plus hover:underline"
+      >
+        {row.original.productId}
+      </Link>
+    ),
+  }),
   column.accessor("createdAt", {
     header: "Date",
     cell: ({ row }) => formatDate(row.original.createdAt),

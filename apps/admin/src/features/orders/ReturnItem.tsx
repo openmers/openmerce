@@ -15,7 +15,7 @@ import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { printHtml } from "../../lib/printHtml"
-import { statusLabel } from "../../lib/statusLabel"
+import { returnKindLabel, statusLabel } from "../../lib/statusLabel"
 import { ManualRefundNotice } from "./ManualRefundNotice"
 import { ReturnShipmentForm } from "./ReturnShipmentForm"
 
@@ -90,7 +90,7 @@ export function ReturnItem({
     <Container className="flex flex-col gap-2 rounded-lg border p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge size="2xsmall">{statusLabel(item.state)}</Badge>
-        <Text size="small">{item.kind}</Text>
+        <Text size="small">{returnKindLabel(item.kind)}</Text>
         <Text size="small" className="text-muted-foreground">
           {formatDate(item.createdAt)}
         </Text>

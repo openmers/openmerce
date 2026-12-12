@@ -112,6 +112,18 @@ describe("admin.outbox", () => {
       attempts: number
     }
     expect(row).toEqual({ status: "pending", attempts: 0 })
+
+    // Second click: nothing is dead anymore, so 404 and no second audit row.
+    const again = await h.client(cookie).requeue.$post({ json: { id: "evt_dead000001" } })
+    expect(again.status).toBe(404)
+    const audits = h.sqlite.read
+      .prepare(
+        `SELECT entity_type, entity_public_id, before, after FROM audit_log WHERE action = 'outbox:requeue'`,
+      )
+      .all()
+    expect(audits).toEqual([
+      { entity_type: "outbox", entity_public_id: "evt_dead000001", before: null, after: null },
+    ])
   })
 
   it("filters by status, pages newest first and never returns payloads", async () => {

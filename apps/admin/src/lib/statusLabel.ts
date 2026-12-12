@@ -35,3 +35,13 @@ const LABELS: Record<string, string> = {
 export function statusLabel(code: string): string {
   return (Object.hasOwn(LABELS, code) && LABELS[code]) || code
 }
+
+const RETURN_KINDS: Record<string, string> = {
+  withdrawal: "Withdrawal",
+  other: "Return",
+}
+
+/** Display text for a return kind; unknown kinds fall back to the raw value. */
+export function returnKindLabel(kind: string): string {
+  return (Object.hasOwn(RETURN_KINDS, kind) && RETURN_KINDS[kind]) || kind
+}

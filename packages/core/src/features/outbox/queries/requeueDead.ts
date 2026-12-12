@@ -21,12 +21,16 @@ export function requeueDeadStatement(db: Db, publicId: string, now: number): Ato
     .toSQL()
 }
 
-/** `true` = the row moved to `pending` in this call. */
+/**
+ * `true` = the row moved to `pending` in this call. `before` statements (e.g. a guarded audit row)
+ * run first in the same transaction.
+ */
 export async function requeueDead(
   p: Pick<Platform, "db" | "atomic">,
   publicId: string,
   now: number,
+  before: readonly AtomicStatement[] = [],
 ): Promise<boolean> {
-  const [affected = 0] = await p.atomic([requeueDeadStatement(p.db, publicId, now)])
-  return affected > 0
+  const result = await p.atomic([...before, requeueDeadStatement(p.db, publicId, now)])
+  return (result[before.length] ?? 0) > 0
 }

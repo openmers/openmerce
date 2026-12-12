@@ -87,6 +87,7 @@ function EditForm({ role }: { role: RoleDetail }) {
         isSystem={role.isSystem}
         pending={save.isPending}
         permissions={permissions.data ?? []}
+        permissionsError={permissions.error ? toApiError(permissions.error).message : null}
         onChange={setValues}
         onSubmit={submit}
       />

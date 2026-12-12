@@ -126,16 +126,35 @@ describeOnTargets("media", (getDb) => {
         SELECT id, ?, ? FROM media`)
       .run(channel.id, NOW)
 
-    await expect(deleteMedia(ctx, { id: "med_USED000001" })).rejects.toMatchObject({
+    const audit = { actor: { type: "admin" as const, id: 7 } }
+    const audits = () =>
+      s.db
+        .prepare(`SELECT action, actor_id, entity_public_id, before FROM audit_log
+          WHERE action = 'media:delete'`)
+        .all()
+    await expect(deleteMedia(ctx, { id: "med_USED000001" }, audit)).rejects.toMatchObject({
       code: "IN_USE",
     })
     expect(s.status("med_USED000001")).toBe("ready")
-    await deleteMedia(ctx, { id: "med_FREE000001" })
+    expect(audits()).toEqual([])
+    await deleteMedia(ctx, { id: "med_FREE000001" }, audit)
     expect(s.status("med_FREE000001")).toBeUndefined()
     expect(s.p.storage.keys()).toEqual([])
-    await expect(deleteMedia(ctx, { id: "med_NONE000001" })).rejects.toMatchObject({
+    const [row] = audits() as { before: string }[]
+    expect(row).toMatchObject({
+      action: "media:delete",
+      actor_id: 7,
+      entity_public_id: "med_FREE000001",
+    })
+    expect(JSON.parse(row?.before ?? "null")).toEqual({
+      id: "med_FREE000001",
+      key: "public/media/free.png",
+      channelIds: [channel.id],
+    })
+    await expect(deleteMedia(ctx, { id: "med_NONE000001" }, audit)).rejects.toMatchObject({
       code: "NOT_FOUND",
     })
+    expect(audits()).toHaveLength(1)
   })
 
   it("sweeps remove only stale uploads and abandoned cart images, with their objects", async () => {

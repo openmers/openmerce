@@ -69,8 +69,8 @@ export const adminTaxRatesSet = adminProcedure("settings:write")
   )
   .input(
     z.object({
-      zoneId: z.string(),
-      categoryCode: z.string(),
+      zoneId: z.string().min(1).max(64),
+      categoryCode: z.string().min(1).max(64),
       rateBp: z.number().int().min(0).max(10000).nullable(),
     }),
   )

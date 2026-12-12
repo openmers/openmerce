@@ -89,8 +89,8 @@ const FIELD_NAME = /^personalization\[(text|select|boolean)\]\[([a-z][a-z0-9_]{0
  */
 export function personalizationFromFormData(
   formData: FormData,
-): Record<string, unknown> | undefined {
-  const value: Record<string, unknown> = {}
+): Record<string, string | true> | undefined {
+  const value: Record<string, string | true> = {}
   for (const [name, entry] of formData.entries()) {
     const match = FIELD_NAME.exec(name)
     if (!match || typeof entry !== "string") continue

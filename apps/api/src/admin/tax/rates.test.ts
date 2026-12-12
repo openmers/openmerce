@@ -44,6 +44,19 @@ describe("admin.tax.rates.set", () => {
     expect(res.status).toBe(404)
   })
 
+  it("rejects empty or oversized zone and category ids with 400", async () => {
+    const h = await harness()
+    const cookie = await setupAndLogin(h)
+    const tax = rpcTestClient(h.app, HOST, cookie).admin.tax
+    for (const json of [
+      { zoneId: "", categoryCode: "standard", rateBp: 2000 },
+      { zoneId: "z".repeat(65), categoryCode: "standard", rateBp: 2000 },
+      { zoneId: "zon_any", categoryCode: "c".repeat(65), rateBp: 2000 },
+    ]) {
+      expect((await tax.rates.set.$post({ json })).status).toBe(400)
+    }
+  })
+
   it("sets a rate and lists it back", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)

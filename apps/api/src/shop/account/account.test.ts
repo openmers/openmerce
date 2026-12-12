@@ -152,6 +152,12 @@ describe("shop account", () => {
         .json,
     ).toEqual({ version: 3 })
 
+    const long = "x".repeat(65)
+    expect(
+      (await h.call("addresses/update", { id: long, version: 3, address: ADDRESS }, a)).status,
+    ).toBe(400)
+    expect((await h.call("addresses/delete", { id: "", version: 3 }, a)).status).toBe(400)
+
     const foreign = await h.call("addresses/delete", { id, version: 1 }, b)
     expect(foreign.status).toBe(404)
     expect(foreign.res.headers.get("cache-control")).toBe("no-store")

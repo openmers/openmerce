@@ -153,6 +153,11 @@ describe("admin.apps", () => {
     for (const input of oversize) {
       expect((await h.post("apps/installPrivate", input, cookie)).status).toBe(400)
     }
+    for (const path of ["apps/uninstall", "apps/sessionToken", "apps/resumeWebhooks"]) {
+      for (const id of ["", "x".repeat(65)]) {
+        expect((await h.post(path, { id }, cookie)).status).toBe(400)
+      }
+    }
   })
 
   it("answers 403 without apps:write", async () => {

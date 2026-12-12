@@ -82,3 +82,32 @@ describe("shop cart personalization images", () => {
     expect((await buyer.call("shop/cart/get")).json.cart.lines[0].images).toEqual({})
   })
 })
+
+describe("shop cart personalization input bounds", () => {
+  it("rejects oversized personalization at the boundary and accepts a normal one", async () => {
+    const h = await commerceHarness(closers)
+    h.run(
+      "UPDATE products SET personalization = ?",
+      JSON.stringify({
+        enabled: true,
+        fields: [
+          { key: "name", type: "text", maxLength: 1000 },
+          { key: "gift", type: "boolean" },
+        ],
+      }),
+    )
+    const c = h.client()
+    const add = (personalization: unknown) =>
+      c.call("shop/cart/addLine", { variant: h.variant, quantity: 1, personalization })
+
+    const many = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`f${i}`, "x"]))
+    expect((await add(many)).status).toBe(400)
+    expect((await add({ ["k".repeat(65)]: "x" })).status).toBe(400)
+    expect((await add({ name: "x".repeat(4001) })).status).toBe(400)
+    expect((await add({ name: { nested: true } })).status).toBe(400)
+
+    const ok = await add({ name: "😀".repeat(1000), gift: true })
+    expect(ok.status).toBe(200)
+    expect(ok.json.cart.lines[0].personalization).toMatchObject({ gift: true })
+  })
+})

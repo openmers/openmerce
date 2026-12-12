@@ -53,6 +53,7 @@ export const shopAddressOutput = z.object({
 })
 
 const version = z.number().int().min(0)
+const addressId = z.string().min(1).max(64)
 
 export const shopAccount = {
   auth: {
@@ -118,11 +119,11 @@ export const shopAccount = {
       )
       .output(z.object({ id: z.string(), version: z.number().int() })),
     update: procedure
-      .input(z.object({ id: z.string(), version, address: shopAddressInput }))
+      .input(z.object({ id: addressId, version, address: shopAddressInput }))
       .output(versionOutput),
-    delete: procedure.input(z.object({ id: z.string(), version })).output(versionOutput),
+    delete: procedure.input(z.object({ id: addressId, version })).output(versionOutput),
     setDefault: procedure
-      .input(z.object({ id: z.string(), version, kind: z.enum(["shipping", "billing"]) }))
+      .input(z.object({ id: addressId, version, kind: z.enum(["shipping", "billing"]) }))
       .output(versionOutput),
   },
   consent: {

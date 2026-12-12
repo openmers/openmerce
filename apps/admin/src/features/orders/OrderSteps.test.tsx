@@ -60,6 +60,17 @@ const steps: Step[] = [
     createdAt: 1_700_000_010_000,
     updatedAt: 1_700_000_020_000,
   },
+  {
+    id: "evt_3",
+    kind: "webhook",
+    topic: "custom.topic",
+    status: "dead",
+    attempts: 5,
+    lastError: null,
+    nextAttemptAt: 1_700_000_060_000,
+    createdAt: 1_700_000_030_000,
+    updatedAt: 1_700_000_040_000,
+  },
 ]
 
 describe("OrderSteps", () => {
@@ -72,11 +83,13 @@ describe("OrderSteps", () => {
     renderApp("/orders/ord_1?embedded=1")
 
     expect(await screen.findByRole("heading", { name: "Steps" })).toBeInTheDocument()
-    expect(screen.getByText("order.placed")).toBeInTheDocument()
-    expect(screen.getByText("invoice.issue")).toBeInTheDocument()
+    expect(screen.getByText("Order placed")).toBeInTheDocument()
+    expect(screen.getByText("Issue invoice")).toBeInTheDocument()
+    expect(screen.getByText("custom.topic")).toBeInTheDocument()
     expect(screen.getByText("provider offline")).toBeInTheDocument()
-    expect(screen.getByText("pending")).toBeInTheDocument()
-    expect(screen.getByText("failed")).toBeInTheDocument()
+    expect(screen.getByText("Pending")).toBeInTheDocument()
+    expect(screen.getByText("Failed")).toBeInTheDocument()
+    expect(screen.getByText("Dead")).toBeInTheDocument()
     expect(screen.getByText("3")).toBeInTheDocument()
     expect(api.callsTo("admin.orders.steps")[0]?.input).toEqual({ id: "ord_1" })
   })

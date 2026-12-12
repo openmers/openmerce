@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { $channel, CHANNEL_STORAGE_KEY } from "../../lib/channel"
-import { me, mockApi } from "../../test/http"
+import { ApiFail, me, mockApi } from "../../test/http"
 import { renderApp } from "../../test/renderApp"
 
 afterEach(() => {
@@ -47,5 +47,18 @@ describe("ChannelSelector", () => {
 
     expect(await screen.findByRole("combobox", { name: "Channel" })).toBeDisabled()
     expect(api.callsTo("admin.channels.list")).toHaveLength(0)
+  })
+
+  it("shows an inline error when the channel list fails", async () => {
+    mockApi({
+      "admin.me": me(["products:read", "channels:read"]),
+      "admin.channels.list": () => {
+        throw new ApiFail("INTERNAL", 500)
+      },
+    })
+    renderApp("/")
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Channels unavailable")
+    expect(screen.getByRole("combobox", { name: "Channel" })).toBeDisabled()
   })
 })

@@ -11,6 +11,7 @@ import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
 import { assertRecordAccess } from "../accessScope"
+import { auditActorOf } from "../auditActor"
 
 const create = fromContract(contract.admin.media.create)
 const confirm = fromContract(contract.admin.media.confirm)
@@ -61,6 +62,11 @@ export const mediaRoutes = new Hono<RpcEnv>()
   .post("/delete", remove.guard, remove.input, async (c) => {
     const { id } = c.req.valid("json")
     await assertRecordAccess(c.var.rpc, contract.admin.media.delete, "media", id)
-    await deleteMedia(c.var.rpc.ctx, { id })
+    const rpc = c.var.rpc
+    await deleteMedia(
+      rpc.ctx,
+      { id },
+      { actor: auditActorOf(rpc.ctx.actor), requestId: rpc.ctx.requestId },
+    )
     return c.json({ ok: true as const }, 200)
   })

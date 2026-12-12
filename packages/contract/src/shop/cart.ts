@@ -8,6 +8,11 @@ import { customerEmailSchema, shopAddressInput } from "./account"
 const money = z.number().int()
 const version = z.number().int().min(0).optional()
 const publicId = z.string().min(1).max(64)
+// Core checks the real limits (at most 10 fields, text up to 1000 code points after trimming); the
+// string bound leaves room for surrogate pairs and stripped whitespace so a valid value never fails here.
+const personalizationInput = z
+  .record(z.string().max(64), z.union([z.string().max(4000), z.boolean()]).nullable())
+  .refine((value) => Object.keys(value).length <= 10, { message: "at most 10 fields" })
 
 export const shopCartView = z.object({
   cart: z
@@ -63,7 +68,7 @@ export const shopCart = {
       z.object({
         variant: publicId,
         quantity: z.number().int().min(1).max(9999),
-        personalization: z.record(z.string(), z.unknown()).optional(),
+        personalization: personalizationInput.optional(),
         version,
       }),
     )

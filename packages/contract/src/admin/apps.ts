@@ -4,6 +4,7 @@ import { agentTool } from "../shared/agentTool"
 
 const appKindSchema = z.enum(["manifest", "private"])
 const appStatusSchema = z.enum(["installing", "active", "uninstalled"])
+const appId = z.string().min(1).max(64)
 
 const appSchema = z.object({
   id: z.string(),
@@ -60,7 +61,7 @@ export const adminAppsUninstall = adminProcedure("apps:write")
       summary: "Uninstall an app: its token stops working immediately.",
     }),
   )
-  .input(z.object({ id: z.string() }))
+  .input(z.object({ id: appId }))
   .output(z.object({ ok: z.literal(true) }))
 
 /** `admin.apps.sessionToken`: 60-second ES256 JWT for one app's embedded UI (`apps:read`). */
@@ -71,7 +72,7 @@ export const adminAppsSessionToken = adminProcedure("apps:read")
       summary: "Issue a short-lived session token for an installed app's embedded admin UI.",
     }),
   )
-  .input(z.object({ id: z.string() }))
+  .input(z.object({ id: appId }))
   .output(z.object({ token: z.string(), expiresAt: z.number().int() }))
 
 /** `admin.apps.resumeWebhooks`: clears the suspension after consecutive delivery failures (`apps:write`). */
@@ -82,7 +83,7 @@ export const adminAppsResumeWebhooks = adminProcedure("apps:write")
       summary: "Resume an app's suspended webhook deliveries and reset its failure counter.",
     }),
   )
-  .input(z.object({ id: z.string() }))
+  .input(z.object({ id: appId }))
   .output(z.object({ ok: z.literal(true) }))
 
 export const adminApps = {

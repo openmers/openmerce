@@ -16,6 +16,7 @@ import { useQuery } from "@tanstack/react-query"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
+import { statusLabel } from "../../lib/statusLabel"
 
 type StepStatus = "pending" | "sending" | "sent" | "failed" | "dead"
 
@@ -26,6 +27,27 @@ const STATUS_COLOR: Record<StepStatus, "green" | "red" | "blue" | "orange" | "gr
   failed: "red",
   dead: "red",
 }
+
+// Outbox events that can name an order; anything else shows the raw topic.
+const TOPIC_LABELS: Record<string, string> = {
+  "order.created": "Order created",
+  "order.placed": "Order placed",
+  "order.fulfilled": "Order fulfilled",
+  "order.completed": "Order completed",
+  "invoice.issue": "Issue invoice",
+  "notify.send": "Send notification",
+  "fulfillment.shipped": "Fulfillment shipped",
+  "fulfillment.delivered": "Fulfillment delivered",
+  "payment.duplicate": "Duplicate payment",
+  "refund.settled": "Refund settled",
+  "return.requested": "Return requested",
+  "return.approved": "Return approved",
+  "return.rejected": "Return rejected",
+  "return.refund_requested": "Return refund requested",
+}
+
+const topicLabel = (topic: string) =>
+  (Object.hasOwn(TOPIC_LABELS, topic) && TOPIC_LABELS[topic]) || topic
 
 /** Read-only outbox steps (invoice, label, notification) of one order; no payload bodies. */
 export function OrderSteps({ orderId }: { orderId: string }) {
@@ -55,10 +77,10 @@ export function OrderSteps({ orderId }: { orderId: string }) {
           <TableBody>
             {items.map((step) => (
               <TableRow key={step.id}>
-                <TableCell>{step.topic}</TableCell>
+                <TableCell>{topicLabel(step.topic)}</TableCell>
                 <TableCell>
                   <Badge size="2xsmall" color={STATUS_COLOR[step.status]}>
-                    {step.status}
+                    {statusLabel(step.status)}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{step.attempts}</TableCell>

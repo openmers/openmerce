@@ -1,4 +1,4 @@
-// Readable labels for order, payment, fulfillment, shipment, return and customer states.
+// Readable labels for order, payment, fulfillment, shipment, return, customer and outbox states.
 // One map is enough: a code shared by several sets (e.g. "cancelled") reads the same everywhere.
 const LABELS: Record<string, string> = {
   placed: "Placed",
@@ -25,6 +25,10 @@ const LABELS: Record<string, string> = {
   active: "Active",
   disabled: "Disabled",
   anonymized: "Anonymized",
+  sending: "Sending",
+  sent: "Sent",
+  failed: "Failed",
+  dead: "Dead",
 }
 
 /** Display text for a state code; unknown codes fall back to the raw value. */

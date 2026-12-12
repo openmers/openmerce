@@ -1,7 +1,8 @@
 import { useStore } from "@nanostores/react"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@openmers/ui"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Text } from "@openmers/ui"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { rpc } from "../../lib/api"
+import { toApiError } from "../../lib/apiError"
 import { $channel } from "../../lib/channel"
 import { usePermissions } from "../../lib/permissions"
 
@@ -21,23 +22,32 @@ export function ChannelSelector() {
     void queryClient.invalidateQueries()
   }
 
+  const error = query.error ? toApiError(query.error).message : null
+
   return (
-    <Select
-      value={channel || undefined}
-      onValueChange={change}
-      size="small"
-      disabled={channels.length === 0}
-    >
-      <SelectTrigger aria-label="Channel" className="w-48">
-        <SelectValue placeholder="Default channel" />
-      </SelectTrigger>
-      <SelectContent>
-        {channels.map((item) => (
-          <SelectItem key={item.id} value={item.code}>
-            {item.code} ({item.defaultCurrency})
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <div className="flex items-center gap-2">
+      <Select
+        value={channel || undefined}
+        onValueChange={change}
+        size="small"
+        disabled={channels.length === 0}
+      >
+        <SelectTrigger aria-label="Channel" className="w-48">
+          <SelectValue placeholder="Default channel" />
+        </SelectTrigger>
+        <SelectContent>
+          {channels.map((item) => (
+            <SelectItem key={item.id} value={item.code}>
+              {item.code} ({item.defaultCurrency})
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {error && (
+        <Text size="small" role="alert" title={error} className="text-fg-error whitespace-nowrap">
+          Channels unavailable
+        </Text>
+      )}
+    </div>
   )
 }

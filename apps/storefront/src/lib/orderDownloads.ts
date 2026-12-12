@@ -1,5 +1,6 @@
 import { RpcError } from "@openmers/contract/client"
 import type { ShopClient } from "./api"
+import { ownValue } from "./ownValue"
 
 // Digital downloads block of the order pages. The page lists entitlements only; a download is a
 // form POST that the server answers with a 303 to the short-lived signed link, so no signed URL is
@@ -23,7 +24,7 @@ const DOWNLOAD_ERROR_MESSAGES: Record<string, string> = {
 
 /** Message for a download error code; `null` for codes that belong to other forms. */
 export function downloadErrorMessage(code: string | null): string | null {
-  return (code && DOWNLOAD_ERROR_MESSAGES[code]) || null
+  return (code && ownValue(DOWNLOAD_ERROR_MESSAGES, code)) || null
 }
 
 export function toDownloadModels(

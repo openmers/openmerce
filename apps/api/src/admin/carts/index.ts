@@ -1,5 +1,6 @@
 import { contract } from "@openmers/contract"
 import {
+  commerceGroupIds,
   listAbandonedCarts,
   resolveCartReminderSettings,
   updateCartReminderSettings,
@@ -22,11 +23,15 @@ export const cartsRoutes = new Hono<RpcEnv>()
       channelId: rpc.ctx.channel.id,
       now: rpc.now,
     })
-    // shortcut: totals use the storefront engine without the owner's customer-group prices,
-    // one load per row (page ≤ 100); store a cart total if this gets slow.
+    // shortcut: one load per row (page ≤ 100); store a cart total if this gets slow.
     const items = await Promise.all(
-      page.items.map(async (row) => {
-        const loaded = await loadCart({ ...rpc, customer: undefined }, row.cartId)
+      page.items.map(async ({ customer: owner, ...row }) => {
+        // Price as the owner would see it: their commerce groups drive group tax and promotions;
+        // session price lists are always empty today, so none are passed here either.
+        const customer = owner
+          ? { ...owner, groupIds: await commerceGroupIds(rpc.platform, owner.id), priceListIds: [] }
+          : undefined
+        const loaded = await loadCart({ ...rpc, customer }, row.cartId)
         return { ...row, total: loaded?.totals.gross ?? 0 }
       }),
     )

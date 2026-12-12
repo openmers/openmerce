@@ -1,3 +1,4 @@
+import { validCursor } from "./accountOrders"
 import { type ChannelInfo, createShopApi, getChannelInfo } from "./api"
 import {
   type CatalogFilters,
@@ -118,7 +119,8 @@ export async function handleSearchPage(Astro: SearchPageContext): Promise<Search
   }
 
   if (query.length > 0) {
-    const page = Astro.url.searchParams.get("page") ?? undefined
+    // A malformed cursor falls back to the first page instead of an API error.
+    const page = validCursor(Astro.url.searchParams.get("page"))
     const [result, counts] = await Promise.all([
       api.catalog.search({
         q: query,

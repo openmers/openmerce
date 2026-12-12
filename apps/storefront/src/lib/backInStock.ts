@@ -1,5 +1,6 @@
 import { RpcError } from "@openmers/contract/client"
 import { createShopApi, getChannelInfo, type ShopClient } from "./api"
+import { ownValue } from "./ownValue"
 import { buildPath, parsePath } from "./routes"
 import { copyResponseCookies, type VisitorContext, visitorFrom } from "./visitor"
 
@@ -25,7 +26,7 @@ function isCode(error: unknown, code: string): boolean {
 
 /** Only redirect codes travel in the URL, so a crafted link can never write the notice text. */
 export function backInStockNotice(searchParams: URLSearchParams): string | null {
-  return NOTICES[searchParams.get("stock") ?? ""] ?? null
+  return ownValue(NOTICES, searchParams.get("stock") ?? "") ?? null
 }
 
 export async function loadBackInStock(

@@ -1,5 +1,6 @@
 import { accountAddressPath } from "./accountRoutes"
 import type { ShopClient } from "./api"
+import { ownValue } from "./ownValue"
 
 // Presentation model, form parsing and redirect messages for the JS-free address book. No I/O and no
 // Astro, so the field rules and the list/edit models are unit-tested without a request.
@@ -160,10 +161,10 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 export function addressStatusMessage(code: string | null): string | null {
   if (!code) return null
-  return STATUS_MESSAGES[code] ?? null
+  return ownValue(STATUS_MESSAGES, code) ?? null
 }
 
 export function addressErrorMessage(code: string | null): string | null {
   if (!code) return null
-  return ERROR_MESSAGES[code] ?? "Something went wrong. Please try again in a moment."
+  return ownValue(ERROR_MESSAGES, code) ?? "Something went wrong. Please try again in a moment."
 }

@@ -1,3 +1,4 @@
+import { validCursor } from "./accountOrders"
 import type { ShopClient } from "./api"
 import {
   type CatalogFilters,
@@ -44,7 +45,8 @@ export async function loadCollectionPage(
   const [list, counts] = await Promise.all([
     api.catalog.list({
       ...facetInput,
-      cursor: url.searchParams.get("page") ?? undefined,
+      // A malformed cursor falls back to the first page instead of an API error.
+      cursor: validCursor(url.searchParams.get("page")),
       limit: PAGE_SIZE,
       ...(filters.sort ? { sort: filters.sort } : {}),
     }),

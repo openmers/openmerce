@@ -78,3 +78,11 @@ describe("loadBackInStock", () => {
     expect(backInStockNotice(new URLSearchParams("stock=<script>"))).toBeNull()
   })
 })
+
+describe("backInStockNotice", () => {
+  it("ignores codes inherited from Object.prototype", () => {
+    expect(backInStockNotice(new URLSearchParams("stock=subscribed"))).toContain("e-mail you")
+    expect(backInStockNotice(new URLSearchParams("stock=constructor"))).toBeNull()
+    expect(backInStockNotice(new URLSearchParams("stock=toString"))).toBeNull()
+  })
+})

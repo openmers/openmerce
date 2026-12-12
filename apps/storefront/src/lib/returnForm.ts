@@ -1,5 +1,6 @@
 // Return request form of an order page: which lines it offers, how it is read and its messages.
 import type { OrderLineModel } from "./accountOrders"
+import { ownValue } from "./ownValue"
 
 const MAX_REASON_LENGTH = 500
 
@@ -79,7 +80,9 @@ const RETURN_ERROR_MESSAGES: Record<string, string> = {
 
 export function returnErrorMessage(code: string | null): string | null {
   if (!code) return null
-  return RETURN_ERROR_MESSAGES[code] ?? "Something went wrong. Please try again in a moment."
+  return (
+    ownValue(RETURN_ERROR_MESSAGES, code) ?? "Something went wrong. Please try again in a moment."
+  )
 }
 
 export function returnStatusMessage(code: string | null): string | null {

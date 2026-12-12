@@ -117,6 +117,7 @@ describeOnTargets("listAbandonedCarts", (getDb) => {
       items: [
         {
           cartId: guest,
+          customer: null,
           email: "guest@example.com",
           itemCount: 2,
           currency: "USD",
@@ -125,6 +126,7 @@ describeOnTargets("listAbandonedCarts", (getDb) => {
         },
         {
           cartId: owned,
+          customer: { id: f.customer, publicId: expect.any(String) },
           email: "owner@example.com",
           itemCount: 5,
           currency: "USD",

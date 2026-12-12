@@ -47,5 +47,6 @@ describe("order cancel button", () => {
   it("has a notice for both outcomes", () => {
     expect(returnStatusMessage("order_cancelled")).toBe("Your order has been cancelled.")
     expect(returnErrorMessage("cancel_failed")).toContain("can no longer be cancelled")
+    expect(returnErrorMessage("constructor")).toMatch(/went wrong/)
   })
 })

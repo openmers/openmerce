@@ -118,5 +118,7 @@ describe("address messages", () => {
     expect(addressErrorMessage("invalid")).toMatch(/fields/)
     expect(addressErrorMessage("other")).toMatch(/went wrong/)
     expect(addressErrorMessage(null)).toBeNull()
+    expect(addressStatusMessage("constructor")).toBeNull()
+    expect(addressErrorMessage("toString")).toMatch(/went wrong/)
   })
 })

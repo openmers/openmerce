@@ -50,6 +50,8 @@ describe("order downloads", () => {
     const signedOut = vi.fn().mockRejectedValue(new RpcError("UNAUTHENTICATED"))
     await expect(claimDownload(client(signedOut), "ent_1")).rejects.toBeInstanceOf(RpcError)
     expect(downloadErrorMessage("no_items")).toBeNull()
+    expect(downloadErrorMessage("constructor")).toBeNull()
+    expect(downloadErrorMessage("toString")).toBeNull()
   })
 
   it("marks expired and exhausted entitlements as unavailable", () => {

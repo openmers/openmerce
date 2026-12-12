@@ -13,7 +13,7 @@ import {
   runVerify,
 } from "./account"
 import { accountPath, resolveAccountRoute } from "./accountRoutes"
-import { formatDeletionDate } from "./accountView"
+import { accountErrorMessage, accountStatusMessage, formatDeletionDate } from "./accountView"
 import type { ShopClient } from "./api"
 
 const EN = { lang: "en", defaultLang: "en" }
@@ -239,4 +239,9 @@ describe("runVerify", () => {
       `/account/verify?error=${ACCOUNT_ERROR.missingToken}`,
     )
   })
+})
+
+it("account messages ignore keys inherited from Object.prototype", () => {
+  expect(accountErrorMessage("sign_in_failed")).toContain("Incorrect")
+  expect(accountErrorMessage("constructor") ?? accountStatusMessage("toString")).toBeNull()
 })

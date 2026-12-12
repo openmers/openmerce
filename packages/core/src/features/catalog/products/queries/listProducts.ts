@@ -9,7 +9,7 @@ export type ListProductsInput = {
   cursor?: string
   limit?: number
   status?: ProductStatus
-  /** Case-insensitive substring match on any base translation name or active variant SKU. */
+  /** Case-insensitive substring match on any translated name (any language or channel) or active variant SKU. */
   q?: string
   /** Admin record-level policy; absent means a worker/system query without a policy. */
   scope?: CompiledScope
@@ -51,7 +51,6 @@ export function listProductsQuery(db: Db, input: ListProductsInput = {}) {
     const pattern = `%${escapeLike(term)}%`
     filters.push(sql`(EXISTS (SELECT 1 FROM ${productTranslations}
         WHERE ${productTranslations.productId} = ${products.id}
-          AND ${productTranslations.channelId} IS NULL
           AND ${productTranslations.name} LIKE ${pattern} ESCAPE '\\')
       OR EXISTS (SELECT 1 FROM ${productVariants}
         WHERE ${productVariants.productId} = ${products.id}

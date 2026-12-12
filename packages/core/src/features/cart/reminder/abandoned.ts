@@ -21,6 +21,8 @@ export function abandonedCartSql(channelId: number, now: number, delayMs: number
 
 export type AbandonedCartRow = {
   cartId: string
+  /** The owner (null for a guest cart); lets the caller price the cart with the owner's groups. */
+  customer: { id: number; publicId: string } | null
   email: string | null
   itemCount: number
   currency: string
@@ -49,7 +51,7 @@ export async function listAbandonedCarts(
   }
   const { delayHours } = await resolveCartReminderSettings(p.db, input.channelId)
   const [rows = []] = await p.batch([
-    sqlStatement(sql`SELECT c."id", c."public_id", c."currency", c."updated_at", c."reminded_at",
+    sqlStatement(sql`SELECT c."id", c."public_id", cu."id" AS customer_id, cu."public_id" AS customer_public_id, c."currency", c."updated_at", c."reminded_at",
         coalesce(nullif(trim(c."email"), ''), cu."email") AS email,
         (SELECT sum(l."quantity") FROM "cart_lines" l WHERE l."cart_id" = c."id") AS item_count
       FROM "carts" c LEFT JOIN "customers" cu ON cu."id" = c."customer_id"
@@ -61,6 +63,10 @@ export async function listAbandonedCarts(
   return {
     items: page.map((r) => ({
       cartId: String(r.public_id),
+      customer:
+        r.customer_id == null
+          ? null
+          : { id: Number(r.customer_id), publicId: String(r.customer_public_id) },
       email: r.email == null ? null : String(r.email),
       itemCount: Number(r.item_count ?? 0),
       currency: String(r.currency),

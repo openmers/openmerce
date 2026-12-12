@@ -7,6 +7,7 @@ import { buildPath, parsePath } from "./routes"
 export type { ReviewsModel } from "./reviewsModel"
 export { formatReviewDate } from "./reviewsModel"
 
+import { ownValue } from "./ownValue"
 import { copyResponseCookies, type VisitorContext, visitorFrom } from "./visitor"
 
 // JS-free product reviews (09-built-in-apps/04-urun-yorumlari): approved reviews are public and the
@@ -105,7 +106,7 @@ const NOTICES: Record<string, string> = {
 
 /** Only redirect codes travel in the URL, so a crafted link can never write the notice text. */
 export function reviewNotice(searchParams: URLSearchParams): string | null {
-  return NOTICES[searchParams.get("review") ?? ""] ?? null
+  return ownValue(NOTICES, searchParams.get("review") ?? "") ?? null
 }
 
 function field(formData: FormData, name: string): string {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { reorderNotice } from "./cartView"
+import { cartErrorMessage, reorderNotice } from "./cartView"
 
 const notice = (query: string) => reorderNotice(new URLSearchParams(query))
 
@@ -12,5 +12,13 @@ describe("reorderNotice", () => {
     )
     expect(notice("reordered=1&skipped=3")).toContain("3 items")
     expect(notice("reordered=1&skipped=Call%20this%20number")).not.toContain("Call")
+  })
+})
+
+describe("cartErrorMessage", () => {
+  it("maps known codes and gives inherited keys the generic line", () => {
+    expect(cartErrorMessage("coupon_failed")).toContain("coupon")
+    expect(cartErrorMessage("constructor")).toBe("Something went wrong. Please try again.")
+    expect(cartErrorMessage("toString")).toBe("Something went wrong. Please try again.")
   })
 })

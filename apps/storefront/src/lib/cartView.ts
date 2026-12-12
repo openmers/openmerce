@@ -1,4 +1,5 @@
 import type { ShopClient } from "./api"
+import { ownValue } from "./ownValue"
 import { type PersonalizationLine, personalizationLines } from "./personalizationValues"
 import { formatPrice } from "./present"
 
@@ -71,7 +72,7 @@ const CART_ERROR_MESSAGES: Record<string, string> = {
 
 export function cartErrorMessage(code: string | null): string | null {
   if (!code) return null
-  return CART_ERROR_MESSAGES[code] ?? "Something went wrong. Please try again."
+  return ownValue(CART_ERROR_MESSAGES, code) ?? "Something went wrong. Please try again."
 }
 
 /**

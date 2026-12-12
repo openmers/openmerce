@@ -138,6 +138,8 @@ describe("reviewNotice", () => {
     expect(reviewNotice(new URLSearchParams("review=conflict"))).toContain("already reviewed")
     expect(reviewNotice(new URLSearchParams("review=call%20me"))).toBeNull()
     expect(reviewNotice(new URLSearchParams(""))).toBeNull()
+    expect(reviewNotice(new URLSearchParams("review=constructor"))).toBeNull()
+    expect(reviewNotice(new URLSearchParams("review=toString"))).toBeNull()
   })
 })
 

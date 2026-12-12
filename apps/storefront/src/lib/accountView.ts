@@ -1,4 +1,5 @@
 import type { AccountKind } from "./accountRoutes"
+import { ownValue } from "./ownValue"
 import type { FavouriteModel } from "./wishlist"
 
 // Presentation model for the account pages. Templates only print strings; unknown query codes map to
@@ -70,12 +71,12 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 export function accountStatusMessage(code: string | null): string | null {
   if (!code) return null
-  return STATUS_MESSAGES[code] ?? null
+  return ownValue(STATUS_MESSAGES, code) ?? null
 }
 
 export function accountErrorMessage(code: string | null): string | null {
   if (!code) return null
-  return ERROR_MESSAGES[code] ?? null
+  return ownValue(ERROR_MESSAGES, code) ?? null
 }
 
 /** Dates render in the page language, always in UTC (server-side rendering has no visitor zone). */

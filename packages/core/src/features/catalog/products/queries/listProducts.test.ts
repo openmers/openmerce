@@ -6,7 +6,7 @@ import { createDefaultChannel, insertChannel, loadChannels } from "../../../chan
 import { createPriceList } from "../../../pricing/priceLists/createPriceList"
 import { createProduct } from "../createProduct"
 import type { CatalogCtx } from "../types"
-import { listProducts, unpricedVariantProductIdsQuery } from "./listProducts"
+import { listProducts, listProductsQuery, unpricedVariantProductIdsQuery } from "./listProducts"
 
 const NOW = 1_700_000_000_000
 
@@ -138,6 +138,36 @@ describe("listProducts unpriced variant flag", () => {
     expect(await ids("tsh-0")).toEqual([shirt.publicId])
     expect(await ids("%")).toEqual([])
     expect(await ids("  ")).toHaveLength(3)
+  })
+
+  it("matches a name in another language or a channel override, without a full scan", async () => {
+    const { conn, p, channel, ctxFor } = await prepare()
+    const ctx = ctxFor(await channel("chn_main"))
+    const product = await createProduct(ctx, {
+      translations: [
+        { lang: "en", name: "Blue Shirt", slug: "blue-shirt" },
+        { lang: "tr", name: "Mavi Gömlek", slug: "mavi-gomlek" },
+      ],
+      variants: [{ sku: "TSH-1", taxCategoryCode: "standard" }],
+    })
+    await createProduct(ctx, {
+      translations: [{ lang: "en", name: "Plain Cap", slug: "plain-cap" }],
+      variants: [{ sku: "CAP-1", taxCategoryCode: "standard" }],
+    })
+    conn
+      .prepare(
+        `INSERT INTO product_translations (product_id, channel_id, lang, name, slug, created_at, updated_at)
+         SELECT p.id, c.id, 'en', 'Summer Special Tee', 'summer-tee', ?, ?
+         FROM products p, channels c WHERE p.public_id = ? AND c.public_id = 'chn_other'`,
+      )
+      .run(NOW, NOW, product.publicId)
+
+    const ids = async (q: string) =>
+      (await listProducts(ctx, { q, limit: 100 })).items.map((item) => item.publicId)
+    expect(await ids("gömlek")).toEqual([product.publicId])
+    expect(await ids("summer special")).toEqual([product.publicId])
+    expect((await listProducts(ctx, { q: "summer" })).items[0]?.name).toBe("Blue Shirt")
+    assertNoFullScan(conn, listProductsQuery(p.db, { q: "summer" }).toSQL())
   })
 
   it("returns false for every product when the channel has no default list", async () => {

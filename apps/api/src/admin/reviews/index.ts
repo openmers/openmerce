@@ -6,6 +6,7 @@ import {
   moderateReview,
   REVIEWS_APP_ID,
   registerAppPermissions,
+  replyToReview,
   setReviewsEnabled,
 } from "@openmers/core"
 import { products, reviews } from "@openmers/db"
@@ -22,11 +23,29 @@ const settingsGet = guardOf(contract.admin.reviews.settings.get)
 const settingsUpdate = fromContract(contract.admin.reviews.settings.update)
 const list = fromContract(contract.admin.reviews.list)
 const moderate = fromContract(contract.admin.reviews.moderate)
+const reply = fromContract(contract.admin.reviews.reply)
 
 function auditActorOf(actor: CtxActor) {
   return actor.type === "admin" || actor.type === "app" || actor.type === "apiKey"
     ? { type: actor.type, id: actor.id }
     : { type: "system" as const }
+}
+
+/**
+ * A review write is a write on its product. An unknown review passes; the core command reports it.
+ */
+async function assertReviewAccess(
+  rpc: RpcEnv["Variables"]["rpc"],
+  procedure: Parameters<typeof assertRecordAccess>[1],
+  reviewId: string,
+) {
+  const [row] = await rpc.platform.db
+    .select({ productId: products.publicId })
+    .from(reviews)
+    .innerJoin(products, eq(products.id, reviews.productId))
+    .where(eq(reviews.publicId, reviewId))
+    .limit(1)
+  if (row) await assertRecordAccess(rpc, procedure, "products", row.productId)
 }
 
 /**
@@ -63,19 +82,26 @@ export const reviewsRoutes = new Hono<RpcEnv>()
   .post("/moderate", moderate.guard, moderate.input, async (c) => {
     const rpc = c.var.rpc
     const input = c.req.valid("json")
-    const [row] = await rpc.platform.db
-      .select({ productId: products.publicId })
-      .from(reviews)
-      .innerJoin(products, eq(products.id, reviews.productId))
-      .where(eq(reviews.publicId, input.id))
-      .limit(1)
-    // An unknown review passes; `moderateReview` reports it.
-    if (row)
-      await assertRecordAccess(rpc, contract.admin.reviews.moderate, "products", row.productId)
+    await assertReviewAccess(rpc, contract.admin.reviews.moderate, input.id)
     return c.json(
       await moderateReview(rpc.platform, {
         reviewId: input.id,
         status: input.status,
+        actor: auditActorOf(rpc.ctx.actor),
+        now: rpc.now,
+        requestId: rpc.requestId,
+      }),
+      200,
+    )
+  })
+  .post("/reply", reply.guard, reply.input, async (c) => {
+    const rpc = c.var.rpc
+    const input = c.req.valid("json")
+    await assertReviewAccess(rpc, contract.admin.reviews.reply, input.id)
+    return c.json(
+      await replyToReview(rpc.platform, {
+        reviewId: input.id,
+        body: input.body,
         actor: auditActorOf(rpc.ctx.actor),
         now: rpc.now,
         requestId: rpc.requestId,

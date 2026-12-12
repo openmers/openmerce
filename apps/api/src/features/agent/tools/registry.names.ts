@@ -178,6 +178,7 @@ export const EXPECTED_TOOL_NAMES = [
   "returns_settings_update",
   "reviews_list",
   "reviews_moderate",
+  "reviews_reply",
   "reviews_settings_get",
   "reviews_settings_update",
   "roles_get",

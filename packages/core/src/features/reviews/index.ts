@@ -17,6 +17,7 @@ export {
   type PublicReview,
   type RatingSummary,
 } from "./read"
+export { type ReplyToReviewInput, type ReviewReply, replyToReview } from "./reply"
 export {
   assertReviewsEnabled,
   type CreateReviewInput,

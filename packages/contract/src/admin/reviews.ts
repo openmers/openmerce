@@ -2,6 +2,7 @@ import { z } from "zod"
 import { adminProcedure } from "../shared/adminProcedure"
 import { agentTool } from "../shared/agentTool"
 import { cursorInputSchema, pageSchema } from "../shared/pagination"
+import { reviewReplySchema } from "../shop/reviews"
 
 // Product reviews built-in app (09-built-in-apps/04-urun-yorumlari): store-wide on/off flag (off by
 // default) and the moderation queue. Reviews follow their product's channels; the author's customer id
@@ -25,6 +26,7 @@ export const adminReviewSchema = z.object({
   source: z.enum(["storefront", "import", "invite"]),
   createdAt: z.number().int(),
   updatedAt: z.number().int(),
+  reply: reviewReplySchema.nullable(),
 })
 
 export const adminReviewsSettingsGet = adminProcedure("settings:read")
@@ -58,8 +60,20 @@ export const adminReviewsModerate = adminProcedure("reviews:moderate")
   .input(z.object({ id, status: reviewStatusSchema }))
   .output(z.object({ id: z.string(), status: reviewStatusSchema, changed: z.boolean() }))
 
+export const adminReviewsReply = adminProcedure("reviews:moderate")
+  .meta(
+    agentTool({
+      risk: "external",
+      summary:
+        "Set, edit or clear (empty body) the store's public reply to a review; shown once the review is approved.",
+    }),
+  )
+  .input(z.object({ id, body: z.string().max(5000) }))
+  .output(z.object({ id: z.string(), reply: reviewReplySchema.nullable(), changed: z.boolean() }))
+
 export const adminReviews = {
   settings: { get: adminReviewsSettingsGet, update: adminReviewsSettingsUpdate },
   list: adminReviewsList,
   moderate: adminReviewsModerate,
+  reply: adminReviewsReply,
 }

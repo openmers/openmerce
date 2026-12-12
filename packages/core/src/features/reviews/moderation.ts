@@ -8,6 +8,7 @@ import {
 import { and, desc, eq, sql } from "drizzle-orm"
 import type { Platform } from "../../platform"
 import { type AuditActor, auditStatement } from "../audit"
+import { type ReviewReply, replyOf } from "./reply"
 import { assertReviewsEnabled, REVIEW_LIMITS, ReviewError } from "./reviews"
 
 export type ReviewStatus = (typeof reviewStatuses)[number]
@@ -75,6 +76,7 @@ export type AdminReview = {
   source: (typeof reviewSources)[number]
   createdAt: number
   updatedAt: number
+  reply: ReviewReply | null
 }
 
 /**
@@ -106,6 +108,8 @@ export async function listReviews(
       source: reviews.source,
       createdAt: reviews.createdAt,
       updatedAt: reviews.updatedAt,
+      replyBody: reviews.replyBody,
+      repliedAt: reviews.repliedAt,
     })
     .from(reviews)
     .innerJoin(products, eq(products.id, reviews.productId))
@@ -119,6 +123,9 @@ export async function listReviews(
     .where(and(input.status ? eq(reviews.status, input.status) : undefined, after))
     .orderBy(desc(reviews.createdAt), desc(reviews.id))
     .limit(limit + 1)
-  const items = rows.slice(0, limit)
+  const items = rows.slice(0, limit).map(({ replyBody, repliedAt, ...r }) => ({
+    ...r,
+    reply: replyOf({ replyBody, repliedAt }),
+  }))
   return { items, nextCursor: rows.length > limit ? (items.at(-1)?.id ?? null) : null }
 }

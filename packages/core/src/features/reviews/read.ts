@@ -1,6 +1,7 @@
 import { reviews } from "@openmers/db"
 import { and, desc, eq, sql } from "drizzle-orm"
 import type { Platform } from "../../platform"
+import { type ReviewReply, replyOf } from "./reply"
 import { assertReviewsEnabled, liveProductId, REVIEW_LIMITS } from "./reviews"
 
 export type PublicReview = {
@@ -12,6 +13,8 @@ export type PublicReview = {
   verifiedPurchase: boolean
   locale: string
   createdAt: number
+  /** The store's reply; only approved reviews are listed, so only their replies are public. */
+  reply: ReviewReply | null
 }
 
 /** Approved reviews of a live product, newest first; `cursor` is the last review id of the previous page. */
@@ -37,12 +40,17 @@ export async function listProductReviews(
       verifiedPurchase: reviews.verifiedPurchase,
       locale: reviews.locale,
       createdAt: reviews.createdAt,
+      replyBody: reviews.replyBody,
+      repliedAt: reviews.repliedAt,
     })
     .from(reviews)
     .where(and(eq(reviews.productId, productId), eq(reviews.status, "approved"), after))
     .orderBy(desc(reviews.createdAt), desc(reviews.id))
     .limit(limit + 1)
-  const items = rows.slice(0, limit)
+  const items = rows.slice(0, limit).map(({ replyBody, repliedAt, ...r }) => ({
+    ...r,
+    reply: replyOf({ replyBody, repliedAt }),
+  }))
   return { items, nextCursor: rows.length > limit ? (items.at(-1)?.id ?? null) : null }
 }
 

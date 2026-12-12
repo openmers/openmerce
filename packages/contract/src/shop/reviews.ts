@@ -7,6 +7,9 @@ import { procedure } from "../shared/procedure"
 
 const productId = z.string().min(1).max(64)
 
+/** The store's single reply to a review; null when there is none. */
+export const reviewReplySchema = z.object({ body: z.string(), repliedAt: z.number().int() })
+
 export const shopReviewSchema = z.object({
   id: z.string(),
   rating: z.number().int(),
@@ -16,6 +19,8 @@ export const shopReviewSchema = z.object({
   verifiedPurchase: z.boolean(),
   locale: z.string(),
   createdAt: z.number().int(),
+  /** The store's reply; present only on approved reviews, which are the only ones listed. */
+  reply: reviewReplySchema.nullable(),
 })
 
 export const ratingSummarySchema = z.object({

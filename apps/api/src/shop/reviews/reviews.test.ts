@@ -68,6 +68,14 @@ describe("product reviews API", () => {
       expect.objectContaining({ id, productId, status: "pending", displayName: "Ada" }),
     ])
     expect(queue.json.items[0]).not.toHaveProperty("customerId")
+    // A reply can be written before approval; it goes public with the review.
+    const replied = await adm.call("admin/reviews/reply", { id, body: "<p>Thanks!</p>" })
+    expect(replied.json).toEqual({ id, reply: { body: "Thanks!", repliedAt: NOW }, changed: true })
+    expect((await adm.call("admin/reviews/list", {})).json.items[0].reply).toEqual({
+      body: "Thanks!",
+      repliedAt: NOW,
+    })
+    expect((await h.client().call("shop/reviews/list", { productId })).json.items).toEqual([])
     const approved = await adm.call("admin/reviews/moderate", { id, status: "approved" })
     expect(approved.json).toEqual({ id, status: "approved", changed: true })
     expect(
@@ -86,6 +94,7 @@ describe("product reviews API", () => {
         verifiedPurchase: false,
         locale: "en",
         createdAt: NOW,
+        reply: { body: "Thanks!", repliedAt: NOW },
       },
     ])
     expect(JSON.stringify(out.json)).not.toContain("a@example.com")
@@ -120,6 +129,7 @@ describe("product reviews API", () => {
     expect((await asMod("admin/reviews/settings/update", { enabled: false })).status).toBe(403)
     expect((await asMod("admin/reviews/list", {})).json.items).toEqual([])
     expect((await asMod("admin/reviews/moderate", { id, status: "approved" })).status).toBe(404)
+    expect((await asMod("admin/reviews/reply", { id, body: "Hi" })).status).toBe(404)
 
     // Once the product is also sold in the wholesale channel, its moderator sees and moderates it.
     h.run(
@@ -130,5 +140,6 @@ describe("product reviews API", () => {
     )
     expect((await asMod("admin/reviews/list", {})).json.items).toHaveLength(1)
     expect((await asMod("admin/reviews/moderate", { id, status: "approved" })).status).toBe(200)
+    expect((await asMod("admin/reviews/reply", { id, body: "Hi" })).status).toBe(200)
   })
 })

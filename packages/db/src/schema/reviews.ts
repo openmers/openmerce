@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core"
+import { adminUsers } from "./admin-auth"
 import { products, productVariants } from "./catalog-products"
 import { createdAt, publicId, updatedAt } from "./columns"
 import { customers } from "./customers"
@@ -8,7 +9,7 @@ import { orderLines } from "./order-lines"
 export const reviewStatuses = ["pending", "approved", "flagged", "rejected"] as const
 export const reviewSources = ["storefront", "import", "invite"] as const
 
-// Product reviews built-in app (09-built-in-apps/04-urun-yorumlari §1). Responses, media, stored stats
+// Product reviews built-in app (09-built-in-apps/04-urun-yorumlari §1). Media, stored stats
 // and review requests come in later slices; the rating aggregate is computed from this table for now.
 export const reviews = sqliteTable(
   "bia_reviews_reviews",
@@ -36,6 +37,11 @@ export const reviews = sqliteTable(
     // Moderation changes `status`; `edited_at` is the author's own edit.
     updatedAt: updatedAt(),
     editedAt: integer("edited_at"),
+    // One editable store reply (§2), kept on the review instead of a separate responses table.
+    replyBody: text("reply_body"),
+    repliedAt: integer("replied_at"),
+    // Null when an app, API key or the system replied.
+    replyAdminId: integer("reply_admin_id").references(() => adminUsers.id),
   },
   (t) => [
     uniqueIndex("bia_reviews_reviews_public_id_uq").on(t.publicId),

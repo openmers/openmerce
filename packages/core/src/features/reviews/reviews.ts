@@ -13,8 +13,18 @@ import type { Db, Platform } from "../../platform"
 import { insertWithPublicId, isPublicIdCollision, PUBLIC_ID_PREFIXES } from "../ids"
 import { getReviewsSettings } from "./settings"
 
-/** Field limits (09-built-in-apps/04-urun-yorumlari §1); title and name caps are our own defaults. */
-export const REVIEW_LIMITS = { body: 5000, title: 150, displayName: 50, locale: 35, page: 50 }
+/**
+ * Field limits (09-built-in-apps/04-urun-yorumlari §1); title and name caps are our own defaults, and
+ * the store reply shares the review body cap.
+ */
+export const REVIEW_LIMITS = {
+  body: 5000,
+  reply: 5000,
+  title: 150,
+  displayName: 50,
+  locale: 35,
+  page: 50,
+}
 
 export type ReviewErrorCode =
   | "APP_DISABLED"
@@ -74,7 +84,7 @@ export async function liveProductId(
 }
 
 /** Plain text only (§2 "HTML is stripped"); the storefront still escapes on output. */
-function plain(value: string): string {
+export function plain(value: string): string {
   return value.replace(/<[^>]*>/g, "").trim()
 }
 

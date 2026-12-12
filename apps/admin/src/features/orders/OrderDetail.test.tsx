@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react"
+import { screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { me, mockApi } from "../../test/http"
 import { renderApp } from "../../test/renderApp"
@@ -80,5 +80,36 @@ describe("OrderDetail", () => {
     renderApp("/orders/ord_1?embedded=1")
 
     expect(await screen.findByText(/Stock was not reserved for this order/i)).toBeInTheDocument()
+  })
+
+  it("renders a guest order with no address, no SKU, no notes and an untracked shipment", async () => {
+    const guest = {
+      ...order,
+      shippingAddress: null,
+      lines: [{ ...order.lines[0], sku: null, personalization: null }],
+      fulfillments: [],
+    }
+    const shipment = {
+      id: "ful_1",
+      state: "pending",
+      kind: "physical",
+      carrier: null,
+      trackingNumber: null,
+      trackingUrlTemplate: null,
+      deliveredAt: null,
+      createdAt: 1_700_000_000_000,
+      lines: [{ orderLineId: "line_1", quantity: 1 }],
+    }
+    mockApi({
+      "admin.me": me(["orders:read", "orders:write"]),
+      "admin.orders.get": () => ({ order: guest }),
+      "admin.orders.notes.list": () => ({ items: [] }),
+      "admin.fulfillments.list": () => ({ items: [shipment] }),
+    })
+    renderApp("/orders/ord_1?embedded=1")
+
+    expect(await screen.findByRole("heading", { name: "Order 1001" })).toBeInTheDocument()
+    expect(screen.getByRole("cell", { name: "Sneaker" })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByRole("cell", { name: "-" })).toHaveLength(3))
   })
 })

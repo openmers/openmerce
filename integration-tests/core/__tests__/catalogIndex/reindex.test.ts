@@ -90,6 +90,55 @@ describeOnTargets("catalog read model: reindex job", (getDb) => {
     expect(s.count("catalog_fts")).toBe(1)
   })
 
+  it("deleting a product and running the outbox removes its FTS, index and view rows", async () => {
+    const s = await seedCatalog(getDb())
+    const lamp = await s.product("lamp", { en: "Lamp", tr: "Işık" }, ["L-1", "L-2"])
+    const desk = await s.product("desk", { en: "Desk" }, ["D-1"])
+    s.tag(lamp, s.facetValue("brand", "acme"))
+    await s.reindex(lamp, desk)
+    const variants = s.variantIds(lamp)
+    const byVariant = `variant_id IN (${variants.map(() => "?").join(",")})`
+    const ftsOfLamp = `catalog_fts WHERE rowid IN (SELECT rowid FROM catalog_index WHERE product_public_id = ?)`
+    expect(s.count(ftsOfLamp, lamp)).toBe(2)
+    expect(s.count(`catalog_index_facets WHERE ${byVariant}`, ...variants)).toBeGreaterThan(0)
+    const ftsBefore = s.count("catalog_fts")
+
+    await deleteProduct(catalogCtx(s.p, s.channel), { publicId: lamp, version: 0 })
+    const counters = await runOutboxOnce(s.p, catalogIndexHandlers, { now: NOW + 1 })
+    // the pending create jobs of both products run in the same batch
+    expect(counters).toMatchObject({ failed: 0 })
+    expect(s.count("outbox WHERE status = 'pending'")).toBe(0)
+
+    expect(s.count("catalog_index WHERE product_public_id = ?", lamp)).toBe(0)
+    expect(s.count(`catalog_index_facets WHERE ${byVariant}`, ...variants)).toBe(0)
+    expect(s.count(`catalog_index_collections WHERE ${byVariant}`, ...variants)).toBe(0)
+    expect(
+      s.count(
+        "product_view WHERE product_id = (SELECT id FROM products WHERE public_id = ?)",
+        lamp,
+      ),
+    ).toBe(0)
+    expect(s.count("catalog_fts")).toBe(ftsBefore - 2)
+    expect(s.count("catalog_fts WHERE rowid NOT IN (SELECT rowid FROM catalog_index)")).toBe(0)
+    expect(s.count("catalog_index WHERE product_public_id = ?", desk)).toBe(1)
+  })
+
+  it("rewriting one product's translations leaves other products' translations intact", async () => {
+    const s = await seedCatalog(getDb())
+    const lamp = await s.product("lamp", { en: "Lamp" }, ["L-1"])
+    const desk = await s.product("desk", { en: "Desk", tr: "Masa" }, ["D-1"])
+    await updateProduct(catalogCtx(s.p, s.channel), {
+      publicId: lamp,
+      version: 0,
+      translations: [{ lang: "en", name: "Desk lamp", slug: "lamp" }],
+      patch: {},
+    })
+    const ofDesk =
+      "product_translations WHERE product_id = (SELECT id FROM products WHERE public_id = ?)"
+    expect(s.count(ofDesk, desk)).toBe(2)
+    expect(s.count("product_variants WHERE deleted_at IS NULL")).toBe(2)
+  })
+
   it("private facets never reach the match table, the row or the product view", async () => {
     const s = await seedCatalog(getDb())
     const lamp = await s.product("lamp", { en: "Lamp" }, ["L-1"])

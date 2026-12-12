@@ -51,6 +51,24 @@ describe("shop reorder", () => {
     expect((await a.call("shop/cart/get", {})).json.cart.lines).toEqual([])
   })
 
+  it("counts stock across lines of the same variant", async () => {
+    const h = await commerceHarness(closers)
+    const a = await signedIn(h, "a@example.com")
+    const { orderId, lineId } = deliveredOrder(h, await customerId(h, "a@example.com"), 3)
+    h.run(
+      `INSERT INTO order_lines (public_id, order_id, variant_id, name, sku, unit_price_net,
+         unit_price_gross, base_unit_price, quantity, stock_units, location_id)
+       SELECT 'itm_dup', order_id, variant_id, 'Item 2', sku, unit_price_net, unit_price_gross,
+         base_unit_price, quantity, stock_units, location_id FROM order_lines WHERE public_id = ?`,
+      lineId,
+    )
+    h.run("UPDATE stock_levels SET on_hand = 5, reserved = 0, safety = 0")
+
+    const result = await a.call("shop/reorder/apply", { orderId })
+    expect(result.status).toBe(200)
+    expect(result.json).toEqual({ added: 1, skipped: ["Item 2"] })
+  })
+
   it("lets a guest token re-add its own order, never another one", async () => {
     const h = await commerceHarness(closers)
     await signedIn(h, "a@example.com")

@@ -150,7 +150,8 @@ export async function updateProduct(
     const productIds = p.db
       .select({ id: products.id })
       .from(products)
-      .where(productVersionGuard(input.publicId, input.version))
+      // the guard is an EXISTS over the whole table; the public id keeps the subquery to this product
+      .where(and(eq(products.publicId, input.publicId), guard))
     stmts.push(
       p.db
         .delete(productTranslations)

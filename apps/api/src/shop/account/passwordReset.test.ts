@@ -171,4 +171,25 @@ describe("shop.account password reset", () => {
     expect(unknown.status).toBe(400)
     expect(await reused.text()).toBe(await unknown.text())
   })
+
+  it("keeps the token usable when the password write fails", async () => {
+    const h = await harness()
+    await h.post("shop/account/auth/requestPasswordReset", { email: h.email })
+    const token = h.resetToken()
+    h.sqlite.write.exec(
+      "CREATE TRIGGER fail_pw BEFORE UPDATE ON accounts BEGIN SELECT RAISE(ABORT, 'boom'); END",
+    )
+
+    const failed = await h.post("shop/account/auth/confirmPasswordReset", { token, password: NEW })
+    expect(failed.status).toBe(500)
+    h.sqlite.write.exec("DROP TRIGGER fail_pw")
+
+    const retried = await h.post("shop/account/auth/confirmPasswordReset", { token, password: NEW })
+    expect(retried.status).toBe(200)
+    const hash = h.sqlite.write
+      .prepare("SELECT password FROM accounts WHERE provider_id = 'credential'")
+      .pluck()
+      .get() as string
+    expect(await verifyPassword({ hash, password: NEW })).toBe(true)
+  })
 })

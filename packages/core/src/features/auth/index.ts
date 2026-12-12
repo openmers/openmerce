@@ -70,6 +70,7 @@ export {
   type RequestPasswordResetInput,
   type RequestPasswordResetResult,
   requestPasswordReset,
+  restorePasswordResetToken,
 } from "./passwordReset"
 export {
   type AppPermissions,

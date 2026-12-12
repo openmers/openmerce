@@ -83,16 +83,21 @@ async function loadReorderLines(
       row.product_deleted_at !== null ||
       String(row.status) !== "active"
     const tracked = num(row.track_inventory) === 1
-    const inStock = !tracked || (sellable.get(num(row.variant_id)) ?? 0) >= quantity
+    const variantId = num(row.variant_id)
+    const remaining = sellable.get(variantId) ?? 0
+    const inStock = !tracked || remaining >= quantity
     const personalization = json(row.personalization)
+    // An image field needs a fresh upload owned by the current cart, so that line is skipped.
+    const available =
+      !gone && inStock && !needsImage(personalization) && quantity >= 1 && quantity <= 9999
+    // Lines of the same variant share its stock, so a later line only gets what is left.
+    if (available && tracked) sellable.set(variantId, remaining - quantity)
     return {
       name: String(row.name),
       quantity,
       variantPublicId: String(row.variant_public_id),
       personalization,
-      // An image field needs a fresh upload owned by the current cart, so that line is skipped.
-      available:
-        !gone && inStock && !needsImage(personalization) && quantity >= 1 && quantity <= 9999,
+      available,
     }
   })
 }

@@ -49,4 +49,29 @@ describe("ReturnsPage", () => {
       }),
     )
   })
+
+  it("renders a rejected return with no reason and no notice date", async () => {
+    mockApi({
+      "admin.me": me(["orders:read"]),
+      "admin.returns.list": () => ({
+        items: [
+          {
+            id: "ret_2",
+            orderId: "ord_2",
+            orderNumber: "1002",
+            state: "rejected",
+            kind: "return",
+            createdAt: 1_700_000_000_000,
+            noticeAt: null,
+            rejectionReason: null,
+          },
+        ],
+        nextCursor: null,
+      }),
+    })
+    renderApp("/returns?embedded=1")
+
+    expect(await screen.findByRole("link", { name: "1002" })).toBeInTheDocument()
+    expect(screen.getByRole("cell", { name: "Rejected" })).toBeInTheDocument()
+  })
 })

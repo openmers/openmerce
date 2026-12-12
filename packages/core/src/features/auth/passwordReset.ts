@@ -144,3 +144,24 @@ export async function consumePasswordResetToken(
     .limit(1)
   return row ? { ok: true, userId: row.userId } : { ok: false, code: "INVALID_OR_EXPIRED" }
 }
+
+/**
+ * Undoes a successful `consumePasswordResetToken` when the password write that followed it failed,
+ * so the customer can retry with the same link. Only the consumption stamped at `usedAt` is undone.
+ */
+export async function restorePasswordResetToken(
+  p: Pick<Platform, "db" | "atomic">,
+  token: string,
+  usedAt: number,
+): Promise<void> {
+  const tokenHash = await hashToken(token)
+  await p.atomic([
+    p.db
+      .update(passwordResetTokens)
+      .set({ usedAt: null })
+      .where(
+        and(eq(passwordResetTokens.tokenHash, tokenHash), eq(passwordResetTokens.usedAt, usedAt)),
+      )
+      .toSQL(),
+  ])
+}

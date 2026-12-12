@@ -3,6 +3,7 @@ import {
   canResendVerification,
   consumePasswordResetToken,
   requestPasswordReset,
+  restorePasswordResetToken,
 } from "@openmers/core"
 import { isAPIError } from "better-auth/api"
 import { hashPassword } from "better-auth/crypto"
@@ -124,11 +125,17 @@ export const authRoutes = new Hono<RpcEnv>()
     )
     if (!result.ok) throw new RpcError("INVALID_INPUT", { message: "invalid or expired token" })
 
-    await setCredentialPassword(
-      context.customerAuth,
-      String(result.userId),
-      await hashPassword(input.password),
-    )
+    try {
+      await setCredentialPassword(
+        context.customerAuth,
+        String(result.userId),
+        await hashPassword(input.password),
+      )
+    } catch (error) {
+      // The password was not written, so the link must stay usable for a retry.
+      await restorePasswordResetToken(context.ctx.platform, input.token, context.ctx.now)
+      throw error
+    }
     // A password change ends every other session; the WebView can sign in again with the new one.
     const authContext = await context.customerAuth.$context
     await authContext.internalAdapter.deleteUserSessions(String(result.userId))

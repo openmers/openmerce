@@ -6,6 +6,7 @@ import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
 import { auditActorOf } from "../auditActor"
+import { assertGlobalAccess } from "../globalAccess"
 
 const list = fromContract(contract.admin.outbox.list)
 const listDead = fromContract(contract.admin.outbox.listDead)
@@ -23,6 +24,8 @@ function cursorOf(value: string | undefined): number | undefined {
 /** Admin outbox (`/rpc/admin/outbox/*`): queue inspection and manual requeue. */
 export const outboxRoutes = new Hono<RpcEnv>()
   .post("/list", list.guard, list.input, async (c) => {
+    // One queue for the whole installation; its rows span every channel.
+    assertGlobalAccess(c.var.rpc, contract.admin.outbox.list)
     const input = c.req.valid("json")
     const page = await listOutbox(c.var.rpc.ctx.platform, {
       cursor: cursorOf(input.cursor),
@@ -38,6 +41,7 @@ export const outboxRoutes = new Hono<RpcEnv>()
     )
   })
   .post("/listDead", listDead.guard, listDead.input, async (c) => {
+    assertGlobalAccess(c.var.rpc, contract.admin.outbox.listDead)
     const input = c.req.valid("json")
     const page = await listDeadOutbox(c.var.rpc.ctx.platform, {
       cursor: cursorOf(input.cursor),
@@ -54,6 +58,7 @@ export const outboxRoutes = new Hono<RpcEnv>()
   .post("/requeue", requeue.guard, requeue.input, async (c) => {
     const { id } = c.req.valid("json")
     const rpc = c.var.rpc
+    assertGlobalAccess(rpc, contract.admin.outbox.requeue)
     // Same condition as the requeue: a row that is not dead writes no audit row. Ids only, no payload.
     const audit = auditStatement(
       rpc.platform.db,

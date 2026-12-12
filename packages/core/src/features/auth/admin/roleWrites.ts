@@ -10,6 +10,7 @@ import { type AtomicStatement, affected } from "../../../platform"
 import { auditStatement } from "../../audit"
 import { newPublicId } from "../../ids"
 import { SUPER_ADMIN_ROLE } from "../permissions/registry"
+import { assertCanGrant } from "./escalation"
 import {
   assertEditable,
   auditActor,
@@ -98,6 +99,14 @@ export async function updateRole(
   if (input.patch.name !== undefined) patch.name = nonEmpty(input.patch.name, "name")
   if (input.patch.description !== undefined) {
     patch.description = input.patch.description?.trim() || null
+  }
+  // A role's name is what other admins see when it is assigned; same scope rule as its permissions.
+  const scopes = await p.db
+    .selectDistinct({ channelId: adminRoleAssignments.channelId })
+    .from(adminRoleAssignments)
+    .where(eq(adminRoleAssignments.roleId, role.id))
+  for (const scope of scopes) {
+    assertCanGrant(ctx.actor.assignments, [], scope.channelId, "roles:write")
   }
   const stmts: AtomicStatement[] = [
     auditStatement(

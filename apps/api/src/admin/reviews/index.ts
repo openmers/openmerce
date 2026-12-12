@@ -16,6 +16,7 @@ import { Hono } from "hono"
 import { fromContract, guardOf } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
 import { assertRecordAccess } from "../accessScope"
+import { assertGlobalAccess } from "../globalAccess"
 
 // The app's own permission; registered here because the core reviews feature may not import auth.
 registerAppPermissions(REVIEWS_APP_ID, ["reviews:moderate"])
@@ -62,6 +63,8 @@ export const reviewsRoutes = new Hono<RpcEnv>()
   )
   .post("/settings/update", settingsUpdate.guard, settingsUpdate.input, async (c) => {
     const rpc = c.var.rpc
+    // One switch for the whole installation, not per channel.
+    assertGlobalAccess(rpc, contract.admin.reviews.settings.update)
     const enabled = c.req.valid("json").enabled
     return c.json(
       await setReviewsEnabled(rpc.platform, enabled, rpc.now, auditActorOf(rpc.ctx.actor)),

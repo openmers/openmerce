@@ -15,6 +15,7 @@ import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
 import { assertRecordAccess, facetValueKey } from "../accessScope"
+import { hasGlobalAccess } from "../globalAccess"
 
 const list = fromContract(contract.admin.facets.list)
 const get = fromContract(contract.admin.facets.get)
@@ -37,7 +38,13 @@ export const facetsRoutes = new Hono<RpcEnv>()
     await assertRecordAccess(c.var.rpc, contract.admin.facets.get, "facets", code)
     const facet = await getFacet(c.var.rpc.ctx, code)
     if (!facet) throw new RpcError("NOT_FOUND", { message: "facet not found" })
-    return c.json(facet, 200)
+    if (hasGlobalAccess(c.var.rpc, contract.admin.facets.get)) return c.json(facet, 200)
+    // Same visibility as the list: values linked to the request channel, or to no channel.
+    const channel = c.var.rpc.ctx.channel.publicId
+    const values = facet.values.filter(
+      (value) => value.channelIds.length === 0 || value.channelIds.includes(channel),
+    )
+    return c.json({ ...facet, values }, 200)
   })
   .post("/create", create.guard, create.input, async (c) => {
     const created = await createFacet(c.var.rpc.ctx, c.req.valid("json"))

@@ -16,6 +16,7 @@ import { Hono } from "hono"
 import { fromContract, guardOf } from "../../rpc/adminRoute"
 import type { RpcEnv } from "../../rpc/context"
 import { auditActorOf } from "../auditActor"
+import { assertGlobalAccess } from "../globalAccess"
 
 const categoriesList = fromContract(contract.admin.tax.categories.list)
 const externalGet = guardOf(contract.admin.tax.external.get)
@@ -114,6 +115,8 @@ export const taxRoutes = new Hono<RpcEnv>()
   )
   .post("/presets/use", presetsUse.guard, presetsUse.input, async (c) => {
     const rpc = c.var.rpc
+    // Zones and rates are shared by every channel.
+    assertGlobalAccess(rpc, contract.admin.tax.presets.use)
     const country = c.req.valid("json").country
     const { statements, changes, ...summary } = await applyTaxPreset(rpc.platform, country, rpc.now)
     if (statements.length === 0) return c.json(summary, 200)
@@ -135,6 +138,7 @@ export const taxRoutes = new Hono<RpcEnv>()
   })
   .post("/rates/set", ratesSet.guard, ratesSet.input, async (c) => {
     const rpc = c.var.rpc
+    assertGlobalAccess(rpc, contract.admin.tax.rates.set)
     const input = c.req.valid("json")
     const { statements, change, before } = await setTaxRate(
       rpc.platform,

@@ -42,7 +42,16 @@ export const collectionsRoutes = new Hono<RpcEnv>()
     return c.json(collection, 200)
   })
   .post("/create", create.guard, create.input, async (c) => {
-    const created = await createCollection(c.var.rpc.ctx, c.req.valid("json"))
+    const input = c.req.valid("json")
+    if (input.parentId) {
+      await assertRecordAccess(
+        c.var.rpc,
+        contract.admin.collections.create,
+        "collections",
+        input.parentId,
+      )
+    }
+    const created = await createCollection(c.var.rpc.ctx, input)
     c.var.rpc.invalidateCommerce?.()
     return c.json({ ok: true as const, ...created }, 200)
   })
@@ -90,6 +99,14 @@ export const collectionsRoutes = new Hono<RpcEnv>()
       "collections",
       input.publicId,
     )
+    if (input.parentId) {
+      await assertRecordAccess(
+        c.var.rpc,
+        contract.admin.collections.move,
+        "collections",
+        input.parentId,
+      )
+    }
     const moved = await moveCollection(c.var.rpc.ctx, input)
     c.var.rpc.invalidateCommerce?.()
     return c.json({ ok: true as const, ...moved }, 200)

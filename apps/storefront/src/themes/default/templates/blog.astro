@@ -29,6 +29,8 @@ const {
 } = Astro.props
 
 const date = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+const feedPath =
+  lang === defaultLang ? "/blog/feed.xml" : `/blog/feed.xml?lang=${encodeURIComponent(lang)}`
 ---
 
 <Layout
@@ -39,6 +41,7 @@ const date = (ms: number) => new Date(ms).toISOString().slice(0, 10)
   languages={languages}
   canonicalPath={canonicalPath}
   description={description}
+  feedPath={cards.length > 0 ? feedPath : undefined}
 >
   <h1 class="h2-webs mb-6">{heading}</h1>
   {

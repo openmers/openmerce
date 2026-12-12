@@ -1,5 +1,5 @@
 import { contract, RpcError } from "@openmers/contract"
-import { addLine, CartError, sqlStatement } from "@openmers/core"
+import { addLine, CartError, getGuestOrder, sqlStatement } from "@openmers/core"
 import { sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { type RpcEnv, shopContext } from "../../rpc/context"
@@ -24,20 +24,32 @@ type ReorderLine = {
 const json = (raw: unknown): unknown => (typeof raw === "string" ? JSON.parse(raw) : null)
 const num = (raw: unknown): number => Number(raw)
 
+/** An image personalization stores a `med_…` upload id that belongs to the cart it was placed from. */
+function needsImage(personalization: unknown): boolean {
+  return (
+    personalization !== null &&
+    typeof personalization === "object" &&
+    Object.values(personalization).some(
+      (value) => typeof value === "string" && value.startsWith("med_"),
+    )
+  )
+}
+
 /**
- * Reads the signed-in customer's own order lines with what re-adding needs: the current variant
- * public id, whether the variant/product is still sellable, and sellable stock in the channel's
- * locations. The customer and channel filters are part of both queries, so another customer's
- * order is `null` (404), never a partial read.
+ * Reads the order lines with what re-adding needs: the current variant public id, whether the
+ * variant/product is still sellable, and sellable stock in the channel's locations. The channel
+ * filter is always part of both queries; a customer filter makes another customer's order `null`
+ * (404), while a guest token is resolved to its own order before this runs.
  */
 async function loadReorderLines(
   context: Context,
   orderPublicId: string,
-  customerId: number,
+  customerId: number | undefined,
 ): Promise<ReorderLine[] | null> {
+  const customer =
+    customerId === undefined ? sql`` : sql` AND "orders"."customer_id" = ${customerId}`
   const owner = sql`"orders"."public_id" = ${orderPublicId}
-    AND "orders"."channel_id" = ${context.ctx.channel.id}
-    AND "orders"."customer_id" = ${customerId}`
+    AND "orders"."channel_id" = ${context.ctx.channel.id}${customer}`
   const [orderRows = [], lineRows = [], stockRows = []] = await context.platform.batch([
     sqlStatement(sql`SELECT "id" FROM "orders" WHERE ${owner}`),
     sqlStatement(sql`SELECT l."name", l."quantity", l."personalization",
@@ -72,12 +84,15 @@ async function loadReorderLines(
       String(row.status) !== "active"
     const tracked = num(row.track_inventory) === 1
     const inStock = !tracked || (sellable.get(num(row.variant_id)) ?? 0) >= quantity
+    const personalization = json(row.personalization)
     return {
       name: String(row.name),
       quantity,
       variantPublicId: String(row.variant_public_id),
-      personalization: json(row.personalization),
-      available: !gone && inStock && quantity >= 1 && quantity <= 9999,
+      personalization,
+      // An image field needs a fresh upload owned by the current cart, so that line is skipped.
+      available:
+        !gone && inStock && !needsImage(personalization) && quantity >= 1 && quantity <= 9999,
     }
   })
 }
@@ -90,17 +105,30 @@ const SKIPPED_CART_CODES = new Set([
 ])
 
 /**
- * Buy again (`/rpc/shop/reorder/*`): adds the customer's own past order lines to the current cart.
- * Every add goes through the normal cart rules, so current prices and stock apply and no old price
- * is copied. Lines that cannot be re-added are reported by name instead of failing the request.
+ * Buy again (`/rpc/shop/reorder/*`): adds the caller's past order lines to the current cart. The
+ * signed-in customer names their own order id; a guest sends the order's `otk_…` token. Every add
+ * goes through the normal cart rules, so current prices and stock apply and no old price is
+ * copied. Lines that cannot be re-added are reported by name instead of failing the request.
  */
 export const reorderRoutes = new Hono<RpcEnv>()
   .use(shopContext)
   .post("/apply", shopInput(shape.apply), async (c) => {
     const context = c.var.rpc
-    const customer = requireCustomer(context)
-    const { orderId } = c.req.valid("json")
-    const lines = await loadReorderLines(context, orderId, customer.id)
+    const input = c.req.valid("json")
+    let orderId: string
+    let customerId: number | undefined
+    if ("token" in input) {
+      const order = await getGuestOrder(context.platform, {
+        token: input.token,
+        channelId: context.ctx.channel.id,
+      })
+      if (!order) throw new RpcError("NOT_FOUND")
+      orderId = order.publicId
+    } else {
+      customerId = requireCustomer(context).id
+      orderId = input.orderId
+    }
+    const lines = await loadReorderLines(context, orderId, customerId)
     if (!lines) throw new RpcError("NOT_FOUND")
     const cart = await currentCart(context, { create: true })
     if (!cart) throw new RpcError("NOT_FOUND", { message: "no cart" })

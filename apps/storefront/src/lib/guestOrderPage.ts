@@ -7,7 +7,7 @@ import {
   toReturnListModel,
   toReturnSettingsModel,
 } from "./accountOrders"
-import { createShopApi, getChannelInfo, type ShopClient } from "./api"
+import { createShopApi, getChannelInfo, type ShopClient, type ShopVisitor } from "./api"
 import {
   claimDownload,
   type DownloadModel,
@@ -23,7 +23,8 @@ import {
   returnErrorMessage,
   returnStatusMessage,
 } from "./returnForm"
-import { type VisitorContext, visitorFrom } from "./visitor"
+import { buildPath } from "./routes"
+import { copyResponseCookies, type VisitorContext, visitorFrom } from "./visitor"
 
 // Guest order page (`/order?token=otk_…`), linked from the order mail. The token is a bearer
 // secret: the page is never cached or indexed, its referrer never carries the query, and every bad
@@ -127,6 +128,29 @@ export async function submitGuestReturn(
   }
 }
 
+/**
+ * "Buy again" for the guest page: re-adds the token's order from the cart rules and redirects to
+ * the cart. Only the skipped count travels in the URL, never the token, line names or order data.
+ */
+export async function submitGuestReorder(
+  api: ShopClient,
+  visitor: ShopVisitor,
+  token: string,
+  cartPath: string,
+): Promise<{ response: Response } | { error: string }> {
+  try {
+    const result = await api.reorder.apply({ token })
+    const query = new URLSearchParams({ reordered: "1" })
+    if (result.skipped.length > 0) query.set("skipped", String(result.skipped.length))
+    const headers = new Headers({ location: `${cartPath}?${query}`, "cache-control": "no-store" })
+    copyResponseCookies(visitor, headers)
+    return { response: new Response(null, { status: 303, headers }) }
+  } catch {
+    // Answer on the same page instead of redirecting, so the token never lands in `Location`.
+    return { error: "reorder_failed" }
+  }
+}
+
 export async function handleGuestOrderPage(Astro: GuestOrderContext): Promise<GuestOrderResult> {
   for (const [name, value] of Object.entries(GUEST_ORDER_HEADERS)) {
     Astro.response.headers.set(name, value)
@@ -134,7 +158,8 @@ export async function handleGuestOrderPage(Astro: GuestOrderContext): Promise<Gu
   const info = await getChannelInfo()
   // Visitor headers keep the API's per-visitor rate limit on token guesses.
   const extraHeaders: Record<string, string> = {}
-  const api = createShopApi(info.defaultLang, visitorFrom(Astro), extraHeaders)
+  const visitor = visitorFrom(Astro)
+  const api = createShopApi(info.defaultLang, visitor, extraHeaders)
   const token = guestOrderToken(Astro.url)
   const order = await loadGuestOrder(api, token)
   if (!order || token === null) {
@@ -144,14 +169,21 @@ export async function handleGuestOrderPage(Astro: GuestOrderContext): Promise<Gu
   let outcome: Outcome = { status: null, error: null }
   if (Astro.request.method === "POST") {
     const formData = await Astro.request.formData()
-    const downloadId = postedDownloadId(formData)
-    if (downloadId !== null) {
-      // The token goes to the API, never into the redirect; the API checks it owns the entitlement.
-      const claimed = await claimDownload(api, downloadId, token)
-      if ("url" in claimed) return { response: downloadRedirect(claimed.url) }
-      outcome = { status: null, error: claimed.error }
+    if (formData.get("action") === "reorder") {
+      const cartPath = buildPath({ lang: info.defaultLang, section: "cart" }, info.defaultLang)
+      const result = await submitGuestReorder(api, visitor, token, cartPath)
+      if ("response" in result) return result
+      outcome = { status: null, error: result.error }
     } else {
-      outcome = await submitGuestReturn(api, extraHeaders, token, order, formData)
+      const downloadId = postedDownloadId(formData)
+      if (downloadId !== null) {
+        // The token goes to the API, never into the redirect; the API checks it owns the entitlement.
+        const claimed = await claimDownload(api, downloadId, token)
+        if ("url" in claimed) return { response: downloadRedirect(claimed.url) }
+        outcome = { status: null, error: claimed.error }
+      } else {
+        outcome = await submitGuestReturn(api, extraHeaders, token, order, formData)
+      }
     }
   }
   delete extraHeaders["Idempotency-Key"]

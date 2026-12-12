@@ -5,6 +5,7 @@ import {
   GUEST_ORDER_HEADERS,
   guestOrderToken,
   loadGuestOrder,
+  submitGuestReorder,
   submitGuestReturn,
 } from "./guestOrderPage"
 
@@ -49,6 +50,31 @@ describe("guest order page", () => {
       "cache-control": "no-store",
       "referrer-policy": "strict-origin",
       "x-robots-tag": "noindex",
+    })
+  })
+})
+
+describe("guest buy again", () => {
+  const reorderClient = (apply: ReturnType<typeof vi.fn>) =>
+    ({ reorder: { apply } }) as unknown as ShopClient
+
+  it("sends the token and redirects to the cart with only the skipped count in the URL", async () => {
+    const apply = vi.fn().mockResolvedValue({ added: 2, skipped: ["A", "B"] })
+    const visitor = { cookie: "sid=1", responseCookies: ["sid=2; Path=/"] }
+    const result = await submitGuestReorder(reorderClient(apply), visitor, "otk_secret", "/cart")
+    expect(apply).toHaveBeenCalledWith({ token: "otk_secret" })
+    if (!("response" in result)) throw new Error("expected a redirect")
+    expect(result.response.status).toBe(303)
+    const location = result.response.headers.get("location") ?? ""
+    expect(location).toBe("/cart?reordered=1&skipped=2")
+    expect(location).not.toContain("otk_secret")
+    expect(result.response.headers.get("set-cookie")).toContain("sid=2")
+  })
+
+  it("answers the same page with an error instead of redirecting the token", async () => {
+    const apply = vi.fn().mockRejectedValue(new RpcError("NOT_FOUND"))
+    expect(await submitGuestReorder(reorderClient(apply), {}, "otk_x", "/cart")).toEqual({
+      error: "reorder_failed",
     })
   })
 })

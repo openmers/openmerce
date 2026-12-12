@@ -37,9 +37,21 @@ const {
   description={title}
   robots="noindex"
 >
-  <div class="mb-6">
-    <p class="txt-compact-small text-muted-foreground">{dateText}</p>
-    <h1 class="h2-webs">Order {number}</h1>
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <p class="txt-compact-small text-muted-foreground">{dateText}</p>
+      <h1 class="h2-webs">Order {number}</h1>
+    </div>
+    {/* No action: the form posts back to this URL, token included. */}
+    <form method="post">
+      <input type="hidden" name="action" value="reorder" />
+      <button
+        type="submit"
+        class="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:opacity-90"
+      >
+        Buy again
+      </button>
+    </form>
   </div>
 
   {

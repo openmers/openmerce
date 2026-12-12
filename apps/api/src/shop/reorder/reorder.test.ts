@@ -1,5 +1,6 @@
+import { issueGuestToken } from "@openmers/core"
 import { afterEach, describe, expect, it } from "vitest"
-import { commerceHarness, type Harness, signedIn } from "../checkout/testHarness"
+import { commerceHarness, type Harness, NOW, signedIn } from "../checkout/testHarness"
 import { deliveredOrder } from "../returns/testOrder"
 
 const closers: (() => void)[] = []
@@ -48,5 +49,39 @@ describe("shop reorder", () => {
     expect(result.status).toBe(200)
     expect(result.json).toEqual({ added: 0, skipped: ["Item"] })
     expect((await a.call("shop/cart/get", {})).json.cart.lines).toEqual([])
+  })
+
+  it("lets a guest token re-add its own order, never another one", async () => {
+    const h = await commerceHarness(closers)
+    await signedIn(h, "a@example.com")
+    const { orderId } = deliveredOrder(h, await customerId(h, "a@example.com"), 2)
+    const token = await issueGuestToken({ platform: h.platform, now: NOW }, orderId)
+    const guest = h.client()
+
+    const result = await guest.call("shop/reorder/apply", { token })
+    expect(result.status).toBe(200)
+    expect(result.json).toEqual({ added: 1, skipped: [] })
+    const cart = (await guest.call("shop/cart/get", {})).json.cart
+    expect(cart.lines[0]).toMatchObject({ name: "Pen", quantity: 2 })
+
+    expect((await guest.call("shop/reorder/apply", { token: "otk_unknown" })).status).toBe(404)
+    // An order id alone never stands in for a session.
+    expect((await h.client().call("shop/reorder/apply", { orderId })).status).toBe(401)
+  })
+
+  it("skips a line that needs an image personalization and counts it", async () => {
+    const h = await commerceHarness(closers)
+    await signedIn(h, "a@example.com")
+    const { orderId, lineId } = deliveredOrder(h, await customerId(h, "a@example.com"), 1)
+    h.run(
+      "UPDATE order_lines SET personalization = ? WHERE public_id = ?",
+      '{"art":"med_x"}',
+      lineId,
+    )
+    const token = await issueGuestToken({ platform: h.platform, now: NOW }, orderId)
+
+    const result = await h.client().call("shop/reorder/apply", { token })
+    expect(result.status).toBe(200)
+    expect(result.json).toEqual({ added: 0, skipped: ["Item"] })
   })
 })

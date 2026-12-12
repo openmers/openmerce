@@ -34,6 +34,7 @@ export {
 export { orderShippedHandler } from "./handlers/orderShipped"
 export { refundSettledHandler } from "./handlers/refundSettled"
 export { returnApprovedHandler } from "./handlers/returnApproved"
+export { reviewPendingAdminHandler } from "./handlers/reviewPendingAdmin"
 export { buildNotifyStatements, type NotifyRowsInput } from "./handlers/shared"
 export { maskRecipient } from "./log/maskRecipient"
 export type { EmailMessage, EmailProvider, EmailSendResult } from "./ports/email"
@@ -49,6 +50,7 @@ export {
   buildPaymentPendingData,
   buildRefundSettledData,
   buildReturnApprovedData,
+  buildReviewPendingAdminData,
   defaultTemplates,
   EXPORT_LINK_TTL_SECONDS,
   type ExportReadyData,
@@ -96,11 +98,16 @@ export {
   type RefundSettledSource,
   type ReturnApprovedData,
   type ReturnApprovedSource,
+  type ReviewPendingAdminData,
+  type ReviewPendingAdminSource,
   refundSettledDataSchema,
   refundSettledSample,
   refundSettledType,
   returnApprovedDataSchema,
   returnApprovedSample,
   returnApprovedType,
+  reviewPendingAdminDataSchema,
+  reviewPendingAdminSample,
+  reviewPendingAdminType,
   toNotificationLang,
 } from "./types"

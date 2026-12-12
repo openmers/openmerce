@@ -13,6 +13,7 @@ import { passwordResetType } from "./password_reset"
 import { paymentPendingType } from "./payment_pending"
 import { refundSettledType } from "./refund_settled"
 import { returnApprovedType } from "./return_approved"
+import { reviewPendingAdminType } from "./review_pending_admin"
 
 export type NotificationLang = "en" | "tr"
 
@@ -46,6 +47,7 @@ export const NOTIFICATION_TYPES = {
   export_ready: exportReadyType,
   admin_invite: adminInviteType,
   admin_password_reset: adminPasswordResetType,
+  review_pending_admin: reviewPendingAdminType,
 } as const satisfies Record<string, NotificationTypeDefinition>
 
 export type NotificationTypeCode = keyof typeof NOTIFICATION_TYPES

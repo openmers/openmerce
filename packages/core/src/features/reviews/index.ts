@@ -12,8 +12,10 @@ export {
   type ReviewStatus,
 } from "./moderation"
 export {
+  getProductRatingSummaries,
   getProductRatingSummary,
   listProductReviews,
+  type ProductRatingSummary,
   type PublicReview,
   type RatingSummary,
 } from "./read"

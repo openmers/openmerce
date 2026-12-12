@@ -58,6 +58,39 @@ describe("reviews", () => {
     ).rejects.toMatchObject({ code: "NOT_FOUND" })
   })
 
+  it("enqueues one review.pending event in the insert transaction", async () => {
+    const s = await reviewSetup()
+    const customer = s.customer()
+    const author = { customerId: customer.id, channelId: s.channelId }
+    const created = await createReview(
+      s.platform,
+      author,
+      { productId: s.product.publicId, rating: 5, body: "Great", locale: "en" },
+      NOW,
+    )
+    const events = s.conn
+      .prepare("SELECT payload FROM outbox WHERE event = 'review.pending'")
+      .pluck()
+      .all() as string[]
+    expect(events).toHaveLength(1)
+    expect(JSON.parse(events[0] as string)).toEqual({
+      review: created.id,
+      channel: s.channelId,
+    })
+    // The duplicate is rejected as one transaction, so no second event is left behind.
+    await expect(
+      createReview(
+        s.platform,
+        author,
+        { productId: s.product.publicId, rating: 5, body: "Again", locale: "en" },
+        NOW,
+      ),
+    ).rejects.toMatchObject({ code: "ALREADY_REVIEWED" })
+    expect(
+      s.conn.prepare("SELECT count(*) FROM outbox WHERE event = 'review.pending'").pluck().get(),
+    ).toBe(1)
+  })
+
   it("marks a review of a delivered purchase as verified", async () => {
     const s = await reviewSetup()
     const c = s.customer()

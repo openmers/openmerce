@@ -30,7 +30,17 @@ export const ratingSummarySchema = z.object({
   histogram: z.tuple([z.number(), z.number(), z.number(), z.number(), z.number()]),
 })
 
+export const productRatingSummarySchema = z.object({
+  productId: z.string(),
+  count: z.number().int(),
+  average: z.number().nullable(),
+})
+
 export const shopReviews = {
+  /** Approval aggregates for listing cards in one batch; empty when the app is disabled. */
+  summaries: procedure
+    .input(z.object({ productIds: z.array(productId).min(1).max(100) }))
+    .output(z.object({ items: z.array(productRatingSummarySchema) })),
   /** Approved reviews of a live product, newest first, with the rating summary; anonymous allowed. */
   list: procedure
     .input(cursorInputSchema.extend({ productId }))

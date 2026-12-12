@@ -9,8 +9,9 @@ import {
 } from "@openmers/db"
 import { and, desc, eq, isNull } from "drizzle-orm"
 import { DomainError, registerDomainStatus } from "../../errors"
-import type { Db, Platform } from "../../platform"
+import type { AtomicStatement, Db, Platform } from "../../platform"
 import { insertWithPublicId, isPublicIdCollision, PUBLIC_ID_PREFIXES } from "../ids"
+import { enqueueStatement } from "../outbox"
 import { getReviewsSettings } from "./settings"
 
 /**
@@ -161,27 +162,42 @@ export async function createReview(
   try {
     const id = await insertWithPublicId(
       platform,
-      (publicId) => [
-        db
-          .insert(reviews)
-          .values({
-            publicId,
-            productId,
-            customerId: author.customerId,
-            orderLineId: purchase?.lineId ?? null,
-            rating: input.rating,
-            title,
-            body,
-            displayName: chosenName ?? defaultDisplayName(customer.firstName, customer.lastName),
-            status: "pending",
-            verifiedPurchase: !!purchase,
-            locale,
-            source: "storefront",
-            createdAt: now,
-            updatedAt: now,
-          })
-          .toSQL(),
-      ],
+      (publicId) => {
+        const statements: AtomicStatement[] = [
+          db
+            .insert(reviews)
+            .values({
+              publicId,
+              productId,
+              customerId: author.customerId,
+              orderLineId: purchase?.lineId ?? null,
+              rating: input.rating,
+              title,
+              body,
+              displayName: chosenName ?? defaultDisplayName(customer.firstName, customer.lastName),
+              status: "pending",
+              verifiedPurchase: !!purchase,
+              locale,
+              source: "storefront",
+              createdAt: now,
+              updatedAt: now,
+            })
+            .toSQL(),
+        ]
+        // SIRA 227: notify moderators in the same transaction; the handler skips non-pending reviews.
+        statements.push(
+          enqueueStatement(
+            db,
+            {
+              kind: "event",
+              event: "review.pending",
+              payload: { review: publicId, channel: author.channelId },
+            },
+            now,
+          ),
+        )
+        return statements
+      },
       { prefix: PUBLIC_ID_PREFIXES.bia_reviews_reviews },
     )
     return { id, status: "pending", verifiedPurchase: !!purchase }

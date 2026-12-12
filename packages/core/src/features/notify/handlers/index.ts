@@ -14,6 +14,7 @@ import { NOTIFY_SEND_TOPIC, orderPlacedHandler } from "./orderPlaced"
 import { orderShippedHandler } from "./orderShipped"
 import { refundSettledHandler } from "./refundSettled"
 import { returnApprovedHandler } from "./returnApproved"
+import { reviewPendingAdminHandler } from "./reviewPendingAdmin"
 
 /** Customer e-mail first, then the admin fan-out; both are idempotent on their deterministic ids. */
 const orderPlacedFanout: JobHandler = async (job, ctx) => {
@@ -35,6 +36,7 @@ export function createNotifyHandlers(options: DeliveryOptions = {}): JobHandlers
     "fulfillment.delivered": orderDeliveredHandler,
     "return.approved": returnApprovedHandler,
     "refund.settled": refundSettledHandler,
+    "review.pending": reviewPendingAdminHandler,
     [NOTIFY_SEND_TOPIC]: deliver,
     [PASSWORD_RESET_EMAIL_EVENT]: deliver,
     [ADMIN_INVITE_EMAIL_EVENT]: deliver,

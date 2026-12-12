@@ -1,5 +1,6 @@
 export { createCollection } from "./admin/createCollection"
 export { deleteCollection } from "./admin/deleteCollection"
+export { duplicateCollection } from "./admin/duplicateCollection"
 export { effectiveProductCounts } from "./admin/effectiveCounts"
 export {
   effectiveVariantIds,

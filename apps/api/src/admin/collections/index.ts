@@ -3,6 +3,7 @@ import {
   addCollectionProducts,
   createCollection,
   deleteCollection,
+  duplicateCollection,
   getCollection,
   listCollections,
   moveCollection,
@@ -20,6 +21,7 @@ const list = fromContract(contract.admin.collections.list)
 const get = fromContract(contract.admin.collections.get)
 const create = fromContract(contract.admin.collections.create)
 const update = fromContract(contract.admin.collections.update)
+const duplicate = fromContract(contract.admin.collections.duplicate)
 const remove = fromContract(contract.admin.collections.delete)
 const move = fromContract(contract.admin.collections.move)
 const setChannels = fromContract(contract.admin.collections.setChannels)
@@ -55,6 +57,18 @@ export const collectionsRoutes = new Hono<RpcEnv>()
     const updated = await updateCollection(c.var.rpc.ctx, input)
     c.var.rpc.invalidateCommerce?.()
     return c.json({ ok: true as const, ...updated }, 200)
+  })
+  .post("/duplicate", duplicate.guard, duplicate.input, async (c) => {
+    const { publicId } = c.req.valid("json")
+    await assertRecordAccess(
+      c.var.rpc,
+      contract.admin.collections.duplicate,
+      "collections",
+      publicId,
+    )
+    const created = await duplicateCollection(c.var.rpc.ctx, { publicId })
+    c.var.rpc.invalidateCommerce?.()
+    return c.json({ ok: true as const, ...created }, 200)
   })
   .post("/delete", remove.guard, remove.input, async (c) => {
     const input = c.req.valid("json")

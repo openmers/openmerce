@@ -147,6 +147,17 @@ export const adminCollectionsUpdate = adminProcedure("products:write")
   .input(collectionUpdateInputSchema)
   .output(collectionWriteResultSchema)
 
+/** `admin.collections.duplicate`: hidden copy (no channels) with " (copy)" names and free slugs. */
+export const adminCollectionsDuplicate = adminProcedure("products:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Copy a collection with its products as a new hidden one (no channels).",
+    }),
+  )
+  .input(z.object({ publicId: publicIdSchema }))
+  .output(collectionWriteResultSchema)
+
 /** `admin.collections.delete`: soft delete; refuses a collection with live children. */
 export const adminCollectionsDelete = adminProcedure("products:delete")
   .meta(
@@ -217,6 +228,7 @@ export const adminCollections = {
   get: adminCollectionsGet,
   create: adminCollectionsCreate,
   update: adminCollectionsUpdate,
+  duplicate: adminCollectionsDuplicate,
   delete: adminCollectionsDelete,
   move: adminCollectionsMove,
   setChannels: adminCollectionsSetChannels,

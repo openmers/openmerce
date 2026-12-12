@@ -47,6 +47,27 @@ describe("admin collection endpoints", () => {
     ).toBe(403)
   })
 
+  it("duplicate creates a hidden copy with a free slug; unknown is 404", async () => {
+    const h = await harness()
+    const collections = rpcTestClient(h.app, HOST, await setupAndLogin(h)).admin.collections
+    const created = await collections.create.$post({ json: { translations: EN } })
+    const { publicId } = (await created.json()) as { publicId: string }
+
+    const copied = await collections.duplicate.$post({ json: { publicId } })
+    expect(copied.status).toBe(200)
+    const copy = (await copied.json()) as { publicId: string }
+    expect(copy.publicId).not.toBe(publicId)
+    expect(
+      await (await collections.get.$post({ json: { publicId: copy.publicId } })).json(),
+    ).toMatchObject({
+      channelIds: [],
+      translations: [{ lang: "en", name: "Summer (copy)", slug: "summer-copy" }],
+    })
+    expect((await collections.duplicate.$post({ json: { publicId: "col_missing" } })).status).toBe(
+      404,
+    )
+  })
+
   it("create → get → list → update → move → membership → setChannels → delete", async () => {
     const h = await harness()
     const cookie = await setupAndLogin(h)

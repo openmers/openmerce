@@ -14,6 +14,7 @@ import {
   type CollectionErrors,
   toCollectionValues,
 } from "./collectionsForm"
+import { DuplicateCollectionButton } from "./DuplicateCollectionButton"
 
 export function CollectionEdit({ publicId }: { publicId: string }) {
   const query = useQuery(rpc.admin.collections.get.queryOptions({ input: { publicId } }))
@@ -92,9 +93,12 @@ function EditForm({ collection }: { collection: CollectionDetail }) {
     <div className="flex flex-col gap-4">
       <Container className="flex flex-wrap items-center justify-between gap-3">
         <Heading level="h1">{values.translations[0]?.name || base.publicId}</Heading>
-        {can("products:delete") ? (
-          <CollectionDelete publicId={base.publicId} version={base.version} />
-        ) : null}
+        <div className="flex items-center gap-2">
+          {canSave ? <DuplicateCollectionButton publicId={base.publicId} /> : null}
+          {can("products:delete") ? (
+            <CollectionDelete publicId={base.publicId} version={base.version} />
+          ) : null}
+        </div>
       </Container>
       <CollectionForm
         mode="edit"

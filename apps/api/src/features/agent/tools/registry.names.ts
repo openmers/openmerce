@@ -25,6 +25,7 @@ export const EXPECTED_TOOL_NAMES = [
   "collections_add_products",
   "collections_create",
   "collections_delete",
+  "collections_duplicate",
   "collections_get",
   "collections_list",
   "collections_move",

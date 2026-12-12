@@ -64,6 +64,7 @@ export const catalogRpc = {
     get: procedure(["admin", "collections", "get"], collections.get),
     create: procedure(["admin", "collections", "create"], collections.create),
     update: procedure(["admin", "collections", "update"], collections.update),
+    duplicate: procedure(["admin", "collections", "duplicate"], collections.duplicate),
     delete: procedure(["admin", "collections", "delete"], collections.delete),
     move: procedure(["admin", "collections", "move"], collections.move),
     setChannels: procedure(["admin", "collections", "setChannels"], collections.setChannels),

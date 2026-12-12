@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
 import type { ShopClient } from "./api"
-import { runUnsubscribe, unsubscribeToken, unsubscribeTokenFromForm } from "./unsubscribePage"
+import {
+  isOneClick,
+  runUnsubscribe,
+  unsubscribeToken,
+  unsubscribeTokenFromForm,
+} from "./unsubscribePage"
 
 function form(entries: Record<string, string>): FormData {
   const data = new FormData()
@@ -27,6 +32,11 @@ describe("unsubscribe page", () => {
     expect(unsubscribeTokenFromForm(form({ token: " from-form " }), url)).toBe("from-form")
     expect(unsubscribeTokenFromForm(form({}), url)).toBe("from-query")
     expect(unsubscribeTokenFromForm(form({ token: "   " }), url)).toBe("from-query")
+  })
+
+  it("recognizes the RFC 8058 one-click body", () => {
+    expect(isOneClick(form({ "List-Unsubscribe": "One-Click" }))).toBe(true)
+    expect(isOneClick(form({ token: "a.b" }))).toBe(false)
   })
 
   it("posts the trimmed token to the public shop route", async () => {

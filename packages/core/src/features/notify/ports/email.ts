@@ -8,6 +8,8 @@ export interface EmailMessage {
   html: string
   text: string
   idempotencyKey: string
+  /** Extra mail headers (e.g. `List-Unsubscribe`); providers that cannot carry them may drop them. */
+  headers?: Readonly<Record<string, string>>
 }
 
 export interface EmailSendResult {

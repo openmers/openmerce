@@ -53,4 +53,5 @@ export const cartReminderType = {
   dataSchema: cartReminderDataSchema,
   defaultTemplates: { en, tr },
   sample: cartReminderSample,
+  marketing: true,
 } satisfies NotificationTypeDefinition

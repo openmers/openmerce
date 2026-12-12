@@ -30,6 +30,11 @@ export async function runUnsubscribe(api: ShopClient, token: string): Promise<vo
   }
 }
 
+/** Body a mailbox provider sends for `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. */
+export function isOneClick(formData: FormData): boolean {
+  return formData.get("List-Unsubscribe") === "One-Click"
+}
+
 /** Public path the storefront serves and the mail link points at. */
 const PATH = "/unsubscribe"
 
@@ -68,6 +73,12 @@ export async function handleUnsubscribePage(
     const formData = await Astro.request.formData()
     const token = unsubscribeTokenFromForm(formData, Astro.url)
     await runUnsubscribe(createShopApi(info.defaultLang), token)
+    // RFC 8058 one-click POST from a mailbox provider: answer 200, no redirect to follow.
+    if (isOneClick(formData)) {
+      return {
+        response: new Response(null, { status: 200, headers: { "cache-control": "no-store" } }),
+      }
+    }
     return {
       response: new Response(null, {
         status: 303,

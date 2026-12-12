@@ -90,9 +90,9 @@ export type MarketingUnsubscribe = {
 }
 
 /**
- * Marketing mail footers: the signed link and its `List-Unsubscribe` value. No built-in template
- * uses this yet and the e-mail port has no header field, so a marketing mail must append `link`
- * itself and forward `headers` only when its provider supports custom headers.
+ * Marketing mail footers: the signed link and its `List-Unsubscribe` value, for callers outside
+ * notify. Built-in marketing notification types get their footer and one-click headers from the
+ * notify delivery handler instead.
  */
 export async function marketingUnsubscribe(
   signer: UnsubscribeSigner,

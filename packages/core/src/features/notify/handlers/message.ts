@@ -128,7 +128,14 @@ export type Rendered = { subject: string; html: string; text: string }
 
 export async function renderMessage(
   p: Pick<Platform, "db">,
-  input: { type: string; lang: NotificationLang; salesChannelId: number; data: unknown },
+  input: {
+    type: string
+    lang: NotificationLang
+    salesChannelId: number
+    data: unknown
+    /** Appended after the body (stored or built-in), so a stored template cannot drop it. */
+    footer?: { html: string; text: string }
+  },
 ): Promise<Rendered> {
   const definition = notificationType(input.type)
   if (!definition) throw new Error(`unknown notification type: ${input.type}`)
@@ -152,8 +159,9 @@ export async function renderMessage(
     html: await layoutForChannel(
       p.db,
       input.salesChannelId,
-      renderTemplate(stored?.body || fallback.html, input.data, "html"),
+      renderTemplate(stored?.body || fallback.html, input.data, "html") +
+        (input.footer?.html ?? ""),
     ),
-    text: renderTemplate(fallback.text, input.data, "text"),
+    text: renderTemplate(fallback.text, input.data, "text") + (input.footer?.text ?? ""),
   }
 }

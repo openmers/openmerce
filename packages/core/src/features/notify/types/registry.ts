@@ -37,6 +37,8 @@ export type NotificationTypeDefinition = {
   defaultTemplates: Record<NotificationLang, NotificationTemplateSet>
   /** Valid data for this type; admin previews/test sends and the default templates render with it. */
   sample: unknown
+  /** Marketing mail: sent only with a signed unsubscribe footer and `List-Unsubscribe` headers. */
+  marketing?: true
 }
 
 export const NOTIFICATION_TYPES = {

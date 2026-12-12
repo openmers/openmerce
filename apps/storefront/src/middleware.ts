@@ -32,7 +32,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const { request } = context
   // CSRF for the JS-free forms: a state-changing request must come from the same Host. Astro's own
   // check compares against a URL that is wrong behind a proxy, so it is disabled in astro.config.
-  if (!SAFE_METHODS.has(request.method)) {
+  // Exempt: mailbox providers post RFC 8058 one-click unsubscribes without an Origin header, and the
+  // signed token in the URL already proves the request came from the mail.
+  if (!SAFE_METHODS.has(request.method) && new URL(request.url).pathname !== "/unsubscribe") {
     const host = request.headers.get("host")
     if (!host || originHost(request.headers.get("origin")) !== host) {
       return new Response("Forbidden", {

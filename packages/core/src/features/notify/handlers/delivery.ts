@@ -16,10 +16,16 @@ import {
 import { safeError, writeLog } from "./deliveryLog"
 import { readMessage, renderMessage, resolveChannel } from "./message"
 import { withOrderLink } from "./orderLink"
+import { marketingFooter, type UnsubscribeTokenSigner } from "./unsubscribe"
 
 const FALLBACK_FROM = "no-reply@localhost"
 
-export type DeliveryOptions = { email?: EmailProvider; from?: string }
+export type DeliveryOptions = {
+  email?: EmailProvider
+  from?: string
+  /** Signs unsubscribe tokens; marketing types are not sent without it. */
+  unsubscribe?: UnsubscribeTokenSigner
+}
 
 /**
  * `export_ready` carries only the object key; the short-lived link is signed here, at send time, so
@@ -107,12 +113,24 @@ export function createDeliveryHandler(options: DeliveryOptions = {}): JobHandler
       salesChannelId: channel.id,
       data: parsed,
     })
+    // The order's language wins; the channel default covers rows without one.
+    const lang = typeof message.lang === "string" ? toNotificationLang(message.lang) : channel.lang
+    const footer = definition.marketing
+      ? await marketingFooter(p, {
+          signer: options.unsubscribe,
+          salesChannelId: channel.id,
+          recipient: message.recipient,
+          lang,
+        })
+      : null
+    // Marketing mail without a working unsubscribe link is never sent.
+    if (definition.marketing && !footer) return
     const rendered = await renderMessage(p, {
       type: message.type,
-      // The order's language wins; the channel default covers rows without one.
-      lang: typeof message.lang === "string" ? toNotificationLang(message.lang) : channel.lang,
+      lang,
       salesChannelId: channel.id,
       data: await withExportLink(p, message.type, data, ctx.now),
+      ...(footer ? { footer } : {}),
     })
     try {
       const result = await email.send({
@@ -122,6 +140,7 @@ export function createDeliveryHandler(options: DeliveryOptions = {}): JobHandler
         html: rendered.html,
         text: rendered.text,
         idempotencyKey: job.publicId,
+        ...(footer ? { headers: footer.headers } : {}),
       })
       await writeLog(p, { ...log, status: "sent", providerId: result.providerId, error: null })
     } catch (error) {

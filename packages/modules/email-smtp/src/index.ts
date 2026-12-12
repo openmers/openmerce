@@ -82,6 +82,7 @@ export function createSmtpEmailProvider({
         disableFileAccess: true,
         disableUrlAccess: true,
       }
+      if (message.headers) mail.headers = { ...message.headers }
       try {
         await transport.sendMail(mail)
       } catch (error) {

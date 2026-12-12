@@ -97,6 +97,21 @@ describe("createSmtpEmailProvider", () => {
     expect(second.providerId).toBe(first.providerId)
     expect(first.providerId).toBe(messageIdFor(MESSAGE.idempotencyKey, MESSAGE.from))
     expect(first.providerId).toBe("<evt_0000000001@shop.example>")
+    expect(mail[0]?.headers).toBeUndefined()
+  })
+
+  it("forwards custom headers such as List-Unsubscribe", async () => {
+    const { mail, factory } = capture()
+    const provider = createSmtpEmailProvider({
+      url: "smtp://user:secret@mail.example.com:587",
+      createTransport: factory,
+    })
+    const headers = {
+      "List-Unsubscribe": "<https://shop.example/unsubscribe?token=t>",
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    }
+    await provider.send({ ...MESSAGE, headers })
+    expect(mail[0]?.headers).toEqual(headers)
   })
 
   it("does not leak the url, user or password in a transport error", async () => {

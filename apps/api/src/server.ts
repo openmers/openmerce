@@ -9,6 +9,7 @@ import {
   createNotifyHandlers,
   createReportHandlers,
   createReturnRefundHandler,
+  createUnsubscribeSigner,
   defineHandlers,
   getSettingsVersion,
   loadChannels,
@@ -71,7 +72,11 @@ const poller = createPoller({
   payments: async (now) => (await commerce.get(now)).payments,
   handlers: composeJobHandlers(
     catalogIndexHandlers,
-    createNotifyHandlers({ email: notifyEmail?.email, from: notifyEmail?.from }),
+    createNotifyHandlers({
+      email: notifyEmail?.email,
+      from: notifyEmail?.from,
+      unsubscribe: createUnsubscribeSigner(env.OPENMERS_AUTH_SECRET),
+    }),
     createReportHandlers(),
     unconsumedEventHandlers,
     defineHandlers({

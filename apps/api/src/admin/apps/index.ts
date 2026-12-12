@@ -2,7 +2,9 @@ import { contract, RpcError } from "@openmers/contract"
 import {
   appByPublicId,
   appSessionIssuer,
+  canGrant,
   installPrivateApp,
+  isPermission,
   listApps,
   resumeWebhooks,
   signAppSessionJwt,
@@ -10,6 +12,7 @@ import {
 } from "@openmers/core"
 import { Hono } from "hono"
 import { fromContract } from "../../rpc/adminRoute"
+import type { ApiContext } from "../../rpc/base"
 import type { RpcEnv } from "../../rpc/context"
 import { appView } from "./view"
 
@@ -19,6 +22,16 @@ const remove = fromContract(contract.admin.apps.uninstall)
 const token = fromContract(contract.admin.apps.sessionToken)
 const resume = fromContract(contract.admin.apps.resumeWebhooks)
 
+/**
+ * An installed app is global and its webhooks see every channel, so managing apps needs `apps:write`
+ * on all channels (a `null`-channel assignment) plus every permission handed to the app, as for API keys.
+ */
+function assertGlobalAppsWrite(rpc: ApiContext, permissions: readonly string[] = []): void {
+  const assignments = rpc.admin?.assignments ?? []
+  const granted = permissions.filter((p) => isPermission(p))
+  if (!canGrant(assignments, granted, null, "apps:write")) throw new RpcError("FORBIDDEN")
+}
+
 /** Admin apps (`/rpc/admin/apps/*`): installations, one-time tokens and webhook suspension. */
 export const appsRoutes = new Hono<RpcEnv>()
   .post("/list", list.guard, list.input, async (c) =>
@@ -27,6 +40,7 @@ export const appsRoutes = new Hono<RpcEnv>()
   .post("/installPrivate", install.guard, install.input, async (c) => {
     const adminUserId = c.var.rpc.admin?.id
     if (adminUserId === undefined) throw new RpcError("FORBIDDEN")
+    assertGlobalAppsWrite(c.var.rpc, c.req.valid("json").permissions)
     const {
       app,
       token: appToken,
@@ -64,6 +78,7 @@ export const appsRoutes = new Hono<RpcEnv>()
   .post("/uninstall", remove.guard, remove.input, async (c) => {
     const adminUserId = c.var.rpc.admin?.id
     if (adminUserId === undefined) throw new RpcError("FORBIDDEN")
+    assertGlobalAppsWrite(c.var.rpc)
     const ok = await uninstallApp(
       c.var.rpc.ctx.platform,
       { publicId: c.req.valid("json").id, adminUserId },
@@ -75,6 +90,7 @@ export const appsRoutes = new Hono<RpcEnv>()
   .post("/resumeWebhooks", resume.guard, resume.input, async (c) => {
     const adminUserId = c.var.rpc.admin?.id
     if (adminUserId === undefined) throw new RpcError("FORBIDDEN")
+    assertGlobalAppsWrite(c.var.rpc)
     const ok = await resumeWebhooks(
       c.var.rpc.ctx.platform,
       { publicId: c.req.valid("json").id, adminUserId },

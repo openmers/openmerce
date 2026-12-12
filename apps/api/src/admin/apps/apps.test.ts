@@ -179,6 +179,32 @@ describe("admin.apps", () => {
     expect(res.status).toBe(403)
   })
 
+  it("needs apps:write on all channels and every requested permission", async () => {
+    const h = await harness()
+    const owner = await h.login()
+    const installed = await h.post("apps/installPrivate", { name: "A", permissions: [] }, owner)
+    const { id } = ((await installed.json()) as { app: { id: string } }).app
+    const main = h.sqlite.write.prepare("SELECT id FROM channels WHERE public_id = 'chn_main'")
+    const asAdmin = async (n: number, channelId: number | null) => {
+      const email = `a${n}@example.com`
+      const role = { code: `apps${n}`, permissions: ["apps:write"], channelId }
+      const input = { publicId: `adm_apps0000${n}`, name: "A", email, now: NOW, role }
+      await createAdminUser(h.sqlite.write, { ...input, password: "apps-password-123" })
+      const login = await h.post("auth/login", { email, password: "apps-password-123" })
+      return (path: string, body: unknown) => h.post(path, body, cookieOf(login))
+    }
+    const scoped = await asAdmin(1, (main.get() as { id: number }).id)
+    expect((await scoped("apps/installPrivate", { name: "B", permissions: [] })).status).toBe(403)
+    expect((await scoped("apps/uninstall", { id })).status).toBe(403)
+    expect((await scoped("apps/resumeWebhooks", { id })).status).toBe(403)
+
+    const global = await asAdmin(2, null)
+    const wide = { name: "C", permissions: ["orders:read"] }
+    expect((await global("apps/installPrivate", wide)).status).toBe(403)
+    expect((await global("apps/installPrivate", { name: "D", permissions: [] })).status).toBe(200)
+    expect((await global("apps/uninstall", { id })).status).toBe(200)
+  })
+
   it("serves a public JWKS with a 5-minute cache", async () => {
     const h = await harness()
     const res = await h.app.request(`http://${HOST}/.well-known/jwks.json`)

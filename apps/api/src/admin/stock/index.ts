@@ -49,9 +49,12 @@ export const stockRoutes = new Hono<RpcEnv>()
   .post("/levels/list", levelsList.guard, levelsList.input, async (c) =>
     c.json(await listStockLevels(c.var.rpc.ctx, c.req.valid("json")), 200),
   )
-  .post("/levels/get", levelsGet.guard, levelsGet.input, async (c) =>
-    c.json(await getStockLevels(c.var.rpc.ctx, c.req.valid("json").variantPublicId), 200),
-  )
+  .post("/levels/get", levelsGet.guard, levelsGet.input, async (c) => {
+    const { variantPublicId } = c.req.valid("json")
+    const procedure = contract.admin.stock.levels.get
+    await assertRecordAccess(c.var.rpc, procedure, "variants", variantPublicId)
+    return c.json(await getStockLevels(c.var.rpc.ctx, variantPublicId), 200)
+  })
   .post("/levels/adjust", levelsAdjust.guard, levelsAdjust.input, async (c) => {
     const input = c.req.valid("json")
     const context = c.var.rpc

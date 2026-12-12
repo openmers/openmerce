@@ -68,6 +68,9 @@ describe("target-channel and linked-record checks for a channel-bound admin", ()
     expect((await adjust(ownVariant, unlinked)).status).toBe(200)
     const levels = await asOwner("stock/levels/get", { variantPublicId: mainVariant })
     expect(levels.body).toEqual([])
+    const read = (variantPublicId: string) => asB("stock/levels/get", { variantPublicId })
+    expect((await read(mainVariant)).status).toBe(404)
+    expect((await read(ownVariant)).status).toBe(200)
   })
 
   it("media delete: needs write in every linked channel, ignoring the implicit default link", async () => {

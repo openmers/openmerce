@@ -4,6 +4,7 @@ import { type Platform, sqlStatement } from "../../../platform"
 import type { PaymentMethod, PaymentRegistry } from "../registry/paymentMethods"
 import { PaymentError } from "../types"
 import { createRefund } from "./createRefund"
+import { openAdminRefunds } from "./ledger"
 import { auditReturnRefund } from "./returnRefundAudit"
 
 type Line = { orderLineId: number; quantity: number }
@@ -89,8 +90,7 @@ async function loadRefundBase(
     // remaining mirrors createRefund's cap (open admin refunds count as taken)
     sqlStatement(sql`SELECT p."public_id", p."payment_method_id",
         p."amount" - p."refunded_amount" - p."external_refunded_amount"
-          - coalesce((SELECT sum(r."amount") FROM "refunds" r WHERE r."payment_id" = p."id"
-            AND r."source" = 'admin' AND r."state" IN ('pending', 'unknown')), 0) AS "remaining",
+          - ${openAdminRefunds(sql`p."id"`)} AS "remaining",
         (SELECT CASE WHEN r."state" = 'failed' THEN 0 ELSE r."amount" END FROM "refunds" r
           WHERE r."idempotency_key" = ${prefix} || p."public_id") AS "prior"
       FROM "payments" p JOIN "orders" o ON o."id" = p."order_id"

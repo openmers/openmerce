@@ -10,6 +10,7 @@ export {
   FULL_REINDEX_CHUNK,
   FULL_REINDEX_EVENT,
   fullReindexChunk,
+  fullReindexJob,
   startFullReindex,
 } from "./jobs/fullReindex"
 export { PRODUCT_VIEW_MAX_BYTES, reindexProduct } from "./jobs/reindexProduct"

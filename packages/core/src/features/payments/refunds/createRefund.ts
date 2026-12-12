@@ -7,6 +7,7 @@ import {
   assertAmount,
   insertRefund,
   loadPayment,
+  openAdminRefunds,
   type RefundCtx,
   refundByKey,
   refundExists,
@@ -47,8 +48,7 @@ export async function createRefund(
   const publicId = newPublicId("ref_")
   const cap = sql`EXISTS (SELECT 1 FROM "payments" WHERE "id" = ${pay.id}
     AND "refunded_amount" + "external_refunded_amount" + ${input.amount}
-      + coalesce((SELECT sum(r."amount") FROM "refunds" r WHERE r."payment_id" = ${pay.id}
-        AND r."source" = 'admin' AND r."state" IN ('pending', 'unknown')), 0) <= "amount")`
+      + ${openAdminRefunds(sql`${pay.id}`)} <= "amount")`
   const row = {
     publicId,
     amount: input.amount,

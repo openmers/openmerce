@@ -106,6 +106,11 @@ export function insertRefund(ctx: RefundCtx, pay: LoadedPayment, row: RefundRow,
   return { ...stmt, sql: `${stmt.sql} on conflict do nothing` }
 }
 
+/** Sum of open (`pending`/`unknown`) admin refunds: money that may still leave; caps count it. */
+export const openAdminRefunds = (paymentId: SQL) =>
+  sql`coalesce((SELECT sum(r."amount") FROM "refunds" r WHERE r."payment_id" = ${paymentId}
+    AND r."source" = 'admin' AND r."state" IN ('pending', 'unknown')), 0)`
+
 export const refundExists = (publicId: string, state?: string) =>
   state
     ? sql`EXISTS (SELECT 1 FROM "refunds" WHERE "public_id" = ${publicId} AND "state" = ${state})`

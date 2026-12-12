@@ -12,12 +12,20 @@ export function ChatPanel({ sessionId }: { sessionId?: string }) {
   const { configured, running } = agent
   const awaiting = agent.transcript.data?.session.status === "awaiting_approval"
   const canSend =
-    configured && Boolean(sessionId) && !running && !awaiting && draft.trim().length > 0
+    configured &&
+    Boolean(sessionId) &&
+    !running &&
+    !awaiting &&
+    !agent.send.isPending &&
+    draft.trim().length > 0
   const sessions = agent.sessions.data?.items ?? []
   const current = sessions.find((s) => s.id === sessionId)
 
   async function newSession() {
-    const { id } = await agent.create.mutateAsync()
+    // A failed create is shown through `agent.create.isError`.
+    const created = await agent.create.mutateAsync().catch(() => null)
+    if (!created) return
+    const { id } = created
     await agent.sessions.refetch()
     await navigate({ to: "/s/$sessionId", params: { sessionId: id }, search: (prev) => prev })
   }
@@ -111,6 +119,11 @@ export function ChatPanel({ sessionId }: { sessionId?: string }) {
         {agent.transcript.data?.session.status === "error" && (
           <Alert variant="error">
             <Text size="small">The agent stopped with an error. Send a message to try again.</Text>
+          </Alert>
+        )}
+        {agent.create.isError && (
+          <Alert variant="error">
+            <Text size="small">A new session could not be started.</Text>
           </Alert>
         )}
         {agent.send.isError && (

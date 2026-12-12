@@ -154,7 +154,10 @@ describeOnTargets("stockOps", (getDb) => {
     expect(kinds()).toHaveLength(1)
   })
 
-  // Current behaviour: reserve has no per-reference guard, so a repeat adds a second reservation.
+  // Intended: no per-reference guard (and no unique movement key), so a repeat adds a second
+  // reservation. Callers stay idempotent on their own: checkout and late settlement reserve under a
+  // freshly created reservation/order, and order amendments rely on this to top up an existing
+  // reservation's variants (guarded by order version + request id).
   it("adds a second reservation for the same ref", async () => {
     const { p, a, stock, level, kinds, line } = setup()
     stock(a, 5)

@@ -1,5 +1,5 @@
 import { contract, RpcError } from "@openmers/contract"
-import { auditStatement, updateChannel } from "@openmers/core"
+import { auditStatement, fullReindexJob, updateChannel } from "@openmers/core"
 import { channels } from "@openmers/db"
 import { sql } from "drizzle-orm"
 import { Hono } from "hono"
@@ -58,7 +58,9 @@ export const channelsRoutes = new Hono<RpcEnv>()
     const keys = (Object.keys(patch) as (keyof typeof patch)[]).filter(
       (key) => JSON.stringify(patch[key]) !== JSON.stringify(channel[key]),
     )
-    const audit = keys.length
+    // Same version condition as the update: a conflict writes no audit or job row.
+    const versionMatches = sql`EXISTS (SELECT 1 FROM ${channels} WHERE ${channels.id} = ${channel.id} AND ${channels.settingsVersion} = ${version})`
+    const extra = keys.length
       ? [
           auditStatement(
             rpc.platform.db,
@@ -73,14 +75,17 @@ export const channelsRoutes = new Hono<RpcEnv>()
               requestId: rpc.ctx.requestId,
             },
             rpc.now,
-            // Same version condition as the update: a conflict writes no audit row.
-            sql`EXISTS (SELECT 1 FROM ${channels} WHERE ${channels.id} = ${channel.id} AND ${channels.settingsVersion} = ${version})`,
+            versionMatches,
           ),
         ]
       : []
+    // Catalog index rows carry each channel's languages and currency; rebuild them when those change.
+    if (keys.some((key) => key === "langs" || key === "defaultCurrency")) {
+      extra.push(fullReindexJob(rpc.platform, 0, rpc.now, versionMatches))
+    }
     let n = 0
     try {
-      n = await updateChannel(rpc.platform, channel.id, patch, rpc.now, version, audit)
+      n = await updateChannel(rpc.platform, channel.id, patch, rpc.now, version, extra)
     } catch (error) {
       rethrowChannel(error)
     }

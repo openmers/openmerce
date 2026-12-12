@@ -6,6 +6,7 @@ import { sqlitePlatform } from "../../__testing__/sqlitePlatform"
 import { NOW, seed } from "../../fulfillment/__testing__/seed"
 import { approveReturn, receiveReturn, requestReturn } from "../../fulfillment/returns"
 import type { PaymentHandler } from "../port/paymentHandler"
+import { createRefund } from "./createRefund"
 import { markManualRefund } from "./markManualRefund"
 import { createReturnRefundHandler, manualRefundDue } from "./returnRefund"
 
@@ -185,6 +186,28 @@ describeOnTargets("manual refund due", (getDb) => {
       methodOf: () => noRefund,
     })
     expect(due).toBeNull()
+  })
+
+  it("counts an open provider refund against the manual refund cap", async () => {
+    const { platform, handler, refund, one } = await setup(getDb(), "settled")
+    // provider timeout: the 3000 admin refund stays `unknown` and may still pay out
+    refund.mockRejectedValueOnce(new Error("timeout"))
+    const ctx = { platform, now: NOW }
+    const open = await createRefund(ctx, {
+      paymentPublicId: "pay_1",
+      amount: 3000,
+      idempotencyKey: "adm-1",
+      handler,
+      args: {},
+    })
+    expect(open.state).toBe("unknown")
+    await expect(
+      markManualRefund(ctx, { paymentPublicId: "pay_1", amount: 1101 }),
+    ).rejects.toMatchObject({ code: "REFUND_EXCEEDS" })
+    await markManualRefund(ctx, { paymentPublicId: "pay_1", amount: 1100 })
+    expect(one("SELECT external_refunded_amount FROM payments WHERE public_id = 'pay_1'")).toBe(
+      1100,
+    )
   })
 
   it("is null when a refund-capable method covers the return", async () => {

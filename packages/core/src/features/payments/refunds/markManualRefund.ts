@@ -6,6 +6,7 @@ import {
   assertAmount,
   insertRefund,
   loadPayment,
+  openAdminRefunds,
   type RefundCtx,
   refundByKey,
   refundExists,
@@ -21,8 +22,8 @@ export type ManualRefundInput = {
 
 /**
  * Manual refund record (06 §5, e.g. paid back by bank transfer): the provider is not called. The
- * external total is additive; the cap `refunded + external + amount <= payment` is the insert's
- * database condition, so two racing admins cannot both pass it.
+ * external total is additive; the cap `refunded + external + open admin + amount <= payment` is
+ * the insert's database condition, so two racing admins cannot both pass it.
  */
 export async function markManualRefund(
   ctx: RefundCtx,
@@ -33,7 +34,8 @@ export async function markManualRefund(
   if (!pay) throw new PaymentError("NOT_FOUND", "payment not found")
   const publicId = newPublicId("ref_")
   const cap = sql`EXISTS (SELECT 1 FROM "payments" WHERE "id" = ${pay.id}
-    AND "refunded_amount" + "external_refunded_amount" + ${input.amount} <= "amount")`
+    AND "refunded_amount" + "external_refunded_amount" + ${input.amount}
+      + ${openAdminRefunds(sql`${pay.id}`)} <= "amount")`
   const mine = refundExists(publicId)
   const stmts = [
     insertRefund(

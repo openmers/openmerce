@@ -1,5 +1,5 @@
 import { products } from "@openmers/db"
-import { asc, gt } from "drizzle-orm"
+import { asc, gt, type SQL } from "drizzle-orm"
 import type { JobHandler } from "../../../jobs/types"
 import type { Platform } from "../../../platform"
 import { enqueueStatement } from "../../outbox"
@@ -31,8 +31,11 @@ export async function fullReindexChunk(
   return { processed: rows.length, nextCursor: rows.length === limit && last ? last.id : null }
 }
 
-/** Outbox job of the next chunk; the cursor is in the payload, the key merges a duplicate start. */
-export function fullReindexJob(platform: Platform, cursor: number, now: number) {
+/**
+ * Outbox job of the next chunk; the cursor is in the payload, the key merges a duplicate start. With
+ * `when` the row is written only if the condition holds (see `enqueueStatement`).
+ */
+export function fullReindexJob(platform: Platform, cursor: number, now: number, when?: SQL) {
   return enqueueStatement(
     platform.db,
     {
@@ -42,6 +45,7 @@ export function fullReindexJob(platform: Platform, cursor: number, now: number) 
       dedupeKey: `catalog:full:${cursor}`,
     },
     now,
+    when,
   )
 }
 

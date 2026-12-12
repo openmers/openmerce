@@ -123,8 +123,13 @@ export async function requestReturn(
       (String(line?.fulfillment_type) === "physical" && Number(line?.customizes_goods) === 0)
     return { order_line_id: orderLineId, quantity, restockable }
   })
+  // The quantity cap is re-checked at write time so concurrent requests cannot both take the units.
+  const caps = [...requested].map(
+    ([orderLineId, quantity]) => sql` AND EXISTS (SELECT 1 FROM "order_lines" l
+      WHERE l."id" = ${orderLineId} AND ${returnableQuantitySql} >= ${quantity})`,
+  )
   const guard = sql`EXISTS (SELECT 1 FROM "orders" WHERE "id" = ${orderId}
-    AND "channel_id" = ${ctx.channelId} AND "state" <> 'cancelled')`
+    AND "channel_id" = ${ctx.channelId} AND "state" <> 'cancelled')${sql.join(caps)}`
   const won = sql`EXISTS (SELECT 1 FROM "returns" WHERE "public_id" = ${publicId})`
   const stmts = [
     guardedInsertStatement(

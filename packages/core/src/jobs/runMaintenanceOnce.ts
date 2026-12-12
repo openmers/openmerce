@@ -102,23 +102,32 @@ export async function runMaintenanceOnce(
     work: () => Promise<number>,
     taskPeriod = period,
   ): Promise<MaintenanceTaskResult> => {
-    const claimed = await claimRun(platform, { task, period: taskPeriod, now: input.now })
-    if (!claimed) return { ran: false, affected: 0 }
+    // A failing claim or finish write must not reject the whole tick and skip the later jobs.
+    let claimed: boolean
     try {
-      const affected = await work()
-      await finishRun(platform, { task, period: taskPeriod, now: input.now, status: "done" })
-      return { ran: true, affected }
+      claimed = await claimRun(platform, { task, period: taskPeriod, now: input.now })
     } catch (error) {
-      const message = describeError(error)
+      return { ran: false, affected: 0, error: describeError(error) }
+    }
+    if (!claimed) return { ran: false, affected: 0 }
+    let result: MaintenanceTaskResult
+    try {
+      result = { ran: true, affected: await work() }
+    } catch (error) {
+      result = { ran: true, affected: 0, error: describeError(error) }
+    }
+    try {
       await finishRun(platform, {
         task,
         period: taskPeriod,
         now: input.now,
-        status: "failed",
-        error: message,
+        status: result.error === undefined ? "done" : "failed",
+        error: result.error,
       })
-      return { ran: true, affected: 0, error: message }
+    } catch {
+      // The run row stays `running`; the job's own outcome is still reported.
     }
+    return result
   }
 
   const requeue = await run(MAINTENANCE_TASKS.requeueStuck, () =>

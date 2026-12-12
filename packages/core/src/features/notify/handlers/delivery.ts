@@ -132,8 +132,9 @@ export function createDeliveryHandler(options: DeliveryOptions = {}): JobHandler
       data: await withExportLink(p, message.type, data, ctx.now),
       ...(footer ? { footer } : {}),
     })
+    let result: Awaited<ReturnType<typeof email.send>>
     try {
-      const result = await email.send({
+      result = await email.send({
         to: message.recipient,
         from: options.from ?? FALLBACK_FROM,
         subject: rendered.subject,
@@ -142,7 +143,6 @@ export function createDeliveryHandler(options: DeliveryOptions = {}): JobHandler
         idempotencyKey: job.publicId,
         ...(footer ? { headers: footer.headers } : {}),
       })
-      await writeLog(p, { ...log, status: "sent", providerId: result.providerId, error: null })
     } catch (error) {
       await writeLog(p, {
         ...log,
@@ -152,5 +152,9 @@ export function createDeliveryHandler(options: DeliveryOptions = {}): JobHandler
       })
       throw error
     }
+    // The mail is out: a failed log write must not fail the job, or the retry would send it again.
+    await writeLog(p, { ...log, status: "sent", providerId: result.providerId, error: null }).catch(
+      () => {},
+    )
   }
 }

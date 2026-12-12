@@ -17,12 +17,20 @@ export type CancelOrderInput = {
   customerId?: number
 }
 
-export type CancelOrderResult = { cancelled: boolean; refunds: RefundOutcome[] }
+/** A payment whose refund could not be started; the admin retries or records it manually. */
+export type CancelRefundFailure = { paymentPublicId: string; error: string }
+
+export type CancelOrderResult = {
+  cancelled: boolean
+  refunds: RefundOutcome[]
+  failedRefunds: CancelRefundFailure[]
+}
 
 /**
  * Cancellation (07-siparis §5): `placed → cancelled` in one `atomic()` that also releases the
  * order's reserved stock, then a refund is started for every settled payment with a remaining
  * balance (an `unknown` provider outcome stays for reconciliation; the order stays cancelled).
+ * A refund that throws is recorded in `failedRefunds` and the remaining payments are still tried.
  * Only unfulfilled orders: shipment-aware partial release comes with fulfillment.
  *
  * Stock was reserved either under the reservation (normal) or under the order (late settlement);
@@ -56,7 +64,7 @@ export async function cancelOrder(
     sqlStatement(sql`SELECT p."public_id", p."payment_method_id",
         p."amount" - p."refunded_amount" - p."external_refunded_amount" AS "remaining"
       FROM "payments" p JOIN "orders" o ON o."id" = p."order_id"
-      WHERE o."public_id" = ${input.orderPublicId} AND p."state" = 'settled'`),
+      WHERE o."public_id" = ${input.orderPublicId} AND p."state" = 'settled' ORDER BY p."id"`),
     sqlStatement(sql`SELECT 1 AS "ok" FROM "orders" WHERE "public_id" = ${input.orderPublicId}
       AND ${self ?? sql`1 = 1`}`),
   ])
@@ -95,24 +103,33 @@ export async function cancelOrder(
         : [orderAudit(ctx, input.orderPublicId, { from: "placed", to: "cancelled" }, won)]),
     ],
   })
-  if (!cancelled) return { cancelled, refunds: [] }
+  if (!cancelled) return { cancelled, refunds: [], failedRefunds: [] }
 
   const refunds: RefundOutcome[] = []
+  const failedRefunds: CancelRefundFailure[] = []
   for (const p of payments) {
     const remaining = Number(p.remaining)
     const method = input.methodOf(Number(p.payment_method_id))
     // no provider refund: the admin records a manual refund (06 §5)
     if (remaining <= 0 || !method?.handler.refund) continue
-    refunds.push(
-      await createRefund(ctx, {
-        paymentPublicId: String(p.public_id),
-        amount: remaining,
-        idempotencyKey: `cancel:${String(p.public_id)}`,
-        reason: input.reason ?? "order cancelled",
-        handler: method.handler,
-        args: method.args,
-      }),
-    )
+    const paymentPublicId = String(p.public_id)
+    try {
+      refunds.push(
+        await createRefund(ctx, {
+          paymentPublicId,
+          amount: remaining,
+          idempotencyKey: `cancel:${paymentPublicId}`,
+          reason: input.reason ?? "order cancelled",
+          handler: method.handler,
+          args: method.args,
+        }),
+      )
+    } catch (error) {
+      failedRefunds.push({
+        paymentPublicId,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
   }
-  return { cancelled, refunds }
+  return { cancelled, refunds, failedRefunds }
 }

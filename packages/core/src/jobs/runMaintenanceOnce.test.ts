@@ -161,6 +161,30 @@ describeOnTargets("runMaintenanceOnce", (getDb) => {
     expect(await p.db.select().from(auditLog)).toHaveLength(3)
   })
 
+  it("keeps running later jobs when claiming or finishing a run fails", async () => {
+    const p = platform()
+    const atomic = p.atomic.bind(p)
+    p.atomic = async (stmts) => {
+      if (stmts.some((s) => /^update "scheduled_runs"/i.test(s.sql))) throw new Error("db blip")
+      if (
+        stmts.some(
+          (s) =>
+            /^insert into "scheduled_runs"/i.test(s.sql) &&
+            s.params.includes(MAINTENANCE_TASKS.purgeSent),
+        )
+      ) {
+        throw new Error("claim blip")
+      }
+      return atomic(stmts)
+    }
+
+    const result = await runMaintenanceOnce(p, { now: NOW })
+    expect(result.tasks.requeueStuck).toEqual({ ran: true, affected: 0 })
+    expect(result.tasks.purgeSent).toEqual({ ran: false, affected: 0, error: "claim blip" })
+    expect(result.tasks.deadManSwitch.ran).toBe(true)
+    expect(result.tasks.autoCompleteDelivered).toEqual({ ran: true, affected: 0 })
+  })
+
   it("requeues a stuck sending row", async () => {
     const p = platform()
     await p.atomic([

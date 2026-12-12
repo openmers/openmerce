@@ -7,6 +7,7 @@ import {
   ADMIN_PASSWORD_RESET_EMAIL_EVENT,
   PASSWORD_RESET_EMAIL_EVENT,
 } from "../../auth"
+import { cartReminderHandler } from "./cartReminder"
 import { createDeliveryHandler, type DeliveryOptions } from "./delivery"
 import { lowStockAdminHandler } from "./lowStockAdmin"
 import { newOrderAdminHandler } from "./newOrderAdmin"
@@ -27,7 +28,7 @@ const orderPlacedFanout: JobHandler = async (job, ctx) => {
 
 /**
  * `order.placed`, `order.cancelled`, `fulfillment.shipped`, `fulfillment.delivered`,
- * `return.approved`, `return.rejected` and `refund.settled` fan out to delivery rows; `notify.send`,
+ * `return.approved`, `return.rejected`, `refund.settled` and `cart.reminder` fan out to delivery rows; `notify.send`,
  * `customer.password_reset` and `admin.invite`/`admin.password_reset` all go through the same
  * delivery handler. With no provider configured a notify row is logged `skipped_no_provider` and
  * succeeds (15-bildirimler §6).
@@ -44,6 +45,7 @@ export function createNotifyHandlers(options: DeliveryOptions = {}): JobHandlers
     "refund.settled": refundSettledHandler,
     "review.pending": reviewPendingAdminHandler,
     "stock.low": lowStockAdminHandler,
+    "cart.reminder": cartReminderHandler,
     [NOTIFY_SEND_TOPIC]: deliver,
     [PASSWORD_RESET_EMAIL_EVENT]: deliver,
     [ADMIN_INVITE_EMAIL_EVENT]: deliver,

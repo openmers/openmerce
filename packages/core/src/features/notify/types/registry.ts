@@ -4,6 +4,7 @@
 import type { ZodTypeAny } from "zod"
 import { adminInviteType } from "./admin_invite"
 import { adminPasswordResetType } from "./admin_password_reset"
+import { cartReminderType } from "./cart_reminder"
 import { exportReadyType } from "./export_ready"
 import { lowStockAdminType } from "./low_stock_admin"
 import { newOrderAdminType } from "./new_order_admin"
@@ -54,6 +55,7 @@ export const NOTIFICATION_TYPES = {
   admin_password_reset: adminPasswordResetType,
   review_pending_admin: reviewPendingAdminType,
   low_stock_admin: lowStockAdminType,
+  cart_reminder: cartReminderType,
 } as const satisfies Record<string, NotificationTypeDefinition>
 
 export type NotificationTypeCode = keyof typeof NOTIFICATION_TYPES

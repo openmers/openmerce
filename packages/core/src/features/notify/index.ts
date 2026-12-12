@@ -23,6 +23,7 @@ export {
   variableNames,
 } from "./admin"
 export { createNotifyHandlers } from "./handlers"
+export { CART_REMINDER_PATH, cartReminderHandler } from "./handlers/cartReminder"
 export { createDeliveryHandler, type DeliveryOptions } from "./handlers/delivery"
 export { lowStockAdminHandler } from "./handlers/lowStockAdmin"
 export { newOrderAdminHandler } from "./handlers/newOrderAdmin"

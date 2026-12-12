@@ -48,6 +48,8 @@ export const carts = sqliteTable(
     email: text("email"),
     version: integer("version").notNull().default(0),
     expiresAt: integer("expires_at").notNull(),
+    // set once when the abandoned-cart reminder was enqueued; never reset (one reminder per cart)
+    remindedAt: integer("reminded_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

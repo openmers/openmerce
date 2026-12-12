@@ -7,7 +7,7 @@ export const featureDependencies: Record<string, readonly string[]> = {
   auth: ["audit", "customers", "ids", "settings"],
   blog: ["audit", "cache", "catalog", "ids", "media"],
   cache: [],
-  cart: ["ids", "media", "pricing", "promotions", "shipping", "tax"],
+  cart: ["audit", "ids", "media", "outbox", "pricing", "promotions", "settings", "shipping", "tax"],
   catalog: ["audit", "auth", "ids", "outbox"],
   catalogIndex: ["cache", "collections", "media", "outbox", "stock"],
   channels: ["ids", "themes"],

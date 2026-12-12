@@ -295,6 +295,13 @@
       "when": 1797032956045,
       "tag": "0041_review-reply",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "6",
+      "when": 1797047568222,
+      "tag": "0042_abandoned-cart-reminder",
+      "breakpoints": true
     }
   ]
 }

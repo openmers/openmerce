@@ -49,4 +49,19 @@ export type {
   CartStock,
 } from "./queries/cartData"
 export { loadCartData } from "./queries/loadCartData"
+export {
+  CART_REMINDER_EVENT,
+  CART_REMINDER_LIMIT,
+  remindAbandonedCarts,
+} from "./reminder/remindAbandonedCarts"
+export {
+  CART_REMINDER_DEFAULTS,
+  CART_REMINDER_DELAY_HOURS_KEY,
+  CART_REMINDER_ENABLED_KEY,
+  type CartReminderSettings,
+  type CartReminderSettingsPatch,
+  cartReminderSettingsPatchSchema,
+  resolveCartReminderSettings,
+  updateCartReminderSettings,
+} from "./reminder/settings"
 export { CartError, type CartErrorCode } from "./types"

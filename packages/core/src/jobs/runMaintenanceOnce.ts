@@ -6,7 +6,7 @@ import {
   sealAuditLog,
   writeAnchor,
 } from "../features/audit"
-import { purgeExpiredCarts } from "../features/cart"
+import { purgeExpiredCarts, remindAbandonedCarts } from "../features/cart"
 import { reconcileJob, sweepExpired } from "../features/checkout"
 import { retentionSweep } from "../features/customers/deletion/retentionSweep"
 import { autoCompleteDelivered } from "../features/fulfillment/jobs/autoCompleteDelivered"
@@ -36,6 +36,7 @@ export const MAINTENANCE_TASKS = {
   sweepPendingMedia: "media.sweep_pending",
   sweepCartUploads: "media.sweep_cart_uploads",
   purgeExpiredCarts: "carts.purge_expired",
+  remindAbandonedCarts: "carts.remind_abandoned",
   expirePriceLists: "pricing.expire_lists",
   sealAudit: "audit.seal",
   archiveAudit: "audit.archive",
@@ -184,6 +185,9 @@ export async function runMaintenanceOnce(
     sweepCartUploads: await run(MAINTENANCE_TASKS.sweepCartUploads, () => sweepCartUploads(media)),
     purgeExpiredCarts: await run(MAINTENANCE_TASKS.purgeExpiredCarts, () =>
       purgeExpiredCarts(platform, { now: input.now }),
+    ),
+    remindAbandonedCarts: await run(MAINTENANCE_TASKS.remindAbandonedCarts, () =>
+      remindAbandonedCarts(platform, { now: input.now }),
     ),
     expirePriceLists: await run(MAINTENANCE_TASKS.expirePriceLists, async () => {
       const result = await expirePriceLists({ platform, now: input.now })

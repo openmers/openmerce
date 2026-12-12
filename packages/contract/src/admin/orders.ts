@@ -20,16 +20,24 @@ export const adminOrdersList = adminProcedure("orders:read")
     agentTool({
       risk: "read",
       summary:
-        "List orders, newest first; filter by state or search by order number or customer e-mail.",
+        "List orders, newest first; filter by state and placed-at range (from/to epoch ms), or search by order number or customer e-mail.",
     }),
   )
   .input(
-    orderCursorInput.extend({
-      state: z.enum(["placed", "completed", "cancelled"]).optional(),
-      personalized: z.boolean().optional(),
-      /** Order number prefix, or customer e-mail substring when the admin may read PII. */
-      q: z.string().trim().max(100).optional(),
-    }),
+    orderCursorInput
+      .extend({
+        state: z.enum(["placed", "completed", "cancelled"]).optional(),
+        personalized: z.boolean().optional(),
+        /** Order number prefix, or customer e-mail substring when the admin may read PII. */
+        q: z.string().trim().max(100).optional(),
+        /** Placed-at range in epoch ms: `from` inclusive, `to` exclusive. */
+        from: z.number().int().min(0).optional(),
+        to: z.number().int().min(0).optional(),
+      })
+      .refine((v) => v.from === undefined || v.to === undefined || v.from <= v.to, {
+        message: "from must not be after to",
+        path: ["from"],
+      }),
   )
   .output(pageSchema(orderSummarySchema))
 

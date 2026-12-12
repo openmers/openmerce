@@ -29,6 +29,7 @@ import { printHtml } from "../../lib/printHtml"
 import { statusLabel } from "../../lib/statusLabel"
 import { useCursorPages } from "../../lib/useCursorPages"
 import { MethodMismatchesCard } from "./MethodMismatches"
+import { type DayRange, OrderDateRange, rangeInput } from "./OrderDateRange"
 import { PendingTransfersCard } from "./PendingTransfersCard"
 
 const PAGE_SIZE = 20
@@ -88,10 +89,17 @@ export function OrdersPage() {
   const selectedIds = Object.keys(selection)
   const [q, setQ] = useState("")
   const [state, setState] = useState<OrderState | undefined>()
+  const [range, setRange] = useState<DayRange>({})
   const { can } = usePermissions()
   const query = useQuery({
     ...rpc.admin.orders.list.queryOptions({
-      input: { cursor: pages.cursor, limit: PAGE_SIZE, q: q.trim() || undefined, state },
+      input: {
+        cursor: pages.cursor,
+        limit: PAGE_SIZE,
+        q: q.trim() || undefined,
+        state,
+        ...rangeInput(range),
+      },
     }),
     placeholderData: keepPreviousData,
   })
@@ -150,6 +158,13 @@ export function OrdersPage() {
               ))}
             </SelectContent>
           </Select>
+          <OrderDateRange
+            value={range}
+            onChange={(next) => {
+              setRange(next)
+              pages.reset()
+            }}
+          />
           <DataTableSearch
             className="w-64"
             placeholder={

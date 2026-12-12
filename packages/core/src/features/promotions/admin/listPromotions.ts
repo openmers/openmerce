@@ -7,6 +7,7 @@ export type ListPromotionsInput = {
   cursor?: string
   limit?: number
   enabled?: boolean
+  q?: string
 }
 
 export const PROMOTION_PAGE_DEFAULT = 50
@@ -14,6 +15,11 @@ export const PROMOTION_PAGE_MAX = 100
 
 export function promotionPageSize(limit: number | undefined): number {
   return Math.min(Math.max(1, limit ?? PROMOTION_PAGE_DEFAULT), PROMOTION_PAGE_MAX)
+}
+
+/** `%` and `_` in user input are literals; the query always binds them as parameters. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`)
 }
 
 /**
@@ -37,6 +43,12 @@ export async function listPromotions(
     ) as SQL,
   ]
   if (input.enabled !== undefined) filters.push(eq(promotions.enabled, input.enabled))
+  const term = input.q?.trim().slice(0, 100)
+  if (term) {
+    const pattern = `%${escapeLike(term)}%`
+    filters.push(sql`(${promotions.name} LIKE ${pattern} ESCAPE '\\'
+      OR ${promotions.couponCode} LIKE ${pattern} ESCAPE '\\')`)
+  }
   if (input.cursor) {
     const cursor = decodePromotionCursor(input.cursor)
     const older = lt(promotions.updatedAt, cursor.updatedAt)

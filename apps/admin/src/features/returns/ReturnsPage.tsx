@@ -14,7 +14,7 @@ import {
   useDataTable,
 } from "@openmers/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
@@ -27,7 +27,14 @@ const ALL = "all"
 const STATES = ["requested", "approved", "received", "rejected"] as const
 type ReturnState = (typeof STATES)[number]
 
-type Row = { id: string; orderId: string; state: string; kind: string; createdAt: number }
+type Row = {
+  id: string
+  orderId: string
+  orderNumber: string
+  state: string
+  kind: string
+  createdAt: number
+}
 
 const column = createDataTableColumnHelper<Row>()
 const columns = [
@@ -35,7 +42,19 @@ const columns = [
     header: "Created",
     cell: ({ row }) => formatDate(row.original.createdAt),
   }),
-  column.accessor("orderId", { header: "Order" }),
+  column.accessor("orderNumber", {
+    header: "Order",
+    cell: ({ row }) => (
+      <Link
+        to="/orders/$orderId"
+        params={{ orderId: row.original.orderId }}
+        className="txt-compact-small-plus hover:underline"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {row.original.orderNumber}
+      </Link>
+    ),
+  }),
   column.accessor("kind", {
     header: "Kind",
     cell: ({ row }) => returnKindLabel(row.original.kind),

@@ -75,6 +75,8 @@ export const reviewsRoutes = new Hono<RpcEnv>()
       await listReviews(rpc.platform, {
         channelId: rpc.ctx.channel.id,
         status: input.status,
+        q: input.q,
+        rating: input.rating,
         cursor: input.cursor,
         limit: input.limit,
       }),

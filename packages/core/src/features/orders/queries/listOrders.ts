@@ -28,6 +28,9 @@ export type ListOrdersInput = {
   q?: string
   /** Admin holds `customers:read_pii`; without it `q` never touches customer e-mails. */
   searchEmail?: boolean
+  /** Placed-at range in epoch ms: `from` inclusive, `to` exclusive. */
+  from?: number
+  to?: number
   cursor?: string
   limit?: number
   /** Admin record-level policy; absent means an unrestricted shop/owner query. */
@@ -78,6 +81,8 @@ export function listOrdersQuery(input: ListOrdersInput): AtomicStatement {
   if (input.personalized !== undefined) {
     where.push(sql`"has_personalization" = ${input.personalized ? 1 : 0}`)
   }
+  if (input.from !== undefined) where.push(sql`"placed_at" >= ${input.from}`)
+  if (input.to !== undefined) where.push(sql`"placed_at" < ${input.to}`)
   const term = input.q?.trim().slice(0, 100)
   if (term) {
     const escaped = escapeLike(term)

@@ -1,6 +1,7 @@
 import {
   productChannels,
   products,
+  productTranslations,
   type reviewSources,
   type reviewStatuses,
   reviews,
@@ -79,13 +80,25 @@ export type AdminReview = {
   reply: ReviewReply | null
 }
 
+/** `%` and `_` in user input are literals; the query always binds them as parameters. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`)
+}
+
 /**
- * Moderation queue: reviews of products linked to the channel, newest first, optionally one status.
- * `cursor` is the last review id of the previous page. The author's customer id is not returned.
+ * Moderation queue: reviews of products linked to the channel, newest first, optionally one status,
+ * one rating, or a `q` text match on the default product name, review title or body. `cursor` is the last review id of the previous page. The author's customer id is not returned.
  */
 export async function listReviews(
   platform: Pick<Platform, "db">,
-  input: { channelId: number; status?: ReviewStatus; cursor?: string | null; limit?: number },
+  input: {
+    channelId: number
+    status?: ReviewStatus
+    q?: string
+    rating?: number
+    cursor?: string | null
+    limit?: number
+  },
 ): Promise<{ items: AdminReview[]; nextCursor: string | null }> {
   const db = platform.db
   await assertReviewsEnabled(db)
@@ -93,6 +106,16 @@ export async function listReviews(
   const after = input.cursor
     ? sql`(${reviews.createdAt}, ${reviews.id}) < (SELECT c.created_at, c.id FROM ${reviews} c
         WHERE c.public_id = ${input.cursor})`
+    : undefined
+  const term = input.q?.trim().slice(0, 100)
+  const pattern = term ? `%${escapeLike(term)}%` : undefined
+  const match = pattern
+    ? sql`(${reviews.title} LIKE ${pattern} ESCAPE '\\'
+        OR ${reviews.body} LIKE ${pattern} ESCAPE '\\'
+        OR EXISTS (SELECT 1 FROM ${productTranslations}
+          WHERE ${productTranslations.productId} = ${reviews.productId}
+            AND ${productTranslations.channelId} IS NULL
+            AND ${productTranslations.name} LIKE ${pattern} ESCAPE '\\'))`
     : undefined
   const rows = await db
     .select({
@@ -120,7 +143,14 @@ export async function listReviews(
         eq(productChannels.channelId, input.channelId),
       ),
     )
-    .where(and(input.status ? eq(reviews.status, input.status) : undefined, after))
+    .where(
+      and(
+        input.status ? eq(reviews.status, input.status) : undefined,
+        input.rating ? eq(reviews.rating, input.rating) : undefined,
+        match,
+        after,
+      ),
+    )
     .orderBy(desc(reviews.createdAt), desc(reviews.id))
     .limit(limit + 1)
   const items = rows.slice(0, limit).map(({ replyBody, repliedAt, ...r }) => ({

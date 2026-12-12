@@ -44,10 +44,17 @@ export const adminReviewsList = adminProcedure("reviews:moderate")
   .meta(
     agentTool({
       risk: "read",
-      summary: "List product reviews of the channel, newest first; filter by status.",
+      summary:
+        "List product reviews of the channel, newest first; filter by status, rating, or text in the product name, title or body.",
     }),
   )
-  .input(cursorInputSchema.extend({ status: reviewStatusSchema.optional() }))
+  .input(
+    cursorInputSchema.extend({
+      status: reviewStatusSchema.optional(),
+      q: z.string().trim().max(100).optional(),
+      rating: z.number().int().min(1).max(5).optional(),
+    }),
+  )
   .output(pageSchema(adminReviewSchema))
 
 export const adminReviewsModerate = adminProcedure("reviews:moderate")

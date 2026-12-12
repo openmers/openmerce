@@ -93,6 +93,22 @@ describe("PromotionsPage", () => {
     )
   })
 
+  it("sends the typed search term from the first page", async () => {
+    const api = mockApi(handlers(["promotions:read"]))
+    const user = userEvent.setup()
+    renderApp("/promotions?embedded=1")
+    await screen.findByRole("cell", { name: "Promotion 1" })
+
+    await user.type(screen.getByPlaceholderText("Search name or code"), "summer")
+
+    await waitFor(() =>
+      expect(api.callsTo("admin.promotions.list").at(-1)?.input).toEqual({
+        limit: PROMOTIONS_PAGE_SIZE,
+        q: "summer",
+      }),
+    )
+  })
+
   it("hides the create action without promotions:write", async () => {
     mockApi(handlers(["promotions:read"]))
     renderApp("/promotions?embedded=1")

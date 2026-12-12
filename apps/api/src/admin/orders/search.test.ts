@@ -31,6 +31,7 @@ describe("admin order search", () => {
     expect(await ids(owner, "%")).toEqual([])
     expect(await ids(owner, "_")).toEqual([])
     expect((await owner.call("admin/orders/list", { q: "x".repeat(101) })).status).toBe(400)
+    expect((await owner.call("admin/orders/list", { from: 2, to: 1 })).status).toBe(400)
 
     await createAdminUser(h.sqlite.write, {
       email: "no-pii@example.com",
@@ -53,5 +54,6 @@ describe("admin order search", () => {
     for (const searchEmail of [false, true]) {
       assertNoFullScan(h.sqlite.write, listOrdersQuery({ channelId: 1, q: "a_b", searchEmail }))
     }
+    assertNoFullScan(h.sqlite.write, listOrdersQuery({ channelId: 1, from: 1, to: 2 }))
   })
 })

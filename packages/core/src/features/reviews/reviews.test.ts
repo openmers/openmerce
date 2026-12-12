@@ -212,4 +212,37 @@ describe("reviews", () => {
     // Reviews of products not linked to the channel stay out.
     expect((await listReviews(s.platform, { channelId: s.channelId + 999 })).items).toEqual([])
   })
+
+  it("filters the moderation queue by rating and by product name, title or body text", async () => {
+    const s = await reviewSetup()
+    s.conn
+      .prepare("UPDATE product_translations SET name = 'Velvet 50%_Lamp' WHERE product_id = ?")
+      .run(s.product.id)
+    const ids: string[] = []
+    const rows = [
+      { productId: s.product.publicId, rating: 5, title: "Great", body: "Bright light" },
+      { productId: s.other.publicId, rating: 2, title: "Meh", body: "Too dim" },
+      { productId: s.other.publicId, rating: 5, title: "Sturdy", body: "Solid build" },
+    ]
+    for (const [i, row] of rows.entries()) {
+      const c = s.customer()
+      const { id } = await createReview(
+        s.platform,
+        { customerId: c.id, channelId: s.channelId },
+        { ...row, locale: "en" },
+        NOW + i,
+      )
+      ids.push(id)
+    }
+    const list = async (input: { q?: string; rating?: number }) =>
+      (await listReviews(s.platform, { channelId: s.channelId, ...input })).items.map((r) => r.id)
+    expect(await list({ rating: 5 })).toEqual([ids[2], ids[0]])
+    expect(await list({ q: "velvet" })).toEqual([ids[0]])
+    expect(await list({ q: "50%_" })).toEqual([ids[0]])
+    expect(await list({ q: "%" })).toEqual([ids[0]])
+    expect(await list({ q: "dim" })).toEqual([ids[1]])
+    expect(await list({ q: "sturdy" })).toEqual([ids[2]])
+    expect(await list({ q: "  " })).toHaveLength(3)
+    expect(await list({ q: "great", rating: 2 })).toEqual([])
+  })
 })

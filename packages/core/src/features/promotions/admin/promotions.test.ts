@@ -101,6 +101,20 @@ describeOnTargets("promotion admin", (getDb) => {
     )
   })
 
+  it("list filters by text in the name or coupon code, LIKE wildcards literal", async () => {
+    const s = await promoHarness(getDb())
+    const summer = await createPromotion(s.ctx, { name: "Summer 50%" })
+    const coupon = await createPromotion(s.ctx, { name: "Welcome", couponCode: "HELLO10" })
+    await createPromotion(s.ctx, { name: "Winter" })
+    const ids = async (q: string) =>
+      (await listPromotions(s.ctx, { q })).items.map((item) => item.publicId)
+    expect(await ids("summer")).toEqual([summer.publicId])
+    expect(await ids("hello")).toEqual([coupon.publicId])
+    expect(await ids("%")).toEqual([summer.publicId])
+    expect(await ids("_")).toEqual([])
+    expect(await ids(" ")).toHaveLength(3)
+  })
+
   it("list reports an invalid cursor as INVALID_INPUT", async () => {
     const s = await promoHarness(getDb())
     await expect(listPromotions(s.ctx, { cursor: "bad" })).rejects.toMatchObject({

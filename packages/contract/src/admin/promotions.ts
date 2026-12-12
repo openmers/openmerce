@@ -86,10 +86,16 @@ export const adminPromotionsList = adminProcedure("promotions:read")
   .meta(
     agentTool({
       risk: "read",
-      summary: "List promotions of the current channel and promotions with no channel.",
+      summary:
+        "List promotions of the current channel and promotions with no channel; filter by text in the name or coupon code.",
     }),
   )
-  .input(cursorInputSchema.extend({ enabled: z.boolean().optional() }))
+  .input(
+    cursorInputSchema.extend({
+      enabled: z.boolean().optional(),
+      q: z.string().trim().max(100).optional(),
+    }),
+  )
   .output(pageSchema(promotionBaseSchema))
 
 /** `admin.promotions.get`: one promotion with conditions, actions and channel ids. */

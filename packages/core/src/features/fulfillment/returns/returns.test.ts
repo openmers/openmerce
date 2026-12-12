@@ -111,7 +111,9 @@ describeOnTargets("returns", (getDb) => {
     expect(one<number>("SELECT count(*) FROM audit_log WHERE entity_type = 'return'")).toBe(1)
     expect(one<number>("SELECT count(*) FROM outbox WHERE event = 'return.requested'")).toBe(1)
     const page = await listReturns(ctx, { state: "requested" })
-    expect(page.items.map((item) => item.publicId)).toEqual([publicId])
+    expect(page.items.map((item) => [item.publicId, item.orderNumber])).toEqual([
+      [publicId, "2026-1"],
+    ])
   })
 
   it("a second approve loses the race with CONFLICT", async () => {

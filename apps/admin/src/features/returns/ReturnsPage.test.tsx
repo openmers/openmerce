@@ -15,6 +15,7 @@ describe("ReturnsPage", () => {
           {
             id: "ret_1",
             orderId: "ord_1",
+            orderNumber: "1001",
             state: "requested",
             kind: "withdrawal",
             createdAt: 0,
@@ -27,7 +28,10 @@ describe("ReturnsPage", () => {
     })
     const user = userEvent.setup()
     renderApp("/returns?embedded=1")
-    await screen.findByRole("cell", { name: "ord_1" })
+    expect(await screen.findByRole("link", { name: "1001" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/orders/ord_1"),
+    )
     expect(screen.getByRole("cell", { name: "Withdrawal" })).toBeInTheDocument()
     expect(screen.getByRole("cell", { name: "Requested" })).toBeInTheDocument()
 

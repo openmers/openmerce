@@ -6,6 +6,7 @@ import {
   DataTableCommandBar,
   DataTablePagination,
   type DataTableRowSelectionState,
+  DataTableSearch,
   DataTableTable,
   DataTableToolbar,
   Heading,
@@ -27,6 +28,7 @@ import { formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
 import { useCursorPages } from "../../lib/useCursorPages"
 import { ReviewActions } from "./ReviewActions"
+import { ReviewRatingSelect } from "./ReviewRatingSelect"
 import type { ReviewReply } from "./ReviewReplyControl"
 
 export const REVIEWS_PAGE_SIZE = 20
@@ -117,7 +119,13 @@ const selectableColumns = [column.select(), ...columns]
 export function ReviewQueue() {
   const pages = useCursorPages(REVIEWS_PAGE_SIZE)
   const [status, setStatus] = useState<ReviewStatus>("pending")
+  const [rating, setRating] = useState<number | undefined>()
+  const [q, setQ] = useState("")
   const [selection, setSelection] = useState<DataTableRowSelectionState>({})
+  const refilter = () => {
+    setSelection({})
+    pages.reset()
+  }
   const canModerate = usePermissions().can("reviews:moderate")
   const queryClient = useQueryClient()
   const moderateMany = useMutation({
@@ -132,7 +140,13 @@ export function ReviewQueue() {
   })
   const query = useQuery({
     ...rpc.admin.reviews.list.queryOptions({
-      input: { cursor: pages.cursor, limit: REVIEWS_PAGE_SIZE, status },
+      input: {
+        cursor: pages.cursor,
+        limit: REVIEWS_PAGE_SIZE,
+        status,
+        rating,
+        q: q.trim() || undefined,
+      },
     }),
     placeholderData: keepPreviousData,
   })
@@ -143,6 +157,13 @@ export function ReviewQueue() {
     isLoading: query.isPending,
     pagination: pages.pagination(query.data?.nextCursor),
     hasNextPage: Boolean(query.data?.nextCursor),
+    search: {
+      state: q,
+      onSearchChange: (next) => {
+        setQ(next)
+        refilter()
+      },
+    },
     rowSelection: canModerate
       ? { state: selection, onRowSelectionChange: setSelection, enableRowSelection: true }
       : undefined,
@@ -164,18 +185,30 @@ export function ReviewQueue() {
 
   return (
     <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
-      <DataTableToolbar className="gap-2">
-        <Heading level="h3">Moderation queue</Heading>
+      <DataTableToolbar className="flex-wrap gap-2">
+        <Heading level="h3" className="mr-auto">
+          Moderation queue
+        </Heading>
+        <DataTableSearch
+          className="w-64 min-w-0 max-w-full"
+          placeholder="Search product, title or text"
+        />
+        <ReviewRatingSelect
+          value={rating}
+          onChange={(next) => {
+            setRating(next)
+            refilter()
+          }}
+        />
         <Select
           size="small"
           value={status}
           onValueChange={(value) => {
             setStatus(value as ReviewStatus)
-            setSelection({})
-            pages.reset()
+            refilter()
           }}
         >
-          <SelectTrigger aria-label="Status filter" className="ml-auto w-36">
+          <SelectTrigger aria-label="Status filter" className="w-36">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -47,7 +47,7 @@ export const adminReturnsList = adminProcedure("orders:read")
       state: returnStateSchema.optional(),
     }),
   )
-  .output(pageSchema(returnSummarySchema))
+  .output(pageSchema(returnSummarySchema.extend({ orderNumber: z.string() })))
 
 export const adminReturnsGet = adminProcedure("orders:read")
   .meta(

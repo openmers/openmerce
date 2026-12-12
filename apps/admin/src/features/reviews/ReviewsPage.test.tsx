@@ -142,6 +142,25 @@ describe("ReviewsPage", () => {
     )
   })
 
+  it("sends the rating filter and the typed search term", async () => {
+    const api = mockApi(base(["settings:read", "reviews:moderate"]))
+    const user = userEvent.setup()
+    renderApp("/reviews?embedded=1")
+    await screen.findByRole("cell", { name: "Lovely" })
+
+    await user.click(screen.getByRole("combobox", { name: "Rating filter" }))
+    await user.click(await screen.findByRole("option", { name: "4 / 5" }))
+    await user.type(screen.getByPlaceholderText("Search product, title or text"), "lamp")
+    await waitFor(() =>
+      expect(api.callsTo("admin.reviews.list").at(-1)?.input).toEqual({
+        limit: REVIEWS_PAGE_SIZE,
+        status: "pending",
+        rating: 4,
+        q: "lamp",
+      }),
+    )
+  })
+
   it("writes a store reply and clears it with an empty body", async () => {
     const api = mockApi(base(["reviews:moderate"]))
     const user = userEvent.setup()

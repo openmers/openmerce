@@ -68,6 +68,40 @@ describe("OrdersPage search", () => {
     )
   })
 
+  it("sends the placed-at day range as local epoch ms and restarts paging", async () => {
+    const api = mockApi({
+      "admin.me": me(["orders:read"]),
+      "admin.orders.list": () => ({ items: [], nextCursor: null }),
+      "admin.payments.pendingTransfers": () => ({ items: [] }),
+      "admin.payments.methodMismatches": () => ({ items: [] }),
+    })
+    const user = userEvent.setup()
+    renderApp("/orders?embedded=1")
+    const pick = async (index: number, day: string) => {
+      const opener = (await screen.findAllByRole("button", { name: "Open calendar" }))[index]
+      if (!opener) throw new Error("calendar button missing")
+      await user.click(opener)
+      const cell = await waitFor(() => {
+        const found = [...document.querySelectorAll<HTMLElement>("[data-calendar-day]")].find(
+          (el) => !el.hasAttribute("data-outside-month") && el.textContent?.trim() === day,
+        )
+        if (!found) throw new Error("calendar not open")
+        return found
+      })
+      await user.click(cell)
+    }
+    const now = new Date()
+    await pick(0, "10")
+    await pick(1, "12")
+    await waitFor(() =>
+      expect(api.callsTo("admin.orders.list").at(-1)?.input).toEqual({
+        limit: 20,
+        from: new Date(now.getFullYear(), now.getMonth(), 10).getTime(),
+        to: new Date(now.getFullYear(), now.getMonth(), 13).getTime(),
+      }),
+    )
+  })
+
   it("hints number-only search without customers:read_pii", async () => {
     setup(["orders:read"])
     renderApp("/orders?embedded=1")

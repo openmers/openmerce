@@ -4,6 +4,7 @@ import {
   createDataTableColumnHelper,
   DataTable,
   DataTablePagination,
+  DataTableSearch,
   DataTableTable,
   DataTableToolbar,
   Heading,
@@ -69,9 +70,15 @@ export function PromotionsPage() {
   const navigate = useNavigate()
   const { can } = usePermissions()
   const [enabled, setEnabled] = useState<boolean | undefined>()
+  const [q, setQ] = useState("")
   const query = useQuery({
     ...rpc.admin.promotions.list.queryOptions({
-      input: { cursor: pages.cursor, limit: PROMOTIONS_PAGE_SIZE, enabled },
+      input: {
+        cursor: pages.cursor,
+        limit: PROMOTIONS_PAGE_SIZE,
+        enabled,
+        q: q.trim() || undefined,
+      },
     }),
     placeholderData: keepPreviousData,
   })
@@ -82,6 +89,13 @@ export function PromotionsPage() {
     isLoading: query.isPending,
     pagination: pages.pagination(query.data?.nextCursor),
     hasNextPage: Boolean(query.data?.nextCursor),
+    search: {
+      state: q,
+      onSearchChange: (next) => {
+        setQ(next)
+        pages.reset()
+      },
+    },
     onRowClick: (_event, row) =>
       void navigate({ to: "/promotions/$promotionId", params: { promotionId: row.publicId } }),
   })
@@ -89,7 +103,10 @@ export function PromotionsPage() {
   return (
     <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
       <DataTableToolbar className="flex-wrap gap-2">
-        <Heading level="h2">Promotions</Heading>
+        <Heading level="h2" className="mr-auto">
+          Promotions
+        </Heading>
+        <DataTableSearch className="w-64 min-w-0 max-w-full" placeholder="Search name or code" />
         <Select
           size="small"
           value={enabled === undefined ? ALL : String(enabled)}
@@ -98,7 +115,7 @@ export function PromotionsPage() {
             pages.reset()
           }}
         >
-          <SelectTrigger aria-label="Enabled filter" className="ml-auto w-36">
+          <SelectTrigger aria-label="Enabled filter" className="w-36">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

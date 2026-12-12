@@ -7,6 +7,7 @@ import { type ReturnCtx, ReturnError, type ReturnKind, type ReturnState } from "
 export type ReturnSummary = {
   publicId: string
   orderPublicId: string
+  orderNumber: string
   state: ReturnState
   kind: ReturnKind
   createdAt: number
@@ -66,7 +67,8 @@ export function listReturnsQuery(
     where.push(sql`(r."created_at" < ${at} OR (r."created_at" = ${at} AND r."id" < ${id}))`)
   }
   return sqlStatement(sql`SELECT r."id", r."public_id", r."state", r."kind", r."created_at",
-      r."notice_at", r."rejection_reason", o."public_id" AS "order_public_id"
+      r."notice_at", r."rejection_reason", o."public_id" AS "order_public_id",
+      o."number" AS "order_number"
     FROM "returns" r JOIN "orders" o ON o."id" = r."order_id"
     WHERE ${sql.join(where, sql` AND `)}
     ORDER BY r."created_at" DESC, r."id" DESC LIMIT ${limit + 1}`)
@@ -84,6 +86,7 @@ export async function listReturns(
     items: page.map((row) => ({
       publicId: String(row.public_id),
       orderPublicId: String(row.order_public_id),
+      orderNumber: String(row.order_number),
       state: String(row.state) as ReturnState,
       kind: String(row.kind) as ReturnKind,
       createdAt: Number(row.created_at),

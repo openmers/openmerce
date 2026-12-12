@@ -11,11 +11,11 @@ import {
   type CollectionModel,
   type PageModel,
   type ProductModel,
-  toCard,
   toPage,
 } from "../lib/present"
 import type { PostCardModel, PostModel } from "../lib/presentBlog"
 import { loadProductPage } from "../lib/productPage"
+import { loadRatedCards } from "../lib/ratings"
 import { handleReviewPost, type ReviewsModel } from "../lib/reviews"
 import { type Alternate, buildPath, parsePath } from "../lib/routes"
 import type { StoreViewName } from "../lib/view"
@@ -79,7 +79,7 @@ if (parsed && !("redirect" in parsed)) {
 
   if (!parsed.section) {
     const page = await api.catalog.list({ limit: 48 })
-    cards = page.items.map((card) => toCard(card, lang, info.defaultLang))
+    cards = await loadRatedCards(api, page.items, lang, info.defaultLang)
     alternates = info.langs.map((l) => ({
       lang: l,
       path: buildPath({ lang: l }, info.defaultLang),

@@ -2,6 +2,7 @@ import { z } from "zod"
 import type { ShopClient } from "./api"
 import { renderMarkdown } from "./markdown"
 import { type PersonalizationModel, toPersonalization } from "./personalization"
+import type { CardRating } from "./ratings"
 import { buildPath } from "./routes"
 
 type Card = Awaited<ReturnType<ShopClient["catalog"]["list"]>>["items"][number]
@@ -9,7 +10,14 @@ type Card = Awaited<ReturnType<ShopClient["catalog"]["list"]>>["items"][number]
 // Presentation models: everything a theme template sees is already resolved (01-storefront).
 
 export type ImageModel = { src: string; srcset: string | null; alt: string }
-export type CardModel = { href: string; name: string; priceText: string; image: ImageModel | null }
+export type CardModel = {
+  href: string
+  name: string
+  priceText: string
+  image: ImageModel | null
+  /** Approved rating aggregate for the card stars; null when there are none. */
+  rating: CardRating | null
+}
 export type VariantModel = {
   /** Public variant id (`variants[].id`), the add-to-cart target. */
   id: string
@@ -60,12 +68,18 @@ function image(img: Card["thumb"], alt: string): ImageModel | null {
   return img ? { src: img.url, srcset: img.srcset, alt } : null
 }
 
-export function toCard(card: Card, lang: string, defaultLang: string): CardModel {
+export function toCard(
+  card: Card,
+  lang: string,
+  defaultLang: string,
+  rating: CardRating | null = null,
+): CardModel {
   return {
     href: buildPath({ lang, section: "products", slug: card.slug }, defaultLang),
     name: card.name,
     priceText: priceText(card.priceMin, card.priceMax, card.currency),
     image: image(card.thumb, card.name),
+    rating,
   }
 }
 

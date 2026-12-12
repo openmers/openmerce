@@ -6,7 +6,8 @@ import {
   parseCatalogFilters,
   withCatalogFilters,
 } from "./catalogFilters"
-import { type CardModel, type CollectionModel, toCard, toCollection } from "./present"
+import { type CardModel, type CollectionModel, toCollection } from "./present"
+import { loadRatedCards } from "./ratings"
 import { type Alternate, buildPath } from "./routes"
 
 // Collection listing glue for the collection route: read the URL filters, fetch one filtered and
@@ -49,6 +50,7 @@ export async function loadCollectionPage(
     }),
     api.catalog.facets(facetInput),
   ])
+  const cards = await loadRatedCards(api, list.items, lang, defaultLang)
   const collection = toCollection(data, lang, defaultLang)
   const alternates = collection.hreflang.map((h) => ({
     lang: h.lang,
@@ -59,7 +61,7 @@ export async function loadCollectionPage(
   }
   return {
     collection,
-    cards: list.items.map((card) => toCard(card, lang, defaultLang)),
+    cards,
     filters,
     facets: groupFacets(counts.items, filters.facets),
     nextPagePath: list.nextCursor

@@ -7,7 +7,8 @@ import {
   parseCatalogFilters,
   withCatalogFilters,
 } from "./catalogFilters"
-import { type CardModel, toCard } from "./present"
+import type { CardModel } from "./present"
+import { loadRatedCards } from "./ratings"
 
 // Server-rendered product search (`/search?q=...`). No client JavaScript: a GET form submits the
 // query plus facet and sort filters, the page reads the catalog search procedure and renders the
@@ -128,7 +129,7 @@ export async function handleSearchPage(Astro: SearchPageContext): Promise<Search
       }),
       api.catalog.facets(countsInput),
     ])
-    cards = result.items.map((card) => toCard(card, lang, defaultLang))
+    cards = await loadRatedCards(api, result.items, lang, defaultLang)
     facets = groupFacets(counts.items, filters.facets)
     if (result.nextCursor) {
       nextPagePath = withCatalogFilters(

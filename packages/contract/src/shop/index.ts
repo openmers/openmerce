@@ -64,6 +64,11 @@ export {
 } from "./orders"
 export { shopReorder } from "./reorder"
 export { shopReturns } from "./returns"
-export { ratingSummarySchema, shopReviewSchema, shopReviews } from "./reviews"
+export {
+  productRatingSummarySchema,
+  ratingSummarySchema,
+  shopReviewSchema,
+  shopReviews,
+} from "./reviews"
 export { shopUploads, uploadResultSchema, uploadTicketSchema } from "./uploads"
 export { shopWishlist, shopWishlistItem } from "./wishlist"

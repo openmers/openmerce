@@ -1,8 +1,10 @@
 ---
 import type { CardModel } from "../../../lib/present"
+import { ratingLabel } from "../../../lib/ratings"
 
 type Props = { card: CardModel }
 const { card } = Astro.props
+const rating = card.rating
 ---
 
 <a href={card.href} class="group flex flex-col gap-2">
@@ -24,5 +26,21 @@ const { card } = Astro.props
     }
   </div>
   <span class="txt-compact-medium-plus">{card.name}</span>
+  {
+    rating && (
+      <span class="flex items-center gap-1">
+        <span
+          role="img"
+          aria-label={ratingLabel(rating)}
+          class="flex items-center gap-0.5 text-xs leading-none text-amber-500"
+        >
+          {[1, 2, 3, 4, 5].map((star) => (
+            <span aria-hidden="true">{star <= Math.round(rating.average) ? "★" : "☆"}</span>
+          ))}
+        </span>
+        <span class="txt-compact-small text-muted-foreground">({rating.count})</span>
+      </span>
+    )
+  }
   <span class="txt-compact-small text-muted-foreground">{card.priceText}</span>
 </a>

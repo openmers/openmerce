@@ -27,6 +27,9 @@ describe("product reviews API", () => {
       404,
     )
     expect((await a.call("shop/reviews/create", { productId, ...review })).status).toBe(404)
+    const summaries = await h.client().call("shop/reviews/summaries", { productIds: [productId] })
+    expect(summaries.status).toBe(200)
+    expect(summaries.json).toEqual({ items: [] })
 
     const adm = await admin(h)
     expect((await adm.call("admin/reviews/list", {})).status).toBe(404)
@@ -81,6 +84,9 @@ describe("product reviews API", () => {
     expect(
       (await adm.call("admin/reviews/moderate", { id: "rev_x", status: "approved" })).status,
     ).toBe(404)
+
+    const summaries = await h.client().call("shop/reviews/summaries", { productIds: [productId] })
+    expect(summaries.json).toEqual({ items: [{ productId, count: 1, average: 4 }] })
 
     const out = await h.client().call("shop/reviews/list", { productId })
     expect(out.json.summary).toEqual({ count: 1, average: 4, histogram: [0, 0, 0, 1, 0] })

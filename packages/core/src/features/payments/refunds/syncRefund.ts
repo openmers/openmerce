@@ -21,6 +21,11 @@ export type SyncRefundInput = {
  * `refunded_amount = :previous` (read once); the payment update goes last. A duplicate event id
  * hits the `(payment_id, provider_event_id)` index and writes nothing. If a concurrent sync moved
  * the total in between, one more read decides (stale event becomes a no-op).
+ *
+ * While an admin refund is `pending` (provider call in flight, `createRefund` step 3 not yet run)
+ * the event is refused as retryable: its cumulative total may already include that refund, and
+ * step 3 adds the amount on top, so applying now would count it twice. The redelivery after step 3
+ * is a no-op (own refund) or applies only the rest (a refund made elsewhere).
  */
 export async function syncRefund(
   ctx: RefundCtx,
@@ -35,6 +40,9 @@ export async function syncRefund(
     if (!pay) throw new PaymentError("PAYMENT_NOT_FOUND", "no payment for this reference yet")
     if (pay.currency !== input.currency) {
       throw new PaymentError("AMOUNT_MISMATCH", "refund currency differs from the payment")
+    }
+    if (await adminRefundInFlight(ctx, pay.id)) {
+      throw new PaymentError("REFUND_IN_FLIGHT", "admin refund in flight; retry later")
     }
     const d = cumulativeDelta(pay, input.refundedAmount)
     if (d.kind === "noop") return { applied: false }
@@ -69,4 +77,16 @@ export async function syncRefund(
     if (affected(result, 0)) return { applied: true, refundPublicId: publicId }
   }
   return { applied: false }
+}
+
+// shortcut: a `pending` row older than this (crash before step 3) stops blocking syncs; a step 3
+// finishing after it would double count again, so raise it if provider calls can run that long.
+const IN_FLIGHT_MS = 15 * 60_000
+
+async function adminRefundInFlight(ctx: RefundCtx, paymentId: number): Promise<boolean> {
+  const [rows = []] = await ctx.platform.batch([
+    sqlStatement(sql`SELECT 1 FROM "refunds" WHERE "payment_id" = ${paymentId}
+      AND "source" = 'admin' AND "state" = 'pending' AND "created_at" > ${ctx.now - IN_FLIGHT_MS}`),
+  ])
+  return rows.length > 0
 }

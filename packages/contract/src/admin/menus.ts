@@ -97,6 +97,17 @@ export const adminMenusSet = adminProcedure("pages:write")
   .input(menuSetInputSchema)
   .output(menuWriteResultSchema)
 
+/** `admin.menus.duplicate`: copy of the tree in the same channel under a free `-copy` handle. */
+export const adminMenusDuplicate = adminProcedure("pages:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Copy a navigation menu and its items under a new handle in the same channel.",
+    }),
+  )
+  .input(z.object({ handle: handleSchema }))
+  .output(menuWriteResultSchema)
+
 /** `admin.menus.delete`: removes the menu and all its items. */
 export const adminMenusDelete = adminProcedure("pages:write")
   .meta(agentTool({ risk: "destructive", summary: "Delete a navigation menu and its items." }))
@@ -107,5 +118,6 @@ export const adminMenus = {
   list: adminMenusList,
   get: adminMenusGet,
   set: adminMenusSet,
+  duplicate: adminMenusDuplicate,
   delete: adminMenusDelete,
 }

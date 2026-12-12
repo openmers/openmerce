@@ -38,6 +38,7 @@ import { Route as AppProductsNewRouteImport } from './routes/_app/products/new'
 import { Route as AppPromotionsIndexRouteImport } from './routes/_app/promotions/index'
 import { Route as AppPromotionsPromotionIdRouteImport } from './routes/_app/promotions/$promotionId'
 import { Route as AppPromotionsNewRouteImport } from './routes/_app/promotions/new'
+import { Route as AppReturnsIndexRouteImport } from './routes/_app/returns/index'
 import { Route as AppSettingsAuditRouteImport } from './routes/_app/settings/audit'
 import { Route as AppSettingsBackInStockRouteImport } from './routes/_app/settings/back-in-stock'
 import { Route as AppSettingsCartReminderRouteImport } from './routes/_app/settings/cart-reminder'
@@ -219,6 +220,11 @@ const AppPromotionsPromotionIdRoute =
 const AppPromotionsNewRoute = AppPromotionsNewRouteImport.update({
   id: '/promotions/new',
   path: '/promotions/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReturnsIndexRoute = AppReturnsIndexRouteImport.update({
+  id: '/returns/',
+  path: '/returns/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsAuditRoute = AppSettingsAuditRouteImport.update({
@@ -457,6 +463,7 @@ export interface FileRoutesByFullPath {
   '/pages/': typeof AppPagesIndexRoute
   '/products/': typeof AppProductsIndexRoute
   '/promotions/': typeof AppPromotionsIndexRoute
+  '/returns/': typeof AppReturnsIndexRoute
   '/blog/tags/$tagId': typeof AppBlogTagsTagIdRoute
   '/blog/tags/new': typeof AppBlogTagsNewRoute
   '/settings/admins/$adminId': typeof AppSettingsAdminsAdminIdRoute
@@ -523,6 +530,7 @@ export interface FileRoutesByTo {
   '/pages': typeof AppPagesIndexRoute
   '/products': typeof AppProductsIndexRoute
   '/promotions': typeof AppPromotionsIndexRoute
+  '/returns': typeof AppReturnsIndexRoute
   '/blog/tags/$tagId': typeof AppBlogTagsTagIdRoute
   '/blog/tags/new': typeof AppBlogTagsNewRoute
   '/settings/admins/$adminId': typeof AppSettingsAdminsAdminIdRoute
@@ -592,6 +600,7 @@ export interface FileRoutesById {
   '/_app/pages/': typeof AppPagesIndexRoute
   '/_app/products/': typeof AppProductsIndexRoute
   '/_app/promotions/': typeof AppPromotionsIndexRoute
+  '/_app/returns/': typeof AppReturnsIndexRoute
   '/_app/blog/tags/$tagId': typeof AppBlogTagsTagIdRoute
   '/_app/blog/tags/new': typeof AppBlogTagsNewRoute
   '/_app/settings/admins/$adminId': typeof AppSettingsAdminsAdminIdRoute
@@ -660,6 +669,7 @@ export interface FileRouteTypes {
     | '/pages/'
     | '/products/'
     | '/promotions/'
+    | '/returns/'
     | '/blog/tags/$tagId'
     | '/blog/tags/new'
     | '/settings/admins/$adminId'
@@ -726,6 +736,7 @@ export interface FileRouteTypes {
     | '/pages'
     | '/products'
     | '/promotions'
+    | '/returns'
     | '/blog/tags/$tagId'
     | '/blog/tags/new'
     | '/settings/admins/$adminId'
@@ -794,6 +805,7 @@ export interface FileRouteTypes {
     | '/_app/pages/'
     | '/_app/products/'
     | '/_app/promotions/'
+    | '/_app/returns/'
     | '/_app/blog/tags/$tagId'
     | '/_app/blog/tags/new'
     | '/_app/settings/admins/$adminId'
@@ -1036,6 +1048,13 @@ declare module '@tanstack/react-router' {
       path: '/promotions/new'
       fullPath: '/promotions/new'
       preLoaderRoute: typeof AppPromotionsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/returns/': {
+      id: '/_app/returns/'
+      path: '/returns'
+      fullPath: '/returns/'
+      preLoaderRoute: typeof AppReturnsIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings/audit': {
@@ -1331,6 +1350,7 @@ interface AppRouteChildren {
   AppPagesIndexRoute: typeof AppPagesIndexRoute
   AppProductsIndexRoute: typeof AppProductsIndexRoute
   AppPromotionsIndexRoute: typeof AppPromotionsIndexRoute
+  AppReturnsIndexRoute: typeof AppReturnsIndexRoute
   AppBlogTagsTagIdRoute: typeof AppBlogTagsTagIdRoute
   AppBlogTagsNewRoute: typeof AppBlogTagsNewRoute
   AppSettingsAdminsAdminIdRoute: typeof AppSettingsAdminsAdminIdRoute
@@ -1391,6 +1411,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPagesIndexRoute: AppPagesIndexRoute,
   AppProductsIndexRoute: AppProductsIndexRoute,
   AppPromotionsIndexRoute: AppPromotionsIndexRoute,
+  AppReturnsIndexRoute: AppReturnsIndexRoute,
   AppBlogTagsTagIdRoute: AppBlogTagsTagIdRoute,
   AppBlogTagsNewRoute: AppBlogTagsNewRoute,
   AppSettingsAdminsAdminIdRoute: AppSettingsAdminsAdminIdRoute,

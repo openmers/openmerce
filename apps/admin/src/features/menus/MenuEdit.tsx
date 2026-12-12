@@ -15,6 +15,7 @@ import { useState } from "react"
 import { rpc } from "../../lib/api"
 import { apiErrorCode, toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
+import { DuplicateMenuButton } from "./DuplicateMenuButton"
 import { MenuItemsEditor } from "./MenuItemsEditor"
 import {
   type DraftItem,
@@ -81,6 +82,7 @@ function MenuEditor({ menu }: { menu: MenuDetail }) {
           </Link>
           <Heading level="h1">{menu.handle}</Heading>
         </div>
+        {canSave ? <DuplicateMenuButton handle={menu.handle} /> : null}
       </Container>
 
       <Container>

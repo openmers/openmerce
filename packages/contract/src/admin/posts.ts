@@ -132,6 +132,17 @@ export const adminPostsUpdate = adminProcedure("pages:write")
   .input(postUpdateInputSchema)
   .output(writeResultSchema)
 
+/** `admin.posts.duplicate`: unpublished draft copy (no channels, same tags), " (copy)" titles. */
+export const adminPostsDuplicate = adminProcedure("pages:write")
+  .meta(
+    agentTool({
+      risk: "write",
+      summary: "Copy a blog post with its tags as a new unpublished draft with no channels.",
+    }),
+  )
+  .input(z.object({ publicId: publicIdSchema }))
+  .output(writeResultSchema)
+
 /** `admin.posts.delete`: soft delete. */
 export const adminPostsDelete = adminProcedure("pages:write")
   .meta(agentTool({ risk: "destructive", summary: "Delete a blog post from the storefront." }))
@@ -167,6 +178,7 @@ export const adminPosts = {
   get: adminPostsGet,
   create: adminPostsCreate,
   update: adminPostsUpdate,
+  duplicate: adminPostsDuplicate,
   delete: adminPostsDelete,
   setChannels: adminPostsSetChannels,
   setTags: adminPostsSetTags,

@@ -7,12 +7,18 @@ import {
   DataTableTable,
   DataTableToolbar,
   Heading,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   StatusBadge,
   Text,
   useDataTable,
 } from "@openmers/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
+import { useState } from "react"
 import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
@@ -20,6 +26,9 @@ import { useCursorPages } from "../../lib/useCursorPages"
 import type { PostListItem } from "./postsForm"
 
 export const POSTS_PAGE_SIZE = 100
+
+const ALL = "all"
+type PostStatus = "draft" | "published"
 
 const column = createDataTableColumnHelper<PostListItem>()
 const columns = [
@@ -50,9 +59,10 @@ export function PostsPage() {
   const posts = useCursorPages(POSTS_PAGE_SIZE)
   const navigate = useNavigate()
   const { can } = usePermissions()
+  const [status, setStatus] = useState<PostStatus | undefined>()
   const query = useQuery({
     ...rpc.admin.posts.list.queryOptions({
-      input: { cursor: posts.cursor, limit: POSTS_PAGE_SIZE },
+      input: { cursor: posts.cursor, limit: POSTS_PAGE_SIZE, status },
     }),
     placeholderData: keepPreviousData,
   })
@@ -71,13 +81,25 @@ export function PostsPage() {
     <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
       <DataTableToolbar className="flex-wrap gap-2">
         <Heading level="h2">Blog</Heading>
+        <Select
+          size="small"
+          value={status ?? ALL}
+          onValueChange={(value) => {
+            setStatus(value === ALL ? undefined : (value as PostStatus))
+            posts.reset()
+          }}
+        >
+          <SelectTrigger aria-label="Status filter" className="ml-auto w-36">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All statuses</SelectItem>
+            <SelectItem value="draft">Draft</SelectItem>
+            <SelectItem value="published">Published</SelectItem>
+          </SelectContent>
+        </Select>
         {can("pages:write") ? (
-          <Button
-            size="small"
-            variant="secondary"
-            className="ml-auto"
-            onClick={() => navigate({ to: "/blog/new" })}
-          >
+          <Button size="small" variant="secondary" onClick={() => navigate({ to: "/blog/new" })}>
             New post
           </Button>
         ) : null}

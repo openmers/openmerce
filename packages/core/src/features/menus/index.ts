@@ -1,4 +1,5 @@
 export { deleteMenu } from "./deleteMenu"
+export { duplicateMenu } from "./duplicateMenu"
 export { getMenu } from "./getMenu"
 export { listMenus, MENU_PAGE_DEFAULT, MENU_PAGE_MAX } from "./listMenus"
 export { setMenu } from "./setMenu"

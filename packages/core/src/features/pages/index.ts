@@ -1,5 +1,6 @@
 export { createPage } from "./createPage"
 export { deletePage } from "./deletePage"
+export { duplicatePage } from "./duplicatePage"
 export { getPage } from "./getPage"
 export {
   getLegalRoleAssignment,

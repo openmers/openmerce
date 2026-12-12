@@ -51,6 +51,7 @@ export const navItems: NavItem[] = [
   { to: "/blog/tags", label: "Blog tags", permission: "pages:read", icon: Tags },
   { to: "/promotions", label: "Promotions", permission: "promotions:read", icon: Percent },
   { to: "/orders", label: "Orders", permission: "orders:read", icon: Inbox },
+  { to: "/returns", label: "Returns", permission: "orders:read", icon: Undo2 },
   { to: "/reviews", label: "Reviews", permission: "reviews:moderate", icon: Inbox },
   { to: "/customers", label: "Customers", permission: "customers:read", icon: Users },
   {

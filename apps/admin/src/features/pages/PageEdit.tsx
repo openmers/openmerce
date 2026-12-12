@@ -5,6 +5,7 @@ import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { sameChannels } from "../channels/channelIds"
+import { DuplicatePageButton } from "./DuplicatePageButton"
 import { PageDelete } from "./PageDelete"
 import { PageForm } from "./PageForm"
 import {
@@ -79,7 +80,12 @@ function EditForm({ page }: { page: PageDetail }) {
     <div className="flex flex-col gap-4">
       <Container className="flex flex-wrap items-center justify-between gap-3">
         <Heading level="h1">{values.translations[0]?.title || base.publicId}</Heading>
-        {canSave ? <PageDelete publicId={base.publicId} version={base.version} /> : null}
+        {canSave ? (
+          <div className="flex items-center gap-2">
+            <DuplicatePageButton publicId={base.publicId} />
+            <PageDelete publicId={base.publicId} version={base.version} />
+          </div>
+        ) : null}
       </Container>
       <PageForm
         mode="edit"

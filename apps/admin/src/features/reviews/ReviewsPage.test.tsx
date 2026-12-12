@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { me, mockApi } from "../../test/http"
+import { ApiFail, me, mockApi } from "../../test/http"
 import { renderApp } from "../../test/renderApp"
 import { REVIEWS_PAGE_SIZE } from "./ReviewQueue"
 
@@ -158,6 +158,33 @@ describe("ReviewsPage", () => {
         body: "Thanks!",
       }),
     )
+  })
+
+  it("explains a turned-off reviews app instead of a generic error", async () => {
+    mockApi({
+      ...base(["reviews:moderate"]),
+      "admin.reviews.list": () => {
+        throw new ApiFail("NOT_FOUND", 404)
+      },
+    })
+    renderApp("/reviews?embedded=1")
+
+    expect(
+      await screen.findByText("Reviews are turned off. Turn them on above to moderate."),
+    ).toBeInTheDocument()
+  })
+
+  it("keeps the generic message for other queue errors", async () => {
+    mockApi({
+      ...base(["reviews:moderate"]),
+      "admin.reviews.list": () => {
+        throw new ApiFail("INTERNAL", 500)
+      },
+    })
+    renderApp("/reviews?embedded=1")
+
+    expect(await screen.findByText("Something went wrong on the server.")).toBeInTheDocument()
+    expect(screen.queryByText(/Reviews are turned off/)).not.toBeInTheDocument()
   })
 
   it("shows an existing reply and removes it", async () => {

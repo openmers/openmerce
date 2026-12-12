@@ -1,5 +1,6 @@
 export { createPost } from "./createPost"
 export { deletePost } from "./deletePost"
+export { duplicatePost } from "./duplicatePost"
 export { getPost } from "./getPost"
 export { listPosts, POST_PAGE_DEFAULT, POST_PAGE_MAX } from "./listPosts"
 export { setPostChannels } from "./setPostChannels"

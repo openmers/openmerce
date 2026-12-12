@@ -2,6 +2,7 @@ import { contract, getAgentTool, RpcError } from "@openmers/contract"
 import {
   createPage,
   deletePage,
+  duplicatePage,
   getLegalRoleAssignment,
   getPage,
   LEGAL_TEMPLATES,
@@ -19,6 +20,7 @@ const list = fromContract(contract.admin.pages.list)
 const get = fromContract(contract.admin.pages.get)
 const create = fromContract(contract.admin.pages.create)
 const update = fromContract(contract.admin.pages.update)
+const duplicate = fromContract(contract.admin.pages.duplicate)
 const remove = fromContract(contract.admin.pages.delete)
 const setChannels = fromContract(contract.admin.pages.setChannels)
 const legalRolesGet = guardOf(contract.admin.pages.legalRoles.get)
@@ -58,6 +60,12 @@ export const pagesRoutes = new Hono<RpcEnv>()
     await assertRecordAccess(c.var.rpc, contract.admin.pages.update, "pages", input.publicId)
     const updated = await updatePage(c.var.rpc.ctx, input)
     return c.json({ ok: true as const, ...updated }, 200)
+  })
+  .post("/duplicate", duplicate.guard, duplicate.input, async (c) => {
+    const { publicId } = c.req.valid("json")
+    await assertRecordAccess(c.var.rpc, contract.admin.pages.duplicate, "pages", publicId)
+    const created = await duplicatePage(c.var.rpc.ctx, { publicId })
+    return c.json({ ok: true as const, ...created }, 200)
   })
   .post("/delete", remove.guard, remove.input, async (c) => {
     const input = c.req.valid("json")

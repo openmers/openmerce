@@ -17,6 +17,7 @@ export const catalogRpc = {
     list: procedure(["admin", "menus", "list"], menus.list),
     get: procedure(["admin", "menus", "get"], menus.get),
     set: procedure(["admin", "menus", "set"], menus.set),
+    duplicate: procedure(["admin", "menus", "duplicate"], menus.duplicate),
     delete: procedure(["admin", "menus", "delete"], menus.delete),
   },
   pages: {
@@ -30,6 +31,7 @@ export const catalogRpc = {
     },
     create: procedure(["admin", "pages", "create"], pages.create),
     update: procedure(["admin", "pages", "update"], pages.update),
+    duplicate: procedure(["admin", "pages", "duplicate"], pages.duplicate),
     delete: procedure(["admin", "pages", "delete"], pages.delete),
     setChannels: procedure(["admin", "pages", "setChannels"], pages.setChannels),
   },
@@ -39,6 +41,7 @@ export const catalogRpc = {
     get: procedure(["admin", "posts", "get"], posts.get),
     create: procedure(["admin", "posts", "create"], posts.create),
     update: procedure(["admin", "posts", "update"], posts.update),
+    duplicate: procedure(["admin", "posts", "duplicate"], posts.duplicate),
     delete: procedure(["admin", "posts", "delete"], posts.delete),
     setChannels: procedure(["admin", "posts", "setChannels"], posts.setChannels),
     setTags: procedure(["admin", "posts", "setTags"], posts.setTags),

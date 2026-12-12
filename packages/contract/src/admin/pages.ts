@@ -117,6 +117,12 @@ export const adminPagesUpdate = adminProcedure("pages:write")
   .input(pageUpdateInputSchema)
   .output(pageWriteResultSchema)
 
+/** `admin.pages.duplicate`: draft copy (no channels) with " (copy)" titles and free slugs. */
+export const adminPagesDuplicate = adminProcedure("pages:write")
+  .meta(agentTool({ risk: "write", summary: "Copy a page as a new draft with no channels." }))
+  .input(z.object({ publicId: publicIdSchema }))
+  .output(pageWriteResultSchema)
+
 /** `admin.pages.delete`: soft delete. */
 export const adminPagesDelete = adminProcedure("pages:write")
   .meta(agentTool({ risk: "destructive", summary: "Delete a page from the storefront." }))
@@ -142,6 +148,7 @@ export const adminPages = {
   legalRoles: adminPagesLegalRoles,
   create: adminPagesCreate,
   update: adminPagesUpdate,
+  duplicate: adminPagesDuplicate,
   delete: adminPagesDelete,
   setChannels: adminPagesSetChannels,
 }

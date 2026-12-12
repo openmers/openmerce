@@ -198,6 +198,7 @@ describe("agent tools of Hono routes", () => {
     const menus = tools.filter((tool) => tool.name.startsWith("menus_"))
     expect(menus.map((tool) => tool.name)).toEqual([
       "menus_delete",
+      "menus_duplicate",
       "menus_get",
       "menus_list",
       "menus_set",

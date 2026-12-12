@@ -5,6 +5,7 @@ import { rpc } from "../../lib/api"
 import { toApiError } from "../../lib/apiError"
 import { usePermissions } from "../../lib/permissions"
 import { sameChannels } from "../channels/channelIds"
+import { DuplicatePostButton } from "./DuplicatePostButton"
 import { PostDelete } from "./PostDelete"
 import { PostForm } from "./PostForm"
 import {
@@ -80,7 +81,12 @@ function EditForm({ post }: { post: PostDetail }) {
     <div className="flex flex-col gap-4">
       <Container className="flex flex-wrap items-center justify-between gap-3">
         <Heading level="h1">{values.translations[0]?.title || base.publicId}</Heading>
-        {canSave ? <PostDelete publicId={base.publicId} version={base.version} /> : null}
+        {canSave ? (
+          <div className="flex items-center gap-2">
+            <DuplicatePostButton publicId={base.publicId} />
+            <PostDelete publicId={base.publicId} version={base.version} />
+          </div>
+        ) : null}
       </Container>
       <PostForm
         mode="edit"

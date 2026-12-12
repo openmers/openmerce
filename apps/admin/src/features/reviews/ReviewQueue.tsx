@@ -22,7 +22,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 import { rpc } from "../../lib/api"
-import { toApiError } from "../../lib/apiError"
+import { apiErrorCode, toApiError } from "../../lib/apiError"
 import { formatDate } from "../../lib/format"
 import { usePermissions } from "../../lib/permissions"
 import { useCursorPages } from "../../lib/useCursorPages"
@@ -189,7 +189,9 @@ export function ReviewQueue() {
       </DataTableToolbar>
       {query.error ? (
         <Alert variant="error" className="m-6">
-          {toApiError(query.error).message}
+          {apiErrorCode(query.error) === "NOT_FOUND"
+            ? "Reviews are turned off. Turn them on above to moderate."
+            : toApiError(query.error).message}
         </Alert>
       ) : (
         <DataTableTable

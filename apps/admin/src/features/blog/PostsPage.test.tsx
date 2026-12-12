@@ -59,4 +59,24 @@ describe("PostsPage", () => {
     )
     expect(screen.queryByRole("button", { name: "New post" })).not.toBeInTheDocument()
   })
+
+  it("filters by status and resets paging", async () => {
+    const api = mockApi({ "admin.me": me(["pages:read"]), "admin.posts.list": list })
+    const user = userEvent.setup()
+    renderApp("/blog?embedded=1")
+    await screen.findByRole("cell", { name: "Post 1" })
+    await user.click(screen.getByRole("button", { name: "Next" }))
+    await waitFor(() =>
+      expect(api.callsTo("admin.posts.list").at(-1)?.input).toMatchObject({ cursor: "c2" }),
+    )
+
+    await user.click(screen.getByRole("combobox", { name: "Status filter" }))
+    await user.click(await screen.findByRole("option", { name: "Draft" }))
+    await waitFor(() =>
+      expect(api.callsTo("admin.posts.list").at(-1)?.input).toEqual({
+        limit: POSTS_PAGE_SIZE,
+        status: "draft",
+      }),
+    )
+  })
 })

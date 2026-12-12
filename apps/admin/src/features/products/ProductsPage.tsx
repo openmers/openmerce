@@ -116,9 +116,11 @@ export function ProductsPage() {
 
   return (
     <DataTable instance={instance} className="rounded-lg bg-card shadow-elevation-card-rest">
-      <DataTableToolbar className="gap-2">
-        <Heading level="h2">Products</Heading>
-        <DataTableSearch className="ml-auto w-64" placeholder="Search name or SKU" />
+      <DataTableToolbar className="flex-wrap gap-2">
+        <Heading level="h2" className="mr-auto">
+          Products
+        </Heading>
+        <DataTableSearch className="w-64 min-w-0 max-w-full" placeholder="Search name or SKU" />
         <Select
           size="small"
           value={status ?? ALL}

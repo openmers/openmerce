@@ -152,6 +152,10 @@ export const ordersRoutes = new Hono<RpcEnv>()
       {
         ok: true as const,
         refunds: r.refunds.map((f) => ({ id: f.refundPublicId, state: f.state })),
+        failedRefunds: r.failedRefunds.map((f) => ({
+          paymentId: f.paymentPublicId,
+          error: f.error,
+        })),
       },
       200,
     )

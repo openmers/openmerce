@@ -37,6 +37,7 @@ export function OrderActions({ order }: OrderActionsProps) {
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [reason, setReason] = useState("")
   const [error, setError] = useState<string | null>(null)
+  const [failedRefunds, setFailedRefunds] = useState(0)
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: rpc.admin.orders.key() })
@@ -54,8 +55,9 @@ export function OrderActions({ order }: OrderActionsProps) {
 
   const cancel = useMutation({
     mutationFn: () => rpc.admin.orders.cancel({ id: order.id, reason: reason.trim() || undefined }),
-    onSuccess: () => {
+    onSuccess: (result) => {
       toast.success("Order cancelled")
+      setFailedRefunds(result.failedRefunds.length)
       close()
       invalidate()
     },
@@ -91,10 +93,19 @@ export function OrderActions({ order }: OrderActionsProps) {
   const canComplete = order.state === "placed"
   const canCancel = order.state === "placed"
   const authorized = order.payments.filter((payment) => payment.state === "authorized")
-  if (!canCancel && !canComplete && authorized.length === 0) return null
+  // Stays visible after the refetch hides the actions of the now cancelled order.
+  const warning =
+    failedRefunds > 0 ? (
+      <Alert variant="warning" dismissible className="w-full">
+        Order cancelled, but {failedRefunds} refund{failedRefunds === 1 ? "" : "s"} failed: refund
+        manually.
+      </Alert>
+    ) : null
+  if (!canCancel && !canComplete && authorized.length === 0) return warning
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {warning}
       {canComplete ? (
         <Button type="button" size="small" onClick={() => open({ kind: "complete" })}>
           Complete order

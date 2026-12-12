@@ -106,7 +106,7 @@ describe("OrderActions", () => {
   it("cancels with an optional reason", async () => {
     const api = mockApi({
       ...handlers(),
-      "admin.orders.cancel": () => ({ ok: true, refunds: [] }),
+      "admin.orders.cancel": () => ({ ok: true, refunds: [], failedRefunds: [] }),
     })
     const user = userEvent.setup()
     renderApp("/orders/ord_1?embedded=1")
@@ -122,6 +122,41 @@ describe("OrderActions", () => {
       id: "ord_1",
       reason: "Customer asked",
     })
+  })
+
+  it("warns when refunds failed, also after the order turns cancelled", async () => {
+    let cancelled = false
+    mockApi({
+      ...handlers(),
+      "admin.orders.get": () => ({
+        order: { ...order, ...(cancelled ? { state: "cancelled", payments: [] } : {}) },
+      }),
+      "admin.orders.cancel": () => {
+        cancelled = true
+        return {
+          ok: true,
+          refunds: [],
+          failedRefunds: [
+            { paymentId: "pay_1", error: "locked" },
+            { paymentId: "pay_2", error: "locked" },
+          ],
+        }
+      },
+    })
+    const user = userEvent.setup()
+    renderApp("/orders/ord_1?embedded=1")
+
+    await user.click(await screen.findByRole("button", { name: "Cancel order" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("button", { name: "Cancel order" }))
+
+    expect(
+      await screen.findByText("Order cancelled, but 2 refunds failed: refund manually."),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull())
+    expect(
+      screen.getByText("Order cancelled, but 2 refunds failed: refund manually."),
+    ).toBeInTheDocument()
   })
 
   it("captures an authorized payment", async () => {

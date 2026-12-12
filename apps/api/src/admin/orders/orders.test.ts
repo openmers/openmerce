@@ -94,7 +94,28 @@ describe("admin orders and payments", () => {
     expect(h.one<string>("SELECT state FROM orders")).toBe("cancelled")
     expect(h.one<number>("SELECT reserved FROM stock_levels")).toBe(0)
     expect(h.fake.refundCalls.map((c) => c.amount)).toEqual([2000])
+    expect(r.json.failedRefunds).toEqual([])
     expect((await a.call("admin/orders/cancel", { id: order.id })).status).toBe(409)
+  })
+
+  it("still cancels when a refund cannot be started and reports it", async () => {
+    const h = await commerceHarness(closers)
+    const { order } = await guestPurchase(h)
+    const a = await admin(h)
+    h.run(
+      `CREATE TRIGGER no_refunds BEFORE INSERT ON refunds BEGIN SELECT RAISE(ABORT, 'refunds locked'); END`,
+    )
+    const r = await a.call("admin/orders/cancel", { id: order.id })
+    expect(r.status).toBe(200)
+    expect(r.json.refunds).toEqual([])
+    expect(r.json.failedRefunds).toEqual([
+      {
+        paymentId: expect.stringMatching(/^pay_/),
+        error: expect.stringContaining("refunds locked"),
+      },
+    ])
+    expect(h.one<string>("SELECT state FROM orders")).toBe("cancelled")
+    expect(h.fake.refundCalls).toEqual([])
   })
 
   it("an expired manual reservation is swept and its stock returns", async () => {

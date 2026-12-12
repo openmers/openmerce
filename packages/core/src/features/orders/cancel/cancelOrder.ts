@@ -3,6 +3,7 @@ import { sqlStatement } from "../../../platform"
 // direct file imports: the payments index re-exports the webhook, which imports checkout → orders
 import type { HandlerArgs, PaymentHandler } from "../../payments/port/paymentHandler"
 import { createRefund, type RefundOutcome } from "../../payments/refunds/createRefund"
+import { openAdminRefunds } from "../../payments/refunds/ledger"
 import { releaseStatements, type StockLine } from "../../stock"
 import { applyTransition } from "../transitions/applyTransition"
 import { type OrderAdminCtx, orderAudit } from "../transitions/transitionOrder"
@@ -61,8 +62,10 @@ export async function cancelOrder(
     sqlStatement(sql`SELECT o."id", o."state", o."fulfillment_status", o."reservation_id",
         r."snapshot" FROM "orders" o JOIN "checkout_reservations" r ON r."id" = o."reservation_id"
       WHERE o."public_id" = ${input.orderPublicId} AND o."channel_id" = ${ctx.channelId}${owner}`),
+    // open admin refunds may still settle: refunding them again would exceed the payment
     sqlStatement(sql`SELECT p."public_id", p."payment_method_id",
-        p."amount" - p."refunded_amount" - p."external_refunded_amount" AS "remaining"
+        p."amount" - p."refunded_amount" - p."external_refunded_amount"
+          - ${openAdminRefunds(sql`p."id"`)} AS "remaining"
       FROM "payments" p JOIN "orders" o ON o."id" = p."order_id"
       WHERE o."public_id" = ${input.orderPublicId} AND p."state" = 'settled' ORDER BY p."id"`),
     sqlStatement(sql`SELECT 1 AS "ok" FROM "orders" WHERE "public_id" = ${input.orderPublicId}

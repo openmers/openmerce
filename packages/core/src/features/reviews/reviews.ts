@@ -84,9 +84,19 @@ export async function liveProductId(
   return product.id
 }
 
-/** Plain text only (§2 "HTML is stripped"); the storefront still escapes on output. */
+/**
+ * Plain text only (§2 "HTML is stripped"); the storefront still escapes on output. Strips until
+ * stable so nested pieces like `<<b>script>` cannot reassemble a tag, then drops an unterminated
+ * tag opener (`<img onerror=...`). Only `<` followed by a letter, `!`, `/` or `?` starts a tag (as
+ * in HTML), so text like "5 < 6 and 7 > 3" stays.
+ */
 export function plain(value: string): string {
-  return value.replace(/<[^>]*>/g, "").trim()
+  let out = value
+  for (let prev = ""; prev !== out; ) {
+    prev = out
+    out = out.replace(/<[a-z!/?][^>]*>/gi, "")
+  }
+  return out.replace(/<[a-z!/?][\s\S]*$/i, "").trim()
 }
 
 function text(value: string | null | undefined, field: string, max: number): string | null {
@@ -150,6 +160,7 @@ export async function createReview(
       .where(
         and(
           eq(orders.customerId, author.customerId),
+          eq(orders.channelId, author.channelId),
           eq(orders.fulfillmentStatus, "delivered"),
           eq(productVariants.productId, productId),
         ),

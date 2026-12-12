@@ -23,7 +23,7 @@ export type ConvertCurrencyInput = {
   day?: string
   /** Chunk size (default 200). */
   chunkSize?: number
-  /** Minor unit digits of both currencies (default 2/2, as `convertAmount`). */
+  /** Minor unit digits of both currencies (default: each list currency's ISO digits, e.g. JPY 0). */
   minor?: MinorDigits
 }
 
@@ -53,6 +53,12 @@ function assertRounding(rule: Record<string, unknown> | null): void {
 
 function dayOf(now: number): string {
   return new Date(now).toISOString().slice(0, 10)
+}
+
+/** ISO minor-unit digits of a currency (JPY 0, USD 2, KWD 3), as `formatPrice` reads them. */
+function minorDigitsOf(currency: string): number {
+  const format = new Intl.NumberFormat("en-US", { style: "currency", currency })
+  return format.resolvedOptions().maximumFractionDigits ?? 2
 }
 
 const targetListExists = (id: number) =>
@@ -125,7 +131,10 @@ export async function convertCurrency(
       WHERE "default_price_list_id" = ${target.id} LIMIT 1`),
   ])
   const isDefault = defaultRows.length > 0
-  const minor = input.minor ?? {}
+  const minor = {
+    from: input.minor?.from ?? minorDigitsOf(source.currency),
+    to: input.minor?.to ?? minorDigitsOf(target.currency),
+  }
   const exists = targetListExists(target.id)
   let lastVariantId = 0
   let lastMinQty = 0

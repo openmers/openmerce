@@ -53,6 +53,7 @@ export function applyPromotions(input: {
 
   for (const promo of live) {
     const lines = cart.lines.filter((l) => l.priceType !== "contract" || promo.applyToContract)
+    // Original line amounts, not what earlier promotions left: a stacked minAmount still sees the full cart.
     const subtotal = lines.reduce((n, l) => n + l.amount, 0)
     if (!promo.conditions.every((check) => check({ cart, lines, subtotal }))) continue
 

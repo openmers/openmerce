@@ -150,4 +150,36 @@ describeOnTargets("convertCurrency", (getDb) => {
       convertCurrency({ platform: p, now: NOW }, { priceListPublicId: target }),
     ).rejects.toMatchObject({ code: "INVALID_INPUT" })
   })
+
+  it("rejects an impossible rate day", async () => {
+    const { p, target } = await seed()
+    for (const day of ["2026-13-45", "2026-02-30", "2026-00-10"]) {
+      await expect(
+        convertCurrency({ platform: p, now: NOW }, { priceListPublicId: target, day }),
+      ).rejects.toMatchObject({ code: "INVALID_INPUT" })
+      await expect(setRate(p, { ...RATE, day }, NOW)).rejects.toMatchObject({
+        code: "INVALID_INPUT",
+      })
+    }
+  })
+
+  it("derives minor-unit digits from the currencies when not given (USD -> JPY)", async () => {
+    const { p, ctx, a, source, target } = await seed()
+    getDb().prepare("UPDATE price_lists SET currency = 'JPY' WHERE public_id = ?").run(target)
+    await setRate(p, { ...RATE, quote: "JPY", rateE9: 150_000_000_000 }, NOW)
+    await setPrices(ctx, {
+      priceListPublicId: source,
+      items: [{ variantPublicId: a, amount: 1000 }],
+    })
+    await convertCurrency({ platform: p, now: NOW }, { priceListPublicId: target })
+    const amount = getDb()
+      .prepare(
+        `SELECT p.amount FROM prices p JOIN price_lists l ON l.id = p.price_list_id
+          WHERE l.public_id = ?`,
+      )
+      .pluck()
+      .get(target)
+    // 10.00 USD at 150 is 1500 yen, not 150000 "yen cents".
+    expect(amount).toBe(1500)
+  })
 })

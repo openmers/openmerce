@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { compilePromotions, type PromotionRow } from "../registry/compilePromotions"
-import type { PromoCart, PromoLine } from "../types"
+import { type PromoCart, type PromoLine, percentOf } from "../types"
 import { applyPromotions } from "./applyPromotions"
 
 const NOW = 1_700_000_000_000
@@ -157,6 +157,55 @@ describe("applyPromotions", () => {
     })
     const c = cart({ lines: [line("a", 1000), line("b", 600, { productId: 9, quantity: 2 })] })
     expect(run([product], c).lineDiscounts).toEqual({ a: 0, b: 600 })
+  })
+
+  it("percentOf edges: 1 bp, 100% and an amount of 1 (half-up)", () => {
+    expect(percentOf(1, 1)).toBe(0)
+    expect(percentOf(1, 5000)).toBe(1)
+    expect(percentOf(1, 10_000)).toBe(1)
+    expect(percentOf(4999, 1)).toBe(0)
+    expect(percentOf(5000, 1)).toBe(1)
+    expect(percentOf(Number.MAX_SAFE_INTEGER, 10_000)).toBe(Number.MAX_SAFE_INTEGER)
+    const c = cart({ lines: [line("a", 1)] })
+    expect(run([row(1, { actions: pct(1) })], c).results).toEqual([
+      { promotionId: 1, effective: false, discount: 0 },
+    ])
+    expect(run([row(1, { actions: pct(10_000) })], c).lineDiscounts).toEqual({ a: 1 })
+  })
+
+  it("a huge lineAmount × quantity is clamped by the remaining amount", () => {
+    const action = [{ code: "lineAmount", args: { amount: Number.MAX_SAFE_INTEGER } }]
+    const c = cart({ lines: [line("a", 700, { quantity: 1000 }), line("b", 3)] })
+    const r = run([row(1, { priority: 2, actions: pct(5000) }), row(2, { actions: action })], c)
+    expect(r.lineDiscounts).toEqual({ a: 700, b: 3 })
+    expect(r.results.map((x) => x.discount)).toEqual([352, 351])
+  })
+
+  it("all lines at 0: no discount, nothing effective, no adjustments", () => {
+    const c = cart({ lines: [line("a", 0), line("b", 0)], shipping: 0 })
+    const r = run(
+      [
+        row(1, { actions: pct(10_000) }),
+        row(2, { actions: [{ code: "orderAmount", args: { amount: 500 } }] }),
+        row(3, { actions: [{ code: "lineAmount", args: { amount: 100 } }] }),
+      ],
+      c,
+    )
+    expect(r.results.every((x) => !x.effective && x.discount === 0)).toBe(true)
+    expect(r.lineDiscounts).toEqual({ a: 0, b: 0 })
+    expect(r.adjustments).toEqual([])
+  })
+
+  // Current behaviour: minAmount reads the original subtotal, not the amount left after earlier
+  // stacked promotions; 4000 halved to 2000 still passes a 3000 minimum.
+  it("minAmount sees the original subtotal under stacking", () => {
+    const min = [{ code: "minAmount", args: { amount: 3000 } }]
+    const r = run([
+      row(1, { priority: 2, actions: pct(5000) }),
+      row(2, { priority: 1, conditions: min, actions: pct(1000) }),
+    ])
+    expect(r.results.map((x) => x.promotionId)).toEqual([1, 2])
+    expect(r.lineDiscounts).toEqual({ a: 550, b: 1650 })
   })
 
   it("an unknown code and invalid arguments do not compile", () => {

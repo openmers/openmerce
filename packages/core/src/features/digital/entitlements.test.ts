@@ -97,6 +97,24 @@ describeOnTargets("digital entitlements", (getDb) => {
     expect((await listDownloads(at(NOW), ref))[0]?.remaining).toBe(0)
   })
 
+  it("keeps the download allowance when signing the link fails", async () => {
+    const { ref, at, owner, one } = setup(getDb())
+    const [item] = await listDownloads(at(NOW), ref)
+    const base = at(NOW)
+    const storage = {
+      ...base.platform.storage,
+      signedUrl: () => Promise.reject(new Error("storage down")),
+    }
+    await expect(
+      claimDownload(
+        { ...base, platform: { ...base.platform, storage } },
+        item?.publicId ?? "",
+        owner,
+      ),
+    ).rejects.toThrow("storage down")
+    expect(one("SELECT downloads FROM digital_entitlements")).toBe(0)
+  })
+
   it("refuses an expired or revoked entitlement", async () => {
     const { s, ref, at, owner } = setup(getDb())
     const [item] = await listDownloads(at(NOW), ref)

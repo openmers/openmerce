@@ -17,7 +17,11 @@ export type CurrencyRateInput = {
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 function assertDay(day: string): void {
-  if (!DAY.test(day)) throw new PricingError("INVALID_INPUT", `invalid day: ${day}`)
+  // Round-trip through Date: 2026-02-30 normalises to another day, 2026-13-45 is NaN.
+  const time = DAY.test(day) ? Date.parse(`${day}T00:00:00Z`) : Number.NaN
+  if (Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== day) {
+    throw new PricingError("INVALID_INPUT", `invalid day: ${day}`)
+  }
 }
 
 /** Writes or corrects the day's rate (upsert on PK `(day, base, quote)`). */

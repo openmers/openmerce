@@ -161,13 +161,26 @@ function owned(ownership: DownloadOwnership): SQL {
 
 /**
  * Counts one download atomically (limit, revocation, expiry and a ready file are checked in the
- * same UPDATE) and returns a short-lived signed GET link to the file.
+ * same UPDATE) and returns a short-lived signed GET link to the file. The link is signed before
+ * the count, so a failing key lookup or storage call never burns a download.
  */
 export async function claimDownload(
   ctx: DigitalCtx & { platform: Pick<Platform, "storage"> },
   entitlementPublicId: string,
   ownership: DownloadOwnership,
 ): Promise<{ url: string }> {
+  const [rows = []] = await ctx.platform.batch([
+    sqlStatement(sql`SELECT m."key" FROM "media" m JOIN "digital_entitlements" e
+      ON e."media_id" = m."id" WHERE e."public_id" = ${entitlementPublicId}`),
+  ])
+  const key = rows[0]?.key
+  if (typeof key !== "string") throw new DigitalError("NOT_FOUND", "download not found")
+  // The URL is only returned after the ownership-checked UPDATE below succeeds.
+  const url = await ctx.platform.storage.signedUrl(key, {
+    method: "GET",
+    expiresIn: LINK_TTL_SECONDS,
+    now: ctx.now,
+  })
   const [changed = 0] = await ctx.platform.atomic([
     sqlStatement(sql`UPDATE "digital_entitlements"
       SET "downloads" = "downloads" + 1, "updated_at" = ${ctx.now}
@@ -183,16 +196,5 @@ export async function claimDownload(
     if (visible.length === 0) throw new DigitalError("NOT_FOUND", "download not found")
     throw new DigitalError("DOWNLOAD_UNAVAILABLE", "download limit reached, expired or revoked")
   }
-  const [rows = []] = await ctx.platform.batch([
-    sqlStatement(sql`SELECT m."key" FROM "media" m JOIN "digital_entitlements" e
-      ON e."media_id" = m."id" WHERE e."public_id" = ${entitlementPublicId}`),
-  ])
-  const key = rows[0]?.key
-  if (typeof key !== "string") throw new DigitalError("NOT_FOUND", "download not found")
-  const url = await ctx.platform.storage.signedUrl(key, {
-    method: "GET",
-    expiresIn: LINK_TTL_SECONDS,
-    now: ctx.now,
-  })
   return { url }
 }

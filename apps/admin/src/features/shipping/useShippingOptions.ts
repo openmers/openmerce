@@ -5,7 +5,8 @@ import { usePermissions } from "../../lib/permissions"
 /**
  * Reference lists for the form, permission-gated: zones and tax categories come from the tax
  * categories endpoint, pickup locations from the stock locations endpoint. Each is `undefined` when
- * the admin cannot read it, so the form falls back to a text input.
+ * the admin cannot read it, so the form falls back to a text input. `loadFailed` is true when either
+ * list request failed.
  */
 export function useShippingOptions() {
   const { can } = usePermissions()
@@ -26,5 +27,6 @@ export function useShippingOptions() {
     pickupLocations: canStock
       ? stock.data?.filter((location) => location.pickupEnabled)
       : undefined,
+    loadFailed: Boolean(tax.error || stock.error),
   }
 }

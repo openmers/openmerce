@@ -3,7 +3,7 @@ import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { $channel } from "../../lib/channel"
-import { me, mockApi } from "../../test/http"
+import { ApiFail, me, mockApi } from "../../test/http"
 import { renderApp } from "../../test/renderApp"
 
 afterEach(() => {
@@ -39,6 +39,11 @@ const channels = () => [
 ]
 
 const WRITE = ["settings:read", "settings:write", "channels:read"]
+const OPTIONS_WARNING =
+  "Could not load zones, tax categories or pickup locations; enter the values by hand."
+const fail = () => {
+  throw new ApiFail("INTERNAL", 500)
+}
 
 function openCreate(handlers: Record<string, (input: unknown) => unknown>) {
   const api = mockApi({
@@ -119,6 +124,18 @@ describe("ShippingMethodCreate", () => {
     await waitFor(() => expect(api.callsTo("admin.shippingMethods.get")).not.toHaveLength(0))
     expect(api.callsTo("admin.shippingMethods.setChannels")).toHaveLength(0)
   })
+
+  it("warns when the tax options fail to load", async () => {
+    mockApi({
+      "admin.me": me([...WRITE, "products:read"]),
+      "admin.channels.list": channels,
+      "admin.tax.categories.list": fail,
+    })
+    renderApp("/settings/shipping/new?embedded=1")
+
+    expect(await screen.findByText(OPTIONS_WARNING)).toBeInTheDocument()
+    expect(screen.getByLabelText("Name")).toBeInTheDocument()
+  })
 })
 
 describe("ShippingMethodEdit", () => {
@@ -180,5 +197,14 @@ describe("ShippingMethodEdit", () => {
     expect(await screen.findByLabelText("Name")).toBeDisabled()
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument()
+  })
+
+  it("warns when the pickup locations fail to load", async () => {
+    openEdit([...WRITE, "stock:read"], {
+      "admin.shippingMethods.get": () => method(),
+      "admin.stock.locations.list": fail,
+    })
+
+    expect(await screen.findByText(OPTIONS_WARNING)).toBeInTheDocument()
   })
 })

@@ -175,7 +175,8 @@ const CHECKOUT_ERROR_MESSAGES: Record<CheckoutErrorCode, string> = {
 
 export function checkoutErrorMessage(code: string | null): string | null {
   if (!code) return null
-  return (
-    CHECKOUT_ERROR_MESSAGES[code as CheckoutErrorCode] ?? "Something went wrong. Please try again."
-  )
+  // Own keys only: the code comes from the query string.
+  if (Object.hasOwn(CHECKOUT_ERROR_MESSAGES, code))
+    return CHECKOUT_ERROR_MESSAGES[code as CheckoutErrorCode]
+  return "Something went wrong. Please try again."
 }

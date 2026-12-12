@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { me, mockApi } from "../../test/http"
+import { ApiFail, me, mockApi } from "../../test/http"
 import { renderApp } from "../../test/renderApp"
 
 afterEach(() => vi.unstubAllGlobals())
@@ -54,5 +54,19 @@ describe("CustomersPage filters", () => {
         tag: "vip",
       }),
     )
+  })
+
+  it("warns when the tag options fail to load", async () => {
+    mockApi({
+      "admin.me": me(["customers:read"]),
+      "admin.customers.list": () => ({ items: [customer], nextCursor: null }),
+      "admin.customers.tags.list": () => {
+        throw new ApiFail("INTERNAL", 500)
+      },
+    })
+    renderApp("/customers?embedded=1")
+
+    expect(await screen.findByText("Could not load tags for the filter.")).toBeInTheDocument()
+    expect(screen.getByRole("cell", { name: "Disabled" })).toBeInTheDocument()
   })
 })

@@ -1,4 +1,4 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@openmers/ui"
+import { Alert, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@openmers/ui"
 import { useQuery } from "@tanstack/react-query"
 import { rpc } from "../../lib/api"
 import { statusLabel } from "../../lib/statusLabel"
@@ -56,6 +56,11 @@ export function CustomerFilters(props: {
           ))}
         </SelectContent>
       </Select>
+      {tags.error ? (
+        <Alert variant="warning" className="w-full">
+          Could not load tags for the filter.
+        </Alert>
+      ) : null}
     </>
   )
 }

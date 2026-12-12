@@ -41,7 +41,7 @@ function EditForm({ method }: { method: ShippingMethodDetail }) {
     enabled: canReadChannels,
   })
   const channelOptions = canReadChannels ? channels.data : undefined
-  const options = useShippingOptions()
+  const { loadFailed, ...options } = useShippingOptions()
 
   const save = useMutation({
     mutationFn: async ({ input, channelIds }: Submit) => {
@@ -83,6 +83,11 @@ function EditForm({ method }: { method: ShippingMethodDetail }) {
           </div>
         ) : null}
       </Container>
+      {loadFailed ? (
+        <Alert variant="warning">
+          Could not load zones, tax categories or pickup locations; enter the values by hand.
+        </Alert>
+      ) : null}
       <ShippingMethodForm
         mode="edit"
         values={values}

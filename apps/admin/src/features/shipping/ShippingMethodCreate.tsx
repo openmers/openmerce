@@ -1,4 +1,4 @@
-import { Container, Heading, toast } from "@openmers/ui"
+import { Alert, Container, Heading, toast } from "@openmers/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
@@ -30,7 +30,7 @@ export function ShippingMethodCreate() {
     enabled: canReadChannels,
   })
   const channelOptions = canReadChannels ? channels.data : undefined
-  const options = useShippingOptions()
+  const { loadFailed, ...options } = useShippingOptions()
   const selection = useDefaultChannel({
     channels: channelOptions,
     value: values.channelIds,
@@ -74,6 +74,11 @@ export function ShippingMethodCreate() {
       <Container>
         <Heading level="h1">New shipping method</Heading>
       </Container>
+      {loadFailed ? (
+        <Alert variant="warning">
+          Could not load zones, tax categories or pickup locations; enter the values by hand.
+        </Alert>
+      ) : null}
       <ShippingMethodForm
         mode="create"
         values={values}

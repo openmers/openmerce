@@ -118,9 +118,13 @@ export async function anonymizeCustomer(
     WHERE ${carts.customerId} = ${row.id} AND ${carts.status} = 'active'))`
   const verificationMatch = userEmail
     ? sql`(${authVerifications.identifier} = ${userEmail}
-        OR ${authVerifications.identifier} LIKE ${`%:${userEmail}`}
+        OR ${authVerifications.identifier} LIKE ${`%:${userEmail.replace(/[\\%_]/g, "\\$&")}`} ESCAPE '\\'
         OR ${authVerifications.value} = ${String(userId)})`
     : null
+
+  // Whole JSON string values only: a substring match would also hit `joan@x.com` for `an@x.com`.
+  const payloadHas = (value: string) =>
+    sql`EXISTS (SELECT 1 FROM json_tree(${outbox.payload}) WHERE type = 'text' AND value = ${value})`
 
   const stmts = [
     // Detach the profile first: the default-address FKs and `user_id` must be cleared before those
@@ -160,22 +164,12 @@ export async function anonymizeCustomer(
           .toSQL(),
         db
           .delete(outbox)
-          .where(
-            and(
-              inArray(outbox.status, ["pending", "failed"]),
-              sql`instr(${outbox.payload}, ${value}) > 0`,
-            ),
-          )
+          .where(and(inArray(outbox.status, ["pending", "failed"]), payloadHas(value)))
           .toSQL(),
         db
           .update(outbox)
           .set({ payload: {} })
-          .where(
-            and(
-              inArray(outbox.status, ["sent", "dead"]),
-              sql`instr(${outbox.payload}, ${value}) > 0`,
-            ),
-          )
+          .where(and(inArray(outbox.status, ["sent", "dead"]), payloadHas(value)))
           .toSQL(),
       ]),
     db.delete(sessions).where(eq(sessions.customerId, row.id)).toSQL(),

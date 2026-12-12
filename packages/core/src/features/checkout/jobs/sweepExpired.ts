@@ -41,7 +41,13 @@ export async function sweepExpired(
   let released = 0
   for (const r of rows) {
     const reservationPublicId = String(r.public_id)
-    if (await releaseReservation(ctx, { reservationPublicId, status: "expired" })) released++
+    // one broken reservation (bad snapshot, failed write) must not block the later ones
+    try {
+      if (await releaseReservation(ctx, { reservationPublicId, status: "expired" })) released++
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error)
+      console.warn(`[checkout.sweep_expired] skipped reservation ${reservationPublicId}: ${reason}`)
+    }
   }
   return released
 }

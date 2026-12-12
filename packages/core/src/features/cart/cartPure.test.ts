@@ -27,6 +27,9 @@ describe("quick order", () => {
       { sku: "B2", quantity: 3 },
     ])
     expect(parsed.errors.map((e) => e.line)).toEqual([6, 7])
+    const lead = parseQuickOrderCsv("\n# export\nSKU,qty\nA1,2\nsku,qty")
+    expect(lead.rows).toEqual([{ sku: "A1", quantity: 2 }])
+    expect(lead.errors.map((e) => e.line)).toEqual([5])
   })
   it("classifies each row", () => {
     const lookup = new Map([

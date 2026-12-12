@@ -7,11 +7,14 @@ export const QUICK_ORDER_MAX_ROWS = 500
 export function parseQuickOrderCsv(text: string): QuickOrderParse {
   const rows: QuickOrderRow[] = []
   const errors: QuickOrderParse["errors"] = []
+  let first = true
   text.split(/\r?\n/).forEach((raw, index) => {
     const line = raw.trim()
     if (line === "" || line.startsWith("#")) return
     const [sku = "", qty = ""] = line.split(/[,;\t]/).map((part) => part.trim())
-    if (index === 0 && sku.toLowerCase() === "sku") return
+    const isHeader = first && sku.toLowerCase() === "sku"
+    first = false
+    if (isHeader) return
     const quantity = Number(qty)
     if (sku === "" || !Number.isInteger(quantity) || quantity < 1) {
       errors.push({

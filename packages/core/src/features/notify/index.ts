@@ -25,6 +25,7 @@ export {
 export { createNotifyHandlers } from "./handlers"
 export { createDeliveryHandler, type DeliveryOptions } from "./handlers/delivery"
 export { newOrderAdminHandler } from "./handlers/newOrderAdmin"
+export { orderCancelledHandler } from "./handlers/orderCancelled"
 export { orderDeliveredHandler } from "./handlers/orderDelivered"
 export {
   NOTIFY_SEND_TOPIC,
@@ -43,6 +44,7 @@ export type { TemplateErrorCode, TemplateMode } from "./template/engine"
 export { renderTemplate, TemplateError } from "./template/engine"
 export {
   buildNewOrderAdminData,
+  buildOrderCancelledData,
   buildOrderDeliveredData,
   buildOrderPlacedData,
   buildOrderShippedData,
@@ -70,12 +72,17 @@ export {
   newOrderAdminSample,
   newOrderAdminType,
   notificationType,
+  type OrderCancelledData,
+  type OrderCancelledSource,
   type OrderDeliveredData,
   type OrderDeliveredSource,
   type OrderPlacedData,
   type OrderPlacedSource,
   type OrderShippedData,
   type OrderShippedSource,
+  orderCancelledDataSchema,
+  orderCancelledSample,
+  orderCancelledType,
   orderDeliveredDataSchema,
   orderDeliveredSample,
   orderDeliveredType,

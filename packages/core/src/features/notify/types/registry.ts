@@ -6,6 +6,7 @@ import { adminInviteType } from "./admin_invite"
 import { adminPasswordResetType } from "./admin_password_reset"
 import { exportReadyType } from "./export_ready"
 import { newOrderAdminType } from "./new_order_admin"
+import { orderCancelledType } from "./order_cancelled"
 import { orderDeliveredType } from "./order_delivered"
 import { orderPlacedType } from "./order_placed"
 import { orderShippedType } from "./order_shipped"
@@ -37,6 +38,7 @@ export type NotificationTypeDefinition = {
 
 export const NOTIFICATION_TYPES = {
   order_placed: orderPlacedType,
+  order_cancelled: orderCancelledType,
   order_shipped: orderShippedType,
   order_delivered: orderDeliveredType,
   return_approved: returnApprovedType,

@@ -9,6 +9,7 @@ import {
 } from "../../auth"
 import { createDeliveryHandler, type DeliveryOptions } from "./delivery"
 import { newOrderAdminHandler } from "./newOrderAdmin"
+import { orderCancelledHandler } from "./orderCancelled"
 import { orderDeliveredHandler } from "./orderDelivered"
 import { NOTIFY_SEND_TOPIC, orderPlacedHandler } from "./orderPlaced"
 import { orderShippedHandler } from "./orderShipped"
@@ -23,15 +24,17 @@ const orderPlacedFanout: JobHandler = async (job, ctx) => {
 }
 
 /**
- * `order.placed`, `fulfillment.shipped`, `fulfillment.delivered`, `return.approved` and
- * `refund.settled` fan out to delivery rows; `notify.send`, `customer.password_reset` and
- * `admin.invite`/`admin.password_reset` all go through the same delivery handler. With no provider configured a notify row is logged
- * `skipped_no_provider` and succeeds (15-bildirimler §6).
+ * `order.placed`, `order.cancelled`, `fulfillment.shipped`, `fulfillment.delivered`,
+ * `return.approved` and `refund.settled` fan out to delivery rows; `notify.send`,
+ * `customer.password_reset` and `admin.invite`/`admin.password_reset` all go through the same
+ * delivery handler. With no provider configured a notify row is logged `skipped_no_provider` and
+ * succeeds (15-bildirimler §6).
  */
 export function createNotifyHandlers(options: DeliveryOptions = {}): JobHandlers {
   const deliver = createDeliveryHandler(options)
   return defineHandlers({
     "order.placed": orderPlacedFanout,
+    "order.cancelled": orderCancelledHandler,
     "fulfillment.shipped": orderShippedHandler,
     "fulfillment.delivered": orderDeliveredHandler,
     "return.approved": returnApprovedHandler,
